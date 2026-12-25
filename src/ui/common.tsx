@@ -10,6 +10,8 @@ import { statsAt } from '../engine/battle';
 import type { CardDef, FactionId, WarriorState } from '../engine/types';
 import { sfx } from './sfx';
 import { cardArtUrl, figureUrl } from './art';
+import { recruitOpen } from '../engine/strategy';
+import { recruiting, showRecruit, store } from './store';
 
 export const fmt = (n: number) => n.toLocaleString('ja-JP');
 export const shortName = (n: string) => n.split(' ')[0];
@@ -24,6 +26,11 @@ export function Btn({ onClick, children, kind = '', disabled, title }: { onClick
 export function Chip({ f }: { f: FactionId }) {
   return <span class="chip" style={{ background: FACTIONS[f].dark, borderColor: FACTIONS[f].color }}>{FACTIONS[f].name}</span>;
 }
+/** Shown in the header of every screen and window of a running campaign. */
+export function RecruitButton() {
+  if (!store.game || !recruitOpen(store.game) || recruiting.open) return null;
+  return <button type="button" class="btn sm recruitbtn" onClick={() => { sfx('click'); showRecruit(true); }}>募兵</button>;
+}
 export function Modal({ title, children, onClose, foot, wide }: { title: string; children: ComponentChildren; onClose?: () => void; foot?: ComponentChildren; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
@@ -31,7 +38,7 @@ export function Modal({ title, children, onClose, foot, wide }: { title: string;
     <div class="veil" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div class={`modal win ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose?.(); }}>
-        <header><h2>{title}</h2>{onClose && <button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button>}</header>
+        <header><h2>{title}</h2><RecruitButton />{onClose && <button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button>}</header>
         <div class="body">{children}</div>
         {foot && <footer>{foot}</footer>}
       </div>
@@ -41,7 +48,7 @@ export function Modal({ title, children, onClose, foot, wide }: { title: string;
 
 export function CardFace({ card, scale, poor }: { card: CardDef; scale?: (n: number) => number; poor?: boolean }) {
   const e = card.effect;
-  const type = e.type === 'damage' || e.type === 'drawDamage' ? 'atk' : e.type === 'block' ? 'def' : e.type === 'status' ? 'art' : 'aid';
+  const type = e.type === 'curse' ? 'hex' : e.type === 'damage' || e.type === 'drawDamage' ? 'atk' : e.type === 'block' ? 'def' : e.type === 'status' ? 'art' : 'aid';
   return (
     <div class={`card ${type} ${card.rarity} ${poor ? 'poor' : ''}`}>
       <div class="costs"><b class="cost-e" title="気力">{card.energy}</b>{card.mana > 0 && <b class="cost-m" title="霊力">霊{card.mana}</b>}</div>
@@ -77,7 +84,7 @@ export function Skills({ id }: { id: string }) {
 }
 export function statusText(w: WarriorState): string {
   if (w.status === 'dead') return '討死';
-  if (w.status === 'ronin') return '浪人';
+  if (w.status === 'ronin') return '主のない流浪の身';
   const post = w.territory ? `${TERRITORIES[w.territory].name}に配置中` : '待機中';
   return w.status === 'captured' ? `${post}（元・${FACTIONS[w.homeFaction].name}）` : post;
 }

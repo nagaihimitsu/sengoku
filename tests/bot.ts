@@ -1,6 +1,8 @@
 import { CARDS } from '../src/data/cards';
-import { WARRIORS } from '../src/data/warriors';
+import { RECRUIT_IDS, WARRIORS } from '../src/data/warriors';
 import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, endTurn, playCard, useTechnique } from '../src/engine/battle';
+import * as Shop from '../src/engine/shop';
+import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
 import { TERRITORIES } from '../src/data/territories';
 import { FACTIONS, MAJORS } from '../src/data/factions';
@@ -47,11 +49,45 @@ export function botBattle(b: BattleState, rng: HasRng, limit = 60): void {
   if (b.phase === 'player') b.phase = 'lost';
 }
 
+/** Works through one step of a place's story with varied choices. True when it sends a party to fight. */
+export function botSite(s: GameState): boolean {
+  const e = s.event!;
+  const weakest = () => { const order = ['onnen', 'naguru', 'mamoru']; return Math.max(0, ...order.map((id) => s.deck.indexOf(id)).filter((i) => i >= 0).slice(0, 1)); };
+  if (e.stage === 'choose') {
+    const ok = Sites.currentOptions(s).map((o, i) => ({ o, i })).filter(({ o }) => Sites.affordable(s, o));
+    if (!Sites.chooseOption(s, ok[(s.turn + s.sites.done.length) % ok.length].i)) throw new Error('choice refused');
+  } else if (e.stage === 'pick') Sites.pickSiteCard(s, e.cards[0]);
+  else if (e.stage === 'remove' || e.stage === 'swap') Sites.giveUpCard(s, weakest());
+  else if (e.stage === 'party') {
+    const g = G.guardOf(s, e.site)!;
+    const strong = (a: { defId: string; level: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
+    if (!Sites.startSiteFight(s, G.roster(s, s.player).filter((w) => w.id !== g.id).sort(strong).slice(0, 2).map((w) => w.id))) throw new Error('site fight refused');
+    return true;
+  } else Sites.leaveSite(s);
+  return false;
+}
+/** Relics first, then thinning the deck, then one card; keeps a reserve for salaries. Returns the gold spent. */
+export function botShop(s: GameState): number {
+  const before = s.money, spare = (n: number) => s.money - n > 800;
+  s.shop!.relics.forEach((r, i) => { if (spare(Shop.itemPrice(s, r))) Shop.buy(s, 'relics', i); });
+  const junk = s.deck.findIndex((c) => c === 'onnen' || c === 'naguru');
+  if (junk >= 0 && Shop.canRemove(s) && spare(Shop.removalPrice(s))) Shop.buyRemoval(s, junk);
+  const c = s.shop!.cards.findIndex((x) => CARDS[x.id].rarity === 'rare' && spare(Shop.itemPrice(s, x)));
+  if (c >= 0) Shop.buy(s, 'cards', c);
+  Shop.leaveShop(s);
+  return before - s.money;
+}
+
 export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}) {
-  const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0 };
+  const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0 };
   const strong = (a: { defId: string; level: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
     if (s.phase === 'player') {
+      const story = Sites.availableSites(s)[0];
+      if (story && s.turn % 2 && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
+      const { income, salary } = G.forecast(s);
+      const hire = RECRUIT_IDS.filter((id) => G.canRecruit(s, id) && G.recruitPrice(s, id) + 1000 < s.money).sort((a, b) => G.recruitPrice(s, b) - G.recruitPrice(s, a))[0];
+      if (hire && income - salary > 300 && G.roster(s, s.player).length < 14) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }
       const cap = G.territoriesOf(s, s.player).filter((t) => !G.guardOf(s, t) && TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.player));
       const far = distances(s);
       const target = G.targetsOf(s, s.player)
@@ -78,7 +114,8 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       if (kind === 'defense') { stats.defenses++; if (s.battle!.phase === 'won') stats.defWins++; }
       G.finishBattle(s);
     } else if (s.phase === 'result') G.closeResult(s, s.result!.cards[0] ?? null);
-    else if (s.phase === 'event') { const c = s.event!.cards[0] ?? null; if (!G.resolveEvent(s, 0, c)) G.resolveEvent(s, 1, null); }
+    else if (s.phase === 'event') { if (botSite(s)) stats.siteFights++; }
+    else if (s.phase === 'shop') { stats.shops++; stats.spent += botShop(s); }
     check(s);
   }
   stats.turns = s.turn;

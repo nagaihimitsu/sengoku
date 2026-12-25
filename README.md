@@ -26,9 +26,12 @@ npx vite-node tests/balance.ts   # bot win rates, for tuning
 3. Station one warrior per territory. They change its income and lead its defence, but cannot attack while stationed. A territory without a warrior standing on it falls without a battle.
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action.
 5. An enemy at 10 HP or lower can be captured (one attempt per battle turn). Captives join you if you win.
-6. Winning offers one card, at most one per full turn from any source.
+6. Winning offers one card. Battles and stories together give at most one new card per full turn; cards bought from the merchant are separate.
 7. Taking a rival capital gives you all of that nation's land, +1 energy, +1 draw and +25 mana regeneration.
-8. After both capitals fall, defeat the invader from the heavens to win.
+8. A 「！」 over one of your stationed warriors means their castle, landmark or pagoda has a story to tell. Tap the warrior to visit: this uses the turn, and each place tells its story once.
+9. After a won battle and its rewards, a travelling merchant may appear with cards, relics and a paid card removal.
+10. 募兵 (recruiting) is open from every screen. It offers ordinary people for gold, one of each kind at a time. Named warriors are never for hire; capture them.
+11. After both capitals fall, defeat the invader from the heavens to win.
 
 Progress autosaves in the browser; 設定 has a separate manual save.
 
@@ -36,13 +39,15 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 
 | Path | Purpose |
 | --- | --- |
-| `src/data/` | Warriors, cards, territories, factions, events, balance (`config.ts`), generated descriptions |
+| `src/data/` | Warriors, cards, relics, territories, factions, stories of places (`sites.ts`), balance (`config.ts`), generated descriptions |
 | `src/engine/battle.ts` | Combat rules. Pure state plus an event list the UI animates |
 | `src/engine/strategy.ts` | Turns, conquest, AI, economy, progression, rewards, saves |
+| `src/engine/sites.ts` | Stories of places: noticing, visiting, choices, consequences |
+| `src/engine/shop.ts` | The travelling merchant: arrival, stock, prices, card removal |
 | `src/ui/` | Screens, map renderer, SVG characters, scenes and card art drawn from data (`art.ts`), sound |
 | `tools/build_map.py` | Traces the painted roads and prepares the castle recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
 
-**Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. **Add a card**: append one entry in `src/data/cards.ts`.
+**Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. Use `hire(...)` for an ordinary person who can be recruited. **Add a card**: append one entry in `src/data/cards.ts`. **Add a relic**: `relics.ts`. **Add a story**: `sites.ts`.
 Descriptions, figures, roster and combat follow from the data. **Change the map**: edit `src/data/territories.json` (spaces) and `roads.json` (connections), then `npm run map`.
 
 ## Map
@@ -52,6 +57,16 @@ Each landmark has its own guardian and gives its holder a small bonus in every b
 Capitals are the upper-left (blue), upper-right (yellow) and lower-centre (red) castles; the centre castle and the other four are neutral.
 Each nation starts with its capital and four spaces of equal income, seven warriors and one foot soldier, 8 steps from either rival and 4 from the centre castle, with one landmark next door (checked by a test).
 A road without a third value in `roads.json` is traced from the art. An entry with one is a straight link, drawn dotted in the game, where the art shows no complete road.
+
+## Stories, merchant, recruiting
+
+Three separate systems that share only gold, cards and relics.
+
+- **Stories** (`sites.ts`): one for each castle, landmark and the five-story pagoda, 20 in all. A place is marked done the moment it is visited, and this is saved, so reloading, losing or retaking it never repeats the story. Name plates show ？ untold, ！ available, ✓ done. Consequences are applied one at a time from a saved queue; the visit ends the player's turn.
+- **Merchant** (`shop.ts`): rolled once in `closeResult`, after a fought and won battle's card reward, never after a defeat, a bloodless capture or the final battle. The saved `shop.next` phase says where play resumes.
+- **Recruiting** (`strategy.ts`): people marked `recruit` in `warriors.ts`. The price is computed from the abilities they join with. Whether a kind is available is derived from the current roster, so a death or other loss reopens it without extra bookkeeping. They cannot be captured. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
+
+Saves of version 3 are upgraded on load.
 
 ## Provisional decisions
 
@@ -63,7 +78,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Income / salary order | Income first (`economyOrder`). Money may go negative without penalty |
 | Death | A warrior reduced to 0 HP has a 12% chance to die for good, otherwise recovers after the battle |
 | Captured warriors | Serve the captor; recapturing your own restores them. Applied only if the captor's side wins |
-| Warriors of a fallen nation | Become masterless (浪人) and may be hired through an event |
+| Warriors of a fallen nation | Wander, then take over neutral spaces (35% per turn each) as guards who can be captured |
 | Parties short of three | Filled with generic soldiers |
 | Card damage | Listed value × the party's average Attack ÷ 10 |
 | HP between battles | Fully restored |
@@ -71,6 +86,10 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Defence helpers | May come from other territories (only offence is restricted) |
 | Landmarks | Which places count, their bonuses and guardians; auto-resolved AI battles ignore the bonuses |
 | Rival nations | Do not attack on turn 1 |
-| Events | Four simple ones in `src/data/events.ts` |
+| Story notices | 50% per turn for each stationed place, at most two at a time |
+| Merchant | 30% on the first win, +20 points per further win, never twice in a row; five cards (one half price), two relics, one removal |
+| Prices and story gold | Grow by 125% per conquered capital; removal costs more each time |
+| Recruits | 19 kinds, join at a level that rises with the turn count; prices also grow by 50% per conquered capital |
+| Relics, omens (effects lasting some battles), curse card | All contents and values |
 | Final boss | Simple three-unit fight; can be retried after a loss |
 | Experience, salaries, incomes, techniques, card list | All values |

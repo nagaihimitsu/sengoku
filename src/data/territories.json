@@ -29,7 +29,7 @@
  {"id": "n1", "name": "東雲", "owner": "yellow", "kind": "circle", "capital": false, "income": 240, "terrain": "plain", "x": 1413, "y": 100, "guard": "ashigaru"},
  {"id": "n13", "name": "菜ノ花", "owner": "yellow", "kind": "circle", "capital": false, "income": 240, "terrain": "plain", "x": 1338, "y": 232, "guard": "gojuu_e"},
  {"id": "na", "name": "鐘ノ音", "owner": "neutral", "kind": "circle", "capital": false, "income": 240, "terrain": "plain", "x": 1437, "y": 208, "guard": "nobushi"},
- {"id": "n11", "name": "五重", "owner": "neutral", "kind": "circle", "capital": false, "income": 240, "terrain": "plain", "x": 1519, "y": 218, "guard": "nobushi"},
+ {"id": "n11", "name": "五重塔", "owner": "neutral", "kind": "circle", "capital": false, "income": 240, "terrain": "plain", "x": 1519, "y": 218, "guard": "nobushi"},
  {"id": "n7", "name": "杉木立", "owner": "neutral", "kind": "circle", "capital": false, "income": 220, "terrain": "forest", "x": 1580, "y": 173, "guard": "onibi"},
  {"id": "n17", "name": "稲架", "owner": "neutral", "kind": "circle", "capital": false, "income": 240, "terrain": "plain", "x": 1209, "y": 261, "guard": "kogitsune"},
  {"id": "n22", "name": "霞ヶ麓", "owner": "neutral", "kind": "circle", "capital": false, "income": 200, "terrain": "mountain", "x": 1075, "y": 316, "guard": "tengu"},

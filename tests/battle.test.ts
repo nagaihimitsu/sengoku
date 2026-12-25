@@ -118,7 +118,7 @@ describe('techniques and leaders', () => {
     expect([leaderMod(other, 'ally', 'damagePct'), leaderMod(other, 'ally', 'guardPct')]).toEqual([0, 15]);
   });
   it('named warriors all have distinct techniques and leader skills', () => {
-    const w = Object.values(WARRIORS).filter((d) => !d.mob && !BOSS_PARTY.includes(d.id));
+    const w = Object.values(WARRIORS).filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id));
     for (const key of [(d: typeof w[0]) => d.technique.name, (d: typeof w[0]) => JSON.stringify(d.technique.effects), (d: typeof w[0]) => d.leaderSkill.name, (d: typeof w[0]) => JSON.stringify(d.leaderSkill.mods)]) {
       expect(new Set(w.map(key)).size).toBe(w.length);
     }

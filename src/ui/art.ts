@@ -1,4 +1,4 @@
-import type { Effect, SpriteSpec, Terrain } from '../engine/types';
+import type { Effect, RelicDef, SpriteSpec, Terrain } from '../engine/types';
 
 /**
  * Character, scene and card art as SVG, built from data: a new warrior only needs a SpriteSpec.
@@ -184,6 +184,7 @@ export const sceneUrl = (t: Terrain) => uri(`scene:${t}`, () => {
 export function cardArtUrl(id: string, x: Effect): string {
   return uri(`card:${id}`, () => {
     const type = x.type === 'damage' || x.type === 'drawDamage' ? 'atk' : x.type === 'block' ? 'def' : x.type === 'status' ? 'art' : 'aid';
+    if (x.type === 'curse') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" fill="#2c1c3c"/><circle cx="80" cy="50" r="46" fill="#5a2a6a"/><g stroke-linejoin="round">${p('M80 8Q118 22 112 58Q110 92 96 84Q88 76 80 88Q72 76 64 84Q50 92 48 58Q42 22 80 8Z', '#d8c8ea', 3.5)}${e(66, 48, 8, 11, '#2c1c3c', 0)}${e(94, 48, 8, 11, '#2c1c3c', 0)}${e(80, 68, 6, 8, '#2c1c3c', 0)}</g></svg>`;
     const [a, b] = { atk: ['#ffcf9e', '#d8433c'], def: ['#c8ecff', '#2f74c8'], aid: ['#e4f7c0', '#4a9c5a'], art: ['#f0d0ff', '#7c48b4'] }[type];
     const slash = (r: number, w = 1) => `<path d="M-70 0Q0 ${-26 * w} 74 -4Q0 ${2 * w} -70 0Z" transform="translate(80 50) rotate(${r})" fill="#fff" stroke="#7a1c28" stroke-width="2.5"/>`;
     const scroll = p('M40 28h80v46h-80Z', '#fff6dc', 3) + p('M32 22h12v58h-12ZM116 22h12v58h-12Z', '#b9713a', 3) + l('M54 40h50M54 51h50M54 62h32', '#a08a68', 3);
@@ -203,5 +204,32 @@ export function cardArtUrl(id: string, x: Effect): string {
       g = k === 'poison' ? p('M80 10Q110 50 104 68Q80 98 56 68Q50 50 80 10Z', c, 3.5) + e(71, 58, 6, 6, '#fff', 0) + e(89, 58, 6, 6, '#fff', 0) + l('M70 74L90 74', '#fff', 4) : k === 'stun' ? e(80, 50, 36, 36, c, 3.5) + e(94, 42, 30, 30, '#d8c4f4', 0) + e(46, 24, 4, 4, '#fff', 0) : k === 'power' ? p('M34 40L92 24L92 76L34 60Z', c, 3.5) + p('M92 18L104 18L104 82L92 82Z', '#ffe0a0', 3) + l('M116 34L134 24M118 50L140 50M116 66L134 76', '#fff', 5)
         : k === 'vuln' ? p('M50 16Q80 4 110 16L108 54Q98 80 80 88Q62 80 52 54Z', '#c8ccd8', 3.5) + p('M86 10L70 42L90 48L74 86L100 40L80 34L98 13Z', c, 2.5) : e(80, 50, 40, 32, '#fff', 3) + e(80, 50, 18, 20, c, 3) + e(80, 50, 7, 12, INK, 0); }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="b"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><path d="M0 0h160v100H0Z" fill="url(#b)"/>${Array.from({ length: 12 }, (_, i) => `<path d="M80 50L${80 + 140 * Math.cos(i * 0.5236)} ${50 + 140 * Math.sin(i * 0.5236)}L${80 + 140 * Math.cos(i * 0.5236 + 0.2)} ${50 + 140 * Math.sin(i * 0.5236 + 0.2)}Z" fill="#fff" opacity=".13"/>`).join('')}<g stroke-linejoin="round" stroke-linecap="round">${g}</g></svg>`;
+  });
+}
+
+// ---------- relics and the merchant ----------
+export const MERCHANT: SpriteSpec = { body: 'robe', main: '#3f7a5a', sub: '#f0c04a', head: 'straw', hair: '#6a5a4a', weapon: 'staff', beard: true };
+export function relicArtUrl(r: RelicDef): string {
+  return uri(`relic:${r.id}`, () => {
+    const c = r.tint, dk = tone(c, -0.35), lt = tone(c, 0.45);
+    const shapes: Record<RelicDef['icon'], () => string> = {
+      charm: () => l('M50 8V24', '#d8433c', 5) + p('M32 24H68L74 34V88H26V34Z', c) + p('M38 42H62V76H38Z', '#fff6dc', 3) + l('M50 48V70M44 54H56M44 62H56', dk, 3.5),
+      box: () => p('M20 34H80V82H20Z', c) + p('M16 24H84V40H16Z', lt) + l('M50 40V82', dk, 3) + e(50, 54, 7, 7, GOLD, 3) + l('M28 40V82M72 40V82', dk, 2, 0.5),
+      mask: () => p('M22 34L16 10L38 24Q50 20 62 24L84 10L78 34Q84 78 50 92Q16 78 22 34Z', c) + p('M30 46Q38 40 45 50Q38 55 30 46ZM70 46Q62 40 55 50Q62 55 70 46Z', INK, 0) + p('M36 68Q50 62 64 68Q58 80 50 80Q42 80 36 68Z', '#d8433c', 3) + l('M28 38L42 42M72 38L58 42', dk, 4),
+      sword: () => o('M30 74Q62 50 82 12', STEEL, 7) + l('M34 70Q64 47 81 18', '#fff', 2) + p('M20 62L40 82L34 87L15 68Z', GOLD, 3) + o('M24 78L12 90', c, 8),
+      armor: () => p('M26 16L42 20Q50 28 58 20L74 16L84 36L74 44V84Q50 94 26 84V44L16 36Z', c) + f('M26 44V84Q36 89 44 90V28L30 20Z', lt, 0.5) + l('M50 26V88M28 56Q50 64 72 56M28 70Q50 78 72 70', dk, 3),
+      bag: () => p('M36 30Q8 52 16 78Q50 96 84 78Q92 52 64 30Z', c) + p('M34 30L28 12Q50 22 72 12L66 30Z', lt) + l('M32 31H68', '#d8433c', 6) + f('M28 56Q26 70 34 78Q26 74 24 66Z', '#fff', 0.5),
+      jewel: () => p('M54 12Q88 16 86 50Q82 86 40 90Q24 88 26 78Q54 74 50 54Q22 56 20 34Q24 10 54 12Z', c) + e(46, 34, 8, 8, INK, 0) + l('M66 22Q78 32 76 50', '#fff', 5, 0.7),
+      feather: () => p('M18 90Q16 40 78 8Q92 44 60 66Q44 78 26 80Z', c) + f('M30 76Q30 44 74 16Q58 40 40 72Z', lt, 0.7) + l('M12 94Q36 60 70 22', '#fff6dc', 4) + l('M46 72L52 54M58 62L64 42', dk, 3),
+      fan: () => o('M50 62V94', WOOD, 7) + p('M50 66Q16 74 14 46Q10 16 50 10Q90 16 86 46Q84 74 50 66Z', c) + e(50, 38, 15, 15, GOLD, 3) + l('M24 40Q26 24 40 18', lt, 4),
+      mirror: () => p('M40 74L36 92H64L60 74Z', WOOD) + e(50, 44, 35, 35, GOLD) + e(50, 44, 25, 25, c, 3) + l('M36 46Q38 32 52 28', '#fff', 5, 0.8) + l('M56 60L66 48', '#fff', 3, 0.6),
+      banner: () => o('M24 8V94', WOOD, 5) + p('M26 14H82L72 36L82 58H26Z', c) + e(48, 36, 11, 11, '#fff', 0) + l('M60 58Q58 72 62 80M42 58Q44 68 40 74', c, 5),
+      scroll: () => p('M24 22H74V78H24Z', '#fff6dc') + p('M18 14H80V28H18ZM18 72H80V86H18Z', c) + l('M34 38H64M34 48H64M34 58H54', dk, 3.5) + l('M50 28V72', '#d8433c', 0),
+      drum: () => p('M18 32V68Q50 92 82 68V32Z', c) + e(50, 32, 32, 14, '#fff6dc') + l('M22 48V66M36 54V76M50 56V79M64 54V76M78 48V66', GOLD, 4) + o('M62 24L88 6', WOOD, 5),
+      cup: () => p('M12 36H88Q86 74 60 78L64 88H36L40 78Q14 74 12 36Z', c) + e(50, 36, 38, 11, lt) + e(50, 38, 28, 6, '#dff4ff', 0) + l('M24 52Q28 64 38 69', '#fff', 5, 0.55),
+      scale: () => p('M50 8Q88 26 84 58Q78 86 50 94Q22 86 16 58Q12 26 50 8Z', c) + f('M50 18Q28 30 26 56Q30 74 44 82Q34 50 50 18Z', lt, 0.8) + l('M50 26V84M66 34Q72 56 62 78', dk, 3),
+    };
+    const bg = { common: ['#f4f6fb', '#c6cede'], rare: ['#fff6d4', '#eabf4e'], unique: ['#f8e4ff', '#b684dc'] }[r.rarity];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><radialGradient id="b"><stop stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient></defs><rect x="3" y="3" width="114" height="114" rx="26" fill="url(#b)" stroke="${INK}" stroke-width="4"/><g transform="translate(14 12) scale(.92)" stroke-linejoin="round" stroke-linecap="round">${shapes[r.icon]()}</g></svg>`;
   });
 }

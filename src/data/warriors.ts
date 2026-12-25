@@ -6,7 +6,7 @@ import type { Effect, FactionId, LeaderMod, SpriteSpec, Stats, WarriorDef } from
  * sprites and the roster screen are all derived from this data.
  */
 type S = [hp: number, atk: number, def: number, luck: number, income: number, governance: number];
-interface Extra { lv?: number; capturable?: boolean; mob?: WarriorDef['mob'] }
+interface Extra { lv?: number; capturable?: boolean; mob?: WarriorDef['mob']; recruit?: boolean }
 
 const GROWTH: Record<string, Partial<Stats>> = {
   剛撃型: { hp: 2, atk: 0.9, def: 0.2, luck: 0.1 },
@@ -24,7 +24,7 @@ const w = (
   base: { hp: s[0], atk: s[1], def: s[2], luck: s[3], income: s[4], governance: s[5] },
   technique: { name: tech[0], mana: tech[1], effects: tech.slice(2) as Effect[] },
   leaderSkill: { name: leader[0], mods: leader[1] },
-  capturable: x.capturable ?? true, startLevel: x.lv ?? 1, mob: x.mob,
+  capturable: x.capturable ?? true, startLevel: x.lv ?? 1, mob: x.mob, recruit: x.recruit,
 });
 const hit = (value: number, o: { hits?: number; pierce?: boolean; drain?: number } = {}): Effect => ({ type: 'damage', target: 'one', value, ...o });
 const sweep = (value: number, hits?: number): Effect => ({ type: 'damage', target: 'all', value, ...(hits ? { hits } : {}) });
@@ -32,6 +32,10 @@ const flurry = (value: number, hits: number): Effect => ({ type: 'damage', targe
 const guard = (value: number, target: 'self' | 'allies' = 'allies'): Effect => ({ type: 'block', target, value });
 const heal = (value: number, target: 'self' | 'allies' = 'allies'): Effect => ({ type: 'heal', target, value });
 const st = (status: 'power' | 'weak' | 'vuln' | 'poison' | 'stun', target: 'one' | 'all' | 'self' | 'allies', value: number): Effect => ({ type: 'status', status, target, value });
+
+/** An ordinary person without a name of their own: weaker than named warriors, hired for gold, never captured. */
+const hire = (id: string, name: string, title: string, s: S, salary: number, growth: Parameters<typeof w>[6], tech: Parameters<typeof w>[7], leader: Parameters<typeof w>[8], sprite: SpriteSpec) =>
+  w(id, name, title, 'neutral', s, salary, growth, tech, leader, sprite, { capturable: false, recruit: true });
 
 const list: WarriorDef[] = [
   // ===== 赤ノ国 =====
@@ -122,7 +126,7 @@ const list: WarriorDef[] = [
     { body: 'golem', main: '#8a8a98', sub: '#f0a040', weapon: 'none' }, { lv: 2 }),
   w('okimaru', '沖丸', '離れ島の船幽霊', 'neutral', [62, 12, 8, 10, 80, 30], 290, '均整型', ['引き潮', 50, sweep(8), st('poison', 'all', 3)], ['底なしの柄杓', { openingPoison: 3 }],
     { body: 'skeleton', main: '#2a5a7a', sub: '#dfeae8', head: 'straw', weapon: 'spear' }, { lv: 2 }),
-  // ===== 浪人（仕官イベントで登場）=====
+  // ===== 流浪の武将（無の地に身を寄せ、捕縛で仲間になる）=====
   w('r_musou', '無想 一刀', '旅の剣豪', 'neutral', [60, 15, 7, 12, 80, 40], 360, '剛撃型', ['無想剣', 60, hit(32)], ['一刀の極意', { leaderDamagePct: 30, crit: 5 }],
     { body: 'robe', main: '#5a5a7a', sub: '#e0e0e8', head: 'topknot', hair: '#888890', weapon: 'katana', beard: true }, { lv: 3 }),
   w('r_ayame', '菖蒲', '元御庭番', 'neutral', [50, 12, 6, 16, 100, 50], 300, '幸運型', ['影縫い', 55, hit(12), st('stun', 'one', 1)], ['忍びの差配', { firstDraw: 1, evasion: 5 }],
@@ -130,10 +134,10 @@ const list: WarriorDef[] = [
   w('r_daikoku', '大黒屋 宗二', '隠居した豪商', 'neutral', [52, 8, 8, 14, 165, 80], 280, '内政型', ['大盤振る舞い', 40, guard(8), heal(4)], ['商いの才', { techCostPct: 10, killMana: 15 }],
     { body: 'robe', main: '#3a6a4a', sub: '#f0c850', head: 'topknot', hair: '#ccc', weapon: 'fan' }, { lv: 2 }),
   // ===== 補充兵（部隊が3人に満たない時だけ加わる）=====
-  w('ashigaru', '足軽', '雑兵', 'neutral', [40, 8, 5, 5, 90, 30], 0, '均整型', ['槍衾', 40, hit(14)], ['烏合の衆', {}],
-    { body: 'samurai', main: '#7a7060', sub: '#c8b890', head: 'jingasa', weapon: 'spear' }, { capturable: false, mob: 'human' }),
+  w('ashigaru', '足軽', '雑兵', 'neutral', [40, 8, 5, 5, 90, 30], 60, '均整型', ['槍衾', 40, hit(14)], ['烏合の衆', {}],
+    { body: 'samurai', main: '#7a7060', sub: '#c8b890', head: 'jingasa', weapon: 'spear' }, { capturable: false, mob: 'human', recruit: true }),
   w('nobushi', '野武士', '山野の荒くれ', 'neutral', [44, 9, 5, 6, 80, 25], 160, '頑健型', ['荒くれ斬り', 40, hit(15)], ['山賊の勢い', { damagePct: 5 }],
-    { body: 'samurai', main: '#6a5040', sub: '#a08860', head: 'spike', hair: '#3a2a20', weapon: 'katana', beard: true }, { capturable: false, mob: 'human' }),
+    { body: 'samurai', main: '#6a5040', sub: '#a08860', head: 'spike', hair: '#3a2a20', weapon: 'katana', beard: true }, { capturable: false, mob: 'human', recruit: true }),
   w('onibi', '鬼火', '彷徨う魂', 'neutral', [34, 10, 3, 16, 60, 10], 120, '幸運型', ['燐火', 40, st('poison', 'all', 3)], ['揺らめき', { evasion: 5 }],
     { body: 'flame', main: '#4ab0f0', sub: '#e8f8ff', weapon: 'none' }, { capturable: false, mob: 'yokai' }),
   w('kooni', '小鬼', '窟の下っ端', 'neutral', [42, 9, 5, 7, 60, 10], 140, '頑健型', ['棍棒ぶん回し', 40, sweep(7)], ['小鬼の群れ', { maxHpPct: 5 }],
@@ -144,6 +148,41 @@ const list: WarriorDef[] = [
     { body: 'fox', main: '#e8a050', sub: '#8a4a2a', weapon: 'none' }, { capturable: false, mob: 'yokai' }),
   w('gaikotsu', '骸兵', '荒れ地の亡者', 'neutral', [40, 10, 4, 4, 50, 10], 130, '剛撃型', ['錆び刀', 40, hit(16)], ['死者の行軍', { damagePct: 5 }],
     { body: 'skeleton', main: '#6a6058', sub: '#e4dcc4', head: 'jingasa', weapon: 'katana' }, { capturable: false, mob: 'yokai' }),
+  // ===== 募兵で雇える普通の人々（固有名のない者だけ。同じ者は1人まで。捕縛の対象にはならない）=====
+  hire('c_chounin', '町人', '腕に覚えのある商家の若衆', [34, 6, 4, 8, 125, 60], 70, '内政型', ['石つぶて', 30, flurry(4, 3)], ['町の寄り合い', { turnHeal: 1 }],
+    { body: 'robe', main: '#5a7a8a', sub: '#e8e0c8', head: 'topknot', hair: '#2a2a30', weapon: 'club' }),
+  hire('c_nouhei', '農兵', '鍬を槍に持ち替えた百姓', [42, 7, 5, 6, 110, 45], 70, '頑健型', ['畑仕込み', 35, hit(12)], ['村の結束', { maxHpPct: 4 }],
+    { body: 'robe', main: '#8a7a4a', sub: '#d8d0a8', head: 'straw', weapon: 'spear' }),
+  hire('c_miko', '見習い巫女', '修行中の社の娘', [36, 7, 5, 12, 105, 60], 90, '幸運型', ['お祓い', 35, guard(5)], ['祈りの声', { startBlock: 3 }],
+    { body: 'robe', main: '#f0f0f0', sub: '#d85050', head: 'pony', hair: '#3a2a2a', weapon: 'staff' }),
+  hire('c_kusuri', '薬売り', '諸国をめぐる行商人', [38, 7, 5, 10, 115, 50], 100, '内政型', ['万能膏', 40, heal(5)], ['常備薬', { turnHeal: 2 }],
+    { body: 'robe', main: '#6a9a6a', sub: '#f0e8d0', head: 'hood', weapon: 'staff' }),
+  hire('c_ryoushi', '猟師', '山を知る射手', [38, 9, 4, 10, 95, 30], 100, '均整型', ['獣射ち', 35, hit(10, { pierce: true })], ['風読み', { crit: 3 }],
+    { body: 'robe', main: '#7a5a3a', sub: '#c8b080', head: 'cowl', weapon: 'bow' }),
+  hire('c_teppou', '鉄砲足軽', '火縄銃の撃ち手', [38, 11, 3, 6, 80, 25], 130, '剛撃型', ['狙い撃ち', 50, hit(19)], ['火蓋を切れ', { damagePct: 4 }],
+    { body: 'samurai', main: '#4a5a6a', sub: '#c8a860', head: 'jingasa', weapon: 'gun' }),
+  hire('c_genin', '下忍', '里を出た若い忍び', [38, 11, 4, 14, 70, 20], 150, '幸運型', ['手裏剣', 40, flurry(6, 3)], ['忍び足', { evasion: 4 }],
+    { body: 'ninja', main: '#4a4a58', sub: '#a8a8b8', head: 'hood', weapon: 'katana' }),
+  hire('c_rounin', '浪人', '主家を失った剣士', [46, 11, 5, 8, 70, 25], 160, '剛撃型', ['袈裟斬り', 45, hit(18)], ['捨て身の剣', { damagePct: 6 }],
+    { body: 'robe', main: '#6a6058', sub: '#b8b0a0', head: 'pony', hair: '#2a2420', weapon: 'katana', beard: true }),
+  hire('c_yamabushi', '山伏', '霊山で修行を積む行者', [46, 9, 7, 8, 85, 40], 150, '鉄壁型', ['法螺の音', 45, guard(4), st('weak', 'one', 1)], ['山の行', { blockPct: 6 }],
+    { body: 'robe', main: '#d8c8a0', sub: '#8a5a3a', head: 'topknot', hair: '#4a4038', weapon: 'staff', beard: true }),
+  hire('c_souhei', '僧兵', '寺を守る荒法師たち', [54, 10, 7, 4, 75, 35], 180, '頑健型', ['薙ぎ払い', 45, sweep(8)], ['仏敵退散', { guardPct: 4 }],
+    { body: 'robe', main: '#e8e0d0', sub: '#4a4a50', head: 'cowl', weapon: 'naginata' }),
+  hire('c_jizamurai', '地侍', '土地に根を張る小領主', [50, 10, 7, 6, 110, 55], 190, '均整型', ['一番槍', 45, hit(16)], ['地の利', { startBlock: 4 }],
+    { body: 'samurai', main: '#7a8a5a', sub: '#d8c898', head: 'topknot', hair: '#2a2a2a', weapon: 'spear' }),
+  hire('c_aka', '赤ノ国の武士', '赤ノ国に連なる一般武士', [50, 12, 5, 6, 85, 35], 200, '剛撃型', ['赤備えの突き', 45, hit(19)], ['攻めの陣', { damagePct: 6 }],
+    { body: 'samurai', main: '#b83a3a', sub: '#e8c8a0', head: 'jingasa', weapon: 'katana' }),
+  hire('c_ao', '青ノ国の武士', '青ノ国に連なる一般武士', [52, 10, 8, 7, 90, 45], 200, '鉄壁型', ['水際の構え', 45, guard(7)], ['守りの陣', { startBlock: 5 }],
+    { body: 'samurai', main: '#3a6ab0', sub: '#d0e0f0', head: 'jingasa', weapon: 'spear' }),
+  hire('c_ki', '黄ノ国の武士', '黄ノ国に連なる一般武士', [50, 10, 6, 9, 105, 45], 200, '均整型', ['金の一振り', 45, hit(14), guard(4, 'self')], ['勢いの陣', { crit: 5 }],
+    { body: 'samurai', main: '#c8982a', sub: '#f0e0b0', head: 'jingasa', weapon: 'naginata' }),
+  hire('c_kiba', '騎馬武者', '馬上槍の使い手', [54, 12, 6, 7, 80, 35], 230, '剛撃型', ['騎馬突き', 50, hit(21)], ['駆け足', { openingVuln: 1 }],
+    { body: 'samurai', main: '#6a4a3a', sub: '#d8b070', head: 'antlers', weapon: 'spear' }),
+  hire('c_ashigarudai', '足軽大将', '雑兵をまとめる古強者', [56, 11, 8, 6, 90, 50], 240, '頑健型', ['突撃の下知', 50, sweep(9)], ['足並みの号令', { maxHpPct: 7 }],
+    { body: 'samurai', main: '#5a5a4a', sub: '#d8c070', head: 'horns', weapon: 'spear' }),
+  hire('c_samuraidai', '侍大将', '一隊を預かる一般の武将', [58, 11, 9, 7, 95, 55], 270, '均整型', ['采配一閃', 50, hit(20)], ['隊伍の采配', { damagePct: 5, guardPct: 4 }],
+    { body: 'samurai', main: '#4a4a6a', sub: '#e0b050', head: 'crescent', weapon: 'katana' }),
   // ===== 最終決戦（PROVISIONAL：詳細未確定）=====
   w('tenma', '天魔 アマツカミ', '天より降りし侵略者', 'neutral', [440, 12, 10, 8, 0, 0], 0, '均整型', ['天罰', 0, sweep(16)], ['天上の威', { guardPct: 8 }],
     { body: 'tenma', main: '#f0e8ff', sub: '#b04ae0', weapon: 'none' }, { capturable: false }),
@@ -155,7 +194,8 @@ const list: WarriorDef[] = [
 
 export const WARRIORS: Record<string, WarriorDef> = Object.fromEntries(list.map((d) => [d.id, d]));
 export const BOSS_PARTY = ['tenma', 'tenhei_y', 'tenhei_i'];
-/** Warriors present in the world when a game starts (mobs and boss units are created on demand). */
-export const ROSTER_IDS = list.filter((d) => !d.mob && !BOSS_PARTY.includes(d.id)).map((d) => d.id);
+/** Named warriors, each existing once in the world. Mobs, hired hands and boss units are created on demand. */
+export const ROSTER_IDS = list.filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id)).map((d) => d.id);
 export const mobIds = (kind: 'human' | 'yokai') => list.filter((d) => d.mob === kind).map((d) => d.id);
 export const YOKAI_BODIES = new Set(['oni', 'kappa', 'fox', 'skeleton', 'tengu', 'flame', 'golem', 'dragon']);
+export const RECRUIT_IDS = list.filter((d) => d.recruit).map((d) => d.id);

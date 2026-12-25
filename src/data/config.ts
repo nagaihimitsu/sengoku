@@ -47,8 +47,29 @@ export const PROVISIONAL = {
   reservesWanted: 3,
   autoBattleExponent: 4,      // higher = fewer upsets when AI factions fight each other
 
-  // --- events (content undecided) ---
-  eventChance: 0.4, merchantPrice: 1200, roninPrice: 2400, harvestMoney: 800,
+  // --- gold: prices and rewards grow with every rival capital taken, as income does ---
+  priceGrowthPerCapital: 1.25,
+
+  // --- stories tied to a place ---
+  noticeChance: 0.5,          // per turn, for each stationed place whose story is untold
+  noticeMax: 2,               // stories signalled at the same time
+  siteFoeLevel: 7, siteFoeLevelPerTurns: 4,
+
+  // --- travelling merchant ---
+  merchantFirst: 0.3,         // chance after the first win; also the chance two wins after a visit
+  merchantStep: 0.2,          // added for each further win without a visit; never twice in a row
+  shopCards: { common: 3, rare: 2 }, shopRelics: { common: 1, rare: 1 },
+  cardPrice: { common: 500, rare: 1100 }, relicPrice: { common: 1500, rare: 2600 },
+  priceSpread: 0.12, saleFactor: 0.5,
+  removalPrice: 500, removalStep: 250,
+  minDeck: 5,                 // cards cannot be removed below this size
+
+  // --- recruiting ordinary people: price = what they are worth at the level they join with ---
+  recruitPerPower: 1900, recruitPowerExponent: 1.2, recruitPerIncome: 3, recruitIncomeFrom: 60,
+  recruitGrowthPerCapital: 0.5,
+
+  // --- named warriors without a lord ---
+  wandererChance: 0.35,       // per turn and warrior: takes over a neutral space, where they can be captured
   rareChance: 0.25,
   maxLog: 80,
 };

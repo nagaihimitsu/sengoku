@@ -16,7 +16,9 @@ export type Effect =
   | { type: 'status'; target: Target; status: StatusId; value: number }
   | { type: 'draw'; value: number }
   | { type: 'energy'; value: number }
-  | { type: 'mana'; value: number };
+  | { type: 'mana'; value: number }
+  /** Hurts the whole party if still in hand when the turn ends; playing it only gets rid of it for now. */
+  | { type: 'curse'; value: number };
 
 export interface Technique { name: string; mana: number; effects: Effect[] }
 
@@ -43,11 +45,35 @@ export interface WarriorDef {
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
   mob?: 'human' | 'yokai' | 'heaven';
+  /** Ordinary person anyone can hire. Named warriors must never have this: they are won by capture. */
+  recruit?: boolean;
 }
 export interface CardDef {
   id: string; name: string; energy: number; mana: number; effect: Effect;
-  rarity: 'starter' | 'common' | 'rare'; source: Array<'battle' | 'event'>;
+  rarity: 'starter' | 'common' | 'rare' | 'curse'; source: Array<'battle' | 'event'>;
 }
+/** Campaign-long treasures. */
+export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice';
+export type RelicIcon = 'charm' | 'box' | 'mask' | 'sword' | 'armor' | 'bag' | 'jewel' | 'feather' | 'fan' | 'mirror' | 'banner' | 'scroll' | 'drum' | 'cup' | 'scale';
+export interface RelicDef {
+  id: string; name: string; rarity: 'common' | 'rare' | 'unique'; icon: RelicIcon; tint: string;
+  mods?: Partial<Record<LeaderMod, number>>; perks?: Partial<Record<RelicPerk, number>>;
+}
+
+// ---------- stories tied to one place ----------
+export type SiteFx =
+  | { t: 'gold'; n: number }
+  | { t: 'pick'; pool: 'any' | 'rare' }        // choose one of three cards
+  | { t: 'gain'; id: string }                  // a specific card
+  | { t: 'remove' } | { t: 'swap'; pool: 'any' | 'rare' }
+  | { t: 'relic'; id: string }                 // a relic id, 'common' or 'rare'
+  | { t: 'exp'; n: number; all: boolean }      // the stationed warrior, or everyone
+  | { t: 'omen'; name: string; battles: number; mods: Partial<Record<LeaderMod, number>> }
+  | { t: 'fight'; foes: [string, string, string]; tier: number; win: SiteFx[]; lose: SiteFx[] };
+export interface SiteOutcome { weight?: number; text: string; fx: SiteFx[]; goto?: string }
+export interface SiteOption { label: string; cost?: number; outcomes: SiteOutcome[] }
+export interface SiteEventDef { site: string; title: string; who: string; nodes: Record<string, { text: string; options: SiteOption[] }> & { start: { text: string; options: SiteOption[] } } }
+
 export interface FactionDef { id: FactionId; name: string; short: string; color: string; dark: string; capital: string | null; intro: string }
 export interface TerritoryDef {
   id: string; name: string; owner: FactionId; capital: boolean; income: number; terrain: Terrain;
@@ -70,14 +96,14 @@ export interface HandCard { uid: number; id: string }
 export interface BattleState {
   /** Summed landmark bonuses of each side. */
   land: Record<Side, Partial<Record<LeaderMod, number>>>;
-  kind: 'offense' | 'defense' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
+  kind: 'offense' | 'defense' | 'event' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
   territory: string | null; terrain: Terrain; turn: number; phase: 'player' | 'won' | 'lost';
   energy: number; energyPerTurn: number; mana: number; manaRegen: number; drawPerTurn: number;
   draw: HandCard[]; hand: HandCard[]; discard: HandCard[]; units: Unit[]; captureUsed: boolean;
 }
 export interface UnitSnap { hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
-  | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'down' | 'stunned' | 'guard'
+  | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
   type: BattleEventType; from?: number; to?: number; amount?: number; crit?: boolean; blocked?: number; text?: string;
@@ -87,18 +113,27 @@ export interface BattleEvent {
 // ---------- strategic state ----------
 export interface WarriorState {
   id: string; defId: string; faction: FactionId; homeFaction: FactionId; level: number; exp: number;
-  /** captured = alive but serving the faction that captured them. ronin = alive, serving nobody. */
+  /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. */
   status: 'alive' | 'captured' | 'dead' | 'ronin'; territory: string | null;
 }
 export type Phase =
-  | 'player' | 'event' | 'ai' | 'defenseSelect' | 'battle' | 'result' | 'bossSelect' | 'victory' | 'gameover';
+  | 'player' | 'event' | 'shop' | 'ai' | 'defenseSelect' | 'battle' | 'result' | 'bossSelect' | 'victory' | 'gameover';
 export interface BattleResult {
+  /** False when land changed hands without a battle. */
+  fought: boolean;
   won: boolean; kind: BattleState['kind']; territory: string | null; ownerChanged: boolean; attacker: BattleState['attacker'];
   exp: Array<{ warriorId: string; gained: number; levels: number; level: number }>;
   dead: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
   cards: string[]; cardBlocked: boolean;
 }
-export interface GameEvent { id: string; cards: string[]; ronin: string | null }
+/** A place's story in progress. `todo` holds consequences that still have to be applied, in order. */
+export interface SiteVisit {
+  site: string; node: string; stage: 'choose' | 'pick' | 'remove' | 'swap' | 'party' | 'end';
+  text: string; notes: Array<{ text: string; good: boolean }>; todo: SiteFx[]; cards: string[];
+}
+export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
+export interface ShopState { cards: ShopItem[]; relics: ShopItem[]; removed: boolean; next: Phase }
+export interface Omen { name: string; battles: number; mods: Partial<Record<LeaderMod, number>> }
 export interface LogEntry { turn: number; text: string; faction?: FactionId; important?: boolean }
 export interface GameState {
   version: number; rng: number; turn: number; phase: Phase; player: MajorId; money: number;
@@ -106,5 +141,10 @@ export interface GameState {
   eliminated: FactionId[]; warriors: Record<string, WarriorState>; nextId: number;
   deck: string[]; cardGained: boolean; attacked: boolean; conqueredCapitals: string[];
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
-  result: BattleResult | null; event: GameEvent | null; economy: { income: number; salary: number } | null; log: LogEntry[];
+  result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
+  relics: string[]; omens: Omen[];
+  /** noticed = a stationed warrior is signalling; done = the story has happened and never returns. */
+  sites: { noticed: string[]; done: string[] };
+  /** wins since the merchant last came, and how many cards they have removed (each removal costs more). */
+  merchant: { wins: number; removals: number }; economy: { income: number; salary: number } | null; log: LogEntry[];
 }

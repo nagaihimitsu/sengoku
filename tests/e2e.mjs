@@ -46,6 +46,9 @@ async function run(name, viewport, touch) {
   await idle();
   assert(await page.locator('.hc').count() === 5 && (await page.locator('.energy').textContent()).includes('3/3'), `${name}: battle opens with 5 cards and 3 energy`);
   await shot('5-battle'); await noOverflow('battle');
+  await btn('募兵').last().click();
+  assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the middle of a battle`);
+  await btn('閉じる').last().click();
   await page.locator('.unit.ally .techbtn').first().click();
   if (await page.locator('.unit.enemy.aim').count()) await page.locator('.unit.enemy.aim .figure').first().click();
   await idle();
@@ -68,10 +71,11 @@ async function run(name, viewport, touch) {
   await shot('7-result');
   const title = await page.locator('.modal h2').textContent();
   assert(/制圧|失敗/.test(title), `${name}: battle reaches a result (${title})`);
+  const leaveShop = async () => { if (await btn('店を出る').count()) await btn('店を出る').click(); }; // the merchant may come after any win
   if (await page.locator('.pick').count()) {
-    await page.locator('.pick').first().click(); await btn('この札を得る').click();
+    await page.locator('.pick').first().click(); await btn('この札を得る').click(); await leaveShop();
     assert((await btn(/^札/).textContent()).includes('11'), `${name}: reward card joins the deck`);
-  } else await btn('進む').click();
+  } else { await btn('進む').click(); await leaveShop(); }
   await btn(/^設定/).click(); await btn('記録する').click();
 
   await btn('ターン終了').click();
@@ -85,7 +89,61 @@ async function run(name, viewport, touch) {
   assert(!errors.length, `${name}: no runtime errors ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** Story of a place, then the merchant, from prepared saves so that nothing depends on luck. */
+async function places(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), Shop = await server.ssrLoadModule('/src/engine/shop.ts');
+  const s = G.newGame('blue', 7); s.money = 6000; s.sites.noticed = ['aomine'];
+  const m = G.newGame('blue', 7); m.money = 6000; Shop.openShop(m, 'player');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const btn = (t) => page.getByRole('button', { name: t });
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
+  await open(s);
+  assert(await page.locator('.emote').count() === 1, `${name}: a warrior signals a story`);
+  await shot('11-emote');
+  await btn(/^蒼嶺城.*逸話あり/).click();
+  await shot('12-visit');
+  await btn('訪れる').click();
+  await wide('story'); await shot('13-story');
+  await btn('募兵').last().click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens during a story`); await page.locator('.over footer .btn').first().click();
+  await btn(/^先祖に札を供える/).click();
+  await page.locator('.cardgrid .pick').first().click();
+  await shot('14-remove');
+  await btn('この札を手放す').click(); await shot('15-end');
+  await btn('この地を後にする').click();
+  await page.locator('.cmd .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
+  assert(!(await page.locator('.me').textContent()).includes('第1ターン') || await page.locator('.modal h2').count() === 1, `${name}: the visit spent the turn`);
+  assert(await page.locator('.label.castle u.done').count() === 1 && await page.locator('.emote').count() === 0, `${name}: the story is marked as finished`);
+  await open(m);
+  await wide('shop'); await shot('16-shop');
+  await btn('募兵').last().click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the shop`); await page.locator('.over footer .btn').first().click();
+  await page.locator('.ware.cards').first().click(); await btn(/を買う$/).click();
+  assert(await page.locator('.price.sold').count() === 1, `${name}: a bought card is sold out`);
+  await page.locator('.ware.purge').click(); await page.locator('.cardgrid .pick').first().click(); await btn(/^手放す/).click();
+  await page.locator('.ware.relics').first().click(); await shot('17-bought'); await btn(/を買う$/).click();
+  assert(await page.locator('.price.sold').count() === 3, `${name}: removal and relic are bought too`);
+  await btn('店を出る').click();
+  assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the relic is shown on the map`);
+  await shot('18-relic');
+  await btn('募兵').last().click();
+  await wide('recruiting'); await shot('19-recruit');
+  const row = page.locator('.over .wrow', { hasText: '町人' });
+  await row.click(); await btn(/^町人を雇う/).click();
+  assert((await row.textContent()).includes('雇用中') && await page.locator('.over footer .btn.gold').isDisabled(), `${name}: the same person cannot be hired twice`);
+  await page.locator('.over .wrow', { hasText: '野武士' }).click();
+  await shot('20-hired');
+  await page.locator('.over footer .btn').first().click();
+  await btn(/^武将/).click();
+  assert(await page.locator('.wrow', { hasText: '町人' }).count() === 1, `${name}: the hired hand is in the roster`);
+  assert(!errors.length, `${name}: no runtime errors in stories and shop ${errors.join(' | ')}`);
+  await ctx.close();
+}
 try {
-  await Promise.all([run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
+  await Promise.all([places('desktop', { width: 1280, height: 800 }, false), places('phone', { width: 390, height: 844 }, true), run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

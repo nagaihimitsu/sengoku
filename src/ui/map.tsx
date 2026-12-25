@@ -7,6 +7,7 @@ import roofYellow from '../assets/roof-yellow.png';
 import { FACTIONS } from '../data/factions';
 import { BUILDINGS, MAP_SIZE, ROADS, TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import * as G from '../engine/strategy';
+import { siteStatus } from '../engine/sites';
 import type { FactionId, GameState } from '../engine/types';
 import { Sprite } from './common';
 
@@ -110,17 +111,17 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
           })}
         </svg>
         {[...TERRITORY_IDS].sort((a, b) => TERRITORIES[a].y - TERRITORIES[b].y).map((t) => {
-          const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t);
+          const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), story = siteStatus(g, t) === 'available';
           return (
             <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${targets.has(t) ? 'target' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
-              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}`}>
-              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'circle' ? 46 : d.kind === 'castle' ? 58 : 54} /></span>}
+              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}`}>
+              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'circle' ? 46 : d.kind === 'castle' ? 58 : 54} />{story && <span class="emote">！</span>}</span>}
             </button>
           );
         })}
         {TERRITORY_IDS.map((t) => { // names sit above every figure so that none is covered
-          const d = TERRITORIES[t], f = g.owner[t];
-          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <i>本拠</i>}{d.kind === 'landmark' && <i>名所</i>}{d.name}</span></span>;
+          const d = TERRITORIES[t], f = g.owner[t], st = siteStatus(g, t);
+          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <i>本拠</i>}{d.kind === 'landmark' && <i>名所</i>}{d.name}{st !== 'none' && <u class={st}>{st === 'done' ? '✓' : st === 'available' ? '！' : '？'}</u>}</span></span>;
         })}
       </div>
       <div class="zoom" onClick={(e) => e.stopPropagation()}>

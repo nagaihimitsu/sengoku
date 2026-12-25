@@ -35,6 +35,8 @@ const list: CardDef[] = [
   { id: 'suki', name: '隙を突く', energy: 1, mana: 0, effect: { type: 'status', target: 'one', status: 'vuln', value: 3 }, rarity: 'common', source: ['battle'] },
   { id: 'dokuya', name: '毒矢', energy: 1, mana: 0, effect: { type: 'status', target: 'one', status: 'poison', value: 6 }, rarity: 'common', source: ['battle'] },
   { id: 'dokugiri', name: '毒霧', energy: 2, mana: 0, effect: { type: 'status', target: 'all', status: 'poison', value: 5 }, rarity: 'rare', source: ['battle', 'event'] },
+  // --- harmful; only from the stories of certain places ---
+  { id: 'onnen', name: '怨念', energy: 1, mana: 0, effect: { type: 'curse', value: 3 }, rarity: 'curse', source: [] },
 ];
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map((c) => [c.id, c]));

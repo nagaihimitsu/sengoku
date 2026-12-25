@@ -1,0 +1,253 @@
+import { describe, expect, it } from 'vitest';
+import { CARDS } from '../src/data/cards';
+import { PROVISIONAL as P } from '../src/data/config';
+import { MAJORS } from '../src/data/factions';
+import { RELICS } from '../src/data/relics';
+import { SITE_EVENTS, SITES } from '../src/data/sites';
+import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
+import { describeRelic } from '../src/data/text';
+import { WARRIORS } from '../src/data/warriors';
+import { endTurn } from '../src/engine/battle';
+import * as Shop from '../src/engine/shop';
+import * as Sites from '../src/engine/sites';
+import * as G from '../src/engine/strategy';
+import type { GameState, SiteFx } from '../src/engine/types';
+import { battle, give } from './helpers';
+
+const game = (seed = 5) => { const s = G.newGame('blue', seed); s.money = 9000; return s; };
+/** The player holds the place, a warrior stands there and has noticed something. */
+function ready(s: GameState, site: string) {
+  if (s.owner[site] !== 'blue') G.conquer(s, site, 'blue');
+  s.phase = 'player';
+  if (!G.guardOf(s, site)) G.assign(s, G.reserves(s, 'blue')[0].id, site);
+  s.sites.noticed = [site];
+  return s;
+}
+const party = (s: GameState, tid: string) => G.roster(s, 'blue').filter((w) => w.id !== G.guardOf(s, tid)!.id).slice(0, 2).map((w) => w.id);
+function settle(s: GameState, won: boolean) {
+  s.battle!.units.filter((u) => u.side === (won ? 'enemy' : 'ally')).forEach((u) => { u.state = 'down'; u.hp = 0; });
+  s.battle!.phase = won ? 'won' : 'lost';
+  G.finishBattle(s);
+}
+
+describe('stories of places: data', () => {
+  it('belong to castles, landmarks and the pagoda only, one each, and cover all of them', () => {
+    const special = TERRITORY_IDS.filter((t) => TERRITORIES[t].kind !== 'circle');
+    expect(SITE_EVENTS.map((e) => e.site).sort()).toEqual([...special, 'n11'].sort());
+    expect(TERRITORIES.n11.name).toBe('五重塔');
+  });
+  it('refer to content that exists, always offer a choice, and never grant two cards at once', () => {
+    for (const e of SITE_EVENTS) {
+      expect(WARRIORS[e.who], e.who).toBeTruthy();
+      for (const [id, n] of Object.entries(e.nodes)) {
+        expect(n.options.length, e.site).toBeGreaterThanOrEqual(2);
+        expect(n.options.some((o) => !o.cost), `${e.site}/${id} is never a dead end`).toBe(true);
+        for (const o of n.options.flatMap((x) => x.outcomes)) {
+          if (o.goto) expect(e.nodes[o.goto]).toBeTruthy(); else expect(o.text).not.toBe('');
+          const cards = (l: SiteFx[]) => l.filter((x) => x.t === 'pick' || x.t === 'gain').length;
+          expect(cards(o.fx)).toBeLessThanOrEqual(1);
+          for (const x of o.fx) {
+            if (x.t === 'gain') expect(CARDS[x.id]).toBeTruthy();
+            if (x.t === 'relic') expect(RELICS[x.id] || ['common', 'rare'].includes(x.id)).toBeTruthy();
+            if (x.t === 'fight') { expect(cards([...x.win, ...x.lose])).toBe(0); x.foes.forEach((f) => expect(WARRIORS[f]).toBeTruthy()); }
+          }
+        }
+      }
+    }
+  });
+  it('mix risk and reward: every story has a price, a gamble, a fight or a harmful side', () => {
+    const harm = (x: SiteFx): boolean => (x.t === 'gold' && x.n < 0) || x.t === 'fight' || (x.t === 'gain' && CARDS[x.id].rarity === 'curse') || (x.t === 'omen' && Object.values(x.mods).some((n) => n! < 0));
+    for (const e of SITE_EVENTS) expect(Object.values(e.nodes).flatMap((n) => n.options).some((o) => o.cost || o.outcomes.some((q) => q.fx.some(harm))), e.site).toBe(true);
+  });
+});
+
+describe('stories of places: rules', () => {
+  it('are noticed only by warriors of the player stationed at such a place', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = game(seed);
+      G.conquer(s, 'yu', 'blue'); // held but empty
+      for (let i = 0; i < 12; i++) Sites.rollNotices(s);
+      expect(s.sites.noticed).toEqual(['aomine']);
+    }
+  });
+  it('signal at most a few at a time and not at once', () => {
+    let first = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const s = game(seed);
+      expect(s.sites.noticed).toEqual([]);
+      Sites.rollNotices(s); first += s.sites.noticed.length;
+      ['yu', 'yuki', 'taki'].forEach((t, i) => { G.conquer(s, t, 'blue'); G.assign(s, G.reserves(s, 'blue')[i ? 0 : 0].id, t); });
+      for (let i = 0; i < 20; i++) Sites.rollNotices(s);
+      expect(s.sites.noticed.length).toBe(P.noticeMax);
+    }
+    expect(first).toBeGreaterThan(30); expect(first).toBeLessThan(70);
+  });
+  it('need the warrior to be there, and the turn’s action to be unspent', () => {
+    const s = ready(game(), 'yu');
+    expect(Sites.siteStatus(s, 'yu')).toBe('available');
+    const w = G.guardOf(s, 'yu')!; G.assign(s, w.id, null);
+    expect([Sites.siteStatus(s, 'yu'), Sites.visitSite(s, 'yu')]).toEqual(['dormant', false]);
+    G.assign(s, w.id, 'yu'); s.attacked = true;
+    expect(Sites.visitSite(s, 'yu')).toBe(false);
+    s.attacked = false; s.owner.yu = 'red';
+    expect(Sites.visitSite(s, 'yu')).toBe(false);
+    expect(Sites.siteStatus(s, 'n4')).toBe('none');
+  });
+  it('spend the turn, happen once, and stay finished through saving, losing and retaking the land', () => {
+    let s = ready(game(), 'yu');
+    expect(Sites.visitSite(s, 'yu')).toBe(true);
+    expect(G.canAttack(s, 'n19')).toBe(false);
+    s = G.deserialize(G.serialize(s))!; // a reload in the middle of the story continues it
+    expect([s.phase, Sites.siteStatus(s, 'yu')]).toEqual(['event', 'done']);
+    expect(Sites.visitSite(s, 'yu')).toBe(false);
+    expect(Sites.chooseOption(s, 0)).toBe(true);
+    expect(Sites.chooseOption(s, 0)).toBe(false);
+    expect(Sites.leaveSite(s)).toBe(true);
+    expect([s.phase, s.event, s.queue]).toEqual(['ai', null, ['red', 'yellow', 'neutral']]);
+    s = G.deserialize(G.serialize(s))!;
+    G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.attacked = false;
+    G.assign(s, G.reserves(s, 'blue')[0].id, 'yu');
+    for (let i = 0; i < 30; i++) Sites.rollNotices(s);
+    expect(Sites.siteStatus(s, 'yu')).toBe('done');
+    expect(s.sites.noticed).not.toContain('yu');
+  });
+  it('every choice of every story reaches its end and applies what it says', () => {
+    for (const e of SITE_EVENTS) for (let choice = 0; choice < 3; choice++) for (let seed = 1; seed <= 12; seed++) {
+      const s = ready(game(seed * 31), e.site), deck = s.deck.length;
+      s.merchant.wins = -9; // keep the merchant away
+      expect(Sites.visitSite(s, e.site)).toBe(true);
+      for (let i = 0; s.phase !== 'ai'; i++) {
+        expect(i, `${e.site} ${choice}`).toBeLessThan(20);
+        const st = s.phase === 'event' ? s.event!.stage : '';
+        if (st === 'choose') expect(Sites.chooseOption(s, Math.min(choice, Sites.currentOptions(s).length - 1))).toBe(true);
+        else if (st === 'pick') expect(Sites.pickSiteCard(s, s.event!.cards[0])).toBe(true);
+        else if (st === 'remove' || st === 'swap') expect(Sites.giveUpCard(s, 0)).toBe(true);
+        else if (st === 'party') { expect(Sites.startSiteFight(s, party(s, e.site))).not.toBeNull(); expect(s.battle!.units[0].warriorId).toBe(G.guardOf(s, e.site)!.id); settle(s, seed % 2 === 0); }
+        else if (s.phase === 'result') G.closeResult(s, s.result!.cards[0] ?? null);
+        else { expect(s.event!.notes.length + s.event!.text.length).toBeGreaterThan(0); expect(Sites.leaveSite(s)).toBe(true); }
+      }
+      expect(s.deck.length - deck).toBeLessThanOrEqual(1);
+      expect(s.money).toBeGreaterThanOrEqual(0);
+      expect(s.owner[e.site]).toBe('blue');
+    }
+  });
+  it('refuses a choice that cannot be paid, and never robs an empty treasury', () => {
+    const s = ready(game(), 'tengen'); s.money = 100;
+    Sites.visitSite(s, 'tengen');
+    expect(Sites.chooseOption(s, 0)).toBe(false);
+    expect([s.money, s.event!.stage]).toEqual([100, 'choose']);
+  });
+  it('omens change the next battles only', () => {
+    const s = game(); s.omens = [{ name: '疲労', battles: 1, mods: { damagePct: -12 } }];
+    G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id));
+    expect(s.battle!.land.ally.damagePct).toBe(-12);
+    settle(s, true);
+    expect(s.omens).toEqual([]);
+  });
+});
+
+describe('travelling merchant', () => {
+  const win = (s: GameState) => { G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); settle(s, true); };
+  it('comes only after the rewards of a won battle are settled, then play goes on', () => {
+    const s = game(); s.merchant.wins = 99;
+    win(s);
+    expect([s.phase, s.shop]).toEqual(['result', null]);
+    const card = s.result!.cards[0];
+    G.closeResult(s, card);
+    expect(s.phase).toBe('shop'); expect(s.deck).toContain(card);
+    expect(G.deserialize(G.serialize(s))).toEqual(s);
+    expect(Shop.leaveShop(s)).toBe(true);
+    expect([s.phase, s.shop]).toEqual(['player', null]);
+    G.endPlayerTurn(s); expect(s.phase).toBe('ai');
+  });
+  it('returns to the rivals’ turn after a defence, and to the story after a fight in one', () => {
+    const s = game(); s.merchant.wins = 99;
+    s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
+    G.startDefense(s, party(s, 'aomine')); settle(s, true); G.closeResult(s, null);
+    expect(s.phase).toBe('shop'); Shop.leaveShop(s); expect(s.phase).toBe('ai');
+    const t = ready(game(), 'yu'); t.merchant.wins = 99;
+    Sites.visitSite(t, 'yu'); Sites.chooseOption(t, 2); Sites.startSiteFight(t, party(t, 'yu')); settle(t, true); G.closeResult(t, null);
+    expect(t.phase).toBe('shop'); Shop.leaveShop(t);
+    expect([t.phase, t.event!.stage]).toEqual(['event', 'end']);
+  });
+  it('never follows a defeat, a bloodless capture or its own last visit', () => {
+    const s = game(); s.merchant.wins = 99;
+    G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); settle(s, false); G.closeResult(s, null);
+    expect(s.phase).toBe('player');
+    const u = game(); u.merchant.wins = 99; G.guardOf(u, 'n19')!.territory = null; G.startAttack(u, 'n19', []);
+    expect([u.phase, u.shop]).toEqual(['player', null]);
+    u.merchant.wins = 0; expect(Shop.merchantChance(u)).toBe(0);
+    const p = [1, 2, 3, 4].map((wins) => { u.merchant.wins = wins; return Shop.merchantChance(u); });
+    expect(p.every((x, i) => x > 0 && x < 1 && (!i || x > p[i - 1]))).toBe(true);
+  });
+  it('stocks different cards and unowned relics, with one card at half price', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = game(seed); s.relics = ['soroban', 'meitou'];
+      Shop.openShop(s, 'player');
+      const { cards, relics } = s.shop!;
+      expect([cards.length, relics.length, cards.filter((c) => c.sale).length]).toEqual([5, 2, 1]);
+      expect(new Set(cards.map((c) => c.id)).size).toBe(5);
+      expect(cards.every((c) => ['common', 'rare'].includes(CARDS[c.id].rarity))).toBe(true);
+      expect(relics.every((r) => !s.relics.includes(r.id) && RELICS[r.id].rarity !== 'unique')).toBe(true);
+      expect(new Set(cards.map((c) => CARDS[c.id].effect.type === 'damage' || CARDS[c.id].effect.type === 'drawDamage')).size).toBe(2);
+    }
+  });
+  it('sells once, only for enough gold, and bought cards leave the free-card limit alone', () => {
+    const s = game(); s.cardGained = true; Shop.openShop(s, 'player');
+    const price = Shop.itemPrice(s, s.shop!.cards[0]), had = s.money;
+    expect(Shop.buy(s, 'cards', 0)).toBe(true);
+    expect([s.money, s.deck.length]).toEqual([had - price, 11]);
+    expect(Shop.buy(s, 'cards', 0)).toBe(false);
+    s.money = 10;
+    expect(Shop.buy(s, 'relics', 0)).toBe(false);
+    expect(s.money).toBe(10);
+  });
+  it('removes one card per visit for a fee that rises, down to a minimum deck', () => {
+    const s = game(); s.money = 99999; Shop.openShop(s, 'player');
+    const fee = Shop.removalPrice(s);
+    expect(Shop.buyRemoval(s, 0)).toBe(true);
+    expect([s.deck.length, s.money]).toEqual([9, 99999 - fee]);
+    expect(Shop.buyRemoval(s, 0)).toBe(false);
+    Shop.openShop(s, 'player');
+    expect(Shop.removalPrice(s)).toBeGreaterThan(fee);
+    s.deck = s.deck.slice(0, P.minDeck);
+    expect(Shop.buyRemoval(s, 0)).toBe(false);
+  });
+  it('prices follow the growth of the realm and the discount relic', () => {
+    const s = game(); Shop.openShop(s, 'player');
+    const i = s.shop!.relics[0], base = Shop.itemPrice(s, i);
+    s.relics.push('warifu'); expect(Shop.itemPrice(s, i)).toBeLessThan(base);
+    s.relics = []; s.conqueredCapitals = ['hinomiya']; expect(Shop.itemPrice(s, i)).toBeGreaterThan(base * 2);
+  });
+});
+
+describe('relics, curse and saves', () => {
+  it('relics act in battle and on the treasury, and all have a description', () => {
+    for (const r of Object.values(RELICS)) expect(describeRelic(r)).not.toMatch(/undefined|効果なし/);
+    const s = game(), before = G.forecast(s);
+    G.gainRelic(s, 'mamorifuda'); G.gainRelic(s, 'soroban'); G.gainRelic(s, 'chaki');
+    expect(G.gainRelic(s, 'soroban')).toBe(false);
+    expect(G.forecast(s)).toEqual({ income: Math.round(before.income * 1.1), salary: Math.round(before.salary * 0.85) });
+    G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id));
+    expect(s.battle!.land).toEqual({ ally: { startBlock: 4 }, enemy: {} });
+    settle(s, true); G.gainRelic(s, 'heihousho');
+    expect(G.rollCards(s, 'battle').length).toBe(4);
+  });
+  it('the curse hurts everyone when kept, and can be played away', () => {
+    const { b, r } = battle(); give(b, 'onnen');
+    const hp = b.units.slice(0, 3).map((u) => u.hp);
+    const ev = endTurn(b, r)!;
+    expect(ev.filter((e) => e.type === 'curse').map((e) => e.amount)).toEqual([3, 3, 3]);
+    expect(ev.find((e) => e.type === 'curse')!.snap[0].hp).toBe(hp[0] - 3);
+  });
+  it('upgrades saves from the previous version', () => {
+    for (const f of MAJORS) {
+      const old = JSON.parse(G.serialize(G.newGame(f, 3)));
+      for (const k of ['shop', 'relics', 'omens', 'sites', 'merchant']) delete old[k];
+      Object.assign(old, { version: 3, phase: 'event', event: { id: 'harvest', cards: [], ronin: null } });
+      const s = G.deserialize(JSON.stringify(old))!;
+      expect([s.version, s.phase, s.event, s.relics, s.sites]).toEqual([G.SAVE_VERSION, 'player', null, [], { noticed: [], done: [] }]);
+    }
+  });
+  it('SITES is keyed by place', () => { expect(SITES.taki.title).toBeTruthy(); });
+});

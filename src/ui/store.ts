@@ -5,6 +5,9 @@ import type { BattleEvent, GameState, MajorId } from '../engine/types';
 type Slot = 'auto' | 'manual';
 const key = (s: Slot) => `sengoku.save.${s}`;
 export const store = { game: null as GameState | null, opening: [] as BattleEvent[] };
+/** The recruiting page lies over whatever else is open, so it can be reached from every screen. */
+export const recruiting = { open: false };
+export function showRecruit(open: boolean) { recruiting.open = open; listeners.forEach((f) => f()); }
 const listeners = new Set<() => void>();
 
 export function useGame(): GameState | null {
@@ -27,6 +30,6 @@ export function load(slot: Slot): boolean {
   return true;
 }
 export function start(f: MajorId) { store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
-export function toTitle() { store.game = null; listeners.forEach((f) => f()); }
+export function toTitle() { store.game = null; recruiting.open = false; listeners.forEach((f) => f()); }
 /** Stores the opening events of a battle so the battle screen can animate them. */
 export function beginBattle(ev: BattleEvent[] | null): boolean { if (!ev) return false; store.opening = ev; commit(); return true; }

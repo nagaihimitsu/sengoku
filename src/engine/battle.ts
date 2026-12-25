@@ -236,6 +236,12 @@ class Runner {
       }
     }
   }
+  curse(u: Unit, n: number) {
+    const lost = Math.min(u.hp, n);
+    this.loseHp(u, lost);
+    this.emit({ type: 'curse', to: u.index, amount: lost });
+    this.checkDown(u);
+  }
   decay(side: Side, ids: StatusId[]) {
     for (const u of alive(this.b, side)) for (const s of ids) if (u.status[s] > 0) u.status[s]--;
   }
@@ -398,6 +404,11 @@ export function attemptCapture(b: BattleState, index: number, rng: HasRng): Batt
 export function endTurn(b: BattleState, rng: HasRng): BattleEvent[] | null {
   if (b.phase !== 'player') return null;
   const r = new Runner(b, rng);
+  for (const c of b.hand) {
+    const e = CARDS[c.id].effect;
+    if (e.type === 'curse') for (const u of alive(b, 'ally')) if (b.phase === 'player') r.curse(u, e.value);
+  }
+  if (b.phase !== 'player') return r.events;
   b.discard.push(...b.hand);
   b.hand = [];
   r.decay('ally', ['power', 'weak', 'stun']);

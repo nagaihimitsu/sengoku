@@ -7,7 +7,7 @@ import { WARRIORS } from '../data/warriors';
 import * as B from '../engine/battle';
 import { finishBattle } from '../engine/strategy';
 import type { BattleEvent, GameState, StatusId, Unit, UnitSnap } from '../engine/types';
-import { Btn, CardFace, Modal, Skills, shortName, Sprite, StatRow } from './common';
+import { Btn, CardFace, Modal, Skills, shortName, Sprite, StatRow, RecruitButton } from './common';
 import { sfx, type Sfx } from './sfx';
 import { isBig, sceneUrl } from './art';
 import { commit, store } from './store';
@@ -15,7 +15,7 @@ import { commit, store } from './store';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const DELAY: Partial<Record<BattleEvent['type'], number>> = {
-  attack: 300, technique: 620, dodge: 280, block: 130, heal: 190, status: 150, poison: 280, down: 340, stunned: 380, guard: 160, captureOk: 800, captureFail: 600, turn: 560, card: 130, draw: 90, end: 500, resource: 60,
+  attack: 300, technique: 620, dodge: 280, block: 130, heal: 190, status: 150, poison: 280, curse: 200, down: 340, stunned: 380, guard: 160, captureOk: 800, captureFail: 600, turn: 560, card: 130, draw: 90, end: 500, resource: 60,
 };
 type Sel = { kind: 'card'; uid: number } | { kind: 'tech'; index: number } | null;
 
@@ -71,6 +71,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         case 'heal': s = 'heal'; float(e.to, `+${e.amount}`, 'heal'); break;
         case 'status': float(e.to, `${STATUS_INFO[e.text as StatusId].name}+${e.amount}`, STATUS_INFO[e.text as StatusId].good ? 'heal' : 'bad'); break;
         case 'poison': s = 'hit'; float(e.to, `毒 ${e.amount}`, 'bad'); break;
+        case 'curse': s = 'hit'; float(e.to, `怨念 ${e.amount}`, 'bad'); setMsg('手札の怨念が一行を蝕む'); break;
         case 'down': s = 'down'; setMsg(`${who(e.to)}、倒れる！`); break;
         case 'stunned': float(e.to, '動けない', 'bad'); setMsg(`${who(e.to)}は動けない`); break;
         case 'guard': setMsg(`${who(e.from)}は守りを固めた`); break;
@@ -171,8 +172,9 @@ export function BattleScreen({ g }: { g: GameState }) {
   return (
     <main class="battle">
       <div class="bhead">
-        <b>{b.kind === 'offense' ? `${place}攻略戦` : b.kind === 'defense' ? `${place}防衛戦` : '最終決戦'}</b><span>第{b.turn}合</span>
+        <b>{b.kind === 'offense' ? `${place}攻略戦` : b.kind === 'defense' ? `${place}防衛戦` : b.kind === 'event' ? `${place}の変事` : '最終決戦'}</b><span>第{b.turn}合</span>
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
+        <RecruitButton />
         <button type="button" class="btn sm" onClick={() => setQuit(true)}>撤退</button>
       </div>
       <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} style={{ backgroundImage: `url("${sceneUrl(b.terrain)}")` }}>

@@ -110,7 +110,7 @@ describe('defence', () => {
 
 describe('capital conquest', () => {
   it('transfers every territory, eliminates the faction and stacks bonuses up to the boss', () => {
-    const s = game();
+    const s = game(); s.merchant.wins = -9; // no merchant in this test
     G.conquer(s, 'n35', 'red');
     const red = G.territoriesOf(s, 'red');
     s.owner.n35 = 'blue'; s.owner.n45 = 'blue';
@@ -201,19 +201,19 @@ describe('economy, progression and rewards', () => {
     expect([w.level, w.exp]).toEqual([lv + 1, 5]);
     expect(statsAt('isogai', lv + 1).hp - statsAt('isogai', lv).hp).toBe(WARRIORS.isogai.growth.hp);
   });
-  it('grants at most one card per full turn across attack, defence and events', () => {
+  it('grants at most one card per full turn across attack, defence and stories', () => {
     const s = game();
     G.startAttack(s, 'n19', ids(s));
     const r = settle(s, true);
     expect(r.cards.length).toBe(3);
+    s.merchant.wins = 0; // no merchant in this test
     G.closeResult(s, r.cards[0]);
     expect(s.deck.length).toBe(11);
     s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
     G.startDefense(s, ids(s, 2));
     expect(settle(s, true)).toMatchObject({ cards: [], cardBlocked: true });
     G.closeResult(s, 'naguru');
-    s.phase = 'event'; s.event = { id: 'hermit', cards: ['kiai'], ronin: null };
-    expect(G.resolveEvent(s, 0, 'kiai')).toBe(false);
+    expect(G.gainCard(s, 'kiai')).toBe(false); // the same gate serves the stories of places
     expect(s.deck.length).toBe(11);
   });
   it('captured warriors serve the captor and return when recaptured', () => {
