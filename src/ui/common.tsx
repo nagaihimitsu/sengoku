@@ -9,14 +9,14 @@ import { WARRIORS } from '../data/warriors';
 import { statsAt } from '../engine/battle';
 import type { CardDef, FactionId, WarriorState } from '../engine/types';
 import { sfx } from './sfx';
-import { spriteUrl } from './sprites';
+import { cardArtUrl, figureUrl } from './art';
 
 export const fmt = (n: number) => n.toLocaleString('ja-JP');
 export const shortName = (n: string) => n.split(' ')[0];
 
 export function Sprite({ id, size = 48, flip }: { id: string; size?: number; flip?: boolean }) {
   const d = WARRIORS[id];
-  return <img class="sprite" src={spriteUrl(id, d.sprite)} width={size} height={size} alt="" draggable={false} style={flip ? { transform: 'scaleX(-1)' } : undefined} />;
+  return <img class="sprite" src={figureUrl(id, d.sprite)} width={size} height={size} alt="" draggable={false} style={flip ? { transform: 'scaleX(-1)' } : undefined} />;
 }
 export function Btn({ onClick, children, kind = '', disabled, title }: { onClick: () => void; children: ComponentChildren; kind?: string; disabled?: boolean; title?: string }) {
   return <button type="button" class={`btn ${kind}`} disabled={disabled} title={title} onClick={() => { sfx('click'); onClick(); }}>{children}</button>;
@@ -45,6 +45,7 @@ export function CardFace({ card, scale, poor }: { card: CardDef; scale?: (n: num
   return (
     <div class={`card ${type} ${card.rarity} ${poor ? 'poor' : ''}`}>
       <div class="costs"><b class="cost-e" title="気力">{card.energy}</b>{card.mana > 0 && <b class="cost-m" title="霊力">霊{card.mana}</b>}</div>
+      <img class="cart" src={cardArtUrl(card.id, e)} alt="" draggable={false} />
       <div class="cname">{card.name}</div>
       <div class="cdesc">{describeEffect(e, scale)}</div>
     </div>

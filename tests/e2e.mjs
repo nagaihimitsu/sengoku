@@ -31,11 +31,11 @@ async function run(name, viewport, touch) {
   await shot('2-map'); await noOverflow('map');
 
   // assignment: a stationed warrior must disappear from the attacking pool
-  await btn(/^蒼海城/).dispatchEvent('click');
+  await btn(/^蒼嶺城/).click();
   await btn('守将を替える').click();
   await page.locator('.wrow', { hasText: '時雨' }).click();
   assert(await page.locator('.tpanel .guard b').textContent() === '時雨', `${name}: assigned warrior guards the capital`);
-  await btn(/^石倉/).dispatchEvent('click');
+  await btn(/^橋詰/).click();
   await shot('3-territory');
   await btn('攻め込む').click();
   assert(await page.locator('.wrow', { hasText: '時雨' }).count() === 0, `${name}: stationed warrior cannot join an attack`);

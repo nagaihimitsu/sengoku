@@ -3,8 +3,17 @@ import { WARRIORS } from '../src/data/warriors';
 import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, endTurn, playCard, useTechnique } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import { TERRITORIES } from '../src/data/territories';
+import { FACTIONS, MAJORS } from '../src/data/factions';
 import type { BattleState, GameState } from '../src/engine/types';
 import type { HasRng } from '../src/engine/rng';
+
+/** Road steps from every space to the nearest rival capital still standing. */
+function distances(s: GameState): Record<string, number> {
+  const q = MAJORS.filter((f) => f !== s.player && s.owner[FACTIONS[f].capital!] !== s.player).map((f) => FACTIONS[f].capital!);
+  const d: Record<string, number> = Object.fromEntries(q.map((t) => [t, 0]));
+  for (const u of q) for (const v of TERRITORIES[u].adjacent) if (!(v in d)) { d[v] = d[u] + 1; q.push(v); }
+  return d;
+}
 
 /** Simple greedy player: used to exercise the whole game and to sanity-check balance. */
 export function botBattle(b: BattleState, rng: HasRng, limit = 60): void {
@@ -44,9 +53,11 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
     if (s.phase === 'player') {
       const cap = G.territoriesOf(s, s.player).filter((t) => !G.guardOf(s, t) && TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.player));
+      const far = distances(s);
       const target = G.targetsOf(s, s.player)
         .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(G.reserves(s, s.player).sort(strong).slice(0, 3).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level })), G.defenseParty(s, t)) + (TERRITORIES[t].capital ? 0.25 : 0) : 1 }))
-        .sort((x, y) => y.p - x.p)[0];
+        .filter((x) => x.p > 0.3)
+        .sort((x, y) => y.p - far[y.t] * 0.25 - (x.p - far[x.t] * 0.25))[0]; // march on the nearest rival capital
       if (!s.attacked && target && target.p > 0.3) {
         const party = G.reserves(s, s.player).sort(strong).slice(0, 3).map((w) => w.id);
         if (!G.startAttack(s, target.t, party)) throw new Error('attack refused');

@@ -5,7 +5,7 @@ import roofNeutral from '../assets/roof-neutral.png';
 import roofRed from '../assets/roof-red.png';
 import roofYellow from '../assets/roof-yellow.png';
 import { FACTIONS } from '../data/factions';
-import { MAP_SIZE, SEA_ROUTES, TERRITORIES, TERRITORY_IDS } from '../data/territories';
+import { BUILDINGS, MAP_SIZE, ROADS, TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import * as G from '../engine/strategy';
 import type { FactionId, GameState } from '../engine/types';
 import { Sprite } from './common';
@@ -20,22 +20,11 @@ function loadImages() {
   images.catch(() => { images = null; });
   return images;
 }
-const paths: Record<string, Path2D> = {};
-const pathOf = (t: string) => (paths[t] ??= new Path2D(TERRITORIES[t].path));
-
-/** Paints the art, then each territory's tint, faction border and recoloured roofs. */
+/** The supplied art stays as it is; only the roofs of owned buildings take their owner's colour. */
 function paint(c: HTMLCanvasElement, img: Record<string, HTMLImageElement>, owner: GameState['owner']) {
   const x = c.getContext('2d')!;
   x.drawImage(img.map, 0, 0, W, H);
-  for (const t of TERRITORY_IDS) {
-    const f = owner[t], p = pathOf(t);
-    x.save(); x.clip(p);
-    x.globalAlpha = f === 'neutral' ? 0.3 : 0.24; x.fillStyle = FACTIONS[f].color; x.fill(p);
-    x.globalAlpha = 1; x.drawImage(img[f], 0, 0);
-    x.globalAlpha = 0.85; x.strokeStyle = FACTIONS[f].color; x.lineWidth = 12; x.stroke(p);
-    x.globalAlpha = 1; x.strokeStyle = '#1f1a36'; x.lineWidth = 4; x.stroke(p);
-    x.restore();
-  }
+  for (const b of BUILDINGS) x.drawImage(img[owner[b.t]], b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h);
 }
 
 interface View { x: number; y: number; k: number }
@@ -96,34 +85,48 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
 
   const targets = new Set(g.phase === 'player' && !g.attacked ? G.targetsOf(g, g.player) : []);
   const near = selected ? TERRITORIES[selected].adjacent : [];
-  const inv = Math.min(1.7, Math.max(0.8, 0.95 / v.k));
+  const inv = Math.min(1.35, Math.max(0.7, 0.95 / v.k));
   return (
     <div class="map" ref={box} onPointerDown={down} onPointerMove={onMove} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onClick={click(null)}>
       <div class="world" style={{ width: `${W}px`, height: `${H}px`, transform: `translate(${v.x}px,${v.y}px) scale(${v.k})`, '--inv': inv }}>
         <canvas ref={canvas} width={W} height={H} />
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
-          {SEA_ROUTES.map(([a, b]) => { const p = TERRITORIES[a], q = TERRITORIES[b]; return <line key={a + b} class="route" x1={p.x} y1={p.y} x2={q.x} y2={q.y} />; })}
-          {TERRITORY_IDS.map((t) => (
-            <path key={t} data-t={t} d={TERRITORIES[t].path} class={`land ${targets.has(t) ? 'target' : ''} ${near.includes(t) ? 'near' : ''}`} onClick={click(t)} />
-          ))}
-          {selected && <path d={TERRITORIES[selected].path} class="chosen" />}
-          {focus && <path d={TERRITORIES[focus].path} class="flash" />}
+          {ROADS.map((r) => {
+            const f = g.owner[r.a], own = f !== 'neutral' && f === g.owner[r.b], hot = selected === r.a || selected === r.b;
+            return <g key={r.a + r.b}>
+              {own && <path d={r.path} class="road own" style={{ '--c': FACTIONS[f].color }} />}
+              {!own && !r.painted && <path d={r.path} class="road link" />}
+              {hot && <path d={r.path} class="road hot" />}
+            </g>;
+          })}
+          {TERRITORY_IDS.map((t) => {
+            const d = TERRITORIES[t], f = g.owner[t], castle = d.kind === 'castle';
+            return <g key={t} transform={`translate(${d.x} ${d.y})`} class={`space ${castle ? 'castle' : ''}`} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}>
+              {targets.has(t) && <ellipse class="ring" rx={castle ? 46 : 31} ry={castle ? 24 : 18} />}
+              {(f !== 'neutral' || castle) && <><ellipse class="rim" rx={castle ? 36 : 23} ry={castle ? 17 : 12} /><ellipse class="disc" rx={castle ? 31 : 18.5} ry={castle ? 13 : 8.5} /></>}
+              {selected === t && <ellipse class="chosen" rx={castle ? 44 : 30} ry={castle ? 22 : 17} />}
+              {focus === t && <ellipse class="flash" rx="70" ry="40" />}
+            </g>;
+          })}
         </svg>
-        {TERRITORY_IDS.map((t) => {
+        {[...TERRITORY_IDS].sort((a, b) => TERRITORIES[a].y - TERRITORIES[b].y).map((t) => {
           const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t);
           return (
-            <button type="button" key={t} class={`pin ${selected === t ? 'on' : ''} ${targets.has(t) ? 'target' : ''}`} style={{ left: `${d.x}px`, top: `${d.y + 28}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
+            <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${targets.has(t) ? 'target' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
               aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}`}>
-              {guard ? <span class="pawn"><Sprite id={guard.defId} size={48} /></span> : <span class="empty">空</span>}
-              <span class="plate">{d.capital && <i>本</i>}{d.name}</span>
+              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'castle' ? 58 : 46} /></span>}
             </button>
           );
+        })}
+        {TERRITORY_IDS.map((t) => { // names sit above every figure so that none is covered
+          const d = TERRITORIES[t], f = g.owner[t];
+          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <i>本拠</i>}{d.name}</span></span>;
         })}
       </div>
       <div class="zoom" onClick={(e) => e.stopPropagation()}>
         <button type="button" aria-label="拡大" onClick={() => zoomMid(1.25)}>＋</button>
         <button type="button" aria-label="縮小" onClick={() => zoomMid(0.8)}>−</button>
-        <button type="button" aria-label="本拠を表示" onClick={() => center(FACTIONS[g.player].capital!)}>本</button>
+        <button type="button" aria-label="本拠を表示" onClick={() => center(FACTIONS[g.player].capital!)}>城</button>
       </div>
     </div>
   );

@@ -8,16 +8,17 @@ import { createBattle, statsAt, type UnitSeed } from './battle';
 import { chance, pick, rand, shuffle } from './rng';
 import type { BattleEvent, BattleResult, FactionId, GameState, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // 2: the board became the painted spaces and roads
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
+  const posts = new Map(TERRITORY_IDS.filter((t) => TERRITORIES[t].guard).map((t) => [TERRITORIES[t].guard, t]));
   for (const id of ROSTER_IDS) {
     const d = WARRIORS[id];
-    const ronin = d.faction === 'neutral' && !d.startTerritory;
+    const ronin = d.faction === 'neutral' && !posts.has(id);
     warriors[id] = {
       id, defId: id, faction: d.faction, homeFaction: d.faction, level: d.startLevel, exp: 0,
-      status: ronin ? 'ronin' : 'alive', territory: d.startTerritory ?? null,
+      status: ronin ? 'ronin' : 'alive', territory: posts.get(id) ?? null,
     };
   }
   const s: GameState = {
@@ -27,6 +28,7 @@ export function newGame(player: MajorId, seed: number): GameState {
     eliminated: [], warriors, nextId: 1, deck: [...STARTING_DECK], cardGained: false, attacked: false,
     conqueredCapitals: [], queue: [], battle: null, pending: null, result: null, event: null, economy: null, log: [],
   };
+  for (const t of TERRITORY_IDS) if (WARRIORS[TERRITORIES[t].guard]?.mob) spawnNeutral(s, TERRITORIES[t].guard).territory = t;
   log(s, `${FACTIONS[player].name}の天下統一が始まった`, player, true);
   return s;
 }
@@ -92,8 +94,7 @@ export function defenseParty(s: GameState, tid: string): UnitSeed[] {
   return fillParty(s, f, g ? [g, ...helpers] : helpers);
 }
 const neutralLevel = (s: GameState) => 1 + Math.floor(s.turn / P.neutralLevelEvery);
-function spawnNeutral(s: GameState): WarriorState {
-  const defId = pick(s, [...mobIds('yokai'), 'nobushi']);
+function spawnNeutral(s: GameState, defId = pick(s, [...mobIds('yokai'), 'nobushi'])): WarriorState {
   const w: WarriorState = {
     id: `${defId}#${s.nextId++}`, defId, faction: 'neutral', homeFaction: 'neutral', level: neutralLevel(s), exp: 0, status: 'alive', territory: null,
   };

@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import '@fontsource/dotgothic16/index.css';
+import '@fontsource/shippori-mincho-b1/700.css';
 import './ui/style.css';
 import { App } from './ui/app';
 

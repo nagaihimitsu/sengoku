@@ -19,55 +19,68 @@ function settle(s: GameState, won: boolean) {
 describe('map', () => {
   it('adjacency is symmetric and every territory is reachable', () => {
     for (const t of TERRITORY_IDS) for (const a of TERRITORIES[t].adjacent) expect(TERRITORIES[a].adjacent).toContain(t);
-    const seen = new Set(['soukai']), q = ['soukai'];
+    const seen = new Set(['aomine']), q = ['aomine'];
     while (q.length) for (const a of TERRITORIES[q.pop()!].adjacent) if (!seen.has(a)) { seen.add(a); q.push(a); }
     expect(seen.size).toBe(TERRITORY_IDS.length);
   });
-  it('each major faction owns its capital; neutral land is staffed', () => {
+  it('uses every round space and castle of the supplied map, with the centre castle neutral', () => {
+    const kinds = TERRITORY_IDS.map((t) => TERRITORIES[t].kind);
+    expect([kinds.filter((k) => k === 'circle').length, kinds.filter((k) => k === 'castle').length]).toEqual([60, 8]);
+    expect(TERRITORIES.tengen.owner).toBe('neutral');
+    const [b, y, r] = ['aomine', 'kinrei', 'hinomiya'].map((t) => TERRITORIES[t]); // top left, top right, bottom centre
+    expect(b.x < 560 && b.y < 300 && y.x > 1110 && y.y < 300 && r.x > 560 && r.x < 1110 && r.y > 600).toBe(true);
+  });
+  it('gives the three factions equal starts', () => {
     const s = game();
-    for (const f of MAJORS) expect(s.owner[FACTIONS[f].capital!]).toBe(f);
-    for (const t of G.territoriesOf(s, 'neutral')) expect(G.guardOf(s, t)).not.toBeNull();
+    const steps = (from: string) => { const d: Record<string, number> = { [from]: 0 }, q = [from]; for (const u of q) for (const v of TERRITORIES[u].adjacent) if (!(v in d)) { d[v] = d[u] + 1; q.push(v); } return d; };
+    const caps = MAJORS.map((f) => FACTIONS[f].capital!);
+    const view = MAJORS.map((f) => {
+      const mine = G.territoriesOf(s, f), d = steps(FACTIONS[f].capital!);
+      return { land: mine.length, income: mine.reduce((n, t) => n + TERRITORIES[t].income, 0), warriors: G.roster(s, f).length, guards: mine.filter((t) => G.guardOf(s, t)).length, centre: d.tengen, rivals: caps.filter((c) => c !== FACTIONS[f].capital).map((c) => d[c]) };
+    });
+    expect(view[1]).toEqual(view[0]);
+    expect(view[2]).toEqual(view[0]);
   });
 });
 
 describe('assignment and attack', () => {
   it('holds one warrior per territory and swaps the previous one out', () => {
     const s = game();
-    const old = G.guardOf(s, 'soukai')!;
-    expect(G.assign(s, 'shizuku', 'soukai')).toBe(true);
-    expect(G.guardOf(s, 'soukai')!.id).toBe('shizuku');
+    const old = G.guardOf(s, 'aomine')!;
+    expect(G.assign(s, 'shizuku', 'aomine')).toBe(true);
+    expect(G.guardOf(s, 'aomine')!.id).toBe('shizuku');
     expect(old.territory).toBeNull();
     expect(G.assign(s, 'shizuku', 'hinomiya')).toBe(false);
-    expect(G.assign(s, 'enjou', 'soukai')).toBe(false);
+    expect(G.assign(s, 'enjou', 'aomine')).toBe(false);
   });
   it('assigned warriors cannot attack, and the party must be exactly three', () => {
     const s = game();
-    expect(G.startAttack(s, 'ishikura', ['kaidou', ...ids(s, 2)])).toBeNull();
-    expect(G.startAttack(s, 'ishikura', ids(s, 2))).toBeNull();
-    expect(G.startAttack(s, 'ishikura', ids(s))).not.toBeNull();
+    expect(G.startAttack(s, 'n19', ['kaidou', ...ids(s, 2)])).toBeNull();
+    expect(G.startAttack(s, 'n19', ids(s, 2))).toBeNull();
+    expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull();
     expect(s.battle!.units.length).toBe(6);
   });
   it('allows only adjacent targets, once per turn', () => {
     const s = game();
     expect(G.startAttack(s, 'kinrei', ids(s))).toBeNull();
-    G.startAttack(s, 'ishikura', ids(s));
+    G.startAttack(s, 'n19', ids(s));
     settle(s, false); G.closeResult(s, null);
     expect(s.phase).toBe('player');
-    expect(G.startAttack(s, 'ishikura', ids(s))).toBeNull();
+    expect(G.startAttack(s, 'n19', ids(s))).toBeNull();
   });
   it('winning transfers the territory; an undefended one falls without battle', () => {
     const s = game();
-    G.startAttack(s, 'ishikura', ids(s)); settle(s, true);
-    expect(s.owner.ishikura).toBe('blue');
+    G.startAttack(s, 'n19', ids(s)); settle(s, true);
+    expect(s.owner.n19).toBe('blue');
     const u = game();
-    G.guardOf(u, 'ishikura')!.territory = null;
-    G.startAttack(u, 'ishikura', []);
-    expect([u.owner.ishikura, u.battle, u.attacked]).toEqual(['blue', null, true]);
+    G.guardOf(u, 'n19')!.territory = null;
+    G.startAttack(u, 'n19', []);
+    expect([u.owner.n19, u.battle, u.attacked]).toEqual(['blue', null, true]);
   });
 });
 
 describe('defence', () => {
-  const invade = (s: GameState) => { s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'soukai', party: ['akane', 'hibiki', 'rasetsu'] }; };
+  const invade = (s: GameState) => { s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane', 'hibiki', 'rasetsu'] }; };
   it('makes the stationed warrior the leader and needs two helpers', () => {
     const s = game(); invade(s);
     expect(G.startDefense(s, ids(s, 1))).toBeNull();
@@ -84,9 +97,9 @@ describe('defence', () => {
 describe('capital conquest', () => {
   it('transfers every territory, eliminates the faction and stacks bonuses up to the boss', () => {
     const s = game();
-    G.conquer(s, 'momiji', 'red');
+    G.conquer(s, 'n35', 'red');
     const red = G.territoriesOf(s, 'red');
-    s.owner.ishikura = 'blue';
+    s.owner.n35 = 'blue'; s.owner.n45 = 'blue';
     G.startAttack(s, 'hinomiya', ids(s));
     const r = settle(s, true);
     expect(r).toMatchObject({ eliminated: 'red', capitalBonus: true });
@@ -95,7 +108,7 @@ describe('capital conquest', () => {
     expect(G.params(s)).toEqual({ energy: 4, draw: 6, manaRegen: 75 });
     G.closeResult(s, null);
     expect(s.phase).toBe('player');
-    s.owner.ryugataki = 'blue'; s.attacked = false;
+    s.owner.n8 = 'blue'; s.attacked = false;
     G.startAttack(s, 'kinrei', ids(s)); settle(s, true);
     expect(G.params(s)).toEqual({ energy: 5, draw: 7, manaRegen: 100 });
     G.closeResult(s, null);
@@ -105,8 +118,8 @@ describe('capital conquest', () => {
     expect(s.phase).toBe('victory');
   });
   it('taking a non-capital territory transfers only that one', () => {
-    const s = game(); G.conquer(s, 'benita', 'blue');
-    expect(G.territoriesOf(s, 'red')).toEqual(['hinomiya', 'senmaida', 'momiji']);
+    const s = game(); G.conquer(s, 'n48', 'blue');
+    expect(G.territoriesOf(s, 'red')).toEqual(['hinomiya', 'n45', 'n49', 'n57']);
   });
   it('a capital first taken by another rival still counts when the player gets it', () => {
     const s = game(); G.conquer(s, 'kinrei', 'red');
@@ -143,7 +156,7 @@ describe('faction turns', () => {
     const s = game(); s.phase = 'ai'; s.queue = ['neutral'];
     for (const w of G.roster(s, 'blue')) w.territory = null;
     for (const t of TERRITORY_IDS) s.owner[t] = 'blue';
-    s.owner.okinomiya = 'neutral';
+    s.owner.shiomi = 'neutral';
     G.stepAi(s);
     expect([s.battle, s.pending]).toEqual([null, null]);
     expect(G.territoriesOf(s, 'neutral').length).toBeGreaterThan(1);
@@ -153,15 +166,15 @@ describe('faction turns', () => {
 describe('economy, progression and rewards', () => {
   it('multiplies base income by the assigned warrior and deducts salaries', () => {
     const s = game();
-    expect(G.territoryIncome(s, 'soukai')).toBe(Math.round((1500 * statsAt('kaidou', 3).income) / 100));
+    expect(G.territoryIncome(s, 'aomine')).toBe(Math.round((2500 * statsAt('kaidou', 3).income) / 100));
     const { income, salary } = G.forecast(s), m = s.money;
     expect(salary).toBe(G.roster(s, 'blue').reduce((n, w) => n + WARRIORS[w.defId].salary, 0));
     G.settleEconomy(s);
     expect(s.money).toBe(m + income - salary);
   });
   it('gives experience to all three with a leader bonus, for enemies too', () => {
-    const s = game(), foe = G.guardOf(s, 'ishikura')!, before = foe.exp;
-    G.startAttack(s, 'ishikura', ids(s));
+    const s = game(), foe = G.guardOf(s, 'n19')!, before = foe.exp;
+    G.startAttack(s, 'n19', ids(s));
     s.battle!.units[3].hp = 0;
     const r = settle(s, true);
     const [lead, a, b] = r.exp.map((e) => e.gained);
@@ -176,12 +189,12 @@ describe('economy, progression and rewards', () => {
   });
   it('grants at most one card per full turn across attack, defence and events', () => {
     const s = game();
-    G.startAttack(s, 'ishikura', ids(s));
+    G.startAttack(s, 'n19', ids(s));
     const r = settle(s, true);
     expect(r.cards.length).toBe(3);
     G.closeResult(s, r.cards[0]);
     expect(s.deck.length).toBe(11);
-    s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'soukai', party: ['akane'] };
+    s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
     G.startDefense(s, ids(s, 2));
     expect(settle(s, true)).toMatchObject({ cards: [], cardBlocked: true });
     G.closeResult(s, 'naguru');
@@ -201,7 +214,7 @@ describe('economy, progression and rewards', () => {
 
 describe('save data', () => {
   it('round-trips, including a battle in progress, and rejects damage', () => {
-    const s = game(); G.startAttack(s, 'ishikura', ids(s));
+    const s = game(); G.startAttack(s, 'n19', ids(s));
     expect(G.deserialize(G.serialize(s))).toEqual(s);
     expect(G.deserialize('{"version":99}')).toBeNull();
     expect(G.deserialize('oops')).toBeNull();

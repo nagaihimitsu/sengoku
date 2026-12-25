@@ -9,7 +9,7 @@ import { finishBattle } from '../engine/strategy';
 import type { BattleEvent, GameState, StatusId, Unit, UnitSnap } from '../engine/types';
 import { Btn, CardFace, Modal, Skills, shortName, Sprite, StatRow } from './common';
 import { sfx, type Sfx } from './sfx';
-import { sceneUrl, spriteSize } from './sprites';
+import { isBig, sceneUrl } from './art';
 import { commit, store } from './store';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -139,7 +139,7 @@ export function BattleScreen({ g }: { g: GameState }) {
 
   const unitView = (u: Unit) => {
     const s = snap?.[u.index] ?? u;
-    const enemy = u.side === 'enemy', big = spriteSize(WARRIORS[u.defId].sprite) > 48;
+    const enemy = u.side === 'enemy', big = isBig(WARRIORS[u.defId].sprite);
     const targetable = !!aim && (aim === 'enemy') === enemy && s.state === 'up' && !busy;
     const t = WARRIORS[u.defId].technique, ready = !enemy && !busy && B.canUseTechnique(b, u);
     const it = u.intent;
@@ -175,7 +175,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
         <button type="button" class="btn sm" onClick={() => setQuit(true)}>撤退</button>
       </div>
-      <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} style={{ backgroundImage: `url(${sceneUrl(b.terrain)})` }}>
+      <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} style={{ backgroundImage: `url("${sceneUrl(b.terrain)}")` }}>
         {b.units.map(unitView)}
         {banner && <div class={`banner ${banner.kind}`}>{banner.text}</div>}
         <p class="msg" aria-live="polite">{msg}</p>

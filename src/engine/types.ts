@@ -33,14 +33,14 @@ export interface SpriteSpec {
   main: string; sub: string; hair?: string; skin?: string;
   head?: 'crescent' | 'horns' | 'antlers' | 'sun' | 'plain' | 'jingasa' | 'topknot' | 'long' | 'pony' | 'cowl' | 'hood' | 'straw' | 'spike';
   weapon?: 'katana' | 'spear' | 'bow' | 'fan' | 'staff' | 'gun' | 'club' | 'naginata' | 'dual' | 'none';
-  beard?: boolean; eyepatch?: boolean; mask?: string;
+  beard?: boolean; eyepatch?: boolean;
 }
 export interface WarriorDef {
   id: string; name: string; title: string; faction: FactionId; base: Stats; salary: number;
   technique: Technique; leaderSkill: LeaderSkill;
   /** Added per level gained. */
   growth: Partial<Stats>; growthLabel: string;
-  capturable: boolean; startLevel: number; startTerritory?: string; sprite: SpriteSpec;
+  capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
   mob?: 'human' | 'yokai' | 'heaven';
 }
@@ -51,7 +51,8 @@ export interface CardDef {
 export interface FactionDef { id: FactionId; name: string; short: string; color: string; dark: string; capital: string | null; intro: string }
 export interface TerritoryDef {
   id: string; name: string; owner: FactionId; capital: boolean; income: number; terrain: Terrain;
-  adjacent: string[]; x: number; y: number; path: string;
+  /** circle = one of the round spaces painted on the map; castle = a castle on the road network. */
+  kind: 'circle' | 'castle'; guard: string; adjacent: string[]; x: number; y: number;
 }
 
 // ---------- battle ----------

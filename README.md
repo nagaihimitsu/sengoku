@@ -21,9 +21,9 @@ npx vite-node tests/balance.ts   # bot win rates, for tuning
 
 ## How to play
 
-1. Choose the red, blue or yellow nation. Losing your capital (marked 本) ends the game.
-2. Tap a territory for details. Dashed white outlines can be attacked, **once per turn**.
-3. Station one warrior per territory. They change its income and lead its defence, but cannot attack while stationed. A territory without a warrior (空) falls without a battle.
+1. Choose the red, blue or yellow nation. Losing your capital (marked 本拠) ends the game.
+2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing white ring can be attacked, **once per turn**.
+3. Station one warrior per territory. They change its income and lead its defence, but cannot attack while stationed. A territory without a warrior standing on it falls without a battle.
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action.
 5. An enemy at 10 HP or lower can be captured (one attempt per battle turn). Captives join you if you win.
 6. Winning offers one card, at most one per full turn from any source.
@@ -39,11 +39,18 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `src/data/` | Warriors, cards, territories, factions, events, balance (`config.ts`), generated descriptions |
 | `src/engine/battle.ts` | Combat rules. Pure state plus an event list the UI animates |
 | `src/engine/strategy.ts` | Turns, conquest, AI, economy, progression, rewards, saves |
-| `src/ui/` | Screens, map renderer, code-drawn pixel sprites, sound |
-| `tools/build_map.py` | Derives territory shapes, adjacency and roof recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
+| `src/ui/` | Screens, map renderer, SVG characters, scenes and card art drawn from data (`art.ts`), sound |
+| `tools/build_map.py` | Traces the painted roads and prepares the castle recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
 
 **Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. **Add a card**: append one entry in `src/data/cards.ts`.
-Descriptions, sprites, roster and combat follow from the data. **Change the map**: edit `src/data/territories.json`, then `npm run map`.
+Descriptions, figures, roster and combat follow from the data. **Change the map**: edit `src/data/territories.json` (spaces) and `roads.json` (connections), then `npm run map`.
+
+## Map
+
+The board is the supplied art: its 60 round spaces and 8 castles are the territories, joined by its painted roads.
+Capitals are the upper-left (blue), upper-right (yellow) and lower-centre (red) castles; the centre castle and the other four are neutral.
+Each nation starts with its capital and four spaces of equal income, seven warriors, 8 steps from either rival and 4 from the centre castle (checked by a test).
+A road without a third value in `roads.json` is traced from the art. An entry with one is a straight link, drawn dotted in the game, where the art shows no complete road.
 
 ## Provisional decisions
 
@@ -61,6 +68,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | HP between battles | Fully restored |
 | Enemies in player battles | Double HP and a fixed attack base, tuned with the bot |
 | Defence helpers | May come from other territories (only offence is restricted) |
+| Opening guards | Some neutral spaces start empty and can be taken without a battle |
 | Rival nations | Do not attack on turn 1 |
 | Events | Four simple ones in `src/data/events.ts` |
 | Final boss | Simple three-unit fight; can be retried after a loss |
