@@ -1,16 +1,17 @@
-import { CARDS, STARTING_DECK } from '../data/cards';
+import { CARDS, POOL, STARTING_DECK } from '../data/cards';
 import { bossLevel, capitalParams, CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
+import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../data/encounters';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
-import { BOSS_PARTY, mobIds, ROSTER_IDS, WARRIORS, YOKAI_BODIES } from '../data/warriors';
-import { createBattle, hpAfterBattle, statsAt, type UnitSeed } from './battle';
-import { chance, pick, rand } from './rng';
+import { BOSS_PARTY, ROSTER_IDS, WARRIORS } from '../data/warriors';
+import { createBattle, hpAfterBattle, statsAt, upgradeBattle, type UnitSeed } from './battle';
+import { chance, pick, rand, shuffle } from './rng';
 import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
-import type { BattleEvent, BattleResult, BattleState, FactionId, GameState, LeaderMod, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
+import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, LeaderMod, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 5; // 4: relics, stories, merchant. 5: lasting wounds. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 6; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. Saves from version 3 on are upgraded
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
@@ -30,24 +31,42 @@ export function newGame(player: MajorId, seed: number): GameState {
     eliminated: [], warriors, nextId: 1, deck: [...STARTING_DECK], cardGained: false, attacked: false,
     conqueredCapitals: [], queue: [], battle: null, pending: null, result: null, event: null, economy: null, log: [], ...freshExtras(),
   };
-  for (const t of TERRITORY_IDS) if (WARRIORS[TERRITORIES[t].guard]?.mob) {
-    const w = spawnNeutral(s, TERRITORIES[t].guard);
-    Object.assign(w, { territory: t, faction: s.owner[t], homeFaction: s.owner[t] });
+  for (const t of TERRITORY_IDS) if (WARRIORS[TERRITORIES[t].guard]?.mob && s.owner[t] !== 'neutral') {
+    Object.assign(spawnNeutral(s, TERRITORIES[t].guard), { territory: t, faction: s.owner[t], homeFaction: s.owner[t] });
   }
+  settleBands(s);
   log(s, `${FACTIONS[player].name}の天下統一が始まった`, player, true);
   return s;
 }
 
-const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant'> => ({
-  shop: null, relics: [], omens: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
+/** Road steps from every space to the nearest great castle of the three nations. */
+export const REMOTENESS: Record<string, number> = (() => {
+  const d: Record<string, number> = Object.fromEntries(MAJORS.map((f) => [FACTIONS[f].capital!, 0]));
+  const q = Object.keys(d);
+  for (const u of q) for (const v of TERRITORIES[u].adjacent) if (!(v in d)) { d[v] = d[u] + 1; q.push(v); }
+  return d;
+})();
+export const tierOf = (tid: string): 1 | 2 | 3 => (REMOTENESS[tid] <= 2 ? 1 : REMOTENESS[tid] <= 4 ? 2 : 3);
+/** The open country at the start: a group suited to ground and distance on every free space, each kind as rarely as possible. */
+function settleBands(s: GameState) {
+  const used: Record<string, number> = {};
+  for (const t of shuffle(s, TERRITORY_IDS.filter((x) => s.owner[x] === 'neutral' && !guardOf(s, x)))) {
+    const fit = shuffle(s, ENCOUNTERS.filter((e) => e.tier === tierOf(t) && e.terrain.includes(TERRITORIES[t].terrain)));
+    const e = fit.sort((a, b) => (used[a.id] ?? 0) - (used[b.id] ?? 0))[0];
+    used[e.id] = (used[e.id] ?? 0) + 1;
+    spawnBand(s, e).territory = t;
+  }
+}
+const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted'> => ({
+  shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
 });
 
 // ---------- queries ----------
 export const usable = (w: WarriorState) => w.status === 'alive' || w.status === 'captured';
 export const maxHpOf = (w: WarriorState) => statsAt(w.defId, w.level).hp;
 export const hpShare = (w: WarriorState) => w.hp / maxHpOf(w);
-export const recoveryOf = (w: WarriorState) => Math.ceil((maxHpOf(w) * P.recoveryPct) / 100);
-export const turnsToHeal = (w: WarriorState) => Math.ceil((maxHpOf(w) - w.hp) / recoveryOf(w));
+export const recoveryOf = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) * Math.max(1, P.recoveryPct + (s && w.faction === s.player ? perk(s, 'restPct') : 0))) / 100);
+export const turnsToHeal = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) - w.hp) / recoveryOf(w, s));
 export const roster = (s: GameState, f: FactionId) => Object.values(s.warriors).filter((w) => w.faction === f && usable(w));
 /** Named warriors exist once; everyone else is an ordinary hand or a mob. */
 export const isNamed = (defId: string) => !WARRIORS[defId].mob && !WARRIORS[defId].recruit;
@@ -94,7 +113,7 @@ export function gainRelic(s: GameState, id: string): boolean {
 /** `want` is a relic id or a rarity. Falls back to any relic that is still missing. */
 export function randomRelic(s: GameState, want: string): RelicDef | null {
   if (RELICS[want] && !s.relics.includes(want)) return RELICS[want];
-  const left = Object.values(RELICS).filter((x) => x.rarity !== 'unique' && !s.relics.includes(x.id));
+  const left = Object.values(RELICS).filter((x) => ['common', 'uncommon', 'rare'].includes(x.rarity) && !s.relics.includes(x.id));
   const same = left.filter((x) => x.rarity === want);
   return left.length ? pick(s, same.length ? same : left) : null;
 }
@@ -123,13 +142,18 @@ export function fillParty(s: GameState, f: FactionId, party: WarriorState[]): Un
   const seeds = party.map(seedOf);
   const lead = seeds[0];
   const level = lead?.level ?? neutralLevel(s);
-  const yokai = lead && YOKAI_BODIES.has(WARRIORS[lead.defId].sprite.body);
-  while (seeds.length < CONFIRMED.partySize) {
-    const defId = f === 'neutral' ? pick(s, mobIds(yokai ? 'yokai' : 'human').filter((m) => m !== 'ashigaru')) : 'ashigaru';
-    seeds.push({ warriorId: null, defId, level });
-  }
+  const friends = f === 'neutral' && lead ? [...companions(party[0])] : [];
+  while (seeds.length < CONFIRMED.partySize) seeds.push({ warriorId: null, defId: friends.shift() ?? 'ashigaru', level });
   return seeds;
 }
+/** The two who stand beside the leader of an independent group. */
+export function companions(w: WarriorState): string[] {
+  if (RETINUE[w.defId]) return RETINUE[w.defId];
+  const e = ENCOUNTER[w.band ?? ''] ?? ENCOUNTERS.find((x) => x.foes[0] === w.defId) ?? ENCOUNTERS[0];
+  return e.foes.slice(1);
+}
+/** Name and advice of the group holding a neutral space, for the territory panel. */
+export const bandOf = (w: WarriorState): EncounterDef | null => (w.faction === 'neutral' && w.band ? ENCOUNTER[w.band] : null);
 export function defenseParty(s: GameState, tid: string): UnitSeed[] {
   const f = s.owner[tid];
   const g = guardOf(s, tid);
@@ -141,7 +165,17 @@ export function defenseParty(s: GameState, tid: string): UnitSeed[] {
   return fillParty(s, f, g ? [g, ...helpers] : helpers);
 }
 const neutralLevel = (s: GameState) => 1 + Math.floor(s.turn / P.neutralLevelEvery);
-function spawnNeutral(s: GameState, defId = pick(s, [...mobIds('yokai'), 'nobushi'])): WarriorState {
+function spawnBand(s: GameState, e: EncounterDef): WarriorState {
+  const w = spawnNeutral(s, e.foes[0]);
+  w.band = e.id;
+  return w;
+}
+/** Raiders suit the land they come for, and grow more dangerous as the years pass. */
+function raiders(s: GameState, target: string): WarriorState {
+  const top = Math.min(3, 1 + Math.floor(s.turn / P.raiderTierEvery));
+  return spawnBand(s, pick(s, ENCOUNTERS.filter((e) => e.tier <= top && e.tier >= top - 1 && e.terrain.includes(TERRITORIES[target].terrain))));
+}
+function spawnNeutral(s: GameState, defId: string): WarriorState {
   const w: WarriorState = {
     id: `${defId}#${s.nextId++}`, defId, faction: 'neutral', homeFaction: 'neutral', level: neutralLevel(s), exp: 0, hp: statsAt(defId, neutralLevel(s)).hp, status: 'alive', territory: null,
   };
@@ -207,6 +241,7 @@ export function startAttack(s: GameState, tid: string, partyIds: string[]): Batt
     const r = conquer(s, tid, s.player);
     if (r.eliminated || r.bonus) {
       s.result = emptyResult(tid, s.player, r);
+      spoils(s, s.result);
       s.phase = 'result';
     }
     return [];
@@ -262,7 +297,7 @@ function begin(s: GameState, kind: 'offense' | 'defense' | 'event', tid: string,
 }
 const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: FactionId | null; bonus: boolean }): BattleResult => ({
   fought: false, won: true, kind: 'offense', territory: tid, ownerChanged: true, attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-  eliminated: r.eliminated, capitalBonus: r.bonus, cards: [], cardBlocked: false,
+  eliminated: r.eliminated, capitalBonus: r.bonus, cards: [], cardBlocked: false, relics: [], gold: 0,
 });
 
 export function gainExp(w: WarriorState, amount: number): number {
@@ -287,15 +322,32 @@ export function captureWarrior(w: WarriorState, by: FactionId) {
 function kill(w: WarriorState) { w.status = 'dead'; w.territory = null; }
 
 export function rollCards(s: GameState, source: 'battle' | 'event', rarity: 'any' | 'rare' = 'any'): string[] {
-  const pool = Object.values(CARDS).filter((c) => c.source.includes(source));
+  const pool = POOL.filter((c) => c.source.includes(source));
   const out: string[] = [];
-  const want = 3 + (source === 'battle' ? perk(s, 'extraChoice') : 0);
+  const want = Math.max(1, 3 + (source === 'battle' ? perk(s, 'extraChoice') : 0));
   while (out.length < want) {
-    const rare = rarity === 'rare' || chance(s, P.rareChance);
-    const c = pick(s, pool.filter((x) => (x.rarity === 'rare') === rare));
+    const r = rarity === 'rare' ? 'rare' : rollRarity(s, P.cardChance);
+    const c = pick(s, pool.filter((x) => x.rarity === r));
     if (!out.includes(c.id)) out.push(c.id);
   }
   return out;
+}
+function rollRarity(s: GameState, odds: { rare: number; uncommon: number }): 'common' | 'uncommon' | 'rare' {
+  const r = rand(s);
+  return r < odds.rare ? 'rare' : r < odds.rare + odds.uncommon ? 'uncommon' : 'common';
+}
+export const TREASURES = Object.values(RELICS).filter((x) => x.rarity === 'treasure').map((x) => x.id);
+/** Treasure on top of the usual rewards: one relic from the store of a castle or landmark, a choice for a rival capital. */
+function spoils(s: GameState, res: BattleResult) {
+  const t = res.territory;
+  if (!t || !res.ownerChanged || res.attacker !== s.player) return;
+  if (res.capitalBonus) {
+    res.relics = shuffle(s, TREASURES.filter((x) => !s.relics.includes(x))).slice(0, P.treasureChoices);
+  } else if (TERRITORIES[t].kind !== 'circle' && !s.looted.includes(t)) {
+    const got = randomRelic(s, rollRarity(s, P.relicChance));
+    if (got) { gainRelic(s, got.id); res.relics = [got.id]; }
+  }
+  if (TERRITORIES[t].kind !== 'circle' && !s.looted.includes(t)) s.looted.push(t);
 }
 export function gainCard(s: GameState, id: string): boolean {
   if (s.cardGained || !CARDS[id]) return false;
@@ -312,7 +364,7 @@ export function finishBattle(s: GameState): BattleResult | null {
   const won = b.phase === 'won';
   const res: BattleResult = {
     fought: true, won, kind: b.kind, territory: b.territory, ownerChanged: false, attacker: b.attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-    eliminated: null, capitalBonus: false, cards: [], cardBlocked: false,
+    eliminated: null, capitalBonus: false, cards: [], cardBlocked: false, relics: [], gold: 0,
   };
   const avg = (side: 'ally' | 'enemy') => { const u = b.units.filter((x) => x.side === side); return u.reduce((n, x) => n + x.level, 0) / u.length; };
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
@@ -327,7 +379,7 @@ export function finishBattle(s: GameState): BattleResult | null {
     if (u.state === 'captured' && !sideWon) {
       captureWarrior(w, ally ? (b.attacker === s.player ? b.defender : b.attacker) as FactionId : s.player);
       (ally ? res.lostCaptured : res.captured).push(w.id);
-    } else if (u.state === 'down' && b.kind !== 'boss' && chance(s, P.deathChance)) {
+    } else if (u.state === 'down' && !u.fled && b.kind !== 'boss' && chance(s, P.deathChance * (ally ? 1 - Math.min(100, perk(s, 'deathPct')) / 100 : 1))) {
       kill(w);
       res.dead.push(w.id);
       log(s, `${WARRIORS[w.defId].name}、討死`, w.faction, true);
@@ -346,7 +398,18 @@ export function finishBattle(s: GameState): BattleResult | null {
       if (by !== s.player) garrison(s, by, b.territory, s.pending?.party ?? []);
     } else log(s, `${FACTIONS[b.defender as FactionId].name}が${TERRITORIES[b.territory].name}を守り抜いた`, b.defender as FactionId);
   }
+  // Thieves keep what they stole unless they were felled or captured in a won battle.
+  const lost = b.units.filter((u) => u.side === 'enemy' && (u.fled || !won)).reduce((n, u) => n + u.stolen, 0);
+  if (lost) { const n = Math.min(Math.max(0, s.money), Math.round((lost * priceScale(s)) / 10) * 10); s.money -= n; res.gold -= n; }
   if (won && b.kind !== 'boss') {
+    const bonus = Math.round((perk(s, 'winGold') * priceScale(s)) / 10) * 10;
+    s.money += bonus; res.gold += bonus;
+    for (const u of b.units) { // relics that tend to the party after a victory
+      const w = u.side === 'ally' && u.warriorId ? s.warriors[u.warriorId] : null;
+      const pct = b.land.ally.winHealPct ?? 0;
+      if (w && pct && usable(w) && w.faction === s.player) w.hp = Math.min(maxHpOf(w), w.hp + Math.round((maxHpOf(w) * pct) / 100));
+    }
+    spoils(s, res);
     if (s.cardGained) res.cardBlocked = true;
     else res.cards = rollCards(s, 'battle');
   }
@@ -358,11 +421,12 @@ export function finishBattle(s: GameState): BattleResult | null {
   s.phase = 'result';
   return res;
 }
-/** Leaves the result screen, optionally taking one of the offered cards. */
-export function closeResult(s: GameState, card: string | null): void {
+/** Leaves the result screen, optionally taking one of the offered cards and one of the offered treasures. */
+export function closeResult(s: GameState, card: string | null, treasure: string | null = null): void {
   const r = s.result;
   if (s.phase !== 'result' || !r) return;
   if (card && r.cards.includes(card)) gainCard(s, card);
+  if (treasure && r.capitalBonus && r.relics.includes(treasure)) gainRelic(s, treasure);
   s.result = null;
   if (r.kind === 'boss') s.phase = r.won ? 'victory' : 'bossSelect'; // provisional: the boss can be challenged again
   else if (playerLost(s)) s.phase = 'gameover';
@@ -431,7 +495,8 @@ function planNeutral(s: GameState): { target: string; party: WarriorState[] } | 
   const targets = targetsOf(s, 'neutral');
   if (!targets.length) return null;
   const party = reserves(s, 'neutral').sort(byStrength).slice(0, CONFIRMED.partySize);
-  return { target: pick(s, targets), party: party.length ? party : [spawnNeutral(s)] };
+  const target = pick(s, targets);
+  return { target, party: party.length ? party : [raiders(s, target)] };
 }
 function autoBattle(s: GameState, f: FactionId, target: string, party: WarriorState[]): boolean {
   const def = defenseParty(s, target);
@@ -458,7 +523,7 @@ function autoBattle(s: GameState, f: FactionId, target: string, party: WarriorSt
 /** After a conquest the attacking leader stays to hold the territory. */
 function garrison(s: GameState, f: FactionId, tid: string, party: string[]) {
   if (f === s.player || s.owner[tid] !== f) return;
-  const w = party.map((id) => s.warriors[id]).find((x) => x && usable(x) && x.faction === f) ?? (f === 'neutral' ? spawnNeutral(s) : null);
+  const w = party.map((id) => s.warriors[id]).find((x) => x && usable(x) && x.faction === f) ?? (f === 'neutral' ? raiders(s, tid) : null);
   if (w) place(s, w, tid);
 }
 /** Generic neutral raiders that hold no territory disperse. */
@@ -488,7 +553,7 @@ export function settleEconomy(s: GameState) {
 }
 /** Everyone regains some HP once a full turn (player, rivals, neutrals) is over. */
 export function recover(s: GameState) {
-  for (const w of Object.values(s.warriors)) if (w.status !== 'dead') w.hp = Math.min(maxHpOf(w), w.hp + recoveryOf(w));
+  for (const w of Object.values(s.warriors)) if (w.status !== 'dead') w.hp = Math.min(maxHpOf(w), w.hp + recoveryOf(w, s));
 }
 /** Before the last battle no nation is left to move, so the wounded can be given time. */
 export function restBeforeBoss(s: GameState): boolean {
@@ -515,7 +580,7 @@ export const ownsKind = (s: GameState, defId: string) => roster(s, s.player).som
 export function recruitPrice(s: GameState, defId: string): number {
   const level = recruitLevel(s), power = unitPower({ warriorId: null, defId, level });
   const worth = P.recruitPerPower * power ** P.recruitPowerExponent + P.recruitPerIncome * Math.max(0, statsAt(defId, level).income - P.recruitIncomeFrom);
-  return Math.round((worth * (1 + P.recruitGrowthPerCapital * s.conqueredCapitals.length)) / 10) * 10;
+  return Math.round((worth * (1 + P.recruitGrowthPerCapital * s.conqueredCapitals.length) * (1 - perk(s, 'recruitPct') / 100)) / 10) * 10;
 }
 export const recruitOpen = (s: GameState) => s.phase !== 'gameover' && s.phase !== 'victory';
 export const canRecruit = (s: GameState, defId: string) =>
@@ -523,11 +588,15 @@ export const canRecruit = (s: GameState, defId: string) =>
 export function recruit(s: GameState, defId: string): WarriorState | null {
   if (!canRecruit(s, defId)) return null;
   s.money -= recruitPrice(s, defId);
+  return enlist(s, defId);
+}
+/** An ordinary person joins: hired, or won over in a story. */
+export function enlist(s: GameState, defId: string): WarriorState {
   const w: WarriorState = {
     id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s), exp: 0, hp: statsAt(defId, recruitLevel(s)).hp, status: 'alive', territory: null,
   };
   s.warriors[w.id] = w;
-  log(s, `${WARRIORS[defId].name}を雇った`, s.player);
+  log(s, `${WARRIORS[defId].name}が仲間に加わった`, s.player);
   return w;
 }
 /** Named warriors without a lord take over spaces of the independent groups, so that they can be met and captured. */
@@ -555,11 +624,18 @@ export function deserialize(text: string): GameState | null {
     }
     if ((s.version as number) === 4) {
       for (const w of Object.values(s.warriors)) w.hp = maxHpOf(w);
+      s.version = 5;
+    }
+    if ((s.version as number) === 5) {
+      s.looted = TERRITORY_IDS.filter((t) => TERRITORIES[t].kind !== 'circle' && s.owner[t] === s.player);
+      for (const w of Object.values(s.warriors)) if (w.faction === 'neutral' && WARRIORS[w.defId].mob) { const e = ENCOUNTERS.find((x) => x.foes[0] === w.defId); if (e) w.band = e.id; }
+      if (s.result) Object.assign(s.result, { relics: [], gold: 0 });
+      if (s.battle) upgradeBattle(s.battle);
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     // Reject saves that refer to content which no longer exists.
-    const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]);
+    const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]) && Object.values(s.warriors).every((w) => !w.band || ENCOUNTER[w.band]);
     return ok ? s : null;
   } catch { return null; }
 }

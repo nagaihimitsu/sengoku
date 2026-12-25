@@ -1,13 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { CARDS } from '../data/cards';
+import { CARDS, isX } from '../data/cards';
 import { CONFIRMED, expToNext } from '../data/config';
 import { FACTIONS } from '../data/factions';
 import { TERRITORIES } from '../data/territories';
-import { describeEffect, describeEffects, describeLeader } from '../data/text';
+import { CARD_RARITY, cardTags, describeEffect, describeEffects, describeLeader, SCHOOL, STATUS_INFO } from '../data/text';
 import { WARRIORS } from '../data/warriors';
-import { statsAt } from '../engine/battle';
-import type { CardDef, FactionId, WarriorState } from '../engine/types';
+import { cardDamage, livePreview, statsAt } from '../engine/battle';
+import type { BattleState, CardDef, FactionId, StatusId, WarriorState } from '../engine/types';
 import { sfx } from './sfx';
 import { cardArtUrl, figureUrl } from './art';
 import { hpShare, maxHpOf, recruitOpen, turnsToHeal, usable } from '../engine/strategy';
@@ -46,17 +46,34 @@ export function Modal({ title, children, onClose, foot, wide }: { title: string;
   );
 }
 
-export function CardFace({ card, scale, poor }: { card: CardDef; scale?: (n: number) => number; poor?: boolean }) {
-  const e = card.effect;
-  const type = e.type === 'curse' ? 'hex' : e.type === 'damage' || e.type === 'drawDamage' ? 'atk' : e.type === 'block' ? 'def' : e.type === 'status' ? 'art' : 'aid';
+/** `battle` turns the printed numbers into what the card would do right now. */
+export function CardFace({ card, battle, poor }: { card: CardDef; battle?: BattleState; poor?: boolean }) {
+  const now = battle ? livePreview(battle, card) : null, x = isX(card);
+  const cost = x && 'per' in card.effect && card.effect.per === 'mana' ? card.energy : x ? '全' : card.energy;
   return (
-    <div class={`card ${type} ${card.rarity} ${poor ? 'poor' : ''}`}>
-      <div class="costs"><b class="cost-e" title="気力">{card.energy}</b>{card.mana > 0 && <b class="cost-m" title="霊力">霊{card.mana}</b>}</div>
-      <img class="cart" src={cardArtUrl(card.id, e)} alt="" draggable={false} />
+    <div class={`card ${card.school} ${card.rarity} ${poor ? 'poor' : ''}`}>
+      <div class="costs"><b class="cost-e" title="気力">{cost}</b>{card.mana > 0 ? <b class="cost-m" title="霊力">霊{card.mana}</b> : x && cost !== '全' && <b class="cost-m" title="霊力">霊全</b>}</div>
+      <div class="cart"><img src={cardArtUrl(card)} alt="" draggable={false} />{now !== null && <b class="now">今 {now}</b>}</div>
       <div class="cname">{card.name}</div>
-      <div class="cdesc">{describeEffect(e, scale)}</div>
+      <div class="cdesc"><span>{describeEffect(card.effect, battle && ((n) => cardDamage(battle, n, card)))}</span></div>
+      <div class="ctags"><i title={CARD_RARITY[card.rarity]}>{SCHOOL[card.school]}{(card.rarity === 'uncommon' || card.rarity === 'rare') && <u>{CARD_RARITY[card.rarity]}</u>}</i>{cardTags(card).map(([t, why]) => <b key={t} title={why}>{t}</b>)}</div>
     </div>
   );
+}
+/** Explains the special words used by a set of cards. */
+export function Glossary({ ids }: { ids: string[] }) {
+  const cards = [...new Set(ids)].map((id) => CARDS[id]);
+  const words = new Map(cards.flatMap((c) => cardTags(c)).map(([t, why]) => [t.startsWith('HP') ? 'HP（数字）' : t, t.startsWith('HP') ? '使うと、大将のHPが数字の分だけ減る' : why]));
+  const st = [...new Set(cards.flatMap((c) => ('status' in c.effect ? [c.effect.status] : 'versus' in c.effect && c.effect.versus ? [c.effect.versus] : [])))] as StatusId[];
+  if (!words.size && !st.length) return null;
+  return (
+    <details class="terms"><summary>言葉の意味</summary>
+      <dl>{[...words].map(([t, why]) => <div key={t}><dt>{t}</dt><dd>{why}</dd></div>)}{st.map((k) => <div key={k}><dt>{STATUS_INFO[k].name}</dt><dd>{STATUS_INFO[k].desc}</dd></div>)}</dl>
+    </details>
+  );
+}
+export function Tabs<T extends string>({ items, value, onPick }: { items: Array<[T, string]>; value: T; onPick: (v: T) => void }) {
+  return <div class="tabs plain">{items.map(([k, l]) => <button type="button" key={k} class={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => { sfx('click'); onPick(k); }}>{l}</button>)}</div>;
 }
 export function CardChoice({ ids, value, onPick }: { ids: string[]; value: string | null; onPick: (id: string) => void }) {
   return (
@@ -103,7 +120,7 @@ export function WarriorDetail({ w }: { w: WarriorState }) {
         <div><small>{d.title}</small><h3>{d.name}</h3><p><Chip f={w.faction} /> Lv{w.level}　{d.growthLabel}</p>
           <div class="bar exp" title="経験値"><i style={{ width: `${(w.exp / next) * 100}%` }} /><span>経験 {w.exp}/{next}</span></div></div>
       </div>
-      {w.status !== 'dead' && <div class="hpline"><span>HP</span><HpBar w={w} /><small>{w.hp >= maxHpOf(w) ? '万全' : `全快まで${turnsToHeal(w)}ターン`}</small></div>}
+      {w.status !== 'dead' && <div class="hpline"><span>HP</span><HpBar w={w} /><small>{w.hp >= maxHpOf(w) ? '万全' : `全快まで${turnsToHeal(w, store.game ?? undefined)}ターン`}</small></div>}
       <StatRow id={w.defId} level={w.level} />
       <p class="kv"><span>俸禄 <b>{fmt(d.salary)}</b>／ターン</span><span>{statusText(w)}</span>{!d.capturable && <span>捕縛不可</span>}</p>
       <Skills id={w.defId} />

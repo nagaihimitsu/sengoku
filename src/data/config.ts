@@ -24,8 +24,9 @@ export const PROVISIONAL = {
   evasionPerLuck: 0.5, evasionCap: 40,
   critPerLuck: 0.5, critCap: 50, critMultiplier: 1.5,
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
-  enemyAttack: 19, enemyGuard: 12,
-  enemyHpMultiplier: 2,       // enemy side only, on top of the warrior's own HP
+  enemyAttack: 21,            // an ordinary enemy blow; moves in foes.ts are written relative to it (10 = this)
+  furyFrom: 9, furyPct: 12,   // from this round on enemies strike harder every round, so battles end
+  enemyHpMultiplier: 2.2,       // enemy side only, on top of the warrior's own HP
   salaryScale: 1.5,
   enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
   captureAttemptsPerTurn: 1,
@@ -48,6 +49,7 @@ export const PROVISIONAL = {
   // --- AI ---
   aiAttackChance: 0.8, aiMinWinChance: 0.45,
   graceTurns: 1,              // rival factions hold back during the first N turns
+  raiderTierEvery: 7,         // neutral raiders come from a stronger tier of encounters every N turns
   neutralLevelEvery: 4,       // neutral raiders gain one level every N turns
   reservesWanted: 3,
   autoBattleExponent: 4,      // higher = fewer upsets when AI factions fight each other
@@ -63,8 +65,8 @@ export const PROVISIONAL = {
   // --- travelling merchant ---
   merchantFirst: 0.3,         // chance after the first win; also the chance two wins after a visit
   merchantStep: 0.2,          // added for each further win without a visit; never twice in a row
-  shopCards: { common: 3, rare: 2 }, shopRelics: { common: 1, rare: 1 },
-  cardPrice: { common: 500, rare: 1100 }, relicPrice: { common: 1500, rare: 2600 },
+  shopCards: { common: 3, uncommon: 2, rare: 1 },
+  cardPrice: { common: 450, uncommon: 750, rare: 1200 }, relicPrice: { common: 1400, uncommon: 1900, rare: 2600, shop: 1700 },
   priceSpread: 0.12, saleFactor: 0.5,
   removalPrice: 500, removalStep: 250,
   minDeck: 5,                 // cards cannot be removed below this size
@@ -75,7 +77,10 @@ export const PROVISIONAL = {
 
   // --- named warriors without a lord ---
   wandererChance: 0.35,       // per turn and warrior: takes over a neutral space, where they can be captured
-  rareChance: 0.25,
+  cardChance: { rare: 0.12, uncommon: 0.38 },          // the rest is common
+  // --- spoils ---
+  relicChance: { rare: 0.15, uncommon: 0.35 },         // first conquest of a castle or landmark
+  treasureChoices: 3,         // offered for each rival capital; one may be taken
   maxLog: 80,
 };
 export const bossLevel = 12; // PROVISIONAL

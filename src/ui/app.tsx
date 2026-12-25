@@ -4,6 +4,7 @@ import { CARDS } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { TERRITORIES } from '../data/territories';
+import { foeOf } from '../data/foes';
 import { describeLeader } from '../data/text';
 import { RECRUIT_IDS, WARRIORS } from '../data/warriors';
 import { statsAt } from '../engine/battle';
@@ -11,9 +12,10 @@ import { availableSites, siteStatus, startSiteFight } from '../engine/sites';
 import * as G from '../engine/strategy';
 import type { FactionId, GameState, MajorId, WarriorState } from '../engine/types';
 import { BattleScreen } from './battle';
-import { Btn, CardChoice, CardFace, captureRule, Chip, fmt, HpBar, Modal, Skills, Sprite, StatRow, WarriorDetail, WarriorRow } from './common';
+import { Codex } from './codex';
+import { Btn, CardChoice, CardFace, captureRule, Chip, fmt, Glossary, HpBar, Modal, Skills, Sprite, StatRow, WarriorDetail, WarriorRow } from './common';
 import { MapView } from './map';
-import { RelicBar, RelicList, ShopScreen, SiteModal, SiteNote, VisitModal } from './places';
+import { RelicBar, RelicLine, RelicList, ShopScreen, SiteModal, SiteNote, VisitModal } from './places';
 import { sfx, soundOn, toggleSound } from './sfx';
 import { beginBattle, commit, load, peek, recruiting, save, showRecruit, start, toTitle, useGame } from './store';
 
@@ -29,7 +31,7 @@ const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], 
 function Title() {
   const [f, setF] = useState<MajorId>('blue');
   const auto = peek('auto'), manual = peek('manual');
-  const [help, setHelp] = useState(false);
+  const [help, setHelp] = useState(false), [codex, setCodex] = useState(false);
   const label = (s: GameState) => `${FACTIONS[s.player].name}・第${s.turn}ターン`;
   return (
     <main class="title" style={{ backgroundImage: `url(${mapUrl})` }}>
@@ -48,16 +50,16 @@ function Title() {
           <Btn kind="primary" onClick={() => start(f)}>{FACTIONS[f].name}で始める</Btn>
           {auto && auto.phase !== 'gameover' && auto.phase !== 'victory' && <Btn onClick={() => load('auto')}>続きから（{label(auto)}）</Btn>}
           {manual && <Btn onClick={() => load('manual')}>記録を読む（{label(manual)}）</Btn>}
-          <Btn onClick={() => setHelp(true)}>遊び方</Btn>
+          <Btn onClick={() => setHelp(true)}>遊び方</Btn><Btn onClick={() => setCodex(true)}>図鑑</Btn>
         </div>
       </section>
-      {help && <Help onClose={() => setHelp(false)} />}
+      {help && <Help onClose={() => setHelp(false)} />}{codex && <Codex onClose={() => setCodex(false)} />}
     </main>
   );
 }
 
 // ---------- strategy ----------
-type Panel = null | 'roster' | 'deck' | 'economy' | 'log' | 'menu' | 'help' | 'endwarn';
+type Panel = null | 'roster' | 'deck' | 'economy' | 'log' | 'menu' | 'help' | 'codex' | 'endwarn';
 function Strategy({ g }: { g: GameState }) {
   const [sel, setSel] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -113,14 +115,15 @@ function Strategy({ g }: { g: GameState }) {
         <Btn kind="primary end" disabled={!mine} onClick={askEnd}>{mine ? 'ターン終了' : '他国の番…'}</Btn>
       </nav>
       {panel === 'roster' && <Roster g={g} onClose={() => setPanel(null)} />}
-      {panel === 'deck' && <Modal title={`札の束（${g.deck.length}枚）`} wide onClose={() => setPanel(null)}><h3>家宝</h3><RelicList g={g} /><h3>札</h3><p class="note">3人の武将がこの束を共有して戦う。戦や逸話で得る札は1ターンに1枚まで。旅商人から買う札は別。{g.cardGained && '今ターンはすでに札を得た。'}</p><div class="cardgrid">{[...g.deck].sort().map((c, i) => <CardFace key={i} card={CARDS[c]} />)}</div></Modal>}
+      {panel === 'deck' && <Modal title={`札の束（${g.deck.length}枚）`} wide onClose={() => setPanel(null)}><h3>家宝</h3><RelicList g={g} /><h3>札</h3><p class="note">3人の武将がこの束を共有して戦う。戦や逸話で得る札は1ターンに1枚まで。旅商人から買う札は別。{g.cardGained && '今ターンはすでに札を得た。'}</p><div class="cardgrid">{[...g.deck].sort().map((c, i) => <CardFace key={i} card={CARDS[c]} />)}</div><Glossary ids={g.deck} /></Modal>}
       {panel === 'economy' && <Economy g={g} onClose={() => setPanel(null)} />}
       {panel === 'log' && <Modal title="戦記" onClose={() => setPanel(null)}><ul class="log">{g.log.map((l, i) => <li key={i} class={l.important ? 'big' : ''} style={{ '--c': l.faction ? FACTIONS[l.faction].color : '#888' }}><small>第{l.turn}ターン</small>{l.text}</li>)}</ul></Modal>}
       {panel === 'help' && <Help onClose={() => setPanel(null)} />}
-      {panel === 'menu' && <Menu g={g} onClose={() => setPanel(null)} onHelp={() => setPanel('help')} say={(t) => { setPanel(null); setToast(t); }} />}
+      {panel === 'codex' && <Codex onClose={() => setPanel(null)} />}
+      {panel === 'menu' && <Menu g={g} onClose={() => setPanel(null)} onHelp={() => setPanel('help')} onCodex={() => setPanel('codex')} say={(t) => { setPanel(null); setToast(t); }} />}
       {panel === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setPanel(null)} foot={<><Btn onClick={() => setPanel(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
       {assignFor && <AssignModal g={g} t={assignFor} onClose={() => setAssignFor(null)} />}
-      {attack && g.phase === 'player' && <PartyModal key={attack} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.reserves(g, g.player)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }}
+      {attack && g.phase === 'player' && <PartyModal key={attack} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.reserves(g, g.player)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
         note="配置中の武将は出陣できない。" size={CONFIRMED.partySize} onClose={() => setAttack(null)} onGo={(ids) => { const ok = beginBattle(G.startAttack(g, attack, ids)); if (ok) setAttack(null); }} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
       {g.phase === 'bossSelect' && <PartyModal title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss note={`傷は戦のあとも残る。休めば、全員のHPが最大の${P.recoveryPct}%ずつ回復する。`} onRest={() => { G.restBeforeBoss(g); commit(); }} onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
@@ -163,6 +166,7 @@ function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit }: { g: Gam
           {guard ? <><span class="face" style={{ background: FACTIONS[f].dark }}><Sprite id={guard.defId} size={64} flip={!own} /></span><p><small>守将　Lv{guard.level}</small><b>{WARRIORS[guard.defId].name}</b><HpBar w={guard} /><small>大将技　{describeLeader(WARRIORS[guard.defId].leaderSkill)}</small></p></>
             : <p class="warn"><b>守将なし</b><small>{own ? '攻められると戦わずに奪われる' : '戦わずに占領できる'}</small></p>}
         </div>
+        {!own && guard && <Lineup ids={G.defenseParty(g, t).map((u) => u.defId)} name={G.bandOf(guard)?.name} tip={G.bandOf(guard)?.tip ?? foeOf(guard.defId).tip} />}
         <SiteNote g={g} t={t} onVisit={onVisit} />
         {d.bonus && <p class="boon"><b>名所の加護</b>　{describeLeader({ mods: d.bonus })}<br /><small>{own ? '自国の戦すべてで働いている' : '領有すると、自国の戦すべてで働く'}</small></p>}
         <dl class="facts"><div><dt>基本収入</dt><dd>{fmt(d.income)}</dd></div><div><dt>実収入</dt><dd>{fmt(G.territoryIncome(g, t))}</dd></div><div><dt>統治</dt><dd>安定</dd></div></dl>
@@ -174,6 +178,10 @@ function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit }: { g: Gam
   );
 }
 
+/** Who will be met, and one line of advice. */
+function Lineup({ ids, name, tip }: { ids: string[]; name?: string; tip: string }) {
+  return <div class="lineup"><p>{name && <b>{name}</b>}<small>{tip}</small></p><div>{ids.map((id, i) => <span key={i}><Sprite id={id} size={44} flip /><small>{WARRIORS[id].name.split(' ')[0]}</small></span>)}</div></div>;
+}
 function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClose: () => void }) {
   const cur = G.guardOf(g, t);
   const set = (id: string, tid: string | null) => { G.assign(g, id, tid); commit(); onClose(); };
@@ -204,8 +212,8 @@ function PartyModal({ title, pool, size, fixed, note, foe, boss, intro, foes, on
     <Modal title={title} wide onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}{onRest && <Btn onClick={onRest}>1ターン休む</Btn>}<Btn kind="danger" disabled={picked.length !== need} onClick={() => onGo(ids)}>{picked.length === need ? '戦を始める' : `あと${need - picked.length}人`}</Btn></>}>
       {boss && <div class="omen"><Sprite id="tenma" size={144} /><p>二つの国を平らげ、天下は統一された。<br />その時、天が裂け、異形の神が舞い降りる。<br /><b>天魔アマツカミを討て。</b></p></div>}
       {intro && <p class="story">{intro}</p>}
-      {foes && <p class="foe">{foes.map((id, i) => <Sprite key={i} id={id} size={56} flip />)}<span>{foes.map((id) => WARRIORS[id].name).join('、')}</span></p>}
       {foe?.guard && <p class="foe"><Chip f={foe.f} /><Sprite id={foe.guard.defId} size={48} flip /><span>敵大将　<b>{WARRIORS[foe.guard.defId].name}</b>　Lv{foe.guard.level}<br /><HpBar w={foe.guard} /><small>{describeLeader(WARRIORS[foe.guard.defId].leaderSkill)}</small></span></p>}
+      {foes && <Lineup ids={foes} name={foe?.guard ? G.bandOf(foe.guard)?.name : undefined} tip={(foe?.guard && G.bandOf(foe.guard)?.tip) || foeOf(foes[0]).tip} />}
       <div class="slots">
         {Array.from({ length: CONFIRMED.partySize }, (_, i) => {
           const w = party[i];
@@ -235,20 +243,24 @@ function SiteFight({ g }: { g: GameState }) {
 }
 
 function Result({ g }: { g: GameState }) {
-  const r = g.result!, [card, setCard] = useState<string | null>(null);
+  const r = g.result!, [card, setCard] = useState<string | null>(null), [relic, setRelic] = useState<string | null>(null);
+  const choice = r.capitalBonus && r.relics.length > 0, offers = r.cards.length > 0 || choice;
   const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name;
   const place = r.territory ? TERRITORIES[r.territory].name : '';
   const title = r.kind === 'event' ? (r.won ? `${place}で勝利！` : `${place}で敗れた…`) : r.kind === 'boss' ? (r.won ? '天魔、討伐！' : '敗北…') : r.won ? (r.kind === 'offense' ? `${place}を制圧！` : `${place}を守り抜いた！`) : r.kind === 'offense' ? '攻略失敗…' : `${place}を失った…`;
   const p = G.params(g);
-  const done = (c: string | null) => { G.closeResult(g, c); commit(); };
+  const done = (c: string | null, x: string | null = null) => { G.closeResult(g, c, x); commit(); };
   return (
-    <Modal title={title} wide foot={r.cards.length ? <><Btn onClick={() => done(null)}>札を取らずに進む</Btn><Btn kind="primary" disabled={!card} onClick={() => done(card)}>この札を得る</Btn></> : <Btn kind="primary" onClick={() => done(null)}>進む</Btn>}>
+    <Modal title={title} wide foot={offers ? <><Btn onClick={() => done(null)}>{choice ? '何も取らずに進む' : '札を取らずに進む'}</Btn><Btn kind="primary" disabled={!card && !relic} onClick={() => done(card, relic)}>{card && relic ? '札と宝を得る' : relic ? 'この宝を得る' : 'この札を得る'}</Btn></> : <Btn kind="primary" onClick={() => done(null)}>進む</Btn>}>
       {r.eliminated && r.won && <p class="fanfare"><b>{FACTIONS[r.eliminated].name}、滅亡！</b><br />その全領地が我が国のものとなった。</p>}
       {r.capitalBonus && <p class="fanfare bonus">敵本拠を落とした恩恵<br /><b>気力 {p.energy}／合　初期手札 {p.draw}枚　霊力回復 {p.manaRegen}／合</b></p>}
       {r.captured.length > 0 && <p class="good">捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></p>}
       {r.lostCaptured.length > 0 && <p class="bad">敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</p>}
       {r.dead.length > 0 && <p class="bad">討死：{r.dead.map(name).join('、')}</p>}
       {r.exp.length > 0 && <div class="exps">{r.exp.map((e) => <div key={e.warriorId}><Sprite id={g.warriors[e.warriorId].defId} size={48} /><span>{name(e.warriorId)}<br /><small>経験 +{e.gained}</small>{G.usable(g.warriors[e.warriorId]) && <HpBar w={g.warriors[e.warriorId]} />}</span>{e.levels > 0 && <b>Lv{e.level}！</b>}</div>)}</div>}
+      {r.gold !== 0 && <p class={r.gold > 0 ? 'good' : 'bad'}>{r.gold > 0 ? `金${fmt(r.gold)}を得た` : `金${fmt(-r.gold)}を盗まれた`}</p>}
+      {!choice && r.relics.length > 0 && <div class="spoil"><h3>戦利品</h3>{r.relics.map((id) => <RelicLine key={id} id={id} />)}</div>}
+      {choice && <><h3>天下の宝を1つ選べ</h3><div class="treasures">{r.relics.map((id) => <button type="button" key={id} class={`ware ${relic === id ? 'on' : ''}`} aria-pressed={relic === id} onClick={() => { sfx('click'); setRelic(relic === id ? null : id); }}><RelicLine id={id} /></button>)}</div></>}
       {r.cards.length > 0 && <><h3>札を1枚選べ</h3><CardChoice ids={r.cards} value={card} onPick={setCard} /></>}
       {r.cardBlocked && <p class="note">このターンはすでに札を得ているため、新たな札は得られない。</p>}
     </Modal>
@@ -322,7 +334,7 @@ function Economy({ g, onClose }: { g: GameState; onClose: () => void }) {
     </Modal>
   );
 }
-function Menu({ g, onClose, onHelp, say }: { g: GameState; onClose: () => void; onHelp: () => void; say: (t: string) => void }) {
+function Menu({ g, onClose, onHelp, onCodex, say }: { g: GameState; onClose: () => void; onHelp: () => void; onCodex: () => void; say: (t: string) => void }) {
   const [snd, setSnd] = useState(soundOn());
   const m = peek('manual');
   return (
@@ -330,7 +342,7 @@ function Menu({ g, onClose, onHelp, say }: { g: GameState; onClose: () => void; 
       <div class="menu">
         <Btn onClick={() => say(save('manual') ? '記録した' : '記録できなかった（ブラウザの保存領域が使えない）')}>記録する</Btn>
         <Btn disabled={!m} onClick={() => { if (load('manual')) say('記録を読み込んだ'); }}>記録を読む{m && <small>第{m.turn}ターン</small>}</Btn>
-        <Btn onClick={() => setSnd(toggleSound())}>効果音：{snd ? '入' : '切'}</Btn><Btn onClick={onHelp}>遊び方</Btn><Btn kind="danger" onClick={toTitle}>題字に戻る</Btn>
+        <Btn onClick={() => setSnd(toggleSound())}>効果音：{snd ? '入' : '切'}</Btn><Btn onClick={onHelp}>遊び方</Btn><Btn onClick={onCodex}>図鑑</Btn><Btn kind="danger" onClick={toTitle}>題字に戻る</Btn>
       </div>
       <p class="note">進み具合はこのブラウザに自動で保存される（第{g.turn}ターン）。</p>
     </Modal>
@@ -344,13 +356,14 @@ function Help({ onClose }: { onClose: () => void }) {
         <h3>国を動かす</h3><p>地図の丸いマスと城、名所が領地で、道でつながった所が隣どうし。白い丸はどの国のものでもない「無」の地、色のついた丸は各国の領地。光る輪のある所へは攻め込める（1ターンに1度）。守将のいない領地は、敵も味方も戦わずに奪われる。守将に置いた武将は出陣できない。</p>
         <h3>名所</h3><p>滝や灯台、離れ島などの名所には手ごわい主がいる。押さえている間、自国の戦すべてに加護が働く。敵国が押さえれば敵に働く。</p>
         <h3>逸話</h3><p>城や名所、五重塔には、その地だけの逸話が眠る。領有して武将を置くと、時おり<b>！</b>の吹き出しで知らせてくる。武将に触れて訪れると、そのターンの行動を使う。逸話は1か所につき一度きり。地図の名札の<b>？</b>はまだ、<b>！</b>は訪問できる、<b>✓</b>は終わった印。</p>
-        <h3>旅商人と家宝</h3><p>戦に勝ち、褒美を受け取ったあと、旅商人が現れることがある。札と家宝を買い、いらない札を引き取ってもらえる。家宝は最後まで効き続ける。</p>
+        <h3>家宝と旅商人</h3><p>家宝は最後まで効き続ける。無の城や名所を初めて攻め落とすと1つ、敵国の本拠を落とすと「天下の宝」を3つの中から1つ得る。天下の宝は強いが代償もある。戦に勝ったあと、旅商人が現れることもある。札と家宝を買い、いらない札を引き取ってもらえる。</p>
         <h3>募兵</h3><p>「募兵」はどの画面からでも開ける。町人や浪人、野武士など、普通の人々を金で雇える。同じ者を同時に雇えるのは1人まで。討死などで失えば、また雇える。名のある武将は募兵には出ない。戦で捕縛して仲間にする。主を失った名将は、無の地に身を寄せることがある。</p>
-        <h3>戦い</h3><p>3人で1つの札の束を使う。札は<b>気力</b>で使い、味方に触れると<b>霊力</b>で固有技を放つ。霊力は最大100で、次の番に持ち越せる。大将技は大将のものだけが働く。敵の頭上には次の行動が出る。</p>
+        <h3>戦い</h3><p>3人で1つの札の束を使う。札は<b>気力</b>で使い、味方に触れると<b>霊力</b>で固有技を放つ。霊力は最大100で、次の番に持ち越せる。大将技は大将のものだけが働く。敵の頭上には次の行動が出る。敵に触れると、動きの順と弱みがわかる。{P.furyFrom}合目からは敵が激昂し、攻撃が強まり続ける。</p>
+        <h3>札の流派</h3><p><b>剣術</b>は連撃と裂傷、<b>忍術</b>は毒と回避と手裏剣、<b>呪術</b>は死相と霊力と放棄、<b>合戦</b>は防壁と大技、<b>軍略</b>は札と気力と固有技。似た狙いの札を集めるほど強い。すべての札と言葉の意味は「図鑑」で見られる。</p>
         <h3>傷と休息</h3><p>戦で減ったHPは、勝っても負けても次の戦に持ち越す。全員の番が終わるたびに、最大HPの{P.recoveryPct}%ずつ回復する。配置中も待機中も同じだけ回復する。力尽きた者は討死することがあり、生き残ってもHPは1になる。大将技や家宝で最大HPが増えている間は、同じ割合のままHPも増え、戦が終わると元の目盛りに戻る。敵の傷も残るので、立て続けに攻めるのも手。強い武将に頼りきらず、交代で戦わせよう。</p>
         <h3>捕縛</h3><p>{captureRule}（HP1で100%、HP10で10%）。試せるのは1合に1度で、勝てば配下になる。</p>
         <h3>本拠を落とした恩恵</h3><p>1つにつき、気力+1、初期手札+1、霊力回復+25。</p>
-        <h3>札と育成</h3><p>戦や逸話で札が増えるのは1ターンに1枚まで。戦った武将は経験を積み、大将は少し多く得る。</p>
+        <h3>札と育成</h3><p>戦や逸話で札が増えるのは1ターンに1枚まで。選ばずに進み、束を絞るのも手。戦った武将は経験を積み、大将は少し多く得る。</p>
       </div>
     </Modal>
   );

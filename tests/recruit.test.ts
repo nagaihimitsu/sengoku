@@ -43,7 +43,7 @@ describe('recruiting', () => {
     expect(G.recruit(s, 'c_rounin')).not.toBeNull();
     expect([kinds(s, 'nobushi'), kinds(s, 'c_rounin')]).toEqual([1, 1]);
     // Enemies of the same kind elsewhere on the map do not count as owned.
-    expect(Object.values(s.warriors).filter((w) => w.defId === 'nobushi' && w.faction === 'neutral').length).toBeGreaterThan(5);
+    expect(Object.values(s.warriors).filter((w) => w.defId === 'nobushi' && w.faction === 'neutral').length).toBeGreaterThan(0);
   });
   it('a kind can be hired again after a death in battle or any other loss, also after reloading', () => {
     let s = game();

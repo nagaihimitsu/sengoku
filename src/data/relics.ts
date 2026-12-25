@@ -1,36 +1,111 @@
-import type { RelicDef } from '../engine/types';
+import type { LeaderMod, RelicDef, RelicIcon, RelicPerk, RelicRarity } from '../engine/types';
 
 /**
- * Relics (家宝) last for the whole campaign. `mods` use the same modifiers as leader skills and landmark bonuses and
+ * Relics (家宝) last for the whole campaign. `mods` use the same modifiers as leader skills, stances and landmarks and
  * apply to every battle of the player; `perks` act on the map and in the shop. All numbers are PROVISIONAL.
- * common / rare: sold by the merchant and found at some places. unique: only from the story of one place.
+ *   common / uncommon / rare  spoils of castles and landmarks, stories, the merchant
+ *   shop                      the merchant only
+ *   treasure                  one of three may be taken for a rival capital: strong, with a price to pay
+ *   unique                    the story of one place only
  */
-const list: RelicDef[] = [
-  { id: 'mamorifuda', name: '鉄の守り札', rarity: 'common', mods: { startBlock: 4 }, icon: 'charm', tint: '#7b8794' },
-  { id: 'yakurou', name: '漆の薬籠', rarity: 'common', mods: { turnHeal: 2 }, icon: 'box', tint: '#4a9c5a' },
-  { id: 'onigawara', name: '鬼瓦', rarity: 'common', mods: { thorns: 2 }, icon: 'mask', tint: '#7a7f94' },
-  { id: 'shuzaya', name: '朱塗りの鞘', rarity: 'common', mods: { damagePct: 6 }, icon: 'sword', tint: '#d8433c' },
-  { id: 'nanbandou', name: '南蛮胴', rarity: 'common', mods: { guardPct: 5 }, icon: 'armor', tint: '#8fa3b8' },
-  { id: 'hyourou', name: '兵糧袋', rarity: 'common', mods: { maxHpPct: 8 }, icon: 'bag', tint: '#c89a5a' },
-  { id: 'magatama', name: '翠の勾玉', rarity: 'common', mods: { techCostPct: 10 }, icon: 'jewel', tint: '#3aa87a' },
-  { id: 'takanoha', name: '鷹の羽', rarity: 'common', mods: { crit: 6 }, icon: 'feather', tint: '#a8683a' },
-  { id: 'soroban', name: '金の算盤', rarity: 'common', perks: { incomePct: 10 }, icon: 'box', tint: '#e2a820' },
-  { id: 'warifu', name: '商人の割符', rarity: 'common', perks: { discountPct: 20 }, icon: 'charm', tint: '#b9713a' },
-  { id: 'gunbai', name: '采配の軍配', rarity: 'rare', mods: { firstDraw: 1 }, icon: 'fan', tint: '#d8433c' },
-  { id: 'meitou', name: '名刀・暁', rarity: 'rare', mods: { openingPower: 1 }, icon: 'sword', tint: '#f0a03a' },
-  { id: 'reikyou', name: '霊鏡', rarity: 'rare', mods: { techPowerPct: 20 }, icon: 'mirror', tint: '#7c8ae0' },
-  { id: 'chibata', name: '血染めの旗', rarity: 'rare', mods: { drainPct: 6 }, icon: 'banner', tint: '#a81c34' },
-  { id: 'heihousho', name: '兵法の秘伝書', rarity: 'rare', perks: { extraChoice: 1 }, icon: 'scroll', tint: '#7c48b4' },
-  { id: 'jindaiko', name: '陣太鼓', rarity: 'rare', mods: { expPct: 25 }, icon: 'drum', tint: '#d8433c' },
-  { id: 'chaki', name: '青磁の茶器', rarity: 'rare', perks: { salaryPct: 15 }, icon: 'cup', tint: '#5ab8a8' },
-  // --- one per place ---
-  { id: 'youtou', name: '妖刀・緋鴉', rarity: 'unique', mods: { damagePct: 15, guardPct: -8 }, icon: 'sword', tint: '#7a1c50' },
-  { id: 'gekirin', name: '龍の逆鱗', rarity: 'unique', mods: { openingVuln: 1 }, icon: 'scale', tint: '#3aa0a8' },
-  { id: 'sara', name: '河童の皿', rarity: 'unique', mods: { turnBlock: 2 }, icon: 'cup', tint: '#4a9a5a' },
-  { id: 'kanzashi', name: '雪女の簪', rarity: 'unique', mods: { openingWeak: 1 }, icon: 'feather', tint: '#8fc4ee' },
-  { id: 'hishaku', name: '底なしの柄杓', rarity: 'unique', mods: { openingPoison: 3 }, icon: 'cup', tint: '#2a5a7a' },
-  { id: 'bachi', name: '雷神の撥', rarity: 'unique', mods: { killMana: 20 }, icon: 'drum', tint: '#f4c83a' },
-  { id: 'onihai', name: '鬼の大盃', rarity: 'unique', mods: { maxHpPct: 15, evasion: -4 }, icon: 'cup', tint: '#d0483a' },
-  { id: 'kitsunemen', name: '白狐の面', rarity: 'unique', mods: { evasion: 7 }, icon: 'mask', tint: '#f4ece4' },
-];
-export const RELICS: Record<string, RelicDef> = Object.fromEntries(list.map((r) => [r.id, r]));
+type Mods = Partial<Record<LeaderMod, number>>;
+type Perks = Partial<Record<RelicPerk, number>>;
+const list: RelicDef[] = [];
+const of = (rarity: RelicRarity) => (id: string, name: string, icon: RelicIcon, tint: string, mods: Mods, perks?: Perks) => {
+  list.push({ id, name, rarity, icon, tint, ...(Object.keys(mods).length ? { mods } : {}), ...(perks ? { perks } : {}) });
+};
+
+const c = of('common');
+c('mamorifuda', '鉄の守り札', 'charm', '#7b8794', { startBlock: 6 });
+c('yakurou', '漆の薬籠', 'box', '#4a9c5a', { winHealPct: 8 });
+c('onigawara', '鬼瓦', 'mask', '#7a7f94', { thorns: 2 });
+c('shuzaya', '朱塗りの鞘', 'sword', '#d8433c', { swordPct: 12 });
+c('kunai', '黒塗りの苦無', 'arrow', '#4a4a5e', { ninjaPct: 15 });
+c('juzu', '水晶の数珠', 'beads', '#8a7ce0', { magicPct: 15 });
+c('tamabukuro', '早合の弾袋', 'bag', '#8a6a3a', { warPct: 12 });
+c('nanbandou', '南蛮胴', 'armor', '#8fa3b8', { thirdBlock: 12 });
+c('hyourou', '兵糧袋', 'bag', '#c89a5a', { maxHpPct: 8 });
+c('magatama', '翠の勾玉', 'jewel', '#3aa87a', { techCostPct: 10 });
+c('takanoha', '鷹の羽', 'feather', '#a8683a', { crit: 6 });
+c('tetsubishi', '鉄菱', 'stone', '#6a7080', { openingBleed: 3 });
+c('waraji', '早駆けの草鞋', 'charm', '#c8a050', { firstDraw: 2 });
+c('kagurasuzu', '神楽鈴', 'bell', '#e2a820', { techBlock: 3 });
+c('nioibukuro', '毒草の匂い袋', 'bag', '#7cae4a', { poisonBonus: 1 });
+c('jingane', '陣鐘', 'bell', '#b9713a', { startEnergy: 1 });
+c('soroban', '金の算盤', 'box', '#e2a820', {}, { incomePct: 10 });
+c('warifu', '商人の割符', 'charm', '#b9713a', {}, { discountPct: 20 });
+c('jizou', '道端の地蔵', 'statue', '#9aa0a8', {}, { deathPct: 50 });
+c('yunohana', '湯の花の包み', 'gourd', '#e8a0a8', {}, { restPct: 5 });
+
+const u = of('uncommon');
+u('gunbai', '采配の軍配', 'fan', '#d8433c', { combo3Draw: 1 });
+u('tsuba', '透かし鍔', 'wheel', '#7a7f94', { combo3Block: 4 });
+u('kagemusha', '影武者の面', 'mask', '#5a5a70', { startEvade: 1 });
+u('hiuchi', '火打石', 'stone', '#d86a3a', { killEnergy: 1 });
+u('utsubo', '首取りの矢筒', 'arrow', '#a8683a', { killDraw: 2 });
+u('chibata', '血染めの旗', 'banner', '#a81c34', { killHeal: 5 });
+u('kusazuri', '灰かぶりの草摺', 'armor', '#6a6a78', { exhaustBlock: 2 });
+u('kouro', '返魂の香炉', 'lantern', '#a05ac0', { exhaustStrike: 3 });
+u('fudou', '不動明王の像', 'statue', '#3a5a8a', { noAttackEnergy: 1 });
+u('tokei', 'からくり時計', 'wheel', '#c8a050', { tenthEnergy: 1 });
+u('sugoroku', '双六の賽', 'dice', '#f0ece0', { shuffleEnergy: 1 });
+u('yatagarasu', '八咫烏の羽', 'feather', '#3a3450', { shuffleBlock: 7 });
+u('kote', '剛力の籠手', 'armor', '#a84a3a', { bigCostPct: 20 });
+u('hinawa', '長い火縄', 'flute', '#d88a3a', { firstAttackPct: 80 });
+u('shimenawa', '神域の注連縄', 'charm', '#e8dcb0', { fullManaPct: 15 });
+u('waraningyou', '藁人形', 'charm', '#c8a860', { doomBonus: 4 });
+u('tessen', '鉄扇', 'fan', '#5a6a80', { blockPct: 15 });
+u('chaki', '青磁の茶器', 'cup', '#5ab8a8', {}, { salaryPct: 15 });
+u('jindaiko', '陣太鼓', 'drum', '#d8433c', { expPct: 25 });
+u('hyoutan', '千成瓢箪', 'gourd', '#e2a820', {}, { winGold: 150 });
+
+const r = of('rare');
+r('meitou', '名刀・暁', 'sword', '#f0a03a', { openingPower: 2 });
+r('reikyou', '霊鏡', 'mirror', '#7c8ae0', { techPowerPct: 25 });
+r('mikazuki', '三日月の太刀', 'sword', '#8fb8f0', { attackBleed: 1 });
+r('hiragumo', '平蜘蛛の釜', 'cup', '#5a5060', { emptyDraw: 2 });
+r('hachiman', '八幡の白旗', 'banner', '#e8e4f0', { combo3Strike: 5 });
+r('yashamen', '夜叉の面', 'mask', '#d8433c', { zeroBonus: 2 });
+r('fushichou', '不死鳥の兜', 'helmet', '#f06a3a', { secondWind: 1 });
+r('youhen', '曜変天目', 'cup', '#3a4ab0', { techEnergy: 1 });
+r('ryuuteki', '龍笛', 'flute', '#3aa0a8', { manaRegen: 15 });
+r('dokutsubo', '蟲毒の壺', 'gourd', '#7a4a9a', { turnPoison: 1 });
+r('kuji', '九字の護符', 'scroll', '#d8433c', { openingSeal: 1 });
+r('oomon', '城門の閂', 'box', '#8a5a38', { keepBlockPct: 30 });
+r('heihousho', '兵法の秘伝書', 'scroll', '#7c48b4', {}, { extraChoice: 1 });
+
+const s = of('shop');
+s('toishi', '古い砥石', 'stone', '#8a94a0', {}, { removalFlat: 1 });
+s('kuranokagi', '口入れ屋の帳面', 'scroll', '#4a7a5a', {}, { recruitPct: 25 });
+s('manekineko', '招き猫', 'statue', '#f4ece4', {}, { winGold: 100, discountPct: 10 });
+s('geta', '一本歯の下駄', 'comb', '#a8683a', { firstDraw: 1, startEnergy: 1 });
+s('kusuribako', '南蛮の薬箱', 'box', '#d8d8e0', {}, { restPct: 8 });
+
+// Every treasure gives something no other relic does, and takes something away.
+const t = of('treasure');
+t('tenkafubu', '天下布武の印', 'coin', '#d8433c', { turnEnergy: 1, guardPct: -15 });
+t('dokurohai', '髑髏の金盃', 'cup', '#e2a820', { turnEnergy: 1, startCurse: 2 });
+t('chashitsu', '黄金の茶室', 'lantern', '#f0c04a', { turnEnergy: 1 }, { incomePct: -25 });
+t('muyoku', '無欲の袈裟', 'charm', '#8a7a5a', { turnEnergy: 1 }, { extraChoice: -2 });
+t('youchuu', '妖蟲の具足', 'armor', '#6a3a8a', { turnDraw: 2, maxHpPct: -15 });
+t('keppan', '血判状', 'scroll', '#a81c34', { damagePct: 30 }, { restPct: -8 });
+t('kijin', '鬼神の角', 'helmet', '#7a1c50', { firstAttackPct: 100, bigCostPct: 35, blockPct: -30 });
+t('ryuuou', '龍王の宝珠', 'jewel', '#3a7ae0', { manaRegen: 35, techPowerPct: 15 }, { salaryPct: -30 });
+
+// --- one per place ---
+const q = of('unique');
+q('youtou', '妖刀・緋鴉', 'sword', '#7a1c50', { damagePct: 15, guardPct: -8 });
+q('gekirin', '龍の逆鱗', 'scale', '#3aa0a8', { openingVuln: 1, thorns: 1 });
+q('sara', '河童の皿', 'cup', '#4a9a5a', { turnBlock: 2 });
+q('kanzashi', '雪女の簪', 'comb', '#8fc4ee', { openingWeak: 2 });
+q('hishaku', '底なしの柄杓', 'cup', '#2a5a7a', { openingPoison: 3 });
+q('bachi', '雷神の撥', 'drum', '#f4c83a', { killMana: 20 });
+q('onihai', '鬼の大盃', 'cup', '#d0483a', { maxHpPct: 15, evasion: -4 });
+q('kitsunemen', '白狐の面', 'mask', '#f4ece4', { evasion: 7 });
+q('maekake', '泣き地蔵の前掛け', 'charm', '#d8433c', {}, { deathPct: 100 });
+q('uroko', '人魚の鱗', 'scale', '#e88ac0', { winHealPct: 15 });
+q('tomuraigane', '葬列の鐘', 'bell', '#6a5a80', { openingDoom: 12 });
+q('mari', '座敷童の手毬', 'wheel', '#e85a7a', {}, { incomePct: 12, winGold: 80 });
+q('biwagami', '付喪神の琵琶', 'flute', '#a8683a', { techDraw: 1 });
+q('kakashi', '一本足の案山子', 'statue', '#c8a050', { thirdBlock: 10, startEvade: 1 });
+export const RELICS: Record<string, RelicDef> = Object.fromEntries(list.map((x) => [x.id, x]));

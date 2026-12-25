@@ -31,9 +31,13 @@ function settle(s: GameState, won: boolean) {
 }
 
 describe('stories of places: data', () => {
-  it('belong to castles, landmarks and the pagoda only, one each, and cover all of them', () => {
+  it('cover every castle and landmark, and a few of the round spaces, one story each', () => {
     const special = TERRITORY_IDS.filter((t) => TERRITORIES[t].kind !== 'circle');
-    expect(SITE_EVENTS.map((e) => e.site).sort()).toEqual([...special, 'n11'].sort());
+    const sites = SITE_EVENTS.map((e) => e.site);
+    expect(new Set(sites).size).toBe(sites.length);
+    for (const t of [...special, 'n11']) expect(sites, t).toContain(t);
+    expect(sites.length).toBeGreaterThanOrEqual(30); expect(sites.length).toBeLessThanOrEqual(50);
+    expect(new Set(SITE_EVENTS.map((e) => e.title)).size).toBe(sites.length);
     expect(TERRITORIES.n11.name).toBe('五重塔');
   });
   it('refer to content that exists, always offer a choice, and never grant two cards at once', () => {
@@ -48,7 +52,7 @@ describe('stories of places: data', () => {
           expect(cards(o.fx)).toBeLessThanOrEqual(1);
           for (const x of o.fx) {
             if (x.t === 'gain') expect(CARDS[x.id]).toBeTruthy();
-            if (x.t === 'relic') expect(RELICS[x.id] || ['common', 'rare'].includes(x.id)).toBeTruthy();
+            if (x.t === 'relic') expect(RELICS[x.id] || ['common', 'uncommon', 'rare'].includes(x.id)).toBeTruthy();
             if (x.t === 'fight') { expect(cards([...x.win, ...x.lose])).toBe(0); x.foes.forEach((f) => expect(WARRIORS[f]).toBeTruthy()); }
           }
         }
@@ -67,7 +71,9 @@ describe('stories of places: rules', () => {
       const s = game(seed);
       G.conquer(s, 'yu', 'blue'); // held but empty
       for (let i = 0; i < 12; i++) Sites.rollNotices(s);
-      expect(s.sites.noticed).toEqual(['aomine']);
+      expect(s.sites.noticed).not.toContain('yu');
+      expect(s.sites.noticed.length).toBeGreaterThan(0);
+      expect(s.sites.noticed.every((t) => G.guardOf(s, t)?.faction === 'blue')).toBe(true);
     }
   });
   it('signal at most a few at a time and not at once', () => {
@@ -75,7 +81,7 @@ describe('stories of places: rules', () => {
     for (let seed = 1; seed <= 100; seed++) {
       const s = game(seed);
       expect(s.sites.noticed).toEqual([]);
-      Sites.rollNotices(s); first += s.sites.noticed.length;
+      Sites.rollNotices(s); first += Number(s.sites.noticed.includes('aomine'));
       ['yu', 'yuki', 'taki'].forEach((t, i) => { G.conquer(s, t, 'blue'); G.assign(s, G.reserves(s, 'blue')[i ? 0 : 0].id, t); });
       for (let i = 0; i < 20; i++) Sites.rollNotices(s);
       expect(s.sites.noticed.length).toBe(P.noticeMax);
@@ -185,10 +191,10 @@ describe('travelling merchant', () => {
       const s = game(seed); s.relics = ['soroban', 'meitou'];
       Shop.openShop(s, 'player');
       const { cards, relics } = s.shop!;
-      expect([cards.length, relics.length, cards.filter((c) => c.sale).length]).toEqual([5, 2, 1]);
-      expect(new Set(cards.map((c) => c.id)).size).toBe(5);
-      expect(cards.every((c) => ['common', 'rare'].includes(CARDS[c.id].rarity))).toBe(true);
-      expect(relics.every((r) => !s.relics.includes(r.id) && RELICS[r.id].rarity !== 'unique')).toBe(true);
+      expect([cards.length, relics.length, cards.filter((c) => c.sale).length]).toEqual([6, 3, 1]);
+      expect(new Set(cards.map((c) => c.id)).size).toBe(6);
+      expect(cards.every((c) => ['common', 'uncommon', 'rare'].includes(CARDS[c.id].rarity))).toBe(true);
+      expect(relics.every((r) => !s.relics.includes(r.id) && !['unique', 'treasure'].includes(RELICS[r.id].rarity))).toBe(true);
       expect(new Set(cards.map((c) => CARDS[c.id].effect.type === 'damage' || CARDS[c.id].effect.type === 'drawDamage')).size).toBe(2);
     }
   });
@@ -229,7 +235,7 @@ describe('relics, curse and saves', () => {
     expect(G.gainRelic(s, 'soroban')).toBe(false);
     expect(G.forecast(s)).toEqual({ income: Math.round(before.income * 1.1), salary: Math.round(before.salary * 0.85) });
     G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id));
-    expect(s.battle!.land).toEqual({ ally: { startBlock: 4 }, enemy: {} });
+    expect(s.battle!.land).toEqual({ ally: { startBlock: RELICS.mamorifuda.mods!.startBlock }, enemy: {} });
     settle(s, true); G.gainRelic(s, 'heihousho');
     expect(G.rollCards(s, 'battle').length).toBe(4);
   });
@@ -245,6 +251,7 @@ describe('relics, curse and saves', () => {
       const old = JSON.parse(G.serialize(G.newGame(f, 3)));
       for (const k of ['shop', 'relics', 'omens', 'sites', 'merchant']) delete old[k];
       for (const w of Object.values(old.warriors) as Array<{ hp?: number }>) delete w.hp;
+      delete old.looted; for (const w of Object.values(old.warriors) as Array<{ band?: string }>) delete w.band;
       Object.assign(old, { version: 3, phase: 'event', event: { id: 'harvest', cards: [], ronin: null } });
       const s = G.deserialize(JSON.stringify(old))!;
       expect(Object.values(s.warriors).every((w) => w.hp === G.maxHpOf(w))).toBe(true);

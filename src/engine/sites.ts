@@ -1,4 +1,4 @@
-import { CARDS } from '../data/cards';
+import { CARDS, POOL } from '../data/cards';
 import { PROVISIONAL as P } from '../data/config';
 import { SITE_EVENTS, SITES } from '../data/sites';
 import { TERRITORIES } from '../data/territories';
@@ -6,7 +6,7 @@ import { describeFx } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle } from './rng';
 import {
-  endPlayerTurn, fightAtSite, gainCard, gainExp, gainRelic, guardOf, log, priceScale, randomRelic, rollCards, roster,
+  endPlayerTurn, enlist, fightAtSite, gainCard, gainExp, gainRelic, guardOf, log, maxHpOf, ownsKind, priceScale, randomRelic, rollCards, roster,
 } from './strategy';
 import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome } from './types';
 
@@ -112,6 +112,18 @@ function apply(s: GameState, x: SiteFx): void {
       note(s, describeFx(x, (n) => n).text);
       break;
     }
+    case 'heal': case 'hurt': {
+      const g = guardOf(s, s.event!.site);
+      for (const w of x.all ? roster(s, s.player) : g ? [g] : []) {
+        const n = Math.round((maxHpOf(w) * x.pct) / 100);
+        w.hp = x.t === 'heal' ? Math.min(maxHpOf(w), w.hp + n) : Math.max(1, w.hp - n); // a story never kills
+      }
+      note(s, describeFx(x, (n) => n).text, x.t === 'heal');
+      break;
+    }
+    case 'join':
+      if (ownsKind(s, x.id)) { s.money += money(s, 800); note(s, `${WARRIORS[x.id].name}はすでにいる。代わりに金+${money(s, 800).toLocaleString('ja-JP')}`); } else { enlist(s, x.id); note(s, describeFx(x, (n) => n).text); }
+      break;
     case 'omen':
       s.omens.push({ name: x.name, battles: x.battles, mods: x.mods });
       { const d = describeFx(x, (n) => n); note(s, d.text, d.good); }
@@ -134,7 +146,7 @@ export function giveUpCard(s: GameState, index: number): boolean {
   if (!e || (e.stage !== 'remove' && e.stage !== 'swap') || !s.deck[index]) return false;
   const x = e.todo[0], [old] = s.deck.splice(index, 1);
   if (x.t === 'swap') {
-    const pool = Object.values(CARDS).filter((c) => c.id !== old && (x.pool === 'rare' ? c.rarity === 'rare' : c.rarity === 'common' || c.rarity === 'rare'));
+    const pool = POOL.filter((c) => c.id !== old && (x.pool === 'rare' ? c.rarity === 'rare' : c.rarity !== 'starter'));
     const now = pick(s, pool);
     s.deck.push(now.id); // an exchange, so it does not count as this turn's new card
     note(s, `「${CARDS[old].name}」が「${now.name}」に変わった`);
