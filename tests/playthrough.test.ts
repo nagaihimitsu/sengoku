@@ -10,6 +10,7 @@ function invariants(s: GameState) {
   const posts = Object.values(s.warriors).filter((w) => w.territory);
   expect(new Set(posts.map((w) => w.territory)).size).toBe(posts.length);
   for (const w of posts) { expect(s.owner[w.territory!]).toBe(w.faction); expect(G.usable(w)).toBe(true); }
+  for (const w of Object.values(s.warriors)) { expect(Number.isInteger(w.hp)).toBe(true); expect(w.hp).toBeGreaterThanOrEqual(1); expect(w.hp).toBeLessThanOrEqual(G.maxHpOf(w)); }
   for (const f of s.eliminated) expect(TERRITORY_IDS.filter((t) => s.owner[t] === f)).toEqual([]);
   for (const c of s.conqueredCapitals) expect(TERRITORIES[c].capital).toBe(true);
   expect(new Set(s.sites.done).size).toBe(s.sites.done.length);

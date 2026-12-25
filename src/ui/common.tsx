@@ -10,7 +10,7 @@ import { statsAt } from '../engine/battle';
 import type { CardDef, FactionId, WarriorState } from '../engine/types';
 import { sfx } from './sfx';
 import { cardArtUrl, figureUrl } from './art';
-import { recruitOpen } from '../engine/strategy';
+import { hpShare, maxHpOf, recruitOpen, turnsToHeal, usable } from '../engine/strategy';
 import { recruiting, showRecruit, store } from './store';
 
 export const fmt = (n: number) => n.toLocaleString('ja-JP');
@@ -68,7 +68,12 @@ export function CardChoice({ ids, value, onPick }: { ids: string[]; value: strin
   );
 }
 
-export const STAT_LABELS = [['hp', '体力'], ['atk', '攻撃'], ['def', '防御'], ['luck', '運'], ['income', '収入'], ['governance', '統治']] as const;
+/** HP a warrior carries between battles. */
+export function HpBar({ w }: { w: WarriorState }) {
+  const r = hpShare(w);
+  return <span class={`whp ${r < 0.35 ? 'low' : r < 0.7 ? 'mid' : ''}`} role="img" aria-label={`HP ${w.hp}/${maxHpOf(w)}`}><i style={{ width: `${r * 100}%` }} /><b>{w.hp}/{maxHpOf(w)}</b></span>;
+}
+export const STAT_LABELS = [['hp', '最大HP'], ['atk', '攻撃'], ['def', '防御'], ['luck', '運'], ['income', '収入'], ['governance', '統治']] as const;
 export function StatRow({ id, level }: { id: string; level: number }) {
   const s = statsAt(id, level);
   return <dl class="stats">{STAT_LABELS.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{s[k]}{k === 'income' ? '%' : ''}</dd></div>)}</dl>;
@@ -98,6 +103,7 @@ export function WarriorDetail({ w }: { w: WarriorState }) {
         <div><small>{d.title}</small><h3>{d.name}</h3><p><Chip f={w.faction} /> Lv{w.level}　{d.growthLabel}</p>
           <div class="bar exp" title="経験値"><i style={{ width: `${(w.exp / next) * 100}%` }} /><span>経験 {w.exp}/{next}</span></div></div>
       </div>
+      {w.status !== 'dead' && <div class="hpline"><span>HP</span><HpBar w={w} /><small>{w.hp >= maxHpOf(w) ? '万全' : `全快まで${turnsToHeal(w)}ターン`}</small></div>}
       <StatRow id={w.defId} level={w.level} />
       <p class="kv"><span>俸禄 <b>{fmt(d.salary)}</b>／ターン</span><span>{statusText(w)}</span>{!d.capturable && <span>捕縛不可</span>}</p>
       <Skills id={w.defId} />
@@ -111,7 +117,7 @@ export function WarriorRow({ w, on, badge, onClick, disabled }: { w: WarriorStat
     <button type="button" class={`wrow ${on ? 'on' : ''}`} aria-pressed={!!on} disabled={disabled} onClick={() => { sfx('click'); onClick(); }}>
       <span class="face" style={{ background: FACTIONS[w.faction].dark }}><Sprite id={w.defId} size={48} /></span>
       <span class="winfo"><b>{d.name}</b><small>Lv{w.level}　{w.territory ? TERRITORIES[w.territory].name : '待機'}</small>
-        <small>体{s.hp} 攻{s.atk} 防{s.def} 運{s.luck} 収{s.income}%</small></span>
+        {usable(w) && <HpBar w={w} />}<small>攻{s.atk} 防{s.def} 運{s.luck} 収{s.income}%</small></span>
       {badge && <em>{badge}</em>}
     </button>
   );

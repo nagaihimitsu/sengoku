@@ -9,7 +9,7 @@ import { BUILDINGS, MAP_SIZE, ROADS, TERRITORIES, TERRITORY_IDS } from '../data/
 import * as G from '../engine/strategy';
 import { siteStatus } from '../engine/sites';
 import type { FactionId, GameState } from '../engine/types';
-import { Sprite } from './common';
+import { HpBar, Sprite } from './common';
 
 const { width: W, height: H } = MAP_SIZE;
 const ROOF: Record<FactionId, string> = { red: roofRed, blue: roofBlue, yellow: roofYellow, neutral: roofNeutral };
@@ -115,7 +115,7 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
           return (
             <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${targets.has(t) ? 'target' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
               aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}`}>
-              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'circle' ? 46 : d.kind === 'castle' ? 58 : 54} />{story && <span class="emote">！</span>}</span>}
+              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'circle' ? 46 : d.kind === 'castle' ? 58 : 54} />{G.hpShare(guard) < 1 && <HpBar w={guard} />}{story && <span class="emote">！</span>}</span>}
             </button>
           );
         })}

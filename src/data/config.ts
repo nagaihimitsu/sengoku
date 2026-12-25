@@ -35,8 +35,13 @@ export const PROVISIONAL = {
   expWin: 60, expLoss: 25, expPerEnemyLevel: 5, leaderExpMultiplier: 1.2,
   expBase: 100, expStep: 40, maxLevel: 30,
 
+  // --- wounds: HP carries over from battle to battle, for every faction ---
+  recoveryPct: 20,            // share of maximum HP regained at the end of each full turn
+  autoWoundWin: 0.6,          // automatically resolved battles: winner loses this × the loser's odds of winning
+  autoWoundLoss: 0.8,         // ... and the loser this share of maximum HP
+
   // --- death / capture consequences (undecided in the design) ---
-  deathChance: 0.12,          // a warrior reduced to 0 HP dies with this chance, otherwise recovers after battle
+  deathChance: 0.12,          // a warrior reduced to 0 HP dies with this chance, otherwise survives with 1 HP
   autoCaptureChance: 0.1,     // loser's warrior captured in an automatically resolved battle
   autoDeathChance: 0.05,
 
@@ -53,7 +58,7 @@ export const PROVISIONAL = {
   // --- stories tied to a place ---
   noticeChance: 0.5,          // per turn, for each stationed place whose story is untold
   noticeMax: 2,               // stories signalled at the same time
-  siteFoeLevel: 7, siteFoeLevelPerTurns: 4,
+  siteFoeLevel: 5, siteFoeLevelPerTurns: 4,
 
   // --- travelling merchant ---
   merchantFirst: 0.3,         // chance after the first win; also the chance two wins after a visit

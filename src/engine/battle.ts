@@ -6,7 +6,7 @@ import type {
   BattleEvent, BattleState, CardDef, Effect, HandCard, LeaderMod, Side, Stats, StatusId, Terrain, Unit,
 } from './types';
 
-export interface UnitSeed { warriorId: string | null; defId: string; level: number }
+export interface UnitSeed { warriorId: string | null; defId: string; level: number; /** current HP out of statsAt(...).hp; full when left out */ hp?: number }
 export interface BattleSetup {
   kind: BattleState['kind']; attacker: BattleState['attacker']; defender: BattleState['defender'];
   territory: string | null; terrain: Terrain; allies: UnitSeed[]; enemies: UnitSeed[]; deck: string[]; params: CapitalParams;
@@ -18,6 +18,14 @@ export function statsAt(defId: string, level: number): Stats {
   const out = { ...base };
   for (const k of Object.keys(growth) as (keyof Stats)[]) out[k] = Math.round(base[k] + (growth[k] ?? 0) * (level - 1));
   return out;
+}
+
+// HP outside and inside a battle: leader skills, relics and the enemy multiplier change the maximum, so the share is kept.
+export const hpIntoBattle = (hp: number, own: number, max: number) => Math.min(max, Math.max(1, Math.round((max * hp) / own)));
+export function hpAfterBattle(u: Unit, before: number, own: number): number {
+  if (u.state === 'down') return 1;
+  if (u.hp === hpIntoBattle(before, own, u.maxHp)) return before; // untouched: no rounding drift
+  return Math.min(own, Math.max(1, Math.round((own * u.hp) / u.maxHp)));
 }
 
 // ---------- queries ----------
@@ -320,7 +328,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
     const st = statsAt(seed.defId, seed.level);
     return {
       index, side, leader, warriorId: seed.warriorId, defId: seed.defId, name: def.name, level: seed.level,
-      maxHp: st.hp, hp: st.hp, block: 0, atk: st.atk, def: st.def, luck: st.luck, capturable: def.capturable,
+      maxHp: st.hp, hp: seed.hp ?? st.hp, block: 0, atk: st.atk, def: st.def, luck: st.luck, capturable: def.capturable,
       status: { power: 0, weak: 0, vuln: 0, poison: 0, stun: 0 }, state: 'up', intent: null, charge: 1 + (index % 2),
     };
   };
@@ -336,7 +344,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
   for (const side of ['ally', 'enemy'] as Side[]) {
     const hp = leaderMod(battle, side, 'maxHpPct');
     const scale = side === 'enemy' && s.kind !== 'boss' ? P.enemyHpMultiplier : 1;
-    for (const u of alive(battle, side)) { u.maxHp = Math.round(u.maxHp * scale * (1 + hp / 100)); u.hp = u.maxHp; }
+    for (const u of alive(battle, side)) { const own = u.maxHp; u.maxHp = Math.round(own * scale * (1 + hp / 100)); u.hp = hpIntoBattle(u.hp, own, u.maxHp); }
   }
   for (const side of ['ally', 'enemy'] as Side[]) {
     for (const u of alive(battle, side)) {

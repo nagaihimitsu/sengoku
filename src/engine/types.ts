@@ -113,6 +113,8 @@ export interface BattleEvent {
 // ---------- strategic state ----------
 export interface WarriorState {
   id: string; defId: string; faction: FactionId; homeFaction: FactionId; level: number; exp: number;
+  /** Current HP on the scale of the warrior's own maximum. Carried from battle to battle; see maxHpOf. */
+  hp: number;
   /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. */
   status: 'alive' | 'captured' | 'dead' | 'ronin'; territory: string | null;
 }

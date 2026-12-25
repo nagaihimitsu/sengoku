@@ -34,7 +34,7 @@ async function run(name, viewport, touch) {
   await btn(/^蒼嶺城/).click();
   await btn('守将を替える').click();
   await page.locator('.wrow', { hasText: '時雨' }).click();
-  assert(await page.locator('.tpanel .guard b').textContent() === '時雨', `${name}: assigned warrior guards the capital`);
+  assert(await page.locator('.tpanel .guard p>b').textContent() === '時雨', `${name}: assigned warrior guards the capital`);
   await btn(/^橋詰/).click();
   await shot('3-territory');
   await btn('攻め込む').click();
@@ -119,6 +119,18 @@ async function places(name, viewport, touch) {
   await page.locator('.cmd .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
   assert(!(await page.locator('.me').textContent()).includes('第1ターン') || await page.locator('.modal h2').count() === 1, `${name}: the visit spent the turn`);
   assert(await page.locator('.label.castle u.done').count() === 1 && await page.locator('.emote').count() === 0, `${name}: the story is marked as finished`);
+  const h = G.newGame('blue', 7);
+  for (const [id, hp] of [['isogai', 12], ['shizuku', 30], ['kaidou', 41]]) h.warriors[id].hp = hp;
+  await open(h);
+  assert(await page.locator('.pawn .whp').count() === 1, `${name}: a wounded guard shows it on the map`);
+  await btn(/^武将/).click(); await page.locator('.wrow', { hasText: '磯貝' }).click();
+  assert((await page.locator('.hpline').textContent()).includes('12/81'), `${name}: the roster shows the current HP`);
+  await wide('roster'); await shot('21-wounded'); await btn('閉じる').last().click();
+  await page.locator('.pin.target').first().click(); await btn('攻め込む').click();
+  assert(await page.locator('.modal .bad', { hasText: '磯貝' }).count() === 1, `${name}: the party screen warns about deep wounds`);
+  await wide('party'); await shot('22-party'); await btn('戦を始める').click();
+  await page.locator('.unit.ally').first().waitFor();
+  assert((await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()).includes('12/81'), `${name}: the battle starts with the wounds`);
   await open(m);
   await wide('shop'); await shot('16-shop');
   await btn('募兵').last().click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the shop`); await page.locator('.over footer .btn').first().click();

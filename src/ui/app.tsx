@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import mapUrl from '../assets/map.webp';
 import { CARDS } from '../data/cards';
-import { CONFIRMED } from '../data/config';
+import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { TERRITORIES } from '../data/territories';
 import { describeLeader } from '../data/text';
@@ -11,7 +11,7 @@ import { availableSites, siteStatus, startSiteFight } from '../engine/sites';
 import * as G from '../engine/strategy';
 import type { FactionId, GameState, MajorId, WarriorState } from '../engine/types';
 import { BattleScreen } from './battle';
-import { Btn, CardChoice, CardFace, captureRule, Chip, fmt, Modal, Skills, Sprite, StatRow, WarriorDetail, WarriorRow } from './common';
+import { Btn, CardChoice, CardFace, captureRule, Chip, fmt, HpBar, Modal, Skills, Sprite, StatRow, WarriorDetail, WarriorRow } from './common';
 import { MapView } from './map';
 import { RelicBar, RelicList, ShopScreen, SiteModal, SiteNote, VisitModal } from './places';
 import { sfx, soundOn, toggleSound } from './sfx';
@@ -123,7 +123,7 @@ function Strategy({ g }: { g: GameState }) {
       {attack && g.phase === 'player' && <PartyModal key={attack} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.reserves(g, g.player)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }}
         note="配置中の武将は出陣できない。" size={CONFIRMED.partySize} onClose={() => setAttack(null)} onGo={(ids) => { const ok = beginBattle(G.startAttack(g, attack, ids)); if (ok) setAttack(null); }} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
-      {g.phase === 'bossSelect' && <PartyModal title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
+      {g.phase === 'bossSelect' && <PartyModal title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss note={`傷は戦のあとも残る。休めば、全員のHPが最大の${P.recoveryPct}%ずつ回復する。`} onRest={() => { G.restBeforeBoss(g); commit(); }} onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
       {g.phase === 'result' && <Result g={g} />}
       {g.phase === 'event' && (g.event!.stage === 'party' ? <SiteFight g={g} /> : <SiteModal g={g} />)}
       {g.phase === 'shop' && <ShopScreen g={g} />}
@@ -160,7 +160,7 @@ function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit }: { g: Gam
       <header><h2>{d.name}{d.capital && <i class="cap">本拠</i>}{d.kind === 'landmark' && <i class="cap">名所</i>}</h2><Chip f={f} /><button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button></header>
       <div class="body">
         <div class="guard">
-          {guard ? <><span class="face" style={{ background: FACTIONS[f].dark }}><Sprite id={guard.defId} size={64} flip={!own} /></span><p><small>守将　Lv{guard.level}</small><b>{WARRIORS[guard.defId].name}</b><small>大将技　{describeLeader(WARRIORS[guard.defId].leaderSkill)}</small></p></>
+          {guard ? <><span class="face" style={{ background: FACTIONS[f].dark }}><Sprite id={guard.defId} size={64} flip={!own} /></span><p><small>守将　Lv{guard.level}</small><b>{WARRIORS[guard.defId].name}</b><HpBar w={guard} /><small>大将技　{describeLeader(WARRIORS[guard.defId].leaderSkill)}</small></p></>
             : <p class="warn"><b>守将なし</b><small>{own ? '攻められると戦わずに奪われる' : '戦わずに占領できる'}</small></p>}
         </div>
         <SiteNote g={g} t={t} onVisit={onVisit} />
@@ -186,33 +186,35 @@ function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClose: () =
   );
 }
 
-const strongest = (a: WarriorState, b: WarriorState) => G.unitPower({ warriorId: null, defId: b.defId, level: b.level }) - G.unitPower({ warriorId: null, defId: a.defId, level: a.level });
+const strongest = (a: WarriorState, b: WarriorState) => G.unitPower({ warriorId: null, defId: b.defId, level: b.level, hp: b.hp }) - G.unitPower({ warriorId: null, defId: a.defId, level: a.level, hp: a.hp });
+const DEEP = 0.4; // below this share of HP the party screen warns
 interface PartyProps {
   title: string; pool: WarriorState[]; size: number; fixed?: WarriorState; note?: string; boss?: boolean;
-  foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; onGo: (ids: string[]) => void; onClose?: () => void;
+  foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; onGo: (ids: string[]) => void; onClose?: () => void; onRest?: () => void;
 }
-function PartyModal({ title, pool, size, fixed, note, foe, boss, intro, foes, onGo, onClose }: PartyProps) {
+function PartyModal({ title, pool, size, fixed, note, foe, boss, intro, foes, onGo, onClose, onRest }: PartyProps) {
   const need = Math.min(size, pool.length);
   const sorted = [...pool].sort(strongest);
   const [ids, setIds] = useState<string[]>(() => sorted.slice(0, need).map((w) => w.id));
   const picked = ids.map((id) => pool.find((w) => w.id === id)!).filter(Boolean);
   const party = fixed ? [fixed, ...picked] : picked;
-  const leader = party[0];
+  const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < DEEP);
   const toggle = (id: string) => setIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length < need ? [...o, id] : [...o.slice(0, -1), id]));
   return (
-    <Modal title={title} wide onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}<Btn kind="danger" disabled={picked.length !== need} onClick={() => onGo(ids)}>{picked.length === need ? '戦を始める' : `あと${need - picked.length}人`}</Btn></>}>
+    <Modal title={title} wide onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}{onRest && <Btn onClick={onRest}>1ターン休む</Btn>}<Btn kind="danger" disabled={picked.length !== need} onClick={() => onGo(ids)}>{picked.length === need ? '戦を始める' : `あと${need - picked.length}人`}</Btn></>}>
       {boss && <div class="omen"><Sprite id="tenma" size={144} /><p>二つの国を平らげ、天下は統一された。<br />その時、天が裂け、異形の神が舞い降りる。<br /><b>天魔アマツカミを討て。</b></p></div>}
       {intro && <p class="story">{intro}</p>}
       {foes && <p class="foe">{foes.map((id, i) => <Sprite key={i} id={id} size={56} flip />)}<span>{foes.map((id) => WARRIORS[id].name).join('、')}</span></p>}
-      {foe?.guard && <p class="foe"><Chip f={foe.f} /><Sprite id={foe.guard.defId} size={48} flip /><span>敵大将　<b>{WARRIORS[foe.guard.defId].name}</b>　Lv{foe.guard.level}<br /><small>{describeLeader(WARRIORS[foe.guard.defId].leaderSkill)}</small></span></p>}
+      {foe?.guard && <p class="foe"><Chip f={foe.f} /><Sprite id={foe.guard.defId} size={48} flip /><span>敵大将　<b>{WARRIORS[foe.guard.defId].name}</b>　Lv{foe.guard.level}<br /><HpBar w={foe.guard} /><small>{describeLeader(WARRIORS[foe.guard.defId].leaderSkill)}</small></span></p>}
       <div class="slots">
         {Array.from({ length: CONFIRMED.partySize }, (_, i) => {
           const w = party[i];
           return <button type="button" key={i} class={`slot ${i === 0 ? 'leader' : ''}`} disabled={!w || i === 0 || !!fixed} onClick={() => { sfx('click'); setIds([w.id, ...ids.filter((x) => x !== w.id)]); }}>
-            <i>{i === 0 ? '大将' : w && !fixed ? '大将にする' : '供'}</i>{w ? <Sprite id={w.defId} size={72} /> : <Sprite id="ashigaru" size={72} />}<b>{w ? WARRIORS[w.defId].name : i >= need + (fixed ? 1 : 0) ? '足軽（補充）' : '未選択'}</b></button>;
+            <i>{i === 0 ? '大将' : w && !fixed ? '大将にする' : '供'}</i>{w ? <Sprite id={w.defId} size={72} /> : <Sprite id="ashigaru" size={72} />}<b>{w ? WARRIORS[w.defId].name : i >= need + (fixed ? 1 : 0) ? '足軽（補充）' : '未選択'}</b>{w && <HpBar w={w} />}</button>;
         })}
       </div>
       {leader && <p class="leadskill"><b class="tag lead">大将技</b><strong>{WARRIORS[leader.defId].leaderSkill.name}</strong>　{describeLeader(WARRIORS[leader.defId].leaderSkill)}</p>}
+      {hurt.length > 0 && <p class="bad">深手を負っている：{hurt.map((w) => WARRIORS[w.defId].name).join('、')}。このまま戦うと、力尽きて討死するおそれがある。</p>}
       {note && <p class="note">{note}</p>}
       <div class="wlist">{sorted.map((w) => <WarriorRow key={w.id} w={w} on={ids.includes(w.id)} badge={!fixed && ids[0] === w.id ? '大将' : ids.includes(w.id) ? '選択' : ''} onClick={() => toggle(w.id)} />)}</div>
     </Modal>
@@ -246,7 +248,7 @@ function Result({ g }: { g: GameState }) {
       {r.captured.length > 0 && <p class="good">捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></p>}
       {r.lostCaptured.length > 0 && <p class="bad">敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</p>}
       {r.dead.length > 0 && <p class="bad">討死：{r.dead.map(name).join('、')}</p>}
-      {r.exp.length > 0 && <div class="exps">{r.exp.map((e) => <div key={e.warriorId}><Sprite id={g.warriors[e.warriorId].defId} size={48} /><span>{name(e.warriorId)}<br /><small>経験 +{e.gained}</small></span>{e.levels > 0 && <b>Lv{e.level}！</b>}</div>)}</div>}
+      {r.exp.length > 0 && <div class="exps">{r.exp.map((e) => <div key={e.warriorId}><Sprite id={g.warriors[e.warriorId].defId} size={48} /><span>{name(e.warriorId)}<br /><small>経験 +{e.gained}</small>{G.usable(g.warriors[e.warriorId]) && <HpBar w={g.warriors[e.warriorId]} />}</span>{e.levels > 0 && <b>Lv{e.level}！</b>}</div>)}</div>}
       {r.cards.length > 0 && <><h3>札を1枚選べ</h3><CardChoice ids={r.cards} value={card} onPick={setCard} /></>}
       {r.cardBlocked && <p class="note">このターンはすでに札を得ているため、新たな札は得られない。</p>}
     </Modal>
@@ -345,6 +347,7 @@ function Help({ onClose }: { onClose: () => void }) {
         <h3>旅商人と家宝</h3><p>戦に勝ち、褒美を受け取ったあと、旅商人が現れることがある。札と家宝を買い、いらない札を引き取ってもらえる。家宝は最後まで効き続ける。</p>
         <h3>募兵</h3><p>「募兵」はどの画面からでも開ける。町人や浪人、野武士など、普通の人々を金で雇える。同じ者を同時に雇えるのは1人まで。討死などで失えば、また雇える。名のある武将は募兵には出ない。戦で捕縛して仲間にする。主を失った名将は、無の地に身を寄せることがある。</p>
         <h3>戦い</h3><p>3人で1つの札の束を使う。札は<b>気力</b>で使い、味方に触れると<b>霊力</b>で固有技を放つ。霊力は最大100で、次の番に持ち越せる。大将技は大将のものだけが働く。敵の頭上には次の行動が出る。</p>
+        <h3>傷と休息</h3><p>戦で減ったHPは、勝っても負けても次の戦に持ち越す。全員の番が終わるたびに、最大HPの{P.recoveryPct}%ずつ回復する。配置中も待機中も同じだけ回復する。力尽きた者は討死することがあり、生き残ってもHPは1になる。大将技や家宝で最大HPが増えている間は、同じ割合のままHPも増え、戦が終わると元の目盛りに戻る。敵の傷も残るので、立て続けに攻めるのも手。強い武将に頼りきらず、交代で戦わせよう。</p>
         <h3>捕縛</h3><p>{captureRule}（HP1で100%、HP10で10%）。試せるのは1合に1度で、勝てば配下になる。</p>
         <h3>本拠を落とした恩恵</h3><p>1つにつき、気力+1、初期手札+1、霊力回復+25。</p>
         <h3>札と育成</h3><p>戦や逸話で札が増えるのは1ターンに1枚まで。戦った武将は経験を積み、大将は少し多く得る。</p>

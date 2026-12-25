@@ -244,8 +244,10 @@ describe('relics, curse and saves', () => {
     for (const f of MAJORS) {
       const old = JSON.parse(G.serialize(G.newGame(f, 3)));
       for (const k of ['shop', 'relics', 'omens', 'sites', 'merchant']) delete old[k];
+      for (const w of Object.values(old.warriors) as Array<{ hp?: number }>) delete w.hp;
       Object.assign(old, { version: 3, phase: 'event', event: { id: 'harvest', cards: [], ronin: null } });
       const s = G.deserialize(JSON.stringify(old))!;
+      expect(Object.values(s.warriors).every((w) => w.hp === G.maxHpOf(w))).toBe(true);
       expect([s.version, s.phase, s.event, s.relics, s.sites]).toEqual([G.SAVE_VERSION, 'player', null, [], { noticed: [], done: [] }]);
     }
   });

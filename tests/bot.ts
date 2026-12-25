@@ -60,7 +60,7 @@ export function botSite(s: GameState): boolean {
   else if (e.stage === 'remove' || e.stage === 'swap') Sites.giveUpCard(s, weakest());
   else if (e.stage === 'party') {
     const g = G.guardOf(s, e.site)!;
-    const strong = (a: { defId: string; level: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
+    const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
     if (!Sites.startSiteFight(s, G.roster(s, s.player).filter((w) => w.id !== g.id).sort(strong).slice(0, 2).map((w) => w.id))) throw new Error('site fight refused');
     return true;
   } else Sites.leaveSite(s);
@@ -78,9 +78,9 @@ export function botShop(s: GameState): number {
   return before - s.money;
 }
 
-export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}) {
+export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}, ignoreWounds = false) {
   const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0 };
-  const strong = (a: { defId: string; level: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
+  const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b, ...(ignoreWounds ? { hp: undefined } : {}) }) - G.unitPower({ warriorId: null, ...a, ...(ignoreWounds ? { hp: undefined } : {}) });
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
     if (s.phase === 'player') {
       const story = Sites.availableSites(s)[0];
@@ -91,7 +91,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       const cap = G.territoriesOf(s, s.player).filter((t) => !G.guardOf(s, t) && TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.player));
       const far = distances(s);
       const target = G.targetsOf(s, s.player)
-        .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(G.reserves(s, s.player).sort(strong).slice(0, 3).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level })), G.defenseParty(s, t)) + (TERRITORIES[t].capital ? 0.25 : 0) : 1 }))
+        .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(G.reserves(s, s.player).sort(strong).slice(0, 3).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + (TERRITORIES[t].capital ? 0.25 : 0) : 1 }))
         .filter((x) => x.p > 0.3)
         .sort((x, y) => y.p - far[y.t] * 0.25 - (x.p - far[x.t] * 0.25))[0]; // march on the nearest rival capital
       if (!s.attacked && target && target.p > 0.3) {
@@ -106,7 +106,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
     else if (s.phase === 'defenseSelect') {
       const g = G.guardOf(s, s.pending!.territory)!;
       G.startDefense(s, G.roster(s, s.player).filter((w) => w.id !== g.id).sort(strong).slice(0, 2).map((w) => w.id));
-    } else if (s.phase === 'bossSelect') { stats.bossTries++; if (stats.bossTries > 30) break; G.startBoss(s, G.roster(s, s.player).sort(strong).slice(0, 3).map((w) => w.id)); }
+    } else if (s.phase === 'bossSelect') { if (G.roster(s, s.player).sort(strong).slice(0, 3).some((w) => G.hpShare(w) < 0.9)) { G.restBeforeBoss(s); check(s); continue; } stats.bossTries++; if (stats.bossTries > 30) break; G.startBoss(s, G.roster(s, s.player).sort(strong).slice(0, 3).map((w) => w.id)); }
     else if (s.phase === 'battle') {
       const kind = s.battle!.kind;
       botBattle(s.battle!, s);

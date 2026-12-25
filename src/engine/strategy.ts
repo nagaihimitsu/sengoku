@@ -4,13 +4,13 @@ import { FACTIONS, MAJORS } from '../data/factions';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { BOSS_PARTY, mobIds, ROSTER_IDS, WARRIORS, YOKAI_BODIES } from '../data/warriors';
-import { createBattle, statsAt, type UnitSeed } from './battle';
+import { createBattle, hpAfterBattle, statsAt, type UnitSeed } from './battle';
 import { chance, pick, rand } from './rng';
 import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
 import type { BattleEvent, BattleResult, BattleState, FactionId, GameState, LeaderMod, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 4; // 4: relics, stories of places and the merchant (version 3 saves are upgraded)
+export const SAVE_VERSION = 5; // 4: relics, stories, merchant. 5: lasting wounds. Saves from version 3 on are upgraded
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
@@ -19,7 +19,7 @@ export function newGame(player: MajorId, seed: number): GameState {
     const d = WARRIORS[id];
     const ronin = d.faction === 'neutral' && !posts.has(id);
     warriors[id] = {
-      id, defId: id, faction: d.faction, homeFaction: d.faction, level: d.startLevel, exp: 0,
+      id, defId: id, faction: d.faction, homeFaction: d.faction, level: d.startLevel, exp: 0, hp: statsAt(id, d.startLevel).hp,
       status: ronin ? 'ronin' : 'alive', territory: posts.get(id) ?? null,
     };
   }
@@ -44,6 +44,10 @@ const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 
 
 // ---------- queries ----------
 export const usable = (w: WarriorState) => w.status === 'alive' || w.status === 'captured';
+export const maxHpOf = (w: WarriorState) => statsAt(w.defId, w.level).hp;
+export const hpShare = (w: WarriorState) => w.hp / maxHpOf(w);
+export const recoveryOf = (w: WarriorState) => Math.ceil((maxHpOf(w) * P.recoveryPct) / 100);
+export const turnsToHeal = (w: WarriorState) => Math.ceil((maxHpOf(w) - w.hp) / recoveryOf(w));
 export const roster = (s: GameState, f: FactionId) => Object.values(s.warriors).filter((w) => w.faction === f && usable(w));
 /** Named warriors exist once; everyone else is an ordinary hand or a mob. */
 export const isNamed = (defId: string) => !WARRIORS[defId].mob && !WARRIORS[defId].recruit;
@@ -95,11 +99,12 @@ export function randomRelic(s: GameState, want: string): RelicDef | null {
   return left.length ? pick(s, same.length ? same : left) : null;
 }
 export const params = (s: GameState) => capitalParams(s.conqueredCapitals.length);
+/** Fighting strength at the current HP, so that wounded warriors are sent less often. */
 export function unitPower(u: UnitSeed): number {
   const st = statsAt(u.defId, u.level);
-  return (st.hp * st.atk * (1 + st.def * 0.03) * (1 + st.luck * 0.005)) / 1000;
+  return ((u.hp ?? st.hp) * st.atk * (1 + st.def * 0.03) * (1 + st.luck * 0.005)) / 1000;
 }
-const seedOf = (w: WarriorState): UnitSeed => ({ warriorId: w.id, defId: w.defId, level: w.level });
+const seedOf = (w: WarriorState): UnitSeed => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: w.hp });
 const strength = (w: WarriorState) => unitPower(seedOf(w));
 const byStrength = (a: WarriorState, b: WarriorState) => strength(b) - strength(a);
 export function winChance(att: UnitSeed[], def: UnitSeed[]): number {
@@ -138,7 +143,7 @@ export function defenseParty(s: GameState, tid: string): UnitSeed[] {
 const neutralLevel = (s: GameState) => 1 + Math.floor(s.turn / P.neutralLevelEvery);
 function spawnNeutral(s: GameState, defId = pick(s, [...mobIds('yokai'), 'nobushi'])): WarriorState {
   const w: WarriorState = {
-    id: `${defId}#${s.nextId++}`, defId, faction: 'neutral', homeFaction: 'neutral', level: neutralLevel(s), exp: 0, status: 'alive', territory: null,
+    id: `${defId}#${s.nextId++}`, defId, faction: 'neutral', homeFaction: 'neutral', level: neutralLevel(s), exp: 0, hp: statsAt(defId, neutralLevel(s)).hp, status: 'alive', territory: null,
   };
   s.warriors[w.id] = w;
   return w;
@@ -262,9 +267,11 @@ const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: F
 
 export function gainExp(w: WarriorState, amount: number): number {
   let levels = 0;
+  const before = maxHpOf(w);
   w.exp += amount;
   while (w.level < P.maxLevel && w.exp >= expToNext(w.level)) { w.exp -= expToNext(w.level); w.level++; levels++; }
   if (w.level >= P.maxLevel) w.exp = 0;
+  w.hp += maxHpOf(w) - before; // a higher maximum adds its own HP but heals nothing
   return levels;
 }
 function battleExp(won: boolean, enemyLevel: number, leader: boolean, bonusPct = 0) {
@@ -316,6 +323,7 @@ export function finishBattle(s: GameState): BattleResult | null {
     if (!w) continue;
     const ally = u.side === 'ally';
     const sideWon = ally === won;
+    w.hp = hpAfterBattle(u, w.hp, maxHpOf(w)); // wounds stay, whoever won
     if (u.state === 'captured' && !sideWon) {
       captureWarrior(w, ally ? (b.attacker === s.player ? b.defender : b.attacker) as FactionId : s.player);
       (ally ? res.lostCaptured : res.captured).push(w.id);
@@ -429,10 +437,12 @@ function autoBattle(s: GameState, f: FactionId, target: string, party: WarriorSt
   const def = defenseParty(s, target);
   const att = fillParty(s, f, party);
   const defender = s.owner[target];
-  const won = chance(s, winChance(att, def));
+  const odds = winChance(att, def), won = chance(s, odds);
   const settle = (side: UnitSeed[], foe: UnitSeed[], win: boolean, captor: FactionId) => side.forEach((u, i) => {
     const w = u.warriorId ? s.warriors[u.warriorId] : null;
     if (!w) return;
+    const lost = win ? P.autoWoundWin * (side === att ? 1 - odds : odds) : P.autoWoundLoss;
+    w.hp = Math.max(1, w.hp - Math.round(maxHpOf(w) * lost));
     gainExp(w, battleExp(win, foe.reduce((n, x) => n + x.level, 0) / foe.length, i === 0));
     if (win) return;
     const r = rand(s);
@@ -476,7 +486,19 @@ export function settleEconomy(s: GameState) {
   if (P.economyOrder === 'incomeFirst') { s.money += income; s.money -= salary; } else { s.money -= salary; s.money += income; }
   s.economy = { income, salary };
 }
+/** Everyone regains some HP once a full turn (player, rivals, neutrals) is over. */
+export function recover(s: GameState) {
+  for (const w of Object.values(s.warriors)) if (w.status !== 'dead') w.hp = Math.min(maxHpOf(w), w.hp + recoveryOf(w));
+}
+/** Before the last battle no nation is left to move, so the wounded can be given time. */
+export function restBeforeBoss(s: GameState): boolean {
+  if (s.phase !== 'bossSelect') return false;
+  startNextTurn(s);
+  s.phase = 'bossSelect';
+  return true;
+}
 function startNextTurn(s: GameState) {
+  recover(s);
   s.turn++;
   s.attacked = false;
   s.cardGained = false;
@@ -502,7 +524,7 @@ export function recruit(s: GameState, defId: string): WarriorState | null {
   if (!canRecruit(s, defId)) return null;
   s.money -= recruitPrice(s, defId);
   const w: WarriorState = {
-    id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s), exp: 0, status: 'alive', territory: null,
+    id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s), exp: 0, hp: statsAt(defId, recruitLevel(s)).hp, status: 'alive', territory: null,
   };
   s.warriors[w.id] = w;
   log(s, `${WARRIORS[defId].name}を雇った`, s.player);
@@ -528,8 +550,12 @@ export function deserialize(text: string): GameState | null {
   try {
     const s = JSON.parse(text) as GameState;
     if ((s.version as number) === 3) { // same map and warriors; only the newer systems are missing
-      Object.assign(s, freshExtras(), { version: SAVE_VERSION, event: null, phase: s.phase === 'event' ? 'player' : s.phase });
+      Object.assign(s, freshExtras(), { version: 4, event: null, phase: s.phase === 'event' ? 'player' : s.phase });
       if (s.result) s.result.fought = true;
+    }
+    if ((s.version as number) === 4) {
+      for (const w of Object.values(s.warriors)) w.hp = maxHpOf(w);
+      s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     // Reject saves that refer to content which no longer exists.

@@ -75,7 +75,7 @@ p,.cdesc,small{word-break:auto-phrase;text-wrap:pretty}
 .winfo{display:grid;flex:1;line-height:1.35}.winfo b{font-weight:400}.wrow em{font-style:normal;font-size:13px;background:var(--gold);color:var(--ink);padding:0 6px;border-radius:7px;white-space:nowrap}
 .tabs{display:flex;gap:6px}.tabs button{flex:1;min-height:44px;border-bottom:4px solid var(--c);background:var(--soft);opacity:.65;border-radius:10px 4px 0 0}.tabs .on{opacity:1;background:#fff;font-weight:700}
 .split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.places p{grid-column:1/-1}.places .btn{flex-direction:column;gap:0}
-.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.slot{background:var(--soft);border:2px solid transparent;border-radius:14px;padding:8px 4px;display:grid;justify-items:center;line-height:1.3}.slot b{font-weight:400;font-size:15px}.slot i{font-style:normal;font-size:13px;padding:0 8px;background:#dfe3ef;border-radius:8px}.slot.leader{border-color:var(--gold)}.slot.leader i{background:var(--gold);color:var(--ink)}.slot:disabled{cursor:default}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.slot{background:var(--soft);border:2px solid transparent;border-radius:14px;padding:8px 4px;display:grid;justify-items:center;line-height:1.3}.slot b{font-weight:400;font-size:15px}.slot>i{font-style:normal;font-size:13px;padding:0 8px;background:#dfe3ef;border-radius:8px}.slot.leader{border-color:var(--gold)}.slot.leader>i{background:var(--gold);color:var(--ink)}.slot:disabled{cursor:default}
 .leadskill{font-size:15px}.foe{display:flex;align-items:center;gap:10px;background:#fbe6e4;border-radius:12px;padding:6px 10px;line-height:1.35}
 .omen{display:flex;align-items:center;gap:16px;background:linear-gradient(#1a1040,#7a34a0);border-radius:14px;color:#fff;padding:12px}.omen b{color:var(--gold);font-size:19px}
 .fanfare{background:var(--d);color:#fff;border-radius:14px;text-align:center;padding:10px;font-size:17px}.fanfare b{font-size:20px}.fanfare.bonus{background:#fff0c4;color:var(--ink)}
@@ -167,6 +167,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 .options{display:grid;gap:9px}.option{text-align:left;background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:grid;gap:3px}.option:hover:not(:disabled){border-color:var(--gold);background:#fff7df}.option:disabled{opacity:.6}.option>b{font:700 17px/1.4 var(--title)}
 .hint{display:grid;gap:2px;font-size:14px}.hint em{font-style:normal;display:flex;flex-wrap:wrap;gap:0 12px}.hint i{font-style:normal;font-weight:700;min-width:36px;color:var(--dim)}
 .notes{list-style:none;display:grid;gap:5px}.notes li{background:var(--soft);border-radius:10px;padding:5px 12px;font-weight:700}
+/* wounds */
+.exps div>span{flex:1}
+.wlist{grid-auto-rows:max-content}.wrow .whp{margin:2px 0}
+.whp{position:relative;display:block;width:100%;max-width:220px;height:15px;background:#cfd4e2;border-radius:8px;overflow:hidden}.whp i{display:block;height:100%;background:#4cbb58}.whp.mid i{background:#f0b73a}.whp.low i{background:#ee6a5e}.whp b{position:absolute;inset:0;font:700 12px/15px sans-serif!important;text-align:center;color:var(--ink);margin:0!important}
+.hpline{display:flex;align-items:center;gap:10px;font-weight:700}.hpline .whp{flex:1;max-width:none}.hpline small{white-space:nowrap}.slot .whp{width:90%;margin-top:4px}.foe .whp{width:180px}
+.pawn .whp{position:absolute;left:50%;top:-7px;width:38px;height:7px;margin-left:-19px;border:1.5px solid var(--ink);border-radius:5px}.pawn .whp b{display:none}
 /* recruiting page lies over every other window */
 .over{position:relative;z-index:40}.over .veil{z-index:40}.recruitbtn{background:#fff3cf;border:2px solid var(--gold)}.modal>header .recruitbtn{min-height:44px;margin-block:-6px}
 .nb{white-space:nowrap}.wrow.have{opacity:.6}.wrow .price{font-size:14px}.bhead .recruitbtn{margin-left:auto}.bhead .recruitbtn+.btn{margin-left:0}
