@@ -28,7 +28,7 @@ npx vite-node tests/measure.ts foes|sites|cards|decks   # how hard each fight is
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
    HP carries over between battles, won or lost. Everyone regains 20% of their maximum when a full turn ends, so rotate your warriors.
 5. An enemy at 10 HP or lower can be captured (one attempt per battle turn). Captives join you if you win.
-6. The territory panel shows who you will face and how to deal with them. Winning offers one card and some gold. The first capture of a castle or landmark also yields a relic, and a rival capital a choice of three treasures, strong but often with a drawback. Battles and stories together give at most one new card per full turn; cards bought from the merchant are separate.
+6. The territory panel shows who you will face and how to deal with them. Winning offers one card and some gold. The first capture of a castle or landmark also yields a relic, and a rival capital a choice of three treasures, each strong but with a drawback. Battles and stories together give at most one new card per full turn; cards bought from the merchant are separate.
 7. Taking a rival capital gives you all of that nation's land, +1 energy, +1 draw and +25 mana regeneration.
 8. A 「！」 over one of your stationed warriors means their castle, landmark or pagoda has a story to tell. Tap the warrior to visit: this uses the turn, and each place tells its story once.
 9. After a won battle and its rewards, a travelling merchant may appear with cards, relics and a paid card removal.
@@ -66,7 +66,7 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | Kind | Count | Notes |
 | --- | --- | --- |
 | Cards | 100 | Five schools: 剣術 (combos, wounds), 忍術 (poison, evasion), 呪術 (doom, mana), 合戦 (block, heavy blows), 軍略 (cards, energy). Plus 4 tokens and 2 curses |
-| Relics | 80 | 20 common, 20 uncommon, 13 rare, 5 from the merchant only, 8 treasures from rival capitals, most with a drawback, 14 unique to stories |
+| Relics | 80 | 20 common, 20 uncommon, 13 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories |
 | Stories | 40 | Each happens once per campaign |
 | Recruits | 25 | Ordinary people, modest but each with a technique of their own |
 | Named warriors | 48 | Only by capture, apart from the seven you start with |
