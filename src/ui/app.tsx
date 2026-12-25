@@ -147,12 +147,13 @@ function TerritoryPanel({ g, t, onClose, onAssign, onAttack }: { g: GameState; t
   const reach = G.targetsOf(g, g.player).includes(t);
   return (
     <aside class="win tpanel" style={{ '--c': FACTIONS[f].color }}>
-      <header><h2>{d.name}{d.capital && <i class="cap">本拠</i>}</h2><Chip f={f} /><button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button></header>
+      <header><h2>{d.name}{d.capital && <i class="cap">本拠</i>}{d.kind === 'landmark' && <i class="cap">名所</i>}</h2><Chip f={f} /><button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button></header>
       <div class="body">
         <div class="guard">
           {guard ? <><span class="face" style={{ background: FACTIONS[f].dark }}><Sprite id={guard.defId} size={64} flip={!own} /></span><p><small>守将　Lv{guard.level}</small><b>{WARRIORS[guard.defId].name}</b><small>大将技　{describeLeader(WARRIORS[guard.defId].leaderSkill)}</small></p></>
             : <p class="warn"><b>守将なし</b><small>{own ? '攻められると戦わずに奪われる' : '戦わずに占領できる'}</small></p>}
         </div>
+        {d.bonus && <p class="boon"><b>名所の加護</b>　{describeLeader({ mods: d.bonus })}<br /><small>{own ? '自国の戦すべてで働いている' : '領有すると、自国の戦すべてで働く'}</small></p>}
         <dl class="facts"><div><dt>基本収入</dt><dd>{fmt(d.income)}</dd></div><div><dt>実収入</dt><dd>{fmt(G.territoryIncome(g, t))}</dd></div><div><dt>統治</dt><dd>安定</dd></div></dl>
         <p class="adj"><small>隣接</small>{d.adjacent.map((a) => <span key={a} style={{ '--c': FACTIONS[g.owner[a]].color }}>{TERRITORIES[a].name}</span>)}</p>
         {own ? <Btn kind="primary" disabled={g.phase !== 'player'} onClick={onAssign}>{guard ? '守将を替える' : '守将を置く'}</Btn>
@@ -272,10 +273,11 @@ function Roster({ g, onClose }: { g: GameState; onClose: () => void }) {
   );
 }
 function Economy({ g, onClose }: { g: GameState; onClose: () => void }) {
-  const { income, salary } = G.forecast(g);
+  const { income, salary } = G.forecast(g), boons = G.territoriesOf(g, g.player).filter((t) => TERRITORIES[t].bonus);
   return (
     <Modal title="収支" onClose={onClose}>
       <dl class="facts big"><div><dt>収入</dt><dd class="pos">+{fmt(income)}</dd></div><div><dt>俸禄</dt><dd class="neg">-{fmt(salary)}</dd></div><div><dt>差引／ターン</dt><dd class={income < salary ? 'neg' : 'pos'}>{fmt(income - salary)}</dd></div></dl>
+      {boons.length > 0 && <><h3>名所の加護</h3><table><tbody>{boons.map((t) => <tr key={t}><td>{TERRITORIES[t].name}</td><td>{describeLeader({ mods: TERRITORIES[t].bonus! })}</td></tr>)}</tbody></table></>}
       <h3>領地の収入</h3>
       <table><thead><tr><th>領地</th><th>守将</th><th>基本×倍率</th><th>実収入</th></tr></thead><tbody>
         {G.territoriesOf(g, g.player).map((t) => { const q = G.guardOf(g, t), v = G.territoryIncome(g, t); return <tr key={t}><td>{TERRITORIES[t].name}</td><td>{q ? WARRIORS[q.defId].name : 'なし'}</td><td>{TERRITORIES[t].income}×{Math.round((v / TERRITORIES[t].income) * 100)}%</td><td>{fmt(v)}</td></tr>; })}
@@ -304,7 +306,8 @@ function Help({ onClose }: { onClose: () => void }) {
     <Modal title="遊び方" onClose={onClose} wide>
       <div class="help">
         <h3>目的</h3><p>敵国の本拠を2つとも落とし、最後に降臨する天魔を討てば勝利。自国の本拠を失うと敗北。本拠を落とすと、その国の全領地が手に入る。</p>
-        <h3>国を動かす</h3><p>地図の丸いマスと城が領地で、道でつながった所が隣どうし。白い丸はどの国のものでもない「無」の地、色のついた丸は各国の領地。光る輪のある所へは攻め込める（1ターンに1度）。守将のいない領地は、敵も味方も戦わずに奪われる。守将に置いた武将は出陣できない。</p>
+        <h3>国を動かす</h3><p>地図の丸いマスと城、名所が領地で、道でつながった所が隣どうし。白い丸はどの国のものでもない「無」の地、色のついた丸は各国の領地。光る輪のある所へは攻め込める（1ターンに1度）。守将のいない領地は、敵も味方も戦わずに奪われる。守将に置いた武将は出陣できない。</p>
+        <h3>名所</h3><p>滝や灯台、離れ島などの名所には手ごわい主がいる。押さえている間、自国の戦すべてに加護が働く。敵国が押さえれば敵に働く。</p>
         <h3>戦い</h3><p>3人で1つの札の束を使う。札は<b>気力</b>で使い、味方に触れると<b>霊力</b>で固有技を放つ。霊力は最大100で、次の番に持ち越せる。大将技は大将のものだけが働く。敵の頭上には次の行動が出る。</p>
         <h3>捕縛</h3><p>{captureRule}（HP1で100%、HP10で10%）。試せるのは1合に1度で、勝てば配下になる。</p>
         <h3>本拠を落とした恩恵</h3><p>1つにつき、気力+1、初期手札+1、霊力回復+25。</p>

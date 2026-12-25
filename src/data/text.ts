@@ -53,7 +53,7 @@ const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) => string
   keepBlockPct: (n) => `ターン開始時に防壁の${n}%が残る`,
   leaderDamagePct: (n) => `大将自身の固有技の威力+${n}%`,
 };
-export function describeLeader(s: LeaderSkill): string {
+export function describeLeader(s: Pick<LeaderSkill, 'mods'>): string {
   const t = Object.entries(s.mods).map(([k, v]) => MOD_TEXT[k as keyof typeof MOD_TEXT](v as number));
   return t.length ? t.join('。') : '効果なし';
 }

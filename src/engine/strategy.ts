@@ -6,9 +6,9 @@ import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { BOSS_PARTY, mobIds, ROSTER_IDS, WARRIORS, YOKAI_BODIES } from '../data/warriors';
 import { createBattle, statsAt, type UnitSeed } from './battle';
 import { chance, pick, rand, shuffle } from './rng';
-import type { BattleEvent, BattleResult, FactionId, GameState, MajorId, WarriorState } from './types';
+import type { BattleEvent, BattleResult, BattleState, FactionId, GameState, LeaderMod, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 2; // 2: the board became the painted spaces and roads
+export const SAVE_VERSION = 3; // 3: landmarks and full opening garrisons
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
@@ -28,7 +28,10 @@ export function newGame(player: MajorId, seed: number): GameState {
     eliminated: [], warriors, nextId: 1, deck: [...STARTING_DECK], cardGained: false, attacked: false,
     conqueredCapitals: [], queue: [], battle: null, pending: null, result: null, event: null, economy: null, log: [],
   };
-  for (const t of TERRITORY_IDS) if (WARRIORS[TERRITORIES[t].guard]?.mob) spawnNeutral(s, TERRITORIES[t].guard).territory = t;
+  for (const t of TERRITORY_IDS) if (WARRIORS[TERRITORIES[t].guard]?.mob) {
+    const w = spawnNeutral(s, TERRITORIES[t].guard);
+    Object.assign(w, { territory: t, faction: s.owner[t], homeFaction: s.owner[t] });
+  }
   log(s, `${FACTIONS[player].name}の天下統一が始まった`, player, true);
   return s;
 }
@@ -51,6 +54,13 @@ export function forecast(s: GameState) {
     income: territoriesOf(s, s.player).reduce((n, t) => n + territoryIncome(s, t), 0),
     salary: roster(s, s.player).reduce((n, w) => n + WARRIORS[w.defId].salary, 0),
   };
+}
+/** Bonuses from the landmarks a nation holds. The neutral groups are not united, so they get none. */
+export function landBonus(s: GameState, f: FactionId | 'heaven'): BattleState['land']['ally'] {
+  const sum: BattleState['land']['ally'] = {};
+  if (f === 'neutral' || f === 'heaven') return sum;
+  for (const t of territoriesOf(s, f)) for (const [k, v] of Object.entries(TERRITORIES[t].bonus ?? {})) sum[k as LeaderMod] = (sum[k as LeaderMod] ?? 0) + v;
+  return sum;
 }
 export const params = (s: GameState) => capitalParams(s.conqueredCapitals.length);
 export function unitPower(u: UnitSeed): number {
@@ -131,7 +141,10 @@ export function conquer(s: GameState, tid: string, by: FactionId): { eliminated:
     eliminated = prev;
     s.eliminated.push(prev);
     territoriesOf(s, prev).forEach(take);
-    for (const w of roster(s, prev)) { w.territory = null; if (prev !== s.player) { w.status = 'ronin'; w.faction = 'neutral'; } }
+    for (const w of roster(s, prev)) {
+      if (WARRIORS[w.defId].mob && prev !== s.player) { delete s.warriors[w.id]; continue; } // foot soldiers scatter
+      w.territory = null; if (prev !== s.player) { w.status = 'ronin'; w.faction = 'neutral'; }
+    }
     log(s, `${FACTIONS[prev].name}滅亡！ 全領地が${FACTIONS[by].name}のものに`, by, true);
   }
   let bonus = false;
@@ -183,7 +196,7 @@ export function startBoss(s: GameState, partyIds: string[]): BattleEvent[] | nul
   const party = [...new Set(partyIds)].map((id) => pool.find((w) => w.id === id));
   if (party.some((w) => !w) || party.length !== Math.min(CONFIRMED.partySize, pool.length)) return null;
   const { battle, events } = createBattle({
-    kind: 'boss', attacker: 'heaven', defender: s.player, territory: null, terrain: 'heaven', deck: s.deck, params: params(s),
+    kind: 'boss', attacker: 'heaven', defender: s.player, territory: null, terrain: 'heaven', deck: s.deck, params: params(s), land: { ally: landBonus(s, s.player), enemy: {} },
     allies: fillParty(s, s.player, party as WarriorState[]), enemies: BOSS_PARTY.map((defId) => ({ warriorId: null, defId, level: bossLevel })),
   }, s);
   s.battle = battle;
@@ -193,6 +206,7 @@ export function startBoss(s: GameState, partyIds: string[]): BattleEvent[] | nul
 function begin(s: GameState, kind: 'offense' | 'defense', tid: string, attacker: FactionId, allies: UnitSeed[], enemies: UnitSeed[]) {
   const { battle, events } = createBattle({
     kind, attacker, defender: s.owner[tid], territory: tid, terrain: TERRITORIES[tid].terrain, allies, enemies, deck: s.deck, params: params(s),
+    land: { ally: landBonus(s, s.player), enemy: landBonus(s, kind === 'offense' ? s.owner[tid] : attacker) },
   }, s);
   s.battle = battle;
   s.phase = 'battle';
@@ -252,7 +266,7 @@ export function finishBattle(s: GameState): BattleResult | null {
   const avg = (side: 'ally' | 'enemy') => { const u = b.units.filter((x) => x.side === side); return u.reduce((n, x) => n + x.level, 0) / u.length; };
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
   const allyLeader = b.units.find((u) => u.side === 'ally' && u.leader)!;
-  const expBonus = WARRIORS[allyLeader.defId].leaderSkill.mods.expPct ?? 0;
+  const expBonus = (WARRIORS[allyLeader.defId].leaderSkill.mods.expPct ?? 0) + (b.land.ally.expPct ?? 0);
   for (const u of b.units) {
     const w = u.warriorId ? s.warriors[u.warriorId] : null;
     if (!w) continue;
@@ -391,7 +405,7 @@ function garrison(s: GameState, f: FactionId, tid: string, party: string[]) {
 }
 /** Generic neutral raiders that hold no territory disperse. */
 function tidyRaiders(s: GameState) {
-  for (const w of Object.values(s.warriors)) if (WARRIORS[w.defId].mob && !w.territory) delete s.warriors[w.id];
+  for (const w of Object.values(s.warriors)) if (WARRIORS[w.defId].mob && w.faction === 'neutral' && !w.territory) delete s.warriors[w.id];
 }
 /** Basic AI: free interior guards, always man the capital, then the frontier, keeping a strike force. */
 function staff(s: GameState, f: FactionId) {

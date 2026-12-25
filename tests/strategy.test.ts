@@ -25,10 +25,24 @@ describe('map', () => {
   });
   it('uses every round space and castle of the supplied map, with the centre castle neutral', () => {
     const kinds = TERRITORY_IDS.map((t) => TERRITORIES[t].kind);
-    expect([kinds.filter((k) => k === 'circle').length, kinds.filter((k) => k === 'castle').length]).toEqual([60, 8]);
+    expect([kinds.filter((k) => k === 'circle').length, kinds.filter((k) => k === 'castle').length, kinds.filter((k) => k === 'landmark').length]).toEqual([60, 8, 11]);
     expect(TERRITORIES.tengen.owner).toBe('neutral');
     const [b, y, r] = ['aomine', 'kinrei', 'hinomiya'].map((t) => TERRITORIES[t]); // top left, top right, bottom centre
     expect(b.x < 560 && b.y < 300 && y.x > 1110 && y.y < 300 && r.x > 560 && r.x < 1110 && r.y > 600).toBe(true);
+  });
+  it('starts with every space defended, whoever the player is', () => {
+    for (const f of MAJORS) { const s = G.newGame(f, 1); for (const t of TERRITORY_IDS) expect(G.guardOf(s, t)?.faction, t).toBe(s.owner[t]); }
+  });
+  it('landmarks help their holder in battle, and only while held', () => {
+    const s = game();
+    expect(G.landBonus(s, 'neutral')).toEqual({});
+    G.conquer(s, 'todai', 'blue'); G.conquer(s, 'koto', 'blue');
+    expect(G.landBonus(s, 'blue')).toEqual({ crit: 3, startBlock: 3 });
+    G.startAttack(s, 'n19', ids(s));
+    expect(s.battle!.land).toEqual({ ally: { crit: 3, startBlock: 3 }, enemy: {} });
+    for (const u of s.battle!.units.filter((x) => x.side === 'ally')) expect(u.block).toBeGreaterThanOrEqual(3);
+    s.owner.koto = 'red';
+    expect(G.landBonus(s, 'blue')).toEqual({ crit: 3 });
   });
   it('gives the three factions equal starts', () => {
     const s = game();
@@ -36,7 +50,7 @@ describe('map', () => {
     const caps = MAJORS.map((f) => FACTIONS[f].capital!);
     const view = MAJORS.map((f) => {
       const mine = G.territoriesOf(s, f), d = steps(FACTIONS[f].capital!);
-      return { land: mine.length, income: mine.reduce((n, t) => n + TERRITORIES[t].income, 0), warriors: G.roster(s, f).length, guards: mine.filter((t) => G.guardOf(s, t)).length, centre: d.tengen, rivals: caps.filter((c) => c !== FACTIONS[f].capital).map((c) => d[c]) };
+      return { land: mine.length, income: mine.reduce((n, t) => n + TERRITORIES[t].income, 0), warriors: G.roster(s, f).length, guards: mine.filter((t) => G.guardOf(s, t)).length, centre: d.tengen, landmarks: TERRITORY_IDS.filter((t) => TERRITORIES[t].bonus && TERRITORIES[t].adjacent.some((a) => mine.includes(a))).length, rivals: caps.filter((c) => c !== FACTIONS[f].capital).map((c) => d[c]) };
     });
     expect(view[1]).toEqual(view[0]);
     expect(view[2]).toEqual(view[0]);
@@ -154,7 +168,7 @@ describe('faction turns', () => {
   });
   it('an unstaffed player territory is captured without a battle', () => {
     const s = game(); s.phase = 'ai'; s.queue = ['neutral'];
-    for (const w of G.roster(s, 'blue')) w.territory = null;
+    for (const w of Object.values(s.warriors)) w.territory = null;
     for (const t of TERRITORY_IDS) s.owner[t] = 'blue';
     s.owner.shiomi = 'neutral';
     G.stepAi(s);

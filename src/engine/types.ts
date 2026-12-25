@@ -52,7 +52,10 @@ export interface FactionDef { id: FactionId; name: string; short: string; color:
 export interface TerritoryDef {
   id: string; name: string; owner: FactionId; capital: boolean; income: number; terrain: Terrain;
   /** circle = one of the round spaces painted on the map; castle = a castle on the road network. */
-  kind: 'circle' | 'castle'; guard: string; adjacent: string[]; x: number; y: number;
+  kind: 'circle' | 'castle' | 'landmark'; guard: string;
+  /** Landmarks only: applies to every battle of the player or rival that holds it. */
+  bonus?: Partial<Record<LeaderMod, number>>;
+  adjacent: string[]; x: number; y: number;
 }
 
 // ---------- battle ----------
@@ -65,6 +68,8 @@ export interface Unit {
 }
 export interface HandCard { uid: number; id: string }
 export interface BattleState {
+  /** Summed landmark bonuses of each side. */
+  land: Record<Side, Partial<Record<LeaderMod, number>>>;
   kind: 'offense' | 'defense' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
   territory: string | null; terrain: Terrain; turn: number; phase: 'player' | 'won' | 'lost';
   energy: number; energyPerTurn: number; mana: number; manaRegen: number; drawPerTurn: number;

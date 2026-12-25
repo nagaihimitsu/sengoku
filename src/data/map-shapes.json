@@ -239,7 +239,7 @@
 {
 "a": "n15",
 "b": "n8",
-"path": "M955 246L1012 205L1100 180L1159 178",
+"path": "M955 246L1080 214L1159 178",
 "painted": false
 },
 {
@@ -595,6 +595,126 @@
 "b": "n57",
 "path": "M1172 846L1159 835L1145 837L1130 838L1114 838L1098 836L1082 828L1066 819L1050 813L1032 800",
 "painted": true
+},
+{
+"a": "taki",
+"b": "n15",
+"path": "M1008 185L1008 202L1012 218L1002 231L986 238L970 242L955 246",
+"painted": true
+},
+{
+"a": "koto",
+"b": "shiomi",
+"path": "M257 414L175 530",
+"painted": false
+},
+{
+"a": "koto",
+"b": "n20",
+"path": "M257 414L387 280",
+"painted": false
+},
+{
+"a": "iseki",
+"b": "n33",
+"path": "M480 418L548 466",
+"painted": false
+},
+{
+"a": "iseki",
+"b": "n25",
+"path": "M480 418L588 362",
+"painted": false
+},
+{
+"a": "todai",
+"b": "n52",
+"path": "M658 868L628 800L660 742",
+"painted": false
+},
+{
+"a": "todai",
+"b": "n55",
+"path": "M658 868L747 779",
+"painted": false
+},
+{
+"a": "shima",
+"b": "soukai",
+"path": "M150 858L330 830L455 735",
+"painted": false
+},
+{
+"a": "shima",
+"b": "n42",
+"path": "M150 858L215 720L186 609",
+"painted": false
+},
+{
+"a": "yuki",
+"b": "n3",
+"path": "M118 78L190 82L252 107",
+"painted": false
+},
+{
+"a": "rai",
+"b": "n1",
+"path": "M1575 72L1418 68L1450 48L1510 56L1413 100",
+"painted": false
+},
+{
+"a": "rai",
+"b": "n7",
+"path": "M1575 72L1580 173",
+"painted": false
+},
+{
+"a": "yu",
+"b": "n5",
+"path": "M490 226L391 162",
+"painted": false
+},
+{
+"a": "yu",
+"b": "n19",
+"path": "M490 226L513 275",
+"painted": false
+},
+{
+"a": "iwaya",
+"b": "n28",
+"path": "M1455 348L1499 407",
+"painted": false
+},
+{
+"a": "inari",
+"b": "n36",
+"path": "M1285 412L1308 477",
+"painted": false
+},
+{
+"a": "inari",
+"b": "n30",
+"path": "M1285 412L1190 440L1096 419",
+"painted": false
+},
+{
+"a": "kofun",
+"b": "n43",
+"path": "M1292 682L1285 618",
+"painted": false
+},
+{
+"a": "kofun",
+"b": "n53",
+"path": "M1292 682L1312 742",
+"painted": false
+},
+{
+"a": "kofun",
+"b": "n49",
+"path": "M1292 682L1143 716",
+"painted": false
 }
 ],
 "buildings": [

@@ -100,8 +100,8 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
             </g>;
           })}
           {TERRITORY_IDS.map((t) => {
-            const d = TERRITORIES[t], f = g.owner[t], castle = d.kind === 'castle';
-            return <g key={t} transform={`translate(${d.x} ${d.y})`} class={`space ${castle ? 'castle' : ''}`} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}>
+            const d = TERRITORIES[t], f = g.owner[t], castle = d.kind !== 'circle';
+            return <g key={t} transform={`translate(${d.x} ${d.y})`} class={`space ${d.kind}`} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}>
               {targets.has(t) && <ellipse class="ring" rx={castle ? 46 : 31} ry={castle ? 24 : 18} />}
               {(f !== 'neutral' || castle) && <><ellipse class="rim" rx={castle ? 36 : 23} ry={castle ? 17 : 12} /><ellipse class="disc" rx={castle ? 31 : 18.5} ry={castle ? 13 : 8.5} /></>}
               {selected === t && <ellipse class="chosen" rx={castle ? 44 : 30} ry={castle ? 22 : 17} />}
@@ -113,14 +113,14 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
           const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t);
           return (
             <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${targets.has(t) ? 'target' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
-              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}`}>
-              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'castle' ? 58 : 46} /></span>}
+              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}`}>
+              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'circle' ? 46 : d.kind === 'castle' ? 58 : 54} /></span>}
             </button>
           );
         })}
         {TERRITORY_IDS.map((t) => { // names sit above every figure so that none is covered
           const d = TERRITORIES[t], f = g.owner[t];
-          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <i>本拠</i>}{d.name}</span></span>;
+          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <i>本拠</i>}{d.kind === 'landmark' && <i>名所</i>}{d.name}</span></span>;
         })}
       </div>
       <div class="zoom" onClick={(e) => e.stopPropagation()}>

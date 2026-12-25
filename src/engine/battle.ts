@@ -10,6 +10,7 @@ export interface UnitSeed { warriorId: string | null; defId: string; level: numb
 export interface BattleSetup {
   kind: BattleState['kind']; attacker: BattleState['attacker']; defender: BattleState['defender'];
   territory: string | null; terrain: Terrain; allies: UnitSeed[]; enemies: UnitSeed[]; deck: string[]; params: CapitalParams;
+  land?: BattleState['land'];
 }
 
 export function statsAt(defId: string, level: number): Stats {
@@ -23,9 +24,9 @@ export function statsAt(defId: string, level: number): Stats {
 export const alive = (b: BattleState, side: Side) => b.units.filter((u) => u.side === side && u.state === 'up');
 const other = (s: Side): Side => (s === 'ally' ? 'enemy' : 'ally');
 export function leaderMod(b: BattleState, side: Side, mod: LeaderMod): number {
-  // Only the leader's skill is ever consulted, and only while the leader is standing.
+  // Landmark bonuses always apply. Only the leader's skill is ever consulted, and only while the leader is standing.
   const l = b.units.find((u) => u.side === side && u.leader);
-  return l && l.state === 'up' ? WARRIORS[l.defId].leaderSkill.mods[mod] ?? 0 : 0;
+  return (b.land[side][mod] ?? 0) + (l && l.state === 'up' ? WARRIORS[l.defId].leaderSkill.mods[mod] ?? 0 : 0);
 }
 /** Cards are used by the party as a whole, so they use the standing warriors' average Attack and Luck. */
 export function partyAverage(b: BattleState, stat: 'atk' | 'luck'): number {
@@ -319,6 +320,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
   };
   const battle: BattleState = {
     kind: s.kind, attacker: s.attacker, defender: s.defender, territory: s.territory, terrain: s.terrain,
+    land: s.land ?? { ally: {}, enemy: {} },
     turn: 0, phase: 'player', energy: 0, energyPerTurn: s.params.energy, mana: CONFIRMED.manaStart,
     manaRegen: s.params.manaRegen, drawPerTurn: s.params.draw, draw: shuffle(rng, cards), hand: [], discard: [],
     units: [...s.allies.map((a, i) => unit(a, 'ally', i, i === 0)), ...s.enemies.map((e, i) => unit(e, 'enemy', i + s.allies.length, i === 0))],
