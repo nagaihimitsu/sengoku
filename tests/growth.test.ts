@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, startingDeck } from '../src/data/cards';
 import { capitalParams, expToNext, PROVISIONAL as P } from '../src/data/config';
 import { GROWTH, growthHp, ladder, maxLevel, mustChoose, techniqueAt, traitsAt } from '../src/data/growth';
-import { describeEffects, describeLeader, PART_NAME } from '../src/data/text';
+import { describeEffects, describeLeader, PART_NAME, PASSIVE_TEXT } from '../src/data/text';
 import { RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../src/data/warriors';
 import { alive, attackPreview, cardDamage, createBattle, endTurn, foresee, leaderMod, maxHpAt, playCard, techniqueCost, techniqueDamage, useTechnique, type Part, type UnitSeed } from '../src/engine/battle';
 import { oldMaxHp } from '../src/engine/legacy';
@@ -22,6 +22,11 @@ describe('damage is what the card says', () => {
     const { b } = battle();
     for (const x of [...Object.values(WARRIORS), ...b.units]) for (const k of ['atk', 'def', 'luck', 'base', 'attack', 'defense']) expect(k in x, k).toBe(false);
     for (const f of ['src/engine/battle.ts', 'src/engine/strategy.ts', 'src/data/warriors.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/\.(atk|def|luck)\b/);
+  });
+  it('no habit speaks of a hidden attack value', () => {
+    for (const p of Object.values(PASSIVE_TEXT)) expect(p.text(3), p.name).not.toMatch(/攻撃[+-]|攻撃力|防御力/);
+    const { b } = battle({ enemies: party('ashigaru', 'ashigaru', 'ashigaru') }); b.units.slice(3).forEach((u) => { u.intent = { type: 'move', move: 0, target: 0 }; });
+    const three = attackPreview(b, b.units[3]); b.units[5].state = 'down'; expect(three - attackPreview(b, b.units[3])).toBe(1); // 群れ is a plain +1 for each friend
   });
   it('a card deals its number whoever leads and whatever their level', () => {
     for (const lead of [...ROSTER_IDS, ...RECRUIT_IDS]) for (const level of [1, maxLevel(lead)]) {
