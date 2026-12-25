@@ -1,0 +1,111 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { CARDS } from '../data/cards';
+import { CONFIRMED, expToNext } from '../data/config';
+import { FACTIONS } from '../data/factions';
+import { TERRITORIES } from '../data/territories';
+import { describeEffect, describeEffects, describeLeader } from '../data/text';
+import { WARRIORS } from '../data/warriors';
+import { statsAt } from '../engine/battle';
+import type { CardDef, FactionId, WarriorState } from '../engine/types';
+import { sfx } from './sfx';
+import { spriteUrl } from './sprites';
+
+export const fmt = (n: number) => n.toLocaleString('ja-JP');
+export const shortName = (n: string) => n.split(' ')[0];
+
+export function Sprite({ id, size = 48, flip }: { id: string; size?: number; flip?: boolean }) {
+  const d = WARRIORS[id];
+  return <img class="sprite" src={spriteUrl(id, d.sprite)} width={size} height={size} alt="" draggable={false} style={flip ? { transform: 'scaleX(-1)' } : undefined} />;
+}
+export function Btn({ onClick, children, kind = '', disabled, title }: { onClick: () => void; children: ComponentChildren; kind?: string; disabled?: boolean; title?: string }) {
+  return <button type="button" class={`btn ${kind}`} disabled={disabled} title={title} onClick={() => { sfx('click'); onClick(); }}>{children}</button>;
+}
+export function Chip({ f }: { f: FactionId }) {
+  return <span class="chip" style={{ background: FACTIONS[f].dark, borderColor: FACTIONS[f].color }}>{FACTIONS[f].name}</span>;
+}
+export function Modal({ title, children, onClose, foot, wide }: { title: string; children: ComponentChildren; onClose?: () => void; foot?: ComponentChildren; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  return (
+    <div class="veil" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+      <div class={`modal win ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}
+        onKeyDown={(e) => { if (e.key === 'Escape') onClose?.(); }}>
+        <header><h2>{title}</h2>{onClose && <button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button>}</header>
+        <div class="body">{children}</div>
+        {foot && <footer>{foot}</footer>}
+      </div>
+    </div>
+  );
+}
+
+export function CardFace({ card, scale, poor }: { card: CardDef; scale?: (n: number) => number; poor?: boolean }) {
+  const e = card.effect;
+  const type = e.type === 'damage' || e.type === 'drawDamage' ? 'atk' : e.type === 'block' ? 'def' : e.type === 'status' ? 'art' : 'aid';
+  return (
+    <div class={`card ${type} ${card.rarity} ${poor ? 'poor' : ''}`}>
+      <div class="costs"><b class="cost-e" title="気力">{card.energy}</b>{card.mana > 0 && <b class="cost-m" title="霊力">霊{card.mana}</b>}</div>
+      <div class="cname">{card.name}</div>
+      <div class="cdesc">{describeEffect(e, scale)}</div>
+    </div>
+  );
+}
+export function CardChoice({ ids, value, onPick }: { ids: string[]; value: string | null; onPick: (id: string) => void }) {
+  return (
+    <div class="choices">
+      {ids.map((id) => (
+        <button type="button" key={id} class={`pick ${value === id ? 'on' : ''}`} aria-pressed={value === id} onClick={() => { sfx('card'); onPick(id); }}><CardFace card={CARDS[id]} /></button>
+      ))}
+    </div>
+  );
+}
+
+export const STAT_LABELS = [['hp', '体力'], ['atk', '攻撃'], ['def', '防御'], ['luck', '運'], ['income', '収入'], ['governance', '統治']] as const;
+export function StatRow({ id, level }: { id: string; level: number }) {
+  const s = statsAt(id, level);
+  return <dl class="stats">{STAT_LABELS.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{s[k]}{k === 'income' ? '%' : ''}</dd></div>)}</dl>;
+}
+export function Skills({ id }: { id: string }) {
+  const d = WARRIORS[id];
+  return (
+    <div class="skills">
+      <p><b class="tag tech">固有技</b><strong>{d.technique.name}</strong><span class="mana">霊{d.technique.mana}</span><br />{describeEffects(d.technique.effects)}</p>
+      <p><b class="tag lead">大将技</b><strong>{d.leaderSkill.name}</strong><br />{describeLeader(d.leaderSkill)}</p>
+    </div>
+  );
+}
+export function statusText(w: WarriorState): string {
+  if (w.status === 'dead') return '討死';
+  if (w.status === 'ronin') return '浪人';
+  const post = w.territory ? `${TERRITORIES[w.territory].name}に配置中` : '待機中';
+  return w.status === 'captured' ? `${post}（元・${FACTIONS[w.homeFaction].name}）` : post;
+}
+export function WarriorDetail({ w }: { w: WarriorState }) {
+  const d = WARRIORS[w.defId];
+  const next = expToNext(w.level);
+  return (
+    <div class="wdetail">
+      <div class="whead">
+        <div class="portrait" style={{ background: FACTIONS[w.faction].dark }}><Sprite id={w.defId} size={96} /></div>
+        <div><small>{d.title}</small><h3>{d.name}</h3><p><Chip f={w.faction} /> Lv{w.level}　{d.growthLabel}</p>
+          <div class="bar exp" title="経験値"><i style={{ width: `${(w.exp / next) * 100}%` }} /><span>経験 {w.exp}/{next}</span></div></div>
+      </div>
+      <StatRow id={w.defId} level={w.level} />
+      <p class="kv"><span>俸禄 <b>{fmt(d.salary)}</b>／ターン</span><span>{statusText(w)}</span>{!d.capturable && <span>捕縛不可</span>}</p>
+      <Skills id={w.defId} />
+    </div>
+  );
+}
+/** Compact selectable row used for parties and assignments. */
+export function WarriorRow({ w, on, badge, onClick, disabled }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean }) {
+  const s = statsAt(w.defId, w.level), d = WARRIORS[w.defId];
+  return (
+    <button type="button" class={`wrow ${on ? 'on' : ''}`} aria-pressed={!!on} disabled={disabled} onClick={() => { sfx('click'); onClick(); }}>
+      <span class="face" style={{ background: FACTIONS[w.faction].dark }}><Sprite id={w.defId} size={48} /></span>
+      <span class="winfo"><b>{d.name}</b><small>Lv{w.level}　{w.territory ? TERRITORIES[w.territory].name : '待機'}</small>
+        <small>体{s.hp} 攻{s.atk} 防{s.def} 運{s.luck} 収{s.income}%</small></span>
+      {badge && <em>{badge}</em>}
+    </button>
+  );
+}
+export const captureRule = `敵のHPが${CONFIRMED.captureHp}以下になると捕縛を試せる。HPが低いほど成功しやすい`;

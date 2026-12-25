@@ -1,0 +1,62 @@
+/**
+ * Game balance.
+ * CONFIRMED  = fixed by the design specification; do not change without a design decision.
+ * PROVISIONAL = placeholder so the prototype is playable; expected to be tuned or replaced.
+ */
+export const CONFIRMED = {
+  partySize: 3,
+  energy: 3, energyPerCapital: 1,
+  draw: 5, drawPerCapital: 1,
+  manaStart: 100, manaMax: 100, manaRegen: 50, manaRegenPerCapital: 25,
+  captureHp: 10,
+  cardsPerTurn: 1, attacksPerTurn: 1,
+} as const;
+
+export const PROVISIONAL = {
+  startMoney: 3000,
+  /** Processing order of the two per-turn money steps is undecided. */
+  economyOrder: 'incomeFirst' as 'incomeFirst' | 'salaryFirst',
+  handLimit: 10,
+
+  // --- combat ---
+  atkBaseline: 10,            // an Attack of 10 deals exactly the listed card value
+  defPerPoint: 0.012, defCap: 0.6,
+  evasionPerLuck: 0.5, evasionCap: 40,
+  critPerLuck: 0.5, critCap: 50, critMultiplier: 1.5,
+  powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
+  enemyAttack: 19, enemyGuard: 12,
+  enemyHpMultiplier: 2,       // enemy side only, on top of the warrior's own HP
+  salaryScale: 1.5,
+  enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
+  captureAttemptsPerTurn: 1,
+  enemyCaptureChance: 0.35,   // chance an enemy tries to capture an ally at 10 HP or lower
+
+  // --- progression ---
+  expWin: 60, expLoss: 25, expPerEnemyLevel: 5, leaderExpMultiplier: 1.2,
+  expBase: 100, expStep: 40, maxLevel: 30,
+
+  // --- death / capture consequences (undecided in the design) ---
+  deathChance: 0.12,          // a warrior reduced to 0 HP dies with this chance, otherwise recovers after battle
+  autoCaptureChance: 0.1,     // loser's warrior captured in an automatically resolved battle
+  autoDeathChance: 0.05,
+
+  // --- AI ---
+  aiAttackChance: 0.8, aiMinWinChance: 0.45,
+  graceTurns: 1,              // rival factions hold back during the first N turns
+  neutralLevelEvery: 4,       // neutral raiders gain one level every N turns
+  reservesWanted: 3,
+  autoBattleExponent: 4,      // higher = fewer upsets when AI factions fight each other
+
+  // --- events (content undecided) ---
+  eventChance: 0.4, merchantPrice: 1200, roninPrice: 2400, harvestMoney: 800,
+  rareChance: 0.25,
+  maxLog: 80,
+};
+export const bossLevel = 12; // PROVISIONAL
+
+export interface CapitalParams { energy: number; draw: number; manaRegen: number }
+export function capitalParams(conquered: number): CapitalParams {
+  const c = CONFIRMED;
+  return { energy: c.energy + c.energyPerCapital * conquered, draw: c.draw + c.drawPerCapital * conquered, manaRegen: c.manaRegen + c.manaRegenPerCapital * conquered };
+}
+export const expToNext = (level: number) => PROVISIONAL.expBase + PROVISIONAL.expStep * (level - 1);
