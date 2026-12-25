@@ -23,7 +23,7 @@ import { Abilities, Face, Sprite } from './warriors';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** How long each event is on stage, in milliseconds. */
 const DELAY: Partial<Record<BattleEvent['type'], number>> = {
-  attack: 300, technique: 620, dodge: 280, block: 130, heal: 190, status: 150, poison: 280, curse: 200, down: 340, stunned: 380, guard: 160, captureOk: 800, captureFail: 600, turn: 560, card: 130, draw: 90, end: 700, resource: 60,
+  attack: 300, technique: 620, dodge: 280, block: 130, heal: 190, status: 150, poison: 280, curse: 200, down: 340, stunned: 380, guard: 160, captureOk: 800, captureFail: 600, turn: 560, card: 180, draw: 90, end: 700, resource: 60,
   doom: 460, revive: 480, flee: 480, grow: 170, explode: 360, steal: 220, drain: 260, litter: 260, stance: 160, trap: 320, shiki: 300, kenki: 90, crit: 40, dice: 700, gold: 200,
 };
 const STATUS_IDS = Object.keys(STATUS_INFO) as StatusId[];
@@ -64,6 +64,8 @@ export function BattleScreen({ g }: { g: GameState }) {
   const [snap, setSnap] = useState<UnitSnap[] | null>(null), [busy, setBusy] = useState(false), [sel, setSel] = useState<Sel>(null), [info, setInfo] = useState<number | null>(null);
   const [pile, setPile] = useState<Pile | null>(null), [aura, setAura] = useState(false), [quit, setQuit] = useState(false);
   const [banner, setBanner] = useState<{ text: string; sub?: string; kind: string; who?: string } | null>(null), [hover, setHover] = useState<number | null>(null), [look, setLook] = useState<number | null>(null);
+  /** While the enemy moves: the figures of the own turn that just ended. The engine has already dealt the next hand. */
+  const [rest, setRest] = useState<{ turn: number; energy: number; mana: number; draw: number; discard: number } | null>(null);
   const phone = useMedia(PHONE), noHover = useMedia('(hover: none)');
   /** Without a mouse nothing is used at the first touch: it is shown first. */
   const careful = phone || noHover;
@@ -95,22 +97,25 @@ export function BattleScreen({ g }: { g: GameState }) {
     u.querySelector('.figure')?.animate([{ transform: 'none', filter: 'brightness(3.4) saturate(.2)' }, { transform: `translateX(${-8 * k}px) rotate(${-2 * k}deg)`, filter: 'brightness(1.7)' }, { transform: `translateX(${7 * k}px)` }, { transform: 'none' }], { duration: 270 });
     if (heavy || amount >= 24) stage.current?.animate([{ transform: 'none' }, { transform: 'translate(-7px,5px)' }, { transform: 'translate(6px,-4px)' }, { transform: 'translate(-3px,2px)' }, { transform: 'none' }], { duration: 260 });
   };
+  /** A copy of a card in hand that can fly while the hand itself already shows what comes next. */
+  const ghostOf = (from: HTMLElement) => {
+    const r = from.firstElementChild!.getBoundingClientRect(), ghost = from.firstElementChild!.cloneNode(true) as HTMLElement;
+    ghost.classList.add('ghost'); Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    field.current!.append(ghost);
+    return { ghost, r };
+  };
   /** A used card leaves the hand towards its target. */
   const throwCard = (uid: number, target: number | null) => {
-    const from = field.current?.querySelector<HTMLElement>(`.hc[data-uid="${uid}"]`), card = from?.firstElementChild as HTMLElement | null, to = (target === null ? stage.current : el(target))?.getBoundingClientRect();
-    if (!from || !card || !to || calm()) return;
-    const r = card.getBoundingClientRect(), ghost = card.cloneNode(true) as HTMLElement;
-    ghost.classList.add('ghost'); Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-    if (from.closest('.phone')) ghost.style.setProperty('--w', `${r.width}px`);
-    field.current!.append(ghost);
-    const dx = to.left + to.width / 2 - r.left - r.width / 2, dy = to.top + to.height / 2 - r.top - r.height / 2;
-    ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.55}px,${dy * 0.6 - 30}px) scale(1.12)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px,${dy}px) scale(.32) rotate(8deg)`, opacity: 0 }], { duration: 330, easing: 'ease-in' }).onfinish = () => ghost.remove();
+    const from = field.current?.querySelector<HTMLElement>(`.hc[data-uid="${uid}"]`), to = (target === null ? stage.current : el(target))?.getBoundingClientRect();
+    if (!from || !to || calm()) return;
+    const { ghost, r } = ghostOf(from), dx = to.left + to.width / 2 - r.left - r.width / 2, dy = to.top + to.height / 2 - r.top - r.height / 2;
+    ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.55}px,${dy * 0.6 - 30}px) scale(1.12)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px,${dy}px) scale(.32) rotate(8deg)`, opacity: 0 }], { duration: 270, easing: 'ease-in' }).onfinish = () => ghost.remove();
   };
   /** The rest of the hand goes to the discard pile. */
   const sweep = () => {
     const to = field.current?.querySelector('.pilebtn.to')?.getBoundingClientRect();
     if (!to || calm()) return;
-    field.current!.querySelectorAll<HTMLElement>('.hc').forEach((h, i) => { const r = h.getBoundingClientRect(); h.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left - r.left}px,${to.top - r.top}px) scale(.2)`, opacity: 0 }], { duration: 230, delay: i * 18, easing: 'ease-in', fill: 'forwards' }); });
+    field.current!.querySelectorAll<HTMLElement>('.hc').forEach((h, i) => { const { ghost, r } = ghostOf(h); ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left + to.width / 2 - r.left - r.width / 2}px,${to.top + to.height / 2 - r.top - r.height / 2}px) scale(.18) rotate(14deg)`, opacity: 0.2 }], { duration: 240, delay: i * 24, easing: 'ease-in', fill: 'both' }).onfinish = () => ghost.remove(); });
   };
 
   async function play(events: BattleEvent[]) {
@@ -152,7 +157,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         case 'stance': s = 'shield'; break;
         case 'captureOk': s = 'capture'; float(e.to, '捕縛！', 'heal'); setMsg(`${who(e.to)}を捕らえた！`); break;
         case 'captureFail': s = 'dodge'; float(e.to, '失敗', 'bad'); setMsg(`捕縛失敗…（成功率${e.amount}%）`); break;
-        case 'turn': s = 'drum'; setBanner({ text: e.text === 'ally' ? '自軍の番' : '敵軍の番', sub: e.text === 'ally' ? `第${e.amount}合` : undefined, kind: `turn ${e.text!}` }); break;
+        case 'turn': s = 'drum'; if (e.text === 'ally') setRest(null); setBanner({ text: e.text === 'ally' ? '自軍の番' : '敵軍の番', sub: e.text === 'ally' ? `第${e.amount}合` : undefined, kind: `turn ${e.text!}` }); break;
         case 'card': s = 'play'; setMsg(`「${e.text}」`); break;
         case 'draw': s = 'draw'; break;
         case 'end': s = b.phase === 'won' ? 'win' : 'lose'; setBanner({ text: b.phase === 'won' ? '勝利' : '敗北', kind: `finish ${b.phase}` }); break;
@@ -164,7 +169,7 @@ export function BattleScreen({ g }: { g: GameState }) {
     }
     if (!live.current) return;
     lock.current = false;
-    setSnap(null); setBusy(false);
+    setSnap(null); setRest(null); setBusy(false);
     if (b.phase !== 'player') { await wait(calm() ? 300 : 700); if (live.current) finish(); }
   }
   function finish() { if (store.game?.battle === b) { finishBattle(g); commit(); } }
@@ -247,11 +252,12 @@ export function BattleScreen({ g }: { g: GameState }) {
   const iu = info === null ? null : b.units[info], place = b.territory ? TERRITORIES[b.territory].name : '天上', lead = b.units.find((u) => u.side === 'ally' && u.leader)!, stances = Object.keys(b.stances).length;
   const aimText = many ? (aim === 'enemy' ? '光っている敵に触れると使う' : '光っている味方に触れると使う') : null;
   const helpers = b.units.filter((u) => u.side === 'ally' && u.state === 'up').flatMap((u) => traitsAt(u.defId, u.level, u.path).map((t) => ({ u, t })));
+  const hud = rest ?? { turn: b.turn, energy: b.energy, mana: b.mana, draw: b.draw.length, discard: b.discard.length };
   const openPile = (p: Pile) => { sfx('open'); setPile(p); };
   return (
     <main class={`battle ${phone ? 'phone' : ''} ${busy ? 'busy' : ''} ${b.kind}`} ref={field}>
       <div class="bhead">
-        <b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : '最終決戦'}</b><span class="round">第{b.turn}合</span>
+        <b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : '最終決戦'}</b><span class="round">第{hud.turn}合</span>
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
         <RecruitButton />
         <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
@@ -267,14 +273,14 @@ export function BattleScreen({ g }: { g: GameState }) {
       </div>
       <div class="hud">
         <div class="res">
-          <div class={`energy ${b.energy ? '' : 'spent'}`} title="気力：札を使うための力。毎ターン全回復"><small>気力</small><b key={b.energy}>{b.energy}</b><span>/{b.energyPerTurn}</span></div>
-          <div class="manabox" title={`霊力：固有技と一部の札に使う。毎ターン${b.manaRegen}回復`}><small>霊力 <b>{b.mana}</b><span>/{CONFIRMED.manaMax}</span><em>＋{b.manaRegen}/合</em></small><div class="mbar"><i style={{ width: `${b.mana}%` }} /></div></div>
-          {phone ? <button type="button" class="pilebtn both to" aria-label={`山札 ${b.draw.length}、捨札 ${b.discard.length}、放棄 ${b.exhausted.length}`} onClick={() => openPile('draw')}><span><Icon n="draw" /><b>{b.draw.length}</b></span><span><Icon n="discard" /><b>{b.discard.length}</b></span></button> : <>
-            <button type="button" class="pilebtn" onClick={() => openPile('draw')}><Icon n="draw" />山札<b>{b.draw.length}</b></button>
-            <button type="button" class="pilebtn to" onClick={() => openPile('discard')}><Icon n="discard" />捨札<b>{b.discard.length}</b></button>{b.exhausted.length > 0 && <button type="button" class="pilebtn gone" onClick={() => openPile('exhausted')}><Icon n="gone" />放棄<b>{b.exhausted.length}</b></button>}</>}
-          <Btn kind={`end ${b.hand.some((h) => B.canPlay(b, h)) || busy ? '' : 'call'}`} disabled={busy || b.phase !== 'player' || !!b.choice} onClick={() => { if (lock.current) return; sweep(); act(() => B.endTurn(b, g)); }}>番を終える</Btn>
+          <div class={`energy ${hud.energy ? '' : 'spent'}`} title="気力：札を使うための力。毎ターン全回復"><small>気力</small><b key={hud.energy}>{hud.energy}</b><span>/{b.energyPerTurn}</span></div>
+          <div class="manabox" title={`霊力：固有技と一部の札に使う。毎ターン${b.manaRegen}回復`}><small>霊力 <b>{hud.mana}</b><span>/{CONFIRMED.manaMax}</span><em>＋{b.manaRegen}/合</em></small><div class="mbar"><i style={{ width: `${hud.mana}%` }} /></div></div>
+          {phone ? <button type="button" class="pilebtn both to" aria-label={`山札 ${hud.draw}、捨札 ${hud.discard}、放棄 ${b.exhausted.length}`} onClick={() => openPile('draw')}><span><Icon n="draw" /><b>{hud.draw}</b></span><span><Icon n="discard" /><b>{hud.discard}</b></span></button> : <>
+            <button type="button" class="pilebtn" onClick={() => openPile('draw')}><Icon n="draw" />山札<b>{hud.draw}</b></button>
+            <button type="button" class="pilebtn to" onClick={() => openPile('discard')}><Icon n="discard" />捨札<b>{hud.discard}</b></button>{b.exhausted.length > 0 && <button type="button" class="pilebtn gone" onClick={() => openPile('exhausted')}><Icon n="gone" />放棄<b>{b.exhausted.length}</b></button>}</>}
+          <Btn kind={`end ${b.hand.some((h) => B.canPlay(b, h)) || busy ? '' : 'call'}`} disabled={busy || b.phase !== 'player' || !!b.choice} onClick={() => { if (lock.current) return; const now = { turn: b.turn, energy: 0, mana: b.mana, draw: b.draw.length, discard: b.discard.length + b.hand.length }; sweep(); act(() => { setRest(now); return B.endTurn(b, g); }); }}>番を終える</Btn>
         </div>
-        <Hand b={b} phone={phone} chosen={sel?.kind === 'card' ? sel.uid : null} onClick={clickCard} onChoose={(uid) => setSel(uid === null ? null : { kind: 'card', uid })} onUse={use} onHover={setHover} onLook={setLook} />
+        <Hand b={b} dealt={!rest} phone={phone} chosen={sel?.kind === 'card' ? sel.uid : null} onClick={clickCard} onChoose={(uid) => setSel(uid === null ? null : { kind: 'card', uid })} onUse={use} onHover={setHover} onLook={setLook} />
       </div>
       {b.choice && !busy && b.phase === 'player' && <ChoiceSheet key={b.choice.uids.join()} b={b} onDone={(uids) => act(() => B.choose(b, uids, g))} />}
       {iu && (

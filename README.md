@@ -23,7 +23,7 @@ npx vite-node tests/measure.ts foes|sites|cards|decks   # how hard each fight is
 ## How to play
 
 1. Choose the red, blue or yellow nation. Losing your capital (marked 本拠) ends the game.
-2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing white ring can be attacked, **once per turn**.
+2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing vermilion ring and crossed swords can be attacked, **once per turn**.
 3. Station one warrior per territory. They change its income and lead its defence, but cannot attack while stationed. A territory without a warrior standing on it falls without a battle.
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
    On a phone or tablet, touching a card or a warrior first shows what it does in large type. Then press 「使う」, touch the card again, or push it up and let go; cards with a target go on the glowing enemy or friend. Slide sideways to leaf through the hand.
@@ -48,11 +48,32 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `src/engine/strategy.ts` | Turns, conquest, AI, economy, progression, rewards, saves |
 | `src/engine/sites.ts` | Stories of places: noticing, visiting, choices, consequences |
 | `src/engine/shop.ts` | The travelling merchant: arrival, stock, prices, card removal |
-| `src/ui/` | Screens, map renderer, SVG characters, scenes and card art drawn from data (`art.ts`), sound |
+| `src/engine/legacy.ts` | The formulas of older saves, used only to upgrade them |
+| `src/data/growth.ts` | What each warrior gains with their level: traits, paths, technique, last ability |
+| `src/ui/kit.tsx`, `cards.tsx`, `warriors.tsx`, `relics.tsx` | Building blocks shared by all screens: buttons, windows, counters, cards, portraits, ability lists |
+| `src/ui/screens/` | One file per screen; `battle.tsx`, `hand.tsx` and `map.tsx` stand beside them |
+| `src/ui/styles/` | The design system: `tokens.css` holds colours, type and speeds, the others follow the same split as the components |
+| `src/ui/art.ts`, `pictures.ts` | Characters, scenes and card art drawn from data |
+| `src/ui/sfx.ts`, `settings.ts` | Synthesised sounds, vibration, and the player's preferences |
+| `tools/build_brush.py` | Cuts the brush typeface down to the characters it writes. Extend `TEXT` there when a banner needs a new one |
 | `tools/build_map.py` | Traces the painted roads and prepares the castle recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
 
 **Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. Use `hire(...)` for an ordinary person who can be recruited. **Add a card**: append one entry in `src/data/cards.ts`. **Add a relic**: `relics.ts`. **Add a story**: `sites.ts`. **Add an enemy**: `foes.ts` for its moves, `encounters.ts` for its companions.
 Descriptions, figures, roster and combat follow from the data. **Change the map**: edit `src/data/territories.json` (spaces) and `roads.json` (connections), then `npm run map`.
+
+## Damage and levels
+
+- **A card deals the number written on it.** Warriors have no attack, defence or luck. Whatever changes a number is an effect the player can see: a flat bonus from a leader skill, trait, relic or stance is added first, then 攻勢 ×1.3, 弱体 ×0.75, 破れ ×1.4 and 会心 ×2 apply, then block. The chosen card lists every step (内訳), and `Part[]` in `battle.ts` is where they are recorded. The announced number of an enemy is the number it deals.
+- **会心 is a gauge, not a chance.** It fills with attack cards when somebody in the party has a source for it, and doubles the next attack card when full.
+- **Warriors differ by what they do.** The leader's leader skill and the traits of everyone standing work for the whole party, so three warriors make a combination. The leader wields the cards; techniques belong to their owner.
+- **Levels** (`growth.ts`): each gives a little maximum HP without healing. Named warriors start with a trait, which grows stronger at 3, choose one of two paths at 5, improve their technique at 7 and gain a last ability at 10. Recruits stop at 7 with two steps. Whoever is behind the nation's best gains 20% more experience per missing level, at most double, so late recruits catch up and a rotating party loses little.
+
+## Interface
+
+- Lacquer (dark indigo) carries the screens, washi (ivory) what is read closely, gold marks rank and confirmation, vermilion attack and the end of a turn. Kind, rarity and nation of a card are always written or drawn as well as coloured.
+- The main sections open between the resources above and the navigation below, both of which stay in reach. Held sideways, a phone gets a side rail and a battle with the hand beside the field.
+- 設定 has sound, volume, vibration (only where the browser offers it; iPhone browsers do not) and 動きを控えめに, which follows the system's reduced-motion setting and replaces movement by the plain result. They are stored in `sengoku.settings`, apart from the campaign.
+- The state never waits for an animation: the engine finishes first, then the events are shown.
 
 ## Map
 
@@ -106,7 +127,7 @@ The first three are separate systems that share only gold, cards and relics.
 
 - **Wounds** (`WarriorState.hp`): stored on the warrior's own scale. Battles change the maximum (leader skills, relics, doubled enemy HP), so the share is converted on the way in (`hpIntoBattle`) and out (`hpAfterBattle`). `recover` runs once, when a full turn ends. `unitPower` scales with current HP, so the AI rests its wounded too.
 
-Saves from version 3 on are upgraded on load. Decks from before the nations had their own cards are translated card by card into the player's own school.
+Saves from version 3 on are upgraded on load; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school.
 
 ## Provisional decisions
 
@@ -120,13 +141,13 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Captured warriors | Serve the captor; recapturing your own restores them. Applied only if the captor's side wins |
 | Warriors of a fallen nation | Wander, then take over neutral spaces (35% per turn each) as guards who can be captured |
 | Parties short of three | Filled with generic soldiers |
-| Card damage | Listed value × the party's average Attack ÷ 10 |
+| Damage | Multipliers of the states, size of the 会心 gauge, and every bonus in `warriors.ts`, `growth.ts` and `relics.ts` |
 | Recovery | 20% of maximum HP per full turn for every warrior of every nation, stationed or not (`recoveryPct`) |
 | Beaten down but alive | 1 HP |
 | Battles between AI nations | Both sides take wounds, the winner according to how close it was |
 | Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
-| Enemies in player battles | 2.2 times HP and a fixed attack base, tuned with the bot (it wins more than nine campaigns in ten; it also reads every card perfectly) |
-| Drawn-out battles | From battle turn 9, enemy attacks grow 12% per turn |
+| Enemies in player battles | 2.2 times HP; blows grow 5% per level. Tuned with the bot (it wins nearly every campaign, but it reads every card perfectly) |
+| Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
 | Defence helpers | May come from other territories (only offence is restricted) |
 | Landmarks | Which places count, their bonuses and guardians; auto-resolved AI battles ignore the bonuses |
@@ -137,4 +158,9 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Recruits | 24 kinds for each nation, join at a level that rises with the turn count; prices also grow by 50% per conquered capital |
 | Relics, omens (effects lasting some battles), states, curses | All contents and values |
 | Final boss | Simple three-unit fight; can be retried after a loss |
+| Levels | HP per level, the levels at which abilities open, the catch-up bonus, all traits and paths |
 | Experience, salaries, incomes, techniques, card list | All values |
+
+## Credits
+
+Symbols: [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors (CC BY 3.0). Typefaces: Shippori Mincho B1 and Yuji Boku (SIL Open Font License 1.1).

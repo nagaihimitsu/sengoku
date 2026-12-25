@@ -15,13 +15,14 @@ interface HandProps {
   /** Touch: null puts the card back. */ onChoose: (uid: number | null) => void;
   onUse: (uid: number, target: number | null) => void;
   /** Unit under a finger that drags a card. */ onHover: (unit: number | null) => void;
+  /** False while the enemy moves: the next hand comes with the own turn. */ dealt: boolean;
   /** Card under the mouse, for the preview on the enemies. */ onLook: (uid: number | null) => void;
 }
 /**
  * The cards in hand. With a finger: touch to read a card, slide sideways to leaf through the hand, push a card up and
  * let go to use it (on an enemy or friend if it needs one), or touch the chosen card again.
  */
-export function Hand({ b, chosen, phone, onClick, onChoose, onUse, onHover, onLook }: HandProps) {
+export function Hand({ b, dealt, chosen, phone, onClick, onChoose, onUse, onHover, onLook }: HandProps) {
   const box = useRef<HTMLDivElement>(null);
   const touch = useRef<{ id: number; uid: number; before: number | null; x: number; y: number; moved: boolean; lifted: boolean } | null>(null);
   const lastTouch = useRef(0);
@@ -71,7 +72,7 @@ export function Hand({ b, chosen, phone, onClick, onChoose, onUse, onHover, onLo
   const lifted = lift && b.hand.find((h) => h.uid === lift.uid);
   return (
     <div class={`hand ${b.hand.length > 5 ? 'tight' : ''}`} ref={box} data-n={b.hand.length} style={{ '--n': b.hand.length, '--gaps': Math.max(1, b.hand.length - 1) }} onPointerLeave={() => onLook(null)} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      {b.hand.map((h, i) => {
+      {dealt && b.hand.map((h, i) => {
         const d = CARDS[h.id], poor = !B.canPlay(b, h);
         return (
           <button type="button" key={h.uid} class={`hc ${chosen === h.uid ? 'on' : ''} ${lift?.uid === h.uid ? 'away' : ''} ${poor ? '' : 'can'}`} style={{ '--i': i, '--at': (i - (b.hand.length - 1) / 2) * Math.min(1, 4 / Math.max(1, b.hand.length - 1)) }} data-card={h.id} data-uid={h.uid} aria-label={`${d.name}　${describeCard(d)}`}

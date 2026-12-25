@@ -99,7 +99,14 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
     } else move({ ...view.current, x: view.current.x + dx, y: view.current.y + dy });
   };
   const up = (e: PointerEvent) => { drag.current.pts.delete(e.pointerId); setTimeout(() => { if (!drag.current.pts.size) drag.current.moved = false; }); };
-  const click = (t: string | null) => (e: MouseEvent) => { e.stopPropagation(); if (!drag.current.moved) onSelect(t); };
+  /** Zoomed out, the heads are smaller than a fingertip and overlap: a touch takes the space whose middle is closest. */
+  const closest = (e: MouseEvent): string | null => {
+    const r = box.current!.getBoundingClientRect(), { x, y, k } = view.current, up = 12 * Math.min(1.3, Math.max(0.62, 0.95 / k));
+    let best: string | null = null, far = 30;
+    for (const t of TERRITORY_IDS) { const d = TERRITORIES[t], n = Math.hypot(d.x * k + x - (e.clientX - r.left), (d.y - up) * k + y - (e.clientY - r.top)); if (n < far) { far = n; best = t; } }
+    return best;
+  };
+  const click = (t: string | null) => (e: MouseEvent) => { e.stopPropagation(); if (!drag.current.moved) onSelect((e.detail ? closest(e) : null) ?? t); };
 
   const targets = new Set(g.phase === 'player' && !g.attacked ? G.targetsOf(g, g.player) : []);
   const near = selected ? TERRITORIES[selected].adjacent : [];

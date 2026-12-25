@@ -1,4 +1,4 @@
-.strategy{height:100%;display:flex;flex-direction:column;background:var(--lacq0)}
+.strategy{height:100%;overflow:clip;display:flex;flex-direction:column;background:var(--lacq0)}
 /* ---------- resources ---------- */
 .top{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:10px 18px;padding:calc(6px + var(--safe-t)) calc(14px + var(--safe-r)) 6px calc(14px + var(--safe-l));background:var(--waves),linear-gradient(#2a3150,#171b2e);border-bottom:1px solid var(--gold-lo);box-shadow:0 3px 12px rgba(0,0,0,.45)}
 .top::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;background:linear-gradient(90deg,transparent,var(--c),transparent)}
@@ -52,7 +52,7 @@
 .guard{display:flex;gap:13px;align-items:center}.guard p{flex:1;display:grid;gap:2px}.guard p>b{font:700 18px/1.35 var(--title)}.warn b{color:var(--neg)}
 .boon{padding:8px 13px;border-radius:var(--r2);font-size:14.5px;background:linear-gradient(90deg,rgba(216,177,96,.24),rgba(216,177,96,.07));border-left:3px solid var(--gold);display:grid}.boon b{display:flex;gap:6px;align-items:center;color:var(--gold-hi)}
 .site{padding:8px 13px;border-radius:var(--r2);font-size:14px;background:rgba(255,255,255,.055)}.site b{margin-right:8px;color:var(--dim)}.site.ready{display:grid;gap:9px;background:rgba(201,63,40,.24);box-shadow:inset 0 0 0 1px var(--shu)}.site.ready b{color:#ffb39f}.site.done b{color:var(--pos)}
-.adj{display:flex;flex-wrap:wrap;gap:6px}.adj small{width:100%}.adj button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px 0 7px;border-radius:18px;font-size:13px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}.adj button:active{background:rgba(216,177,96,.3)}
+.adj{display:flex;flex-wrap:wrap;gap:7px}.adj small{width:100%}.adj button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px 0 9px;border-radius:22px;font-size:13.5px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}.adj button:active{background:rgba(216,177,96,.3)}
 .lineup{display:grid;gap:7px;padding:9px 12px 10px;border-radius:var(--r2);background:linear-gradient(rgba(122,32,18,.5),rgba(70,20,16,.4));box-shadow:inset 0 0 0 1px rgba(234,106,72,.35)}.foes{display:flex;justify-content:center;align-items:flex-end;gap:12px}.foes span{display:grid;justify-items:center;line-height:1.3}.foes small{color:var(--text);font-size:12px;white-space:nowrap}.foes i{margin-right:3px;padding:0 4px;border-radius:4px;background:var(--gold);color:var(--ink);font-weight:700}
 .lineup p{display:grid;gap:3px;font-size:13.5px;line-height:1.55}.lineup p b{font:700 16px/1.4 var(--title);color:#ffd9c6}.tipline{display:flex;gap:6px;align-items:baseline}.tipline .icon{color:var(--shu-hi);transform:translateY(3px)}.lineup p small{color:var(--dim)}
 
@@ -67,7 +67,7 @@
 @keyframes risein{from{transform:translateY(40px);opacity:0}}
 @media(max-width:350px){.purse-btn .more{display:none}.me .crest{display:none}.cmd .end{font-size:14px;padding-inline:8px}}
 @media(max-height:560px) and (min-width:561px){ /* held sideways: the navigation becomes a rail under the right thumb */
-  .strategy{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}.top{grid-column:1/-1;padding-block:calc(3px + var(--safe-t)) 3px}.me p{display:flex;gap:10px;align-items:baseline}.me .crest{--s:28px!important}.purse-btn{min-height:40px}.purse-btn p{display:flex;gap:10px;align-items:baseline}.powers{display:flex;gap:12px}
+  .strategy{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}.top{grid-column:1/-1;padding-block:calc(3px + var(--safe-t)) 3px}.me p{display:flex;gap:10px;align-items:baseline}.me .crest{--s:28px!important}.purse-btn{min-height:44px}.purse-btn p{display:flex;gap:10px;align-items:baseline}.powers{display:flex;gap:12px}
   .cmd{flex-direction:column;justify-content:space-between;gap:1px;width:calc(84px + var(--safe-r));padding:4px calc(5px + var(--safe-r)) calc(4px + var(--safe-b)) 5px;border-top:0;border-left:1px solid var(--gold-lo)}.tab{flex:1 1 0;min-height:0;font-size:11.5px;gap:0}.tab .icon{font-size:19px}.tab.on::before{inset:20% auto 20% -5px;width:3px;height:auto}.cmd .end{flex:0 0 52px;margin:0;padding:0;font-size:13px}.cmd .end:disabled{font-size:11.5px;gap:3px}
   .tpanel{left:auto;right:0;top:0;bottom:0;width:min(330px,50%);max-height:none;border-radius:0;border-width:0 0 0 1px;animation-name:slidein}.tpanel header{min-height:54px}.tpanel footer{padding:6px 12px}.tpanel footer .btn{min-height:44px}.zoom{display:flex}
 }
