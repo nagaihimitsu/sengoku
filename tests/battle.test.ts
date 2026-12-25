@@ -70,7 +70,7 @@ describe('shared deck', () => {
   });
 });
 
-describe('damage, defence and evasion', () => {
+describe('damage', () => {
   it('block absorbs damage first, piercing ignores it', () => {
     const { b, r } = battle();
     give(b, 'naguru_red', 'yoroidoshi');
@@ -81,23 +81,6 @@ describe('damage, defence and evasion', () => {
     t.block = 50;
     playCard(b, 901, 3, r);
     expect([t.maxHp - t.hp, t.block]).toEqual([14, 50]);
-  });
-  it('Defense lowers damage and Attack raises it', () => {
-    const hit = (atk: number, def: number) => {
-      const { b, r } = battle(); give(b, 'naguru_red');
-      b.units.forEach((u) => { u.atk = atk; }); b.units[3].def = def;
-      playCard(b, 900, 3, r); return b.units[3].maxHp - b.units[3].hp;
-    };
-    expect(hit(20, 0)).toBe(20);
-    expect(hit(10, 25)).toBe(7);
-  });
-  it('Luck produces evasion, capped below certainty', () => {
-    const { b, r } = battle();
-    b.units[3].luck = 1000; b.units[3].hp = b.units[3].maxHp = 1e6;
-    let dodged = 0;
-    for (let i = 0; i < 400; i++) { give(b, 'naguru_red'); b.energy = 1; if (playCard(b, 900, 3, r)!.some((e) => e.type === 'dodge')) dodged++; }
-    expect(dodged / 400).toBeGreaterThan(0.3);
-    expect(dodged / 400).toBeLessThan(0.5);
   });
 });
 
@@ -113,9 +96,9 @@ describe('techniques and leaders', () => {
   it('only the leader’s leader skill is active', () => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 1 });
     const lead = battle({ allies: ['enjou', 'gondou', 'shizuku'].map(u) }).b;
-    expect([leaderMod(lead, 'ally', 'damagePct'), leaderMod(lead, 'ally', 'guardPct')]).toEqual([20, 0]);
+    expect([leaderMod(lead, 'ally', 'might'), leaderMod(lead, 'ally', 'armor')]).toEqual([2, 0]);
     const other = battle({ allies: ['gondou', 'enjou', 'shizuku'].map(u) }).b;
-    expect([leaderMod(other, 'ally', 'damagePct'), leaderMod(other, 'ally', 'guardPct')]).toEqual([0, 15]);
+    expect([leaderMod(other, 'ally', 'might'), leaderMod(other, 'ally', 'armor')]).toEqual([0, 3]);
   });
   it('named warriors all have distinct techniques and leader skills', () => {
     const w = Object.values(WARRIORS).filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id));

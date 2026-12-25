@@ -107,7 +107,7 @@ function apply(s: GameState, x: SiteFx): void {
     case 'exp': {
       const g = guardOf(s, s.event!.site);
       for (const w of x.all ? roster(s, s.player) : g ? [g] : []) {
-        const up = gainExp(w, x.n);
+        const up = gainExp(w, x.n, s);
         if (up) note(s, `${WARRIORS[w.defId].name}がLv${w.level}になった`);
       }
       note(s, describeFx(x, (n) => n).text);

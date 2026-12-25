@@ -47,7 +47,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '緋ノ宮の鍛冶場に、三代のあいだ一度も消えたことのない炉がある。\n老鍛冶が言う。\n「この火は何でも打ち直す。ただし、火は必ず代わりを欲しがる」',
     options: [
       { label: '札を炉で打ち直す', cost: 600, outcomes: [{ text: '炎の中で、札は見違える姿に変わった。', fx: [swap('rare')] }] },
-      { label: '札を薪としてくべる', outcomes: [{ text: '炉は満足げに唸り、火の粉が鎧に宿った。', fx: [remove, omen('炉の加護', 2, { damagePct: 12 })] }] },
+      { label: '札を薪としてくべる', outcomes: [{ text: '炉は満足げに唸り、火の粉が鎧に宿った。', fx: [remove, omen('炉の加護', 2, { might: 2 })] }] },
       { label: '妖刀を打たせる', outcomes: [{ text: '打ち上がった刃は、握る者の血まで欲しがっているようだ。', fx: [relic('youtou')] }] },
     ] } } },
   { site: 'tengen', title: '天下人の茶会', who: 'munechika', nodes: { start: {
@@ -62,7 +62,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'kurogane', title: '落盤の坑道', who: 'kurogane_d', nodes: { start: {
     text: '黒鉄山の坑道が崩れた。岩の向こうから、壁を叩く音がする。\nだがすぐ脇の割れ目には、見たこともない太い鉱脈がのぞいていた。\n掘れるのは、どちらか一方だけだ。',
     options: [
-      { label: '総出で坑夫を助ける', outcomes: [{ text: '全員が生きて戻った。頭領は、代々の守り札を差し出した。兵はみな疲れ果てている。', fx: [relic('mamorifuda'), omen('疲労', 2, { damagePct: -12 })] }] },
+      { label: '総出で坑夫を助ける', outcomes: [{ text: '全員が生きて戻った。頭領は、代々の守り札を差し出した。兵はみな疲れ果てている。', fx: [relic('mamorifuda'), omen('疲労', 2, { might: -1 })] }] },
       { label: '鉱脈を掘る', outcomes: [{ text: '山のような鉄が採れた。壁を叩く音は、夜半に止んだ。', fx: [gold(2200), curse] }] },
       { label: '坑道ごと封じ、弔いに札を納める', cost: 300, outcomes: [{ text: '山は静かになった。胸のつかえも、少しだけ軽くなった。', fx: [remove] }] },
     ] } } },
@@ -73,7 +73,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 60, text: '見事な上手投げ！ 河童たちは手を打って喜んだ。', fx: [gold(900), exp(120)] },
         { weight: 40, text: '堀の底まで投げ飛ばされ、財布も流された。', fx: [gold(-700)] }] },
       { label: '胡瓜を山と積む', cost: 500, outcomes: [{ text: '「話のわかる大将だ」河童は秘伝の札を並べた。', fx: [pick('free')] }] },
-      { label: 'お辞儀をして皿の水をこぼさせる', outcomes: [{ text: '動けぬ河童から皿を取り上げた。その夜から、水音が耳を離れない。', fx: [relic('sara'), omen('水の祟り', 3, { guardPct: -12 })] }] },
+      { label: 'お辞儀をして皿の水をこぼさせる', outcomes: [{ text: '動けぬ河童から皿を取り上げた。その夜から、水音が耳を離れない。', fx: [relic('sara'), omen('水の祟り', 3, { armor: -2 })] }] },
     ] } } },
   { site: 'soukai', title: '難破船の客', who: 'okitsu', nodes: { start: {
     text: '嵐の翌朝、蒼海城の浜に南蛮船が打ち上げられた。\n積荷は半ば無事。そして船底には、震える水夫たちが隠れていた。\n「助ケテ、クダサイ。荷ハ、国ヘノ薬」',
@@ -92,7 +92,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'taki', title: '逆巻く滝の祠', who: 'takimaru', nodes: { start: {
     text: '龍ヶ滝の裏に、水に削られた小さな祠がある。\n奥で青いものが光った。だが滝壺の底からも、何かがこちらを見上げている。',
     options: [
-      { label: '滝に打たれ、己を削ぎ落とす', outcomes: [{ text: '身を切る水が、余計なものを押し流した。体の芯まで冷えた。', fx: [remove, omen('滝の冷え', 1, { damagePct: -15 })] }] },
+      { label: '滝に打たれ、己を削ぎ落とす', outcomes: [{ text: '身を切る水が、余計なものを押し流した。体の芯まで冷えた。', fx: [remove, omen('滝の冷え', 1, { might: -2 })] }] },
       { label: '祠の青い光に手を伸ばす', outcomes: [
         { weight: 50, text: '指先に、熱い鱗が一枚触れた。', fx: [relic('gekirin')] },
         { weight: 50, text: '滝壺が割れ、眷属たちが躍り出た！', fx: [fight(['umibouzu', 'kogappa', 'kogappa'], 2, [relic('gekirin')])] }] },
@@ -102,7 +102,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '湖心ノ塔の最上階に、水を張った大鏡がある。\n映った自分が、先に口を開いた。\n「選ばなかった道を、見せてやろうか」',
     options: [
       { label: '二つの道を選び直す', outcomes: [{ text: '目を開けると、手の中の札が変わっていた。初めからそうだった気もする。', fx: [swap('any'), swap('any')] }] },
-      { label: '水面に腕を差し入れる', outcomes: [{ text: '鏡の中の自分から、札を奪い取った。水面の顔が、恨めしげに歪む。', fx: [pick('rare'), omen('鏡の恨み', 3, { guardPct: -10 })] }] },
+      { label: '水面に腕を差し入れる', outcomes: [{ text: '鏡の中の自分から、札を奪い取った。水面の顔が、恨めしげに歪む。', fx: [pick('rare'), omen('鏡の恨み', 3, { armor: -1 })] }] },
       { label: '「この道でよい」と答える', outcomes: [{ text: '鏡は満足げに凪いだ。迷いのない心は、兵にも伝わる。', fx: [exp(70, true)] }] },
     ] } } },
   { site: 'iseki', title: '三つの石扉', who: 'iwakura', nodes: { start: {
@@ -118,7 +118,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'todai', title: '嵐の夜の灯', who: 'nagi', nodes: { start: {
     text: '嵐の夜、沖に船影が揺れている。旗印はない。\n灯台の油は、残りわずか。\n守り手が問う。「灯しますか。消しますか。それとも……違う場所に灯しますか」',
     options: [
-      { label: '油を買い足し、朝まで灯す', cost: 500, outcomes: [{ text: '船は無事に入り江へ着いた。船乗りたちは海神の祝詞を唱えてくれた。', fx: [omen('海神の加護', 4, { guardPct: 12, startBlock: 4 })] }] },
+      { label: '油を買い足し、朝まで灯す', cost: 500, outcomes: [{ text: '船は無事に入り江へ着いた。船乗りたちは海神の祝詞を唱えてくれた。', fx: [omen('海神の加護', 4, { armor: 2, startBlock: 4 })] }] },
       { label: '灯を消す', outcomes: [{ text: '朝の浜には、積荷だけが流れ着いた。', fx: [gold(2000), curse] }] },
       { label: '岩場に偽の灯をともす', outcomes: [{ text: 'おびき寄せたのは、海賊の船だった。望むところだ！', fx: [fight(['teppoushu', 'nobushi', 'nusubito'], 2, [gold(1600)], [gold(-600)])] }] },
     ] } } },
@@ -145,8 +145,8 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '雷の残る芯を掘り出す', outcomes: [
         { weight: 55, text: '芯木は、雷神の撥の形をしていた。', fx: [relic('bachi')] },
-        { weight: 45, text: '閃光。気づけば麓まで転がり落ちていた。', fx: [omen('しびれ', 3, { damagePct: -12 })] }] },
-      { label: '木の下で次の雷を待つ', outcomes: [{ text: '雷は札に落ちた。焦げた紙面に、新しい文字が浮かぶ。', fx: [swap('rare'), omen('耳鳴り', 1, { evasion: -8 })] }] },
+        { weight: 45, text: '閃光。気づけば麓まで転がり落ちていた。', fx: [omen('しびれ', 3, { might: -1 })] }] },
+      { label: '木の下で次の雷を待つ', outcomes: [{ text: '雷は札に落ちた。焦げた紙面に、新しい文字が浮かぶ。', fx: [swap('rare'), omen('耳鳴り', 1, { firstDraw: -2 })] }] },
       { label: '倒木を材木として売る', outcomes: [{ text: '「雷除けになる」と、飛ぶように売れた。', fx: [gold(800)] }] },
     ] } } },
   { site: 'yu', title: '湯けむりの密談', who: 'yubana', nodes: { start: {
@@ -177,7 +177,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'kofun', title: '黄泉の入口', who: 'sunagami', nodes: { start: {
     text: '砂嵐が、古墳の石室をむき出しにした。\n王の棺の周りには、埴輪の兵が整然と並んでいる。\nそのうち一体だけが、こちらを向いていた。',
     options: [
-      { label: '王の副葬品を持ち出す', outcomes: [{ text: '宝は手に入れた。棺の蓋が、いつのまにか開いている。', fx: [relic('rare'), omen('王の怒り', 4, { guardPct: -12, maxHpPct: -8 })] }] },
+      { label: '王の副葬品を持ち出す', outcomes: [{ text: '宝は手に入れた。棺の蓋が、いつのまにか開いている。', fx: [relic('rare'), omen('王の怒り', 4, { armor: -1, maxHpPct: -8 })] }] },
       { label: '倒れた埴輪を並べ直す', outcomes: [{ text: '列は整い、砂嵐がやんだ。懐の札が一枚、土に還っていた。', fx: [remove, exp(60)] }] },
       { label: 'こちらを向く埴輪に斬りかかる', outcomes: [{ text: '列すべてが、いっせいに向きを変えた！', fx: [fight(['nurikabe', 'gaikotsu', 'gaikotsu'], 2, [relic('common')])] }] },
     ] } } },
@@ -194,7 +194,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { label: '銭を拾って引き返す', outcomes: [{ text: '袖いっぱいの古銭は、なかなかの値になった。', fx: [gold(1000)] }] },
         { label: '四層へ上る', outcomes: [
           { weight: 70, text: '', fx: [], goto: 'fourth' },
-          { weight: 30, text: '床が抜けた。尻もちの下で、天狗の笑い声がした。', fx: [omen('打ち身', 2, { damagePct: -10 })] }] },
+          { weight: 30, text: '床が抜けた。尻もちの下で、天狗の笑い声がした。', fx: [omen('打ち身', 2, { might: -1 })] }] },
       ] },
     fourth: {
       text: '四層。見事な武具が一つ、壁に掛けられている。\n最上層への梯子は、朽ちかけている。\n「さあ、どうする」',
@@ -259,7 +259,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'n35', title: '紅葉狩りの宴', who: 'akane', nodes: { start: {
     text: '紅葉の下で、美しい女たちが酒宴を開いている。\n「どうぞ、一献」\n盃に映った女の額に、角があった。',
     options: [
-      { label: '知らぬふりで酒を受ける', outcomes: [{ text: '甘い酒だった。傷は癒え、頭には靄がかかったまま。', fx: [heal(60), omen('紅葉の酔い', 2, { damagePct: -12 })] }] },
+      { label: '知らぬふりで酒を受ける', outcomes: [{ text: '甘い酒だった。傷は癒え、頭には靄がかかったまま。', fx: [heal(60), omen('紅葉の酔い', 2, { might: -1 })] }] },
       { label: '舞をひとさし、所望する', cost: 500, outcomes: [{ text: '人の世のものとは思えぬ足さばき。目に焼きつけた。', fx: [pick('rare')] }] },
       { label: '盃を投げ捨て、刀を抜く', outcomes: [{ text: '女たちの顔が、めりめりと裂けていく！', fx: [fight(['yamauba', 'kooni', 'kamaitachi'], 3, [relic('uncommon')], [hurt(15, true)])] }] },
     ] } } },
@@ -276,7 +276,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '引き潮の浜に、人魚が打ち上げられていた。\n漁師たちが遠巻きに囲んでいる。\n「肉を食えば八百年生きるそうだ」「馬鹿、祟られるぞ」',
     options: [
       { label: '海へ帰す', outcomes: [{ text: '人魚は一度だけ振り返り、鱗を一枚、波に乗せて寄こした。漁師たちには恨まれた。', fx: [relic('uroko'), gold(-500)] }] },
-      { label: '涙だけ、瓶にもらう', outcomes: [{ text: '涙は霊薬になった。だが、歌が耳から離れない。', fx: [heal(40), pick('any'), omen('人魚の歌', 2, { evasion: -8 })] }] },
+      { label: '涙だけ、瓶にもらう', outcomes: [{ text: '涙は霊薬になった。だが、歌が耳から離れない。', fx: [heal(40), pick('any'), omen('人魚の歌', 2, { startEnergy: -1 })] }] },
       { label: '見世物小屋に売る', outcomes: [{ text: '大金になった。その夜から、海が赤い。', fx: [gold(3200), gain('nanadai'), hurt(20)] }] },
     ] } } },
   { site: 'n13', title: '虫送りの夜', who: 'tsubaki', nodes: { start: {
@@ -292,7 +292,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '川上から、紙の雛が流れてくる。一枚、二枚、数えきれない。\nどれも胸に、誰かの災いが書かれている。\n一枚だけ、こちらの名が書かれていた。',
     options: [
       { label: '自分の雛を拾い上げる', outcomes: [{ text: '濡れた文字を読んだ。まだ起きていない戦の、負け方だった。', fx: [pick('rare'), hurt(30)] }] },
-      { label: '自分も雛を流す', outcomes: [{ text: '札を一枚折って流した。体が、ふっと軽くなる。', fx: [remove, omen('厄落とし', 3, { evasion: 6 })] }] },
+      { label: '自分も雛を流す', outcomes: [{ text: '札を一枚折って流した。体が、ふっと軽くなる。', fx: [remove, omen('厄落とし', 3, { startEvade: 1 })] }] },
       { label: 'すべて堰き止め、供養する', cost: 700, outcomes: [{ text: '川上の村々から礼が届いた。災いの重さだけ、袋は重かった。', fx: [relic('common'), exp(50, true)] }] },
     ] } } },
   { site: 'n44', title: '三ツ辻の占い', who: 'c_uranai', nodes: { start: {
@@ -300,7 +300,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '血を失う道', outcomes: [{ text: '「では、よき武具を」占い師は、筵の下から包みを出した。', fx: [hurt(35, true), relic('uncommon')] }] },
       { label: '金を失う道', cost: 1500, outcomes: [{ text: '「では、よき友を」辻の向こうから、大柄な男が歩いてきた。', fx: [join('c_souhei'), pick('any')] }] },
-      { label: '迷いを失う道', outcomes: [{ text: '「では、何も差し上げませぬ」それが、いちばん高くついたのかもしれない。', fx: [remove, remove, omen('空虚', 3, { crit: -6, damagePct: -8 })] }] },
+      { label: '迷いを失う道', outcomes: [{ text: '「では、何も差し上げませぬ」それが、いちばん高くついたのかもしれない。', fx: [remove, remove, omen('空虚', 3, { might: -1, firstDraw: -1 })] }] },
     ] } } },
   { site: 'na', title: '沈んだ鐘', who: 'gojuu_e', nodes: { start: {
     text: '寺のない里に、夕暮れになると鐘が鳴る。\n音は、沼の底から響いてくる。\n村人は言う。「あれが百八つ鳴り終わると、誰かが死ぬ」',
@@ -341,7 +341,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'n7', title: '丑三つの釘', who: 'c_kaji', nodes: { start: {
     text: '杉木立の奥から、こーん、こーんと釘を打つ音。\n白装束の影が、藁人形を幹に打ちつけている。\n人形の胸には、隣国の大名の名。影が、ゆっくり振り向いた。',
     options: [
-      { label: '見なかったことにする', outcomes: [{ text: '翌朝、枕元に藁人形が置かれていた。口止めの品らしい。', fx: [relic('waraningyou'), omen('見られている', 2, { evasion: -6 })] }] },
+      { label: '見なかったことにする', outcomes: [{ text: '翌朝、枕元に藁人形が置かれていた。口止めの品らしい。', fx: [relic('waraningyou'), omen('見られている', 2, { armor: -1 })] }] },
       { label: '呪いの作法を教わる', outcomes: [{ text: '影は頷き、恨みの晴らし方を三つ、耳打ちした。', fx: [pick('rare'), hurt(25)] }] },
       { label: '釘を抜き、影を諭す', outcomes: [
         { weight: 60, text: '影は泣き崩れた。涙が乾くころ、ただの若い鍛冶屋に戻っていた。', fx: [join('c_kaji')] },
@@ -352,7 +352,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '首を戻し、前掛けを縫う', cost: 600, outcomes: [{ text: '地蔵は泣きやんだ。古い前掛けは、持っていけということらしい。', fx: [relic('maekake')] }] },
       { label: '首を落とした者を待ち伏せる', outcomes: [{ text: '夜更けに現れたのは、賽銭泥棒の一味だった！', fx: [fight(['nusubito', 'nukenin', 'nusubito'], 2, [gold(1900)], [gold(-600)])] }] },
-      { label: '賽銭だけ拾って立ち去る', outcomes: [{ text: '泣き声が、ずっとついてくる。', fx: [gold(1000), omen('泣き声', 3, { guardPct: -10 })] }] },
+      { label: '賽銭だけ拾って立ち去る', outcomes: [{ text: '泣き声が、ずっとついてくる。', fx: [gold(1000), omen('泣き声', 3, { armor: -1 })] }] },
     ] } } },
   { site: 'n12', title: '鳴る琵琶', who: 'c_biwa', nodes: { start: {
     text: '松風の辻の古道具屋で、弦の切れた琵琶が勝手に鳴る。\n主人は青い顔で言う。\n「百年使われた道具は、魂を持つんでさ。……もらってくれませんか」',

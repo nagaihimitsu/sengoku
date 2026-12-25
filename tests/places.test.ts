@@ -151,9 +151,9 @@ describe('stories of places: rules', () => {
     expect([s.money, s.event!.stage]).toEqual([100, 'choose']);
   });
   it('omens change the next battles only', () => {
-    const s = game(); s.omens = [{ name: '疲労', battles: 1, mods: { damagePct: -12 } }];
+    const s = game(); s.omens = [{ name: '疲労', battles: 1, mods: { might: -2 } }];
     G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id));
-    expect(s.battle!.land.ally.damagePct).toBe(-12);
+    expect(s.battle!.land.ally.might).toBe(-2);
     settle(s, true);
     expect(s.omens).toEqual([]);
   });

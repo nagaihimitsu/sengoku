@@ -1,0 +1,7 @@
+/* Entrances shared by all windows. Everything that moves is short and never has to be waited for. */
+@keyframes fade{from{opacity:0}}@keyframes sheet{from{transform:translateY(46px);opacity:0}}@keyframes unfold{from{transform:scale(.96);opacity:0}}
+.veil{animation:fade .16s}.modal{animation:unfold .2s var(--out)}.veil.page .modal{animation:unfold .2s var(--out)}.onestage,.wdetail{animation:fade .18s}
+@media(max-width:720px){.veil:not(.page) .modal{animation-name:sheet;animation-duration:.24s}}
+/* The player, or the device, asked for less movement: no loops, no travel, only short fades. Information is never lost. */
+.calm *,.calm *::before,.calm *::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important;transition-delay:0s!important}
+.calm .float{animation:none!important;transform:translate(calc(-50% + var(--dx)),calc(var(--dy) - 16px))}.calm .burst,.calm .doors,.calm .rays{display:none}.calm .gained{animation:none!important}

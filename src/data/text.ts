@@ -1,4 +1,5 @@
-import type { CardDef, Cond, Effect, LeaderSkill, PassiveId, Per, RelicDef, RelicPerk, RelicRarity, School, SiteFx, StatusId } from '../engine/types';
+import type { CardDef, Cond, Effect, LeaderMod, LeaderSkill, PassiveId, Per, RelicDef, RelicPerk, RelicRarity, School, SiteFx, StatusId } from '../engine/types';
+import type { Part } from '../engine/battle';
 import { CARDS } from './cards';
 import { PROVISIONAL as P } from './config';
 import { RELICS } from './relics';
@@ -6,16 +7,16 @@ import { SHIKI } from './shiki';
 import { WARRIORS } from './warriors';
 
 export const STATUS_INFO: Record<StatusId, { name: string; short: string; desc: string; good: boolean }> = {
-  power: { name: '攻勢', short: '攻', desc: '与えるダメージが30%増える。番ごとに1減る', good: true },
-  focus: { name: '心眼', short: '心', desc: '次に当てる一撃のダメージが2倍になる', good: true },
+  power: { name: '攻勢', short: '攻', desc: '振るう一撃のダメージが1.3倍になる。大将なら札にも効く。番ごとに1減る', good: true },
+  focus: { name: '心眼', short: '心', desc: '次の一撃のダメージが2倍になる。大将なら札にも効く', good: true },
   evade: { name: '身かわし', short: '躱', desc: '次に受ける攻撃を、数の分だけ必ずかわす', good: true },
   taunt: { name: '挑発', short: '挑', desc: '1人を狙う攻撃を、すべて自分が引き受ける', good: true },
   regen: { name: '癒し', short: '癒', desc: '自分の番の始めに数だけHPが回復し、1減る', good: true },
   thorns: { name: '棘', short: '棘', desc: '攻撃してきた相手に、数だけダメージを返す', good: true },
   riposte: { name: '反撃', short: '返', desc: '次の自分の番まで、攻撃してきた相手に、数だけダメージを返す', good: true },
   mist: { name: '霞', short: '霞', desc: '次の自分の番まで、受ける一撃のダメージがすべて1になる', good: true },
-  weak: { name: '弱体', short: '弱', desc: '与えるダメージが25%減る。番ごとに1減る', good: false },
-  vuln: { name: '破れ', short: '破', desc: '受けるダメージが40%増える。番ごとに1減る', good: false },
+  weak: { name: '弱体', short: '弱', desc: '振るう一撃のダメージが0.75倍になる。大将なら札にも効く。番ごとに1減る', good: false },
+  vuln: { name: '破れ', short: '破', desc: '受ける一撃のダメージが1.4倍になる。番ごとに1減る', good: false },
   bleed: { name: '裂傷', short: '裂', desc: '攻撃を受けるたび、数だけ余分に傷つく。敵の番の終わりに半減する', good: false },
   poison: { name: '毒', short: '毒', desc: '自分の番の始めに数だけダメージを受け、1減る', good: false },
   doom: { name: '死相', short: '死', desc: '自分の番の始めに、数が残りHP以上なら倒れる', good: false },
@@ -28,10 +29,10 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   steal: { name: '盗み', text: (n) => `傷を負わせるたび金${n}を盗む。倒せば取り返せる` },
   explode: { name: '爆発', text: (n) => `倒れると、味方全員に${n}ダメージ` },
   revive: { name: '蘇り', text: (n) => `一度だけ、HP${n}%で起き上がる` },
-  shun: { name: '嘲り', text: (n) => `攻撃でない札を使われるたび、攻撃+${n}%` },
+  shun: { name: '嘲り', text: (n) => `攻撃でない札を使われるたび、一撃のダメージ+${n}` },
   shell: { name: '堅殻', text: (n) => `毎合、防壁${n}を積む。防壁は消えない` },
   guardian: { name: '盾役', text: () => '立っている間、仲間が受けるダメージは半分' },
-  avenge: { name: '弔い', text: (n) => `仲間が倒れるたび、攻撃+${n}%` },
+  avenge: { name: '弔い', text: (n) => `仲間が倒れるたび、一撃のダメージ+${n}` },
   ritual: { name: '高ぶり', text: (n) => `毎合、攻撃+${n}%` },
   pack: { name: '群れ', text: (n) => `ほかの仲間1体につき、攻撃+${n}%` },
   thorns: { name: '棘', text: (n) => `攻撃してきた相手に${n}ダメージ` },
@@ -61,21 +62,23 @@ const COND: Record<Cond, string> = {
 };
 const num = (n: number) => String(Math.round(n * 10) / 10);
 
-type Scale = (n: number) => number;
-type StatusScale = (s: StatusId, n: number) => number;
+/** Turns written numbers into the ones that hold right now, bonuses included. Left out, the text gives the plain values. */
+export interface Real { dmg: (n: number) => number; st: (s: StatusId, n: number) => number; blk: (n: number) => number; heal: (n: number) => number }
+export const PLAIN: Real = { dmg: (n) => n, st: (_, n) => n, blk: (n) => n, heal: (n) => n };
 /** Text is generated from the data so a description can never disagree with the effect. `side` turns the wording around for enemies. */
-export function describeEffect(e: Effect, scale: Scale = (n) => n, side: 'ally' | 'enemy' = 'ally', st: StatusScale = (_, n) => n): string {
-  const who = (t: keyof typeof WHO) => (side === 'ally' ? WHO[t] : { one: '1人', all: '全員', random: '誰か1人', self: '自身', ally: '仲間1体', allies: '仲間全員' }[t]);
+export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'enemy' = 'ally', self = '自身'): string {
+  const { dmg: scale, st, blk } = real;
+  const who = (t: keyof typeof WHO) => (side === 'ally' ? (t === 'self' ? self : WHO[t]) : { one: '1人', all: '全員', random: '誰か1人', self: '自身', ally: '仲間1体', allies: '仲間全員' }[t]);
   switch (e.type) {
     case 'damage': {
-      const how = e.pierce ? '防壁と防御を無視して' : '', to = who(e.target);
+      const how = e.pierce ? '防壁を貫いて' : '', to = who(e.target);
       const spent = { energy: '気力をすべて使い、1につき', mana: '霊力をすべて使い、10につき', kenki: '剣気をすべて使い、1につき' }[e.per as string];
       let t = e.flurry ? `気力をすべて使い、1につき1回、${to}に${scale(e.value)}ダメージ`
         : spent ? `${spent}${to}に${num(e.value)}ダメージ`
         : e.per ? `${to}に${how}${side === 'enemy' && e.per === 'block' ? '自身の防壁' : PER[e.per]}${e.value === 1 ? 'と同じ' : `×${num(e.value)}`}ダメージ`
         : `${to}に${how}${scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
-      if (e.drain) t += `。与えた${e.drain}%を回復`;
+      if (e.drain) t += `。与えた傷の${e.drain}%、${side === 'ally' ? self : '自身'}のHPを回復`;
       if (e.versus) t += `。${STATUS_INFO[e.versus].name}の相手には2倍`;
       if (e.first) t += '。攻撃札を使う前なら2倍';
       if (e.when) t += `。${COND[e.when]}2倍`;
@@ -85,8 +88,8 @@ export function describeEffect(e: Effect, scale: Scale = (n) => n, side: 'ally' 
     }
     case 'drawDamage': return `札を${e.draw}枚引き、敵1体に${scale(e.value)}ダメージ`;
     case 'block': return e.per === 'energy' ? `気力をすべて使い、1につき${who(e.target)}に防壁${e.value}` : e.per === 'mana' ? `霊力をすべて使い、10につき${who(e.target)}に防壁${e.value}`
-      : `${who(e.target)}に${e.per ? `${PER[e.per]}${e.value === 1 ? '分' : `×${num(e.value)}`}の防壁` : `防壁${e.value}`}`;
-    case 'heal': return `${who(e.target)}のHPを${e.value}回復`;
+      : `${who(e.target)}に${e.per ? `${PER[e.per]}${e.value === 1 ? '分' : `×${num(e.value)}`}の防壁` : `防壁${blk(e.value)}`}`;
+    case 'heal': return `${who(e.target)}のHPを${real.heal(e.value)}回復`;
     case 'status': return `${who(e.target)}に${STATUS_INFO[e.status].name}${st(e.status, e.value)}${e.hits ? `を${e.hits}回` : ''}${e.stack ? `。すでに${STATUS_INFO[e.status].name}なら2倍` : ''}`;
     case 'draw': return e.upTo ? `手札が${e.value}枚になるまで札を引く` : `札を${e.value}枚引く`;
     case 'energy': return `気力${e.value}を得る`;
@@ -106,7 +109,7 @@ export function describeEffect(e: Effect, scale: Scale = (n) => n, side: 'ally' 
     case 'kenkiDouble': return '剣気を2倍にする';
     case 'echo': return `次に使う${{ any: '札', attack: '攻撃札', skill: '攻撃でない札' }[e.what]}が、2回働く`;
     case 'toss': return e.what === 'all' ? `手札をすべて捨て、同じ数の「${CARDS[e.turnInto!].name}」を得る` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚捨てる`;
-    case 'burn': return e.what === 'all' ? `手札をすべて放棄し、1枚につきランダムな敵に${scale(e.sting!)}ダメージ` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚放棄する`;
+    case 'burn': return e.what === 'all' ? `手札をすべて放棄し、1枚につきランダムな敵に${e.sting}ダメージ` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚放棄する`;
     case 'fetch': return e.from === 'draw' ? `山札から${e.attack ? '攻撃札' : '札'}を${e.value}枚選び、手札に加える` : `${e.from === 'discard' ? '捨札' : '放棄した札'}から${e.value}枚選び、手札に戻す${e.free ? '。この番は気力0で使える' : ''}`;
     case 'discover': return `${e.pool === 'own' ? '自国' : '他国'}の札3枚から1枚選ぶ。この番は気力0で使える`;
     case 'gamble': return `札を${e.value}枚引く。引いた札は、この番だけ気力0で使える`;
@@ -132,25 +135,25 @@ export function describeEffect(e: Effect, scale: Scale = (n) => n, side: 'ally' 
     case 'drainMana': return `霊力を${e.value}奪う`;
     case 'chill': return `次の番の気力-${e.value}`;
     case 'snare': return `次の番に引く札-${e.value}枚`;
-    case 'grow': return `${who(e.target)}の攻撃+${e.value}%`;
+    case 'grow': return `${who(e.target)}の一撃のダメージ+${e.value}`;
     case 'flee': return '盗んだ金を持って逃げる';
   }
 }
-export const describeEffects = (es: Effect[], scale?: Scale, st?: StatusScale) => es.map((e) => describeEffect(e, scale, 'ally', st)).join('。') || '—';
+export const describeEffects = (es: Effect[], real?: Real, side?: 'ally' | 'enemy') => es.map((e) => describeEffect(e, real, side)).join('。') || '—';
 
 /** The whole text of a card. `bonus` is what this copy has gained during the battle. */
-export function describeCard(c: CardDef, scale: Scale = (n) => n, st: StatusScale = (_, n) => n, bonus = 0): string {
+export function describeCard(c: CardDef, real: Real = PLAIN, bonus = 0): string {
   const e = bonus && 'value' in c.effect ? { ...c.effect, value: c.effect.value + bonus } as Effect : c.effect;
   const out: string[] = [];
   if (c.unplayable) out.push('使えない');
   else {
-    const main = describeEffect(e, scale, 'ally', st);
+    const main = describeEffect(e, real, 'ally', '大将');
     // A rider on the same target reads as one sentence: 敵1体に6ダメージと毒4
-    const same = c.plus && ['damage', 'block', 'status'].includes(e.type) && c.plus.type === 'status' && 'target' in e && c.plus.target === e.target && !main.includes('。') ? describeEffect(c.plus, scale, 'ally', st) : null;
+    const same = c.plus && ['damage', 'block', 'status'].includes(e.type) && c.plus.type === 'status' && 'target' in e && c.plus.target === e.target && !main.includes('。') ? describeEffect(c.plus, real, 'ally', '大将') : null;
     if (same?.startsWith(`${WHO[(e as { target: keyof typeof WHO }).target]}に`)) out.push(`${main}と${same.slice(same.indexOf('に') + 1)}`);
-    else { out.push(main); if (c.plus) out.push(describeEffect(c.plus, scale, 'ally', st)); }
+    else { out.push(main); if (c.plus) out.push(describeEffect(c.plus, real, 'ally', '大将')); }
   }
-  const say = (x: Effect) => describeEffect(x, scale, 'ally', st);
+  const say = (x: Effect) => describeEffect(x, real, 'ally', '大将');
   if (c.grow) out.push(`使うたび、この戦の間+${c.grow}`);
   if (c.keepGrow) out.push(`手札に残すたび+${c.keepGrow}`);
   if (c.cheaper) out.push(`${PER[c.cheaper].replace('の数', '')}1枚ごとに気力-1`);
@@ -165,15 +168,16 @@ export function describeCard(c: CardDef, scale: Scale = (n) => n, st: StatusScal
   return out.join('。');
 }
 /** What a card does in a few letters, for the small cards of a hand on a phone: the main effect, then the rest. */
-export function briefCard(c: CardDef, scale: Scale = (n) => n, st: StatusScale = (_, n) => n, bonus = 0): [string, string] {
+export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, string] {
+  const { dmg: scale, st, blk } = real;
   const one = (e: Effect): string => {
     const all = 'target' in e && (e.target === 'all' || e.target === 'allies') ? '全' : '';
     const per = 'per' in e && e.per ? { energy: '×気力', mana: '×霊力', kenki: '×剣気', dice: '×賽' }[e.per as string] ?? '〜' : '';
     switch (e.type) {
       case 'damage': return per === '〜' ? `${all}攻〜` : `${all}${scale(e.value + bonus)}${per}${e.flurry ? '×気力' : e.hits ? `×${e.hits}${e.more ? '〜' : ''}` : ''}`;
       case 'drawDamage': return `${scale(e.value)}+引${e.draw}`;
-      case 'block': return per ? `${all}防〜` : `${all}防${e.value + bonus}`;
-      case 'heal': return `${all}癒${e.value}`;
+      case 'block': return per ? `${all}防〜` : `${all}防${blk(e.value + bonus)}`;
+      case 'heal': return `${all}癒${real.heal(e.value)}`;
       case 'status': return `${all}${STATUS_INFO[e.status].name}${st(e.status, e.value + bonus)}${e.hits ? `×${e.hits}` : ''}`;
       case 'draw': return e.upTo ? '引く' : `引${e.value}`;
       case 'energy': return `気力+${e.value}`;
@@ -231,7 +235,9 @@ export const cardTags = (c: CardDef): Array<[string, string]> => [
 /** Words of the game that are neither statuses nor tags. */
 export const WORDS: Array<[string, string]> = [
   ['防壁', '数だけダメージを防ぐ。次の自分の番の始めに消える'],
-  ['剣気', '攻撃札の一撃ごとに、ダメージが数だけ増える。すべて使う札で使うまで、戦の間ずっと残る'],
+  ['一撃', '攻撃の1回分。「を3回」と書かれた札は一撃が3回で、上乗せも3回分つく'],
+  ['剣気', '攻撃札の一撃のダメージが数だけ増える。すべて使う札で使うまで、戦の間ずっと残る'],
+  ['会心', '会心をためる力（特性や大将技、家宝）があると、攻撃札を使うたびにたまる。10たまると、次の攻撃札のダメージが2倍になる'],
   ['式神', `番の終わりに自ら働く。従えられるのは${P.shikiSlots}体まで。あふれると、最も古い者が解き放たれる`],
   ...Object.values(SHIKI).map((k): [string, string] => [k.name, k.text(k.turn, k.release)]),
   ['解き放つ', '式神を帰し、その場で一度だけ強く働かせる'],
@@ -255,33 +261,63 @@ export function termsOf(cards: CardDef[]): Array<[string, string]> {
 
 const sg = (n: number) => (n < 0 ? `-${-n}` : `+${n}`);
 export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) => string> = {
-  damagePct: (n) => `味方全員の与ダメージ${sg(n)}%`,
-  guardPct: (n) => `味方全員の被ダメージ${sg(-n)}%`,
+  might: (n) => `攻撃札と固有技の一撃のダメージ${sg(n)}`,
+  armor: (n) => `味方全員が受ける一撃のダメージ${sg(-n)}`,
+  desperate: (n) => `大将のHPが半分以下の間、一撃のダメージ${sg(n)}`,
+  techBonus: (n) => `固有技の一撃のダメージ${sg(n)}`,
+  leaderTechBonus: (n) => `大将自身の固有技の一撃のダメージ${sg(n)}`,
   maxHpPct: (n) => `味方全員の最大HP${sg(n)}%`,
-  evasion: (n) => `味方全員の回避率${sg(n)}%`,
-  crit: (n) => `味方全員の会心率${sg(n)}%`,
   startBlock: (n) => `開戦時、味方全員に防壁${n}`,
   turnBlock: (n) => `毎ターン、味方全員に防壁${n}`,
   turnHeal: (n) => `毎ターン、味方全員のHPを${n}回復`,
-  firstDraw: (n) => `開戦時、札を追加で${n}枚引く`,
-  techCostPct: (n) => `固有技の霊力消費${sg(-n)}%`,
-  techPowerPct: (n) => `固有技の威力${sg(n)}%`,
+  blockBonus: (n) => `札と固有技で得る防壁${sg(n)}`,
+  firstDraw: (n) => (n < 0 ? `最初の番に引く札${sg(n)}枚` : `最初の番に札を追加で${n}枚引く`),
+  techCost: (n) => `固有技の霊力${sg(-n)}`,
   killMana: (n) => `敵を倒すたび霊力${n}を得る`,
   thorns: (n) => `攻撃を受けると相手に${n}ダメージ`,
-  drainPct: (n) => `攻撃で与えたダメージの${n}%を回復`,
   expPct: (n) => `獲得経験値${sg(n)}%`,
-  blockPct: (n) => `得られる防壁${sg(n)}%`,
-  desperatePct: (n) => `大将のHPが半分以下の時、与ダメージ${sg(n)}%`,
   openingPower: (n) => `開戦時、味方全員に攻勢${n}`,
   openingWeak: (n) => `開戦時、敵全員に弱体${n}`,
   openingVuln: (n) => `開戦時、敵全員に破れ${n}`,
   openingPoison: (n) => `開戦時、敵全員に毒${n}`,
+  swordBonus: (n) => `剣術の札の一撃のダメージ${sg(n)}`,
+  ninjaBonus: (n) => `忍術の札の一撃のダメージ${sg(n)}`,
+  magicBonus: (n) => `呪術の札の一撃のダメージと死相${sg(n)}`,
+  freeBonus: (n) => `無色の札の一撃のダメージ${sg(n)}`,
+  bigBonus: (n) => `気力2以上の札の一撃のダメージ${sg(n)}`,
+  firstAttack: (n) => `戦で最初に使う攻撃札の一撃のダメージ${sg(n)}`,
+  fullManaBonus: (n) => `霊力が満ちている間、攻撃札の一撃のダメージ${sg(n)}`,
+  illBonus: (n) => `悪い状態の敵に当てる一撃のダメージ${sg(n)}`,
+  vulnBonus: (n) => `破れの敵に当てる一撃のダメージ${sg(n)}`,
+  woundedMight: (n) => `HPが半分以下の味方1人につき、一撃のダメージ${sg(n)}`,
+  critGauge: (n) => `攻撃札を使うたび、会心の気が${n}たまる`,
+  healBonus: (n) => `味方のHPが回復するたび、さらに${n}回復`,
+  attackHeal: (n) => `攻撃札を使うたび、最も傷ついた味方のHPを${n}回復`,
+  openerWeak: (n) => `毎ターン、最初の攻撃札を使うと、HPの最も多い敵に弱体${n}`,
+  openerVuln: (n) => `毎ターン、最初の攻撃札を使うと、HPの最も多い敵に破れ${n}`,
+  exhaustMana: (n) => `札を放棄するたび、霊力${n}を得る`,
+  startStar: (n) => `開戦時、「手裏剣」${n}枚を得る`,
+  startFocus: (n) => `開戦時、大将に心眼${n}`,
+  mendTurn: (n) => `毎ターン、最も傷ついた味方のHPを${n}回復`,
+  evadeDraw: (n) => `味方が攻撃をかわすたび、次の番に引く札${sg(n)}枚`,
+  skillBlock: (n) => `攻撃でない札を使うたび、味方全員に防壁${n}`,
+  skillMana: (n) => `攻撃でない札を使うたび、霊力${n}を得る`,
+  skillCheap: (n) => `毎ターン、最初に使う攻撃でない札の気力${sg(-n)}`,
+  bigCheap: (n) => `毎ターン、最初に使う気力2以上の札の気力${sg(-n)}`,
+  bigBlock: (n) => `気力2以上の札を使うたび、味方全員に防壁${n}`,
+  poisonKeep: () => '敵の毒が、番が過ぎても減らない',
+  bleedKeep: () => '敵の裂傷が、番が過ぎても減らない',
+  summonBlock: (n) => `式神を呼ぶたび、味方全員に防壁${n}`,
+  manaStrike: (n) => `霊力10を使うたび、ランダムな敵に${n}ダメージ`,
+  winGold: (n) => `戦に勝つたび、金${n}を得る`,
+  selfBlock: (n) => `毎ターン、自身に防壁${n}`,
+  selfArmor: (n) => `自身が受ける一撃のダメージ${sg(-n)}`,
+  selfHeal: (n) => `毎ターン、自身のHPを${n}回復`,
+  selfThorns: (n) => `自身が攻撃を受けると、相手に${n}ダメージ`,
+  selfTaunt: (n) => `開戦時、自身に挑発${n}`,
+  selfEvade: (n) => `開戦時、自身に身かわし${n}`,
+  selfEvade3: (n) => `3合ごとに、自身に身かわし${n}`,
   keepBlockPct: (n) => `ターン開始時に防壁の${n}%が残る`,
-  leaderDamagePct: (n) => `大将自身の固有技の威力${sg(n)}%`,
-  swordPct: (n) => `剣術の札の威力${sg(n)}%`,
-  ninjaPct: (n) => `忍術の札の威力${sg(n)}%`,
-  magicPct: (n) => `呪術の札の威力と死相${sg(n)}%`,
-  freePct: (n) => `無色の札の威力${sg(n)}%`,
   attackBlock: (n) => `攻撃札を使うたび、味方全員に防壁${n}`,
   comboEnergy: (n) => `同じ番に攻撃札3枚ごとに、気力${n}を得る`,
   kenkiTurn: (n) => `毎ターン、剣気${n}を得る`,
@@ -291,7 +327,6 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   bloodEnergy: (n) => `大将のHPを払う札を使うたび、気力${n}を得る`,
   attackPoison: (n) => `攻撃札が当たるたび、相手に毒${n}`,
   trapBonus: (n) => `仕掛ける罠${sg(n)}`,
-  vulnPct: (n) => `破れの敵が受けるダメージが、さらに${n}%増える`,
   discardStrike: (n) => `札を捨てるたび、ランダムな敵に${n}ダメージ`,
   discardBlock: (n) => `札を捨てるたび、味方全員に防壁${n}`,
   evadeStrike: (n) => `味方が攻撃をかわすたび、相手に${n}ダメージ`,
@@ -309,10 +344,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   junkStrike: (n) => `状態札か呪い札を引くたび、敵全体に${n}ダメージ`,
   techStrike: (n) => `固有技を使うたび、敵全体に${n}ダメージ`,
   doomSpread: (n) => `敵が死相で倒れるたび、残りの敵全体に死相${n}`,
-  zeroBonus: (n) => `気力0の攻撃札のダメージ${sg(n)}`,
-  bigCostPct: (n) => `気力2以上の攻撃札の威力${sg(n)}%`,
-  firstAttackPct: (n) => `戦で最初に使う攻撃札の威力${sg(n)}%`,
-  fullManaPct: (n) => `霊力が満ちている間、与ダメージ${sg(n)}%`,
+  zeroBonus: (n) => `気力0の攻撃札の一撃のダメージ${sg(n)}`,
   poisonBonus: (n) => `与える毒${sg(n)}`,
   bleedBonus: (n) => `与える裂傷${sg(n)}`,
   doomBonus: (n) => `与える死相${sg(n)}`,
@@ -349,8 +381,16 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   startCurse: (n) => `開戦時、山札に「怨念」が${n}枚混ざる`,
   winHealPct: (n) => `戦に勝つと、出陣した味方のHPが${n}%回復`,
 };
-export function describeLeader(s: Pick<LeaderSkill, 'mods'>): string {
-  const t = Object.entries(s.mods).map(([k, v]) => MOD_TEXT[k as keyof typeof MOD_TEXT](v as number));
+/** Names for the parts of a sum; see `blow` in the engine. */
+export const PART_NAME: Record<Part['key'] & string, string> = {
+  might: '一撃の強化', armor: '相手の守り', desperate: '窮地の力', techBonus: '固有技の強化', leaderTechBonus: '大将の固有技', swordBonus: '剣術の強化', ninjaBonus: '忍術の強化', magicBonus: '呪術の強化', freeBonus: '無色の強化',
+  zeroBonus: '気力0の札', bigBonus: '気力2以上の札', firstAttack: '戦の初太刀', fullManaBonus: '満ちた霊力', illBonus: '弱った相手', vulnBonus: '破れを突く', woundedMight: '手負いの意地', kenki: '剣気',
+  fury: '長引いた戦', grow: '高ぶり', pack: '群れの力', power: '攻勢', weak: '弱体', focus: '心眼', crit: '会心', vuln: '破れ', guardian: '盾役', level: 'レベル',
+} as Record<Part['key'] & string, string>;
+/** Lasting effects that enemies can use as well; all others act through cards and turns, which only the player has. */
+const SHARED: LeaderMod[] = ['might', 'armor', 'desperate', 'techBonus', 'leaderTechBonus', 'maxHpPct', 'startBlock', 'turnBlock', 'turnHeal', 'keepBlockPct', 'thorns', 'startEvade', 'openingPower', 'openingWeak', 'openingVuln', 'openingPoison', 'openingBleed', 'openingDoom', 'openingSeal', 'techCost'];
+export function describeLeader(s: Pick<LeaderSkill, 'mods'>, side: 'ally' | 'enemy' = 'ally'): string {
+  const t = Object.entries(s.mods).filter(([k]) => side === 'ally' || SHARED.includes(k as LeaderMod)).map(([k, v]) => MOD_TEXT[k as keyof typeof MOD_TEXT](v as number));
   return t.length ? t.join('。') : '効果なし';
 }
 
@@ -386,4 +426,14 @@ export function describeFx(x: SiteFx, money: (n: number) => number): { text: str
     case 'omen': return { text: `次の${x.battles}戦「${x.name}」：${describeLeader({ mods: x.mods })}`, good: Object.values(x.mods).every((n) => n! > 0) };
     case 'fight': return { text: `戦い。勝てば${x.win.map((w) => describeFx(w, money).text).join('、')}${x.lose.length ? `。負ければ${x.lose.map((w) => describeFx(w, money).text).join('、')}` : ''}`, good: false };
   }
+}
+
+/** What a card is for, shown on its face by a symbol and a character. */
+export type CardKind = 'attack' | 'guard' | 'art' | 'stance' | 'junk';
+export const KIND: Record<CardKind, { char: string; name: string }> = { attack: { char: '攻', name: '攻撃' }, guard: { char: '守', name: '防御' }, art: { char: '策', name: '策' }, stance: { char: '構', name: '構え' }, junk: { char: '厄', name: '厄介' } };
+export function cardKind(c: CardDef): CardKind {
+  if (c.school === 'status' || c.school === 'curse') return 'junk';
+  if (c.effect.type === 'stance') return 'stance';
+  if (c.effect.type === 'damage' || c.effect.type === 'drawDamage') return 'attack'; // the same rule as isAttack in the engine
+  return [c.effect, c.plus].some((e) => e?.type === 'block') ? 'guard' : 'art';
 }

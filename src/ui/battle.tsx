@@ -2,140 +2,170 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARDS } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { foeOf } from '../data/foes';
-import { TERRITORIES } from '../data/territories';
+import { traitsAt } from '../data/growth';
 import { SHIKI } from '../data/shiki';
-import { cardTags, describeEffects, describeLeader, PASSIVE_TEXT, STATUS_INFO } from '../data/text';
+import { TERRITORIES } from '../data/territories';
+import { cardTags, describeEffects, describeLeader, PASSIVE_TEXT, STATUS_INFO, type Real } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import * as B from '../engine/battle';
 import { finishBattle } from '../engine/strategy';
 import type { BattleEvent, BattleState, GameState, HandCard, PassiveId, StatusId, Unit, UnitSnap } from '../engine/types';
-import { FoeInfo, moveIcon } from './codex';
-import { Btn, CardPile, fmt, Glossary, Modal, PHONE, Skills, shortName, Sprite, StatRow, RecruitButton, Tabs, useMedia } from './common';
-import { CardPeek, cardNeed, ChoiceSheet, Hand, Peek } from './hand';
-import { sfx, type Sfx } from './sfx';
 import { isBig, sceneUrl } from './art';
+import { CardPile, Glossary, Words } from './cards';
+import { CardPeek, cardNeed, ChoiceSheet, Hand, Peek, Sum } from './hand';
+import { Btn, fmt, Head, Icon, Modal, PHONE, RecruitButton, shortName, Tabs, useMedia } from './kit';
+import { FoeInfo, MOVE_ICON } from './screens/codex';
+import { calm } from './settings';
+import { sfx, type Sfx } from './sfx';
 import { commit, store } from './store';
+import { Abilities, Face, Sprite } from './warriors';
 
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** How long each event is on stage, in milliseconds. */
 const DELAY: Partial<Record<BattleEvent['type'], number>> = {
-  attack: 300, technique: 620, dodge: 280, block: 130, heal: 190, status: 150, poison: 280, curse: 200, down: 340, stunned: 380, guard: 160, captureOk: 800, captureFail: 600, turn: 560, card: 130, draw: 90, end: 500, resource: 60,
-  doom: 460, revive: 480, flee: 480, grow: 170, explode: 360, steal: 220, drain: 260, litter: 260, stance: 160, trap: 320, shiki: 300, kenki: 90, dice: 700, gold: 200,
+  attack: 300, technique: 620, dodge: 280, block: 130, heal: 190, status: 150, poison: 280, curse: 200, down: 340, stunned: 380, guard: 160, captureOk: 800, captureFail: 600, turn: 560, card: 130, draw: 90, end: 700, resource: 60,
+  doom: 460, revive: 480, flee: 480, grow: 170, explode: 360, steal: 220, drain: 260, litter: 260, stance: 160, trap: 320, shiki: 300, kenki: 90, crit: 40, dice: 700, gold: 200,
 };
+const STATUS_IDS = Object.keys(STATUS_INFO) as StatusId[];
 type Sel = { kind: 'card'; uid: number } | { kind: 'tech'; index: number } | null;
+type Pile = 'draw' | 'discard' | 'exhausted';
 
 /** Everything gathered on the player's side that no single warrior carries. */
 function Gathered({ b }: { b: BattleState }) {
-  const rage = B.fury(b), n = b.next, plus = (x: number) => `${x > 0 ? '+' : ''}${x}`;
-  const chips: Array<[string, string]> = [
-    ...(b.kenki ? [['kenki', `剣気 ${b.kenki}`] as [string, string]] : []),
-    ...(b.echo.any ? [['', `次の札が2回${b.echo.any > 1 ? `×${b.echo.any}` : ''}`] as [string, string]] : []),
-    ...(b.echo.attack ? [['', `次の攻撃札が2回${b.echo.attack > 1 ? `×${b.echo.attack}` : ''}`] as [string, string]] : []),
-    ...(b.echo.skill ? [['', `次の攻撃でない札が2回${b.echo.skill > 1 ? `×${b.echo.skill}` : ''}`] as [string, string]] : []),
-    ...(b.freeTech ? [['', '次の固有技 霊0'] as [string, string]] : []),
-    ...(n.energy ? [[n.energy < 0 ? 'bad' : 'next', `次番 気力${plus(n.energy)}`] as [string, string]] : []), ...(n.draw ? [[n.draw < 0 ? 'bad' : 'next', `次番 引く札${plus(n.draw)}`] as [string, string]] : []),
-    ...(n.block ? [['next', `次番 防壁${plus(n.block)}`] as [string, string]] : []), ...(n.mana ? [['next', `次番 霊力${plus(n.mana)}`] as [string, string]] : []),
-    ...(b.gold ? [['gold', `金${plus(b.gold)}`] as [string, string]] : []), ...(rage ? [['bad', `激昂 敵の攻撃+${rage}%`] as [string, string]] : []),
-  ];
-  const slots = b.school === 'magic' || b.shiki.length ? B.shikiSlots(b) : 0;
-  if (!chips.length && !slots) return null;
+  const rage = B.fury(b), n = b.next, plus = (x: number) => `${x > 0 ? '+' : ''}${x}`, twice = (x: number) => (x > 1 ? `×${x}` : '');
+  const chips = ([
+    b.kenki && ['kenki', `剣気 ${b.kenki}`],
+    b.echo.any && ['', `次の札が2回${twice(b.echo.any)}`], b.echo.attack && ['', `次の攻撃札が2回${twice(b.echo.attack)}`], b.echo.skill && ['', `次の攻撃でない札が2回${twice(b.echo.skill)}`],
+    b.freeTech && ['', '次の固有技 霊0'],
+    n.energy && [n.energy < 0 ? 'bad' : 'next', `次番 気力${plus(n.energy)}`], n.draw && [n.draw < 0 ? 'bad' : 'next', `次番 引く札${plus(n.draw)}`], n.block && ['next', `次番 防壁${plus(n.block)}`], n.mana && ['next', `次番 霊力${plus(n.mana)}`],
+    b.gold && ['gold', `金${plus(b.gold)}`], rage && ['bad', `激昂 敵の一撃+${rage}`],
+  ] as Array<[string, string] | 0>).filter((x): x is [string, string] => !!x);
+  const slots = b.school === 'magic' || b.shiki.length ? B.shikiSlots(b) : 0, gauge = b.crit > 0 || B.leaderMod(b, 'ally', 'critGauge') > 0;
+  if (!chips.length && !slots && !gauge) return null;
   return (
     <>
+      {gauge && <span class={`gauge ${B.critReady(b) ? 'full' : ''}`} role="img" aria-label={`会心 ${b.crit}/${P.critFull}`}>会心<i>{Array.from({ length: P.critFull }, (_, i) => <u key={i} class={i < b.crit ? 'in' : ''} />)}</i></span>}
       {slots > 0 && <span class="familiars" role="img" aria-label={`式神 ${b.shiki.map((k) => SHIKI[k].short).join('') || 'なし'}`}>{Array.from({ length: Math.max(slots, b.shiki.length) }, (_, i) => { const k = b.shiki[i]; return <i key={i} class={k ? 'in' : ''} style={k ? { background: SHIKI[k].tint } : undefined} title={k ? SHIKI[k].text(B.shikiPower(b, k, false), B.shikiPower(b, k, true)) : undefined}>{k ? SHIKI[k].short : ''}</i>; })}</span>}
       {chips.map(([kind, t]) => <span key={t} class={`gchip ${kind}`}>{t}</span>)}
     </>
   );
 }
+/** What a technique's numbers are worth for this warrior right now. */
+const force = (b: BattleState, u: Unit): Real => ({ dmg: (n) => B.techniqueDamage(b, u, n), st: (k, n) => B.realStatus(b, k, n), blk: (n) => B.realBlock(b, n), heal: (n) => B.realHeal(b, n) });
+function TechPeek({ b, u, ...rest }: { b: BattleState; u: Unit; refusal: string | null; aim: string | null; busy: boolean; onUse: () => void; onClose: () => void; onMore: () => void }) {
+  const t = B.techniqueOf(u), now = describeEffects(t.effects, force(b, u)), hit = t.effects.find((e) => e.type === 'damage' && !e.per), parts: B.Part[] = [];
+  const total = hit && 'value' in hit ? B.techniqueDamage(b, u, hit.value, parts) : 0;
+  return <Peek {...rest} away={B.needsTarget(t.effects) === 'ally' ? 'enemies' : 'allies'} school="tech" name={t.name} note={`${shortName(u.name)}の固有技`} head={<div class="costs"><b class="cost-m">霊{B.techniqueCost(b, u)}</b></div>}
+    text={<Words plain={describeEffects(t.effects)} now={now} />} sum={hit && 'value' in hit ? <Sum base={hit.value} parts={parts} total={total} /> : undefined} terms={STATUS_IDS.filter((k) => now.includes(STATUS_INFO[k].name)).map((k) => [STATUS_INFO[k].name, STATUS_INFO[k].desc])} />;
+}
 
 export function BattleScreen({ g }: { g: GameState }) {
   const b = g.battle!;
-  const [snap, setSnap] = useState<UnitSnap[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [sel, setSel] = useState<Sel>(null);
-  const [info, setInfo] = useState<number | null>(null);
-  const [pile, setPile] = useState<'draw' | 'discard' | 'exhausted' | null>(null);
-  const [aura, setAura] = useState(false);
-  const [quit, setQuit] = useState(false);
-  const [banner, setBanner] = useState<{ text: string; kind: string } | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
+  const [snap, setSnap] = useState<UnitSnap[] | null>(null), [busy, setBusy] = useState(false), [sel, setSel] = useState<Sel>(null), [info, setInfo] = useState<number | null>(null);
+  const [pile, setPile] = useState<Pile | null>(null), [aura, setAura] = useState(false), [quit, setQuit] = useState(false);
+  const [banner, setBanner] = useState<{ text: string; sub?: string; kind: string; who?: string } | null>(null), [hover, setHover] = useState<number | null>(null), [look, setLook] = useState<number | null>(null);
   const phone = useMedia(PHONE), noHover = useMedia('(hover: none)');
   /** Without a mouse nothing is used at the first touch: it is shown first. */
   const careful = phone || noHover;
   const [msg, setMsg] = useState(careful ? '札か味方に触れると、効果が大きく出る' : '札を使うか、味方に触れて固有技を放て');
-  const stage = useRef<HTMLDivElement>(null);
-  const live = useRef(true);
-  const lock = useRef(false);
+  const stage = useRef<HTMLDivElement>(null), field = useRef<HTMLElement>(null), live = useRef(true), lock = useRef(false);
   const el = (i?: number) => (i === undefined ? null : stage.current?.querySelector<HTMLElement>(`[data-u="${i}"]`) ?? null);
 
+  // ---------- small movements; the state never depends on them ----------
   const float = (i: number | undefined, text: string, cls: string) => {
     const u = el(i);
     if (!u) return;
-    const s = document.createElement('span');
-    s.className = `float ${cls}`; s.textContent = text; s.style.marginLeft = `${Math.random() * 36 - 18}px`;
-    u.append(s); setTimeout(() => s.remove(), 900);
+    const s = document.createElement('span'), n = u.querySelectorAll('.float').length;
+    s.className = `float ${cls}`; s.textContent = text; s.style.setProperty('--dx', `${Math.random() * 40 - 20}px`); s.style.setProperty('--dy', `${-n * 20}px`);
+    u.append(s); setTimeout(() => s.remove(), 1000);
   };
   const lunge = (i: number | undefined, px: number) => {
     const u = i === undefined ? null : b.units[i];
-    if (!u || still) return;
-    el(i)?.querySelector('.figure')?.animate([{ transform: 'none' }, { transform: `translate(${u.side === 'ally' ? px : -px}px,-10px)`, offset: 0.35 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    if (!u || calm()) return;
+    const x = u.side === 'ally' ? px : -px, move = phone ? `translateY(${u.side === 'ally' ? -Math.abs(px) * 0.5 : Math.abs(px) * 0.5}px) scale(1.08)` : `translate(${x}px,-10px)`;
+    el(i)?.querySelector('.figure')?.animate([{ transform: 'none' }, { transform: phone ? 'scale(.94)' : `translateX(${-x * 0.18}px)`, offset: 0.22 }, { transform: move, offset: 0.5 }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,.1,.3,1)' });
   };
-  const hurt = (i: number | undefined, crit?: boolean) => {
+  const burst = (i: number | undefined, kind: string, ms = 420) => { const u = el(i); if (!u) return; const s = document.createElement('span'); s.className = `burst ${kind}`; u.append(s); setTimeout(() => s.remove(), ms); };
+  const hurt = (i: number | undefined, amount: number, heavy?: boolean) => {
     const u = el(i);
     if (!u) return;
-    const cut = document.createElement('span'); cut.className = `slash ${crit ? 'crit' : ''}`; u.append(cut); setTimeout(() => cut.remove(), 320);
-    if (still) return;
-    u.querySelector('.figure')?.animate([{ transform: 'translateX(0)', filter: 'brightness(4) saturate(0)' }, { transform: 'translateX(-9px)', filter: 'brightness(2)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 260 });
-    if (crit) stage.current?.animate([{ transform: 'translate(0)' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-4px)' }, { transform: 'translate(0)' }], { duration: 220 });
+    burst(i, heavy ? 'slash heavy' : 'slash', 340);
+    if (calm()) return;
+    const k = Math.min(1.8, 0.7 + amount / 26);
+    u.querySelector('.figure')?.animate([{ transform: 'none', filter: 'brightness(3.4) saturate(.2)' }, { transform: `translateX(${-8 * k}px) rotate(${-2 * k}deg)`, filter: 'brightness(1.7)' }, { transform: `translateX(${7 * k}px)` }, { transform: 'none' }], { duration: 270 });
+    if (heavy || amount >= 24) stage.current?.animate([{ transform: 'none' }, { transform: 'translate(-7px,5px)' }, { transform: 'translate(6px,-4px)' }, { transform: 'translate(-3px,2px)' }, { transform: 'none' }], { duration: 260 });
+  };
+  /** A used card leaves the hand towards its target. */
+  const throwCard = (uid: number, target: number | null) => {
+    const from = field.current?.querySelector<HTMLElement>(`.hc[data-uid="${uid}"]`), card = from?.firstElementChild as HTMLElement | null, to = (target === null ? stage.current : el(target))?.getBoundingClientRect();
+    if (!from || !card || !to || calm()) return;
+    const r = card.getBoundingClientRect(), ghost = card.cloneNode(true) as HTMLElement;
+    ghost.classList.add('ghost'); Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    if (from.closest('.phone')) ghost.style.setProperty('--w', `${r.width}px`);
+    field.current!.append(ghost);
+    const dx = to.left + to.width / 2 - r.left - r.width / 2, dy = to.top + to.height / 2 - r.top - r.height / 2;
+    ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.55}px,${dy * 0.6 - 30}px) scale(1.12)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px,${dy}px) scale(.32) rotate(8deg)`, opacity: 0 }], { duration: 330, easing: 'ease-in' }).onfinish = () => ghost.remove();
+  };
+  /** The rest of the hand goes to the discard pile. */
+  const sweep = () => {
+    const to = field.current?.querySelector('.pilebtn.to')?.getBoundingClientRect();
+    if (!to || calm()) return;
+    field.current!.querySelectorAll<HTMLElement>('.hc').forEach((h, i) => { const r = h.getBoundingClientRect(); h.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left - r.left}px,${to.top - r.top}px) scale(.2)`, opacity: 0 }], { duration: 230, delay: i * 18, easing: 'ease-in', fill: 'forwards' }); });
   };
 
   async function play(events: BattleEvent[]) {
     lock.current = true; setBusy(true);
     for (const e of events) {
       if (!live.current) return;
-      const who = (i?: number) => (i === undefined ? '' : shortName(b.units[i].name));
+      const who = (i?: number) => (i === undefined ? '' : shortName(b.units[i].name)), good = e.type === 'status' && STATUS_INFO[e.text as StatusId].good;
       let s: Sfx | null = null;
       switch (e.type) {
-        case 'attack': lunge(e.from, 54); hurt(e.to, e.crit); s = e.crit ? 'crit' : e.amount ? 'hit' : 'block';
+        case 'attack': lunge(e.from, 54); if (e.amount) hurt(e.to, e.amount, e.crit); else burst(e.to, 'parry');
+          s = e.crit ? 'crit' : !e.amount ? 'block' : e.amount >= 24 ? 'heavy' : 'hit';
+          if (e.blocked && e.amount) float(e.to, `防${e.blocked}`, 'blk small');
           float(e.to, e.amount ? `${e.amount}` : '防いだ', e.crit ? 'crit' : e.amount ? 'dmg' : 'blk');
-          setMsg(`${e.from === undefined ? '' : `${who(e.from)}の攻撃！ `}${who(e.to)}に${e.amount}${e.crit ? '（会心）' : ''}`); break;
-        case 'trap': s = 'crit'; float(e.to, `罠 ${e.amount}`, 'bad'); hurt(e.to); setMsg(`${who(e.to)}が罠にかかった！`); break;
+          setMsg(`${e.from === undefined ? '' : `${who(e.from)}の攻撃！ `}${who(e.to)}に${e.amount}${e.crit ? '（会心）' : ''}${e.blocked ? `（防壁が${e.blocked}防いだ）` : ''}`); break;
+        case 'trap': s = 'crit'; float(e.to, `罠 ${e.amount}`, 'bad'); hurt(e.to, e.amount ?? 0, true); setMsg(`${who(e.to)}が罠にかかった！`); break;
         case 'shiki': s = 'tech'; setMsg(e.text!); break;
         case 'kenki': s = 'card'; setMsg(`剣気+${e.amount}`); break;
+        case 'crit': if (e.amount === P.critFull) { s = 'shield'; setMsg('会心の気が満ちた！ 次の攻撃札は2倍'); } break;
         case 'dice': s = 'drum'; setBanner({ text: `賽の目　${e.amount}`, kind: 'ally' }); setMsg(`賽の目は${e.amount}！`); break;
-        case 'gold': s = 'capture'; setMsg(e.amount! > 0 ? `金${fmt(e.amount!)}を得た` : `金${fmt(-e.amount!)}を払った`); break;
-        case 'technique': s = 'tech'; lunge(e.from, 30); setBanner({ text: e.text!, kind: b.units[e.from!].side }); setMsg(`${who(e.from)}の固有技「${e.text}」`); break;
+        case 'gold': s = 'coin'; setMsg(e.amount! > 0 ? `金${fmt(e.amount!)}を得た` : `金${fmt(-e.amount!)}を払った`); break;
+        case 'technique': s = 'tech'; lunge(e.from, 30); burst(e.from, 'aura', 620); setBanner({ text: e.text!, sub: `${b.units[e.from!].name}の固有技`, kind: `tech ${b.units[e.from!].side}`, who: b.units[e.from!].defId }); setMsg(`${who(e.from)}の固有技「${e.text}」`); break;
         case 'dodge': s = 'dodge'; lunge(e.from, 40); lunge(e.to, -30); float(e.to, '回避', 'blk'); setMsg(`${who(e.to)}は身をかわした`); break;
-        case 'block': s = 'block'; float(e.to, e.amount ? `防壁+${e.amount}` : '剥がれた', 'blk'); break;
-        case 'heal': s = 'heal'; float(e.to, `+${e.amount}`, 'heal'); break;
-        case 'status': float(e.to, `${STATUS_INFO[e.text as StatusId].name}+${e.amount}`, STATUS_INFO[e.text as StatusId].good ? 'heal' : 'bad'); break;
-        case 'poison': s = 'hit'; float(e.to, `毒 ${e.amount}`, 'bad'); break;
-        case 'curse': s = 'hit'; float(e.to, `${e.amount}`, 'bad'); setMsg(e.text === 'blood' ? `${who(e.to)}は血を代償にした` : '手札の厄が一行を蝕む'); break;
-        case 'down': s = 'down'; setMsg(`${who(e.to)}、倒れる！`); break;
+        case 'block': s = e.amount ? 'shield' : 'block'; float(e.to, e.amount ? `防壁+${e.amount}` : '剥がれた', 'blk'); if (e.amount) burst(e.to, 'guard'); break;
+        case 'heal': s = 'heal'; float(e.to, `+${e.amount}`, 'heal'); burst(e.to, 'mend', 600); break;
+        case 'status': s = good ? 'shield' : 'poison'; float(e.to, `${STATUS_INFO[e.text as StatusId].name}+${e.amount}`, good ? 'heal small' : 'bad small'); break;
+        case 'poison': s = 'poison'; float(e.to, `毒 ${e.amount}`, 'bad'); break;
+        case 'curse': s = 'poison'; float(e.to, `${e.amount}`, 'bad'); setMsg(e.text === 'blood' ? `${who(e.to)}は血を代償にした` : '手札の厄が一行を蝕む'); break;
+        case 'down': s = 'down'; burst(e.to, 'fall', 600); setMsg(`${who(e.to)}、倒れる！`); break;
         case 'stunned': float(e.to, '動けない', 'bad'); setMsg(`${who(e.to)}は動けない`); break;
         case 'guard': lunge(e.from, 18); setMsg(e.from === undefined ? `「${e.text}」が災いする` : `${who(e.from)}の「${e.text}」`); break;
         case 'doom': s = 'crit'; float(e.to, '死相', 'bad'); setMsg(`${who(e.to)}の死相が満ちた…`); break;
         case 'revive': s = 'heal'; float(e.to, b.units[e.to!].side === 'ally' ? '踏みとどまる' : '蘇り', 'heal'); setMsg(`${who(e.to)}は${b.units[e.to!].side === 'ally' ? 'こらえた！' : '起き上がった！'}`); break;
         case 'flee': s = 'dodge'; float(e.to, '逃走', 'blk'); setMsg(`${who(e.to)}は金を持って逃げ去った！`); break;
-        case 'grow': float(e.to, `攻撃+${e.amount}%`, 'crit small'); break;
-        case 'explode': s = 'crit'; setMsg(`${who(e.from)}が爆ぜた！`); break;
+        case 'grow': float(e.to, `一撃+${e.amount}`, 'crit small'); break;
+        case 'explode': s = 'heavy'; setMsg(`${who(e.from)}が爆ぜた！`); break;
         case 'steal': float(e.from, '盗み', 'bad'); setMsg(`${who(e.from)}に金を盗まれた。倒せば取り返せる`); break;
         case 'drain': s = 'dodge'; setMsg(`${who(e.from)}に霊力を${e.amount}奪われた`); break;
-        case 'litter': s = 'card'; float(e.from, `${e.text}×${e.amount}`, 'bad'); setMsg(`捨札に「${e.text}」が${e.amount}枚混ざった`); break;
+        case 'litter': s = 'card'; float(e.from, `${e.text}×${e.amount}`, 'bad small'); setMsg(`捨札に「${e.text}」が${e.amount}枚混ざった`); break;
+        case 'stance': s = 'shield'; break;
         case 'captureOk': s = 'capture'; float(e.to, '捕縛！', 'heal'); setMsg(`${who(e.to)}を捕らえた！`); break;
         case 'captureFail': s = 'dodge'; float(e.to, '失敗', 'bad'); setMsg(`捕縛失敗…（成功率${e.amount}%）`); break;
-        case 'turn': s = 'drum'; setBanner({ text: e.text === 'ally' ? `第${e.amount}合　自軍の番` : '敵軍の番', kind: e.text! }); break;
-        case 'card': s = 'card'; setMsg(`「${e.text}」`); break;
-        case 'end': s = b.phase === 'won' ? 'win' : 'lose'; setBanner({ text: b.phase === 'won' ? '勝利' : '敗北', kind: 'finish' }); break;
+        case 'turn': s = 'drum'; setBanner({ text: e.text === 'ally' ? '自軍の番' : '敵軍の番', sub: e.text === 'ally' ? `第${e.amount}合` : undefined, kind: `turn ${e.text!}` }); break;
+        case 'card': s = 'play'; setMsg(`「${e.text}」`); break;
+        case 'draw': s = 'draw'; break;
+        case 'end': s = b.phase === 'won' ? 'win' : 'lose'; setBanner({ text: b.phase === 'won' ? '勝利' : '敗北', kind: `finish ${b.phase}` }); break;
       }
       if (s) sfx(s);
       setSnap(e.snap);
-      await wait((DELAY[e.type] ?? 100) * (still ? 0.35 : 1));
+      await wait((DELAY[e.type] ?? 100) * (calm() ? 0.35 : 1));
       if (e.type === 'turn' || e.type === 'technique' || e.type === 'dice') setBanner(null);
     }
     if (!live.current) return;
     lock.current = false;
     setSnap(null); setBusy(false);
-    if (b.phase !== 'player') { await wait(700); if (live.current) finish(); }
+    if (b.phase !== 'player') { await wait(calm() ? 300 : 700); if (live.current) finish(); }
   }
   function finish() { if (store.game?.battle === b) { finishBattle(g); commit(); } }
   useEffect(() => {
@@ -149,124 +179,112 @@ export function BattleScreen({ g }: { g: GameState }) {
   const act = (fn: () => BattleEvent[] | null) => {
     if (lock.current) return;
     const ev = fn();
-    setSel(null);
+    setSel(null); setLook(null);
     if (ev) { commit(); void play(ev); }
   };
-  const held = sel?.kind === 'card' ? b.hand.find((c) => c.uid === sel.uid) : undefined;
-  const caster = sel?.kind === 'tech' ? b.units[sel.index] : undefined;
-  const selEffects = held ? B.effectsOf(CARDS[held.id]) : caster ? WARRIORS[caster.defId].technique.effects : null;
-  const usable = held ? B.canPlay(b, held) : !!caster && B.canUseTechnique(b, caster);
+  const held = sel?.kind === 'card' ? b.hand.find((c) => c.uid === sel.uid) : undefined, caster = sel?.kind === 'tech' ? b.units[sel.index] : undefined;
+  const selEffects = held ? B.effectsOf(CARDS[held.id]) : caster ? B.techniqueOf(caster).effects : null, usable = held ? B.canPlay(b, held) : !!caster && B.canUseTechnique(b, caster);
   const aim = selEffects && usable ? B.needsTarget(selEffects) : null;
   /** More than one possible target: the player has to point at one. */
   const many = !!aim && B.alive(b, aim).length > 1;
-  const use = (uid: number, target: number | null) => act(() => B.playCard(b, uid, target, g));
-  const fire = (target: number | null) => {
-    if (held) use(held.uid, target);
-    else if (caster) act(() => B.useTechnique(b, caster.index, target, g));
-  };
+  const use = (uid: number, target: number | null) => { const h = b.hand.find((x) => x.uid === uid); if (lock.current || !h) return; if (B.canPlay(b, h)) throwCard(uid, target ?? (cardNeed(CARDS[h.id]) ? B.alive(b, cardNeed(CARDS[h.id])!)[0]?.index ?? null : null)); act(() => B.playCard(b, uid, target, g)); };
+  const fire = (target: number | null) => { if (held) use(held.uid, target); else if (caster) act(() => B.useTechnique(b, caster.index, target, g)); };
   const clickCard = (h: HandCard) => {
     if (sel?.kind === 'card' && sel.uid === h.uid) return setSel(null);
     if (careful) { sfx('card'); return setSel({ kind: 'card', uid: h.uid }); }
     if (lock.current) return;
     const c = CARDS[h.id], no = B.refusal(b, h);
-    if (no) { setSel(null); return setMsg(no); }
+    if (no) { sfx('deny'); setSel(null); return setMsg(no); }
     const need = cardNeed(c);
-    if (need && B.alive(b, need).length > 1) { setSel({ kind: 'card', uid: h.uid }); return setMsg(`${need === 'enemy' ? '狙う敵を選べ' : '味方を選べ'}${cardTags(c).map(([t]) => `・${t}`).join('')}`); }
+    if (need && B.alive(b, need).length > 1) { sfx('card'); setSel({ kind: 'card', uid: h.uid }); return setMsg(`${need === 'enemy' ? '狙う敵を選べ' : '味方を選べ'}${cardTags(c).map(([t]) => `・${t}`).join('')}`); }
     use(h.uid, null);
   };
   const clickUnit = (u: Unit) => {
     if (careful && u.side === 'ally' && u.state === 'up' && !(sel?.kind === 'tech' && sel.index === u.index)) { sfx('click'); return setSel({ kind: 'tech', index: u.index }); }
     if (lock.current) return;
-    if (u.side === 'enemy') { setSel(null); return setInfo(u.index); }
+    if (u.side === 'enemy') { sfx('open'); setSel(null); return setInfo(u.index); }
     if (sel?.kind === 'tech' && sel.index === u.index) return setSel(null);
     if (u.state !== 'up') return;
-    const t = WARRIORS[u.defId].technique;
-    if (!B.canUseTechnique(b, u)) return setMsg(u.status.stun ? `${shortName(u.name)}は気絶している` : `霊力が足りない（${t.name}：${B.techniqueCost(b, u)}）`);
+    const t = B.techniqueOf(u);
+    if (!B.canUseTechnique(b, u)) { sfx('deny'); return setMsg(u.status.stun ? `${shortName(u.name)}は気絶している` : `霊力が足りない（${t.name}：${B.techniqueCost(b, u)}）`); }
     const need = B.needsTarget(t.effects);
-    if (need && B.alive(b, need).length > 1) { setSel({ kind: 'tech', index: u.index }); return setMsg(`${t.name}：狙う敵を選べ`); }
+    if (need && B.alive(b, need).length > 1) { sfx('click'); setSel({ kind: 'tech', index: u.index }); return setMsg(`${t.name}：狙う敵を選べ`); }
     act(() => B.useTechnique(b, u.index, null, g));
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setSel(null); };
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }, []);
+  /** What the chosen card or technique, or the card under the mouse, would do to each enemy. */
+  const plan = busy || b.phase !== 'player' || b.choice ? null : held ? (usable ? { uid: held.uid } : null) : caster ? (usable ? { unit: caster.index } : null) : look !== null && b.hand.some((h) => h.uid === look && B.canPlay(b, h)) ? { uid: look } : null;
 
   const unitView = (u: Unit) => {
-    const s = snap?.[u.index] ?? u;
-    const enemy = u.side === 'enemy', big = isBig(WARRIORS[u.defId].sprite);
-    const targetable = !!aim && (aim === 'enemy') === enemy && u.state === 'up' && !busy;
-    const t = WARRIORS[u.defId].technique, ready = !enemy && !busy && B.canUseTechnique(b, u);
-    const it = u.intent, move = B.moveOf(u), trait = enemy ? foeOf(u.defId).passive ?? {} : {};
-    const blow = move?.effects.find((x) => x.type === 'damage'), aimAt = it?.target === undefined ? null : b.units.find((x) => x.side === 'ally' && x.state === 'up' && x.status.taunt > 0) ?? b.units[it.target];
-    const slot = u.index % 3;
+    const s = snap?.[u.index] ?? u, enemy = u.side === 'enemy', big = isBig(WARRIORS[u.defId].sprite);
+    const targetable = !!aim && (aim === 'enemy') === enemy && u.state === 'up' && !busy, t = B.techniqueOf(u), ready = !enemy && !busy && B.canUseTechnique(b, u);
+    const it = u.intent, move = B.moveOf(u), trait = enemy ? foeOf(u.defId).passive ?? {} : {}, blow = move?.effects.find((x) => x.type === 'damage'), aimAt = B.preyOf(b, u);
+    const f = enemy && plan && u.state === 'up' ? B.foresee(b, plan, u.index) : null, fore = f && (f.loss || f.blocked || f.down) ? f : null, share = s.hp / u.maxHp;
     return (
-      <div key={u.index} data-u={u.index} class={`unit ${u.side} s${slot} ${s.state} ${targetable ? 'aim' : ''} ${hover === u.index ? 'hot' : ''} ${ready && !sel ? 'ready' : ''} ${sel?.kind === 'tech' && sel.index === u.index ? 'casting' : ''} ${big ? 'big' : ''} ${u.fled ? 'fled' : ''}`}
+      <div key={u.index} data-u={u.index} class={`unit ${u.side} s${u.index % 3} ${s.state} ${targetable ? 'aim' : ''} ${hover === u.index ? 'hot' : ''} ${ready && !sel ? 'ready' : ''} ${sel?.kind === 'tech' && sel.index === u.index ? 'casting' : ''} ${big ? 'big' : ''} ${u.fled ? 'fled' : ''} ${s.block > 0 ? 'walled' : ''}`}
         onClickCapture={(ev) => { if (!targetable) return; ev.stopPropagation(); fire(u.index); }}>
         {enemy && s.state === 'up' && !busy && it && (
           <div class={`intent ${it.type} ${move?.icon ?? ''}`} title={move ? `${move.name}：${describeEffects(move.effects)}` : undefined}>
-            {s.status.stun > 0 ? '動けない' : s.status.confuse > 0 && B.isAttacking(u) ? <><b class="odd">惑い</b> →仲間</> : it.type === 'capture' ? <><b>捕縛</b> →{shortName(aimAt!.name)}</> : it.type === 'technique' ? (s.status.seal > 0 ? <>技を封じた</> : <><b>技</b> {t.name}</>)
-              : move && <>{blow?.type === 'damage' ? <><b>攻 {B.attackPreview(b, u)}{blow.hits ? `×${blow.hits}` : ''}</b> →{blow.target === 'all' ? '全員' : blow.target === 'random' ? '誰か' : shortName(aimAt!.name)}{move.effects.length > 1 && <i>＋</i>}</> : <><b>{moveIcon(move.icon)}</b> {move.name}</>}</>}
+            {s.status.stun > 0 ? <span>動けない</span> : s.status.confuse > 0 && B.isAttacking(u) ? <><Icon n="wind" /><b class="odd">惑い</b><span>仲間へ</span></> : it.type === 'capture' ? <><Icon n="seal" /><b>捕縛</b><span>{shortName(aimAt?.name ?? '')}へ</span></> : it.type === 'technique' ? (s.status.seal > 0 ? <span>技を封じた</span> : <><Icon n="art" /><b>技</b><span>{t.name}</span></>)
+              : move && <><Icon n={MOVE_ICON[move.icon]} />{blow?.type === 'damage' ? <><b>{B.attackPreview(b, u)}{blow.hits ? `×${blow.hits}` : ''}</b><span>{blow.target === 'all' ? '全員' : blow.target === 'random' ? '誰か' : shortName(aimAt?.name ?? '')}{move.effects.length > 1 && <i>＋</i>}</span></> : <span>{move.name}</span>}</>}
           </div>
         )}
-        <button type="button" class="figure" onClick={() => clickUnit(u)} aria-label={enemy ? `${u.name}` : `${u.name} 固有技 ${t.name}`}>
-          <Sprite id={u.defId} flip={enemy && !big} />
-        </button>
+        <button type="button" class="figure" onClick={() => clickUnit(u)} aria-label={enemy ? `${u.name}` : `${u.name} 固有技 ${t.name}`}><Sprite id={u.defId} flip={enemy && !big} /></button>
         <div class="plate2">
-          <div class="nm">{u.leader && <i>将</i>}{shortName(u.name)}<small>Lv{u.level}</small>{!enemy && <button type="button" class="q" aria-label={`${u.name}の詳細`} onClick={() => setInfo(u.index)}>？</button>}</div>
-          <div class="hp"><i style={{ width: `${(s.hp / u.maxHp) * 100}%` }} class={s.hp <= CONFIRMED.captureHp ? 'low' : ''} /><span>{s.hp}/{u.maxHp}</span>{s.block > 0 && <em title="防壁">{s.block}</em>}</div>
-          <div class="sts">{(Object.keys(STATUS_INFO) as StatusId[]).filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
-            {enemy && u.grow > 0 && <span class="trait" title={`攻撃+${u.grow}%`}>怒{u.grow}</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{PASSIVE_TEXT[k].name}</span>)}</div>
-          {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}>{t.name}<b>霊{B.techniqueCost(b, u)}</b></button>}
-          {enemy && !busy && B.canCapture(b, u) && <button type="button" class="capbtn" onClick={() => act(() => B.attemptCapture(b, u.index, g))}>捕縛 {B.captureChance(u.hp)}%</button>}
+          <div class="nm">{u.leader && <i>将</i>}<span>{shortName(u.name)}</span><small>Lv{u.level}</small>{!enemy && <button type="button" class="q" aria-label={`${u.name}の詳細`} onClick={() => { sfx('open'); setInfo(u.index); }}>？</button>}</div>
+          <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share <= 0.25 ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / u.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / u.maxHp * 100}%` }} />}<span>{s.hp}/{u.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
+          <div class="sts">{STATUS_IDS.filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
+            {enemy && u.grow > 0 && <span class="trait" title={`一撃+${u.grow}`}>怒{u.grow}</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{PASSIVE_TEXT[k].name}</span>)}</div>
+          {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>霊{B.techniqueCost(b, u)}</b></button>}
+          {enemy && !busy && B.canCapture(b, u) && <button type="button" class="capbtn" onClick={() => act(() => B.attemptCapture(b, u.index, g))}><Icon n="seal" />捕縛 {B.captureChance(u.hp)}%</button>}
         </div>
       </div>
     );
   };
-  const iu = info === null ? null : b.units[info];
-  const place = b.territory ? TERRITORIES[b.territory].name : '天上';
-  const lead = b.units.find((u) => u.side === 'ally' && u.leader)!;
-  const stances = Object.keys(b.stances).length;
+  const iu = info === null ? null : b.units[info], place = b.territory ? TERRITORIES[b.territory].name : '天上', lead = b.units.find((u) => u.side === 'ally' && u.leader)!, stances = Object.keys(b.stances).length;
   const aimText = many ? (aim === 'enemy' ? '光っている敵に触れると使う' : '光っている味方に触れると使う') : null;
+  const helpers = b.units.filter((u) => u.side === 'ally' && u.state === 'up').flatMap((u) => traitsAt(u.defId, u.level, u.path).map((t) => ({ u, t })));
+  const openPile = (p: Pile) => { sfx('open'); setPile(p); };
   return (
-    <main class={`battle ${phone ? 'phone' : ''} ${busy ? 'busy' : ''}`}>
+    <main class={`battle ${phone ? 'phone' : ''} ${busy ? 'busy' : ''} ${b.kind}`} ref={field}>
       <div class="bhead">
-        <b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : '最終決戦'}</b><span>第{b.turn}合</span>
+        <b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : '最終決戦'}</b><span class="round">第{b.turn}合</span>
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
         <RecruitButton />
-        <button type="button" class="btn sm" onClick={() => setAura(true)}>効果{stances > 0 && <em class="count">{stances}</em>}</button>
-        <button type="button" class="btn sm" onClick={() => setQuit(true)}>撤退</button>
+        <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
+        <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn>
       </div>
-      <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ backgroundImage: `url("${sceneUrl(b.terrain)}")` }}>
+      <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
         {b.units.map(unitView)}
         <button type="button" class="auras" aria-label="働いている効果" onClick={() => setAura(true)}><Gathered b={b} /></button>
-        {banner && <div class={`banner ${banner.kind}`}>{banner.text}</div>}
+        {banner && <div class={`banner ${banner.kind}`} key={banner.text}>{banner.who && <Sprite id={banner.who} size={120} />}<p>{banner.sub && <small>{banner.sub}</small>}{banner.text}</p></div>}
         <p class="msg" aria-live="polite">{msg}</p>
-        {careful && held && <CardPeek b={b} h={held} busy={busy} aim={aimText} onUse={() => fire(null)} onClose={() => setSel(null)} />}
-        {careful && caster && (() => {
-          const t = WARRIORS[caster.defId].technique, words = describeEffects(t.effects, (n) => B.techniqueDamage(b, caster, n), (k, n) => B.scaledStatus(b, k, n, undefined, caster.atk));
-          return <Peek away={B.needsTarget(t.effects) === 'ally' ? 'enemies' : 'allies'} school="tech" name={t.name} note={`${shortName(caster.name)}の固有技`} head={<div class="costs"><b class="cost-m">霊{B.techniqueCost(b, caster)}</b></div>} text={words}
-            terms={(Object.keys(STATUS_INFO) as StatusId[]).filter((k) => words.includes(STATUS_INFO[k].name)).map((k) => [STATUS_INFO[k].name, STATUS_INFO[k].desc])}
-            refusal={usable ? null : caster.status.stun ? '気絶している' : '霊力が足りない'} aim={aimText} busy={busy} onUse={() => fire(null)} onClose={() => setSel(null)} onMore={() => setInfo(caster.index)} />;
-        })()}
+        {careful && held && <CardPeek key={held.uid} b={b} h={held} busy={busy} aim={aimText} onUse={() => fire(null)} onClose={() => setSel(null)} />}
+        {careful && caster && <TechPeek key={`t${caster.index}`} b={b} u={caster} refusal={usable ? null : caster.status.stun ? '気絶している' : '霊力が足りない'} aim={aimText} busy={busy} onUse={() => fire(null)} onClose={() => setSel(null)} onMore={() => setInfo(caster.index)} />}
       </div>
       <div class="hud">
         <div class="res">
-          <div class="energy" title="気力：札を使うための力。毎ターン全回復"><small>気力</small><b>{b.energy}</b><span>/{b.energyPerTurn}</span></div>
-          <div class="manabox" title={`霊力：固有技と一部の札に使う。毎ターン${b.manaRegen}回復`}><small>霊力 <b>{b.mana}</b><span>/{CONFIRMED.manaMax}</span><em>＋{b.manaRegen}/合</em></small><div class="bar"><i style={{ width: `${b.mana}%` }} /></div></div>
-          {phone ? <button type="button" class="pilebtn both" aria-label={`山札 ${b.draw.length}、捨札 ${b.discard.length}、放棄 ${b.exhausted.length}`} onClick={() => setPile('draw')}><span>山<b>{b.draw.length}</b></span><span>捨<b>{b.discard.length}</b></span></button> : <>
-            <button type="button" class="pilebtn" onClick={() => setPile('draw')}>山札<b>{b.draw.length}</b></button>
-            <button type="button" class="pilebtn" onClick={() => setPile('discard')}>捨札<b>{b.discard.length}</b></button>{b.exhausted.length > 0 && <button type="button" class="pilebtn gone" onClick={() => setPile('exhausted')}>放棄<b>{b.exhausted.length}</b></button>}</>}
-          <Btn kind="primary end" disabled={busy || b.phase !== 'player' || !!b.choice} onClick={() => act(() => B.endTurn(b, g))}>番を終える</Btn>
+          <div class={`energy ${b.energy ? '' : 'spent'}`} title="気力：札を使うための力。毎ターン全回復"><small>気力</small><b key={b.energy}>{b.energy}</b><span>/{b.energyPerTurn}</span></div>
+          <div class="manabox" title={`霊力：固有技と一部の札に使う。毎ターン${b.manaRegen}回復`}><small>霊力 <b>{b.mana}</b><span>/{CONFIRMED.manaMax}</span><em>＋{b.manaRegen}/合</em></small><div class="mbar"><i style={{ width: `${b.mana}%` }} /></div></div>
+          {phone ? <button type="button" class="pilebtn both to" aria-label={`山札 ${b.draw.length}、捨札 ${b.discard.length}、放棄 ${b.exhausted.length}`} onClick={() => openPile('draw')}><span><Icon n="draw" /><b>{b.draw.length}</b></span><span><Icon n="discard" /><b>{b.discard.length}</b></span></button> : <>
+            <button type="button" class="pilebtn" onClick={() => openPile('draw')}><Icon n="draw" />山札<b>{b.draw.length}</b></button>
+            <button type="button" class="pilebtn to" onClick={() => openPile('discard')}><Icon n="discard" />捨札<b>{b.discard.length}</b></button>{b.exhausted.length > 0 && <button type="button" class="pilebtn gone" onClick={() => openPile('exhausted')}><Icon n="gone" />放棄<b>{b.exhausted.length}</b></button>}</>}
+          <Btn kind={`end ${b.hand.some((h) => B.canPlay(b, h)) || busy ? '' : 'call'}`} disabled={busy || b.phase !== 'player' || !!b.choice} onClick={() => { if (lock.current) return; sweep(); act(() => B.endTurn(b, g)); }}>番を終える</Btn>
         </div>
-        <Hand b={b} phone={phone} chosen={sel?.kind === 'card' ? sel.uid : null} onClick={clickCard} onChoose={(uid) => setSel(uid === null ? null : { kind: 'card', uid })} onUse={use} onHover={setHover} />
+        <Hand b={b} phone={phone} chosen={sel?.kind === 'card' ? sel.uid : null} onClick={clickCard} onChoose={(uid) => setSel(uid === null ? null : { kind: 'card', uid })} onUse={use} onHover={setHover} onLook={setLook} />
       </div>
       {b.choice && !busy && b.phase === 'player' && <ChoiceSheet key={b.choice.uids.join()} b={b} onDone={(uids) => act(() => B.choose(b, uids, g))} />}
       {iu && (
         <Modal title={iu.name} onClose={() => setInfo(null)}>
-          <div class="wdetail"><div class="whead"><div class="portrait"><Sprite id={iu.defId} size={96} flip={iu.side === 'enemy'} /></div><div><small>{WARRIORS[iu.defId].title}</small><p>Lv{iu.level}　HP {iu.hp}/{iu.maxHp}　防壁 {iu.block}</p><p>{iu.capturable ? '捕縛できる' : '捕縛できない'}</p></div></div>
-            {iu.side === 'enemy' && <FoeInfo foe={foeOf(iu.defId)} b={b} u={iu} />}<StatRow id={iu.defId} level={iu.level} />{!(iu.side === 'enemy' && foeOf(iu.defId).own) && <Skills id={iu.defId} />}
-            {!iu.leader && iu.side === 'ally' && <p class="note">大将技は大将の時だけ発動する。</p>}
-            {(Object.keys(STATUS_INFO) as StatusId[]).filter((k) => iu.status[k] > 0).map((k) => <p key={k}><b>{STATUS_INFO[k].name}{iu.status[k]}</b>　{STATUS_INFO[k].desc}</p>)}</div>
+          <div class="wdetail">
+            <div class="brief-unit"><Face id={iu.defId} f={iu.side === 'ally' ? g.player : b.attacker !== 'heaven' && b.kind === 'defense' ? b.attacker : b.kind === 'offense' && b.territory ? g.owner[b.territory] : 'neutral'} size={84} flip={iu.side === 'enemy'} /><div><small>{WARRIORS[iu.defId].title}</small><p><b>Lv{iu.level}</b>　HP {iu.hp}/{iu.maxHp}　防壁 {iu.block}</p><p class="tags">{iu.leader && <span class="mark gold">{iu.side === 'ally' ? '大将' : '敵大将'}</span>}{iu.side === 'enemy' && <span class="mark">{iu.capturable ? '捕縛できる' : '捕縛できない'}</span>}</p></div></div>
+            {STATUS_IDS.some((k) => iu.status[k] > 0) && <ul class="abilities now">{STATUS_IDS.filter((k) => iu.status[k] > 0).map((k) => <li key={k} class={STATUS_INFO[k].good ? 'boost' : 'ill'}><i>{STATUS_INFO[k].short}{iu.status[k]}</i><p><b>{STATUS_INFO[k].name}</b>{STATUS_INFO[k].desc}</p></li>)}</ul>}
+            {iu.side === 'enemy' && <FoeInfo foe={foeOf(iu.defId)} b={b} u={iu} />}
+            {!(iu.side === 'enemy' && foeOf(iu.defId).own) && <Abilities id={iu.defId} level={iu.level} path={iu.path} enemy={iu.side === 'enemy'} />}
+            {!iu.leader && iu.side === 'ally' && <p class="note">大将技は、大将の時だけ働く。特性は、立っている間いつも働く。</p>}</div>
         </Modal>
       )}
       {pile && (
@@ -279,12 +297,13 @@ export function BattleScreen({ g }: { g: GameState }) {
       )}
       {aura && (
         <Modal title="働いている効果" onClose={() => setAura(false)}>
-          {(b.kenki > 0 || b.shiki.length > 0) && <ul class="effects">{b.kenki > 0 && <li>剣気 {b.kenki}　攻撃札の一撃ごとに、ダメージ+{b.kenki}</li>}{b.shiki.map((k, i) => <li key={i} style={{ borderColor: SHIKI[k].tint }}>{SHIKI[k].name}　{SHIKI[k].text(B.shikiPower(b, k, false), B.shikiPower(b, k, true))}</li>)}</ul>}
-          <h3>この戦で得た構え</h3>{stances ? <ul class="effects">{Object.entries(b.stances).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">「構え」と記された札を使うと、ここに積み重なる。</p>}
-          <h3>大将技</h3><ul class="effects"><li>{describeLeader(WARRIORS[lead.defId].leaderSkill)}</li>{b.units[3].leader && <li class="foeside">敵将　{describeLeader(WARRIORS[b.units[3].defId].leaderSkill)}</li>}</ul>
-          <h3>家宝・名所・前触れ</h3>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
-          {Object.keys(b.land.enemy).length > 0 && <><h3>敵の名所の加護</h3><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } })}</li>)}</ul></>}
-          <p class="note">{P.furyFrom}合目から、敵は激昂して合ごとに攻撃が{P.furyPct}%ずつ増す。</p>
+          {(b.kenki > 0 || b.shiki.length > 0) && <ul class="effects">{b.kenki > 0 && <li><b>剣気 {b.kenki}</b>攻撃札の一撃ごとに、ダメージ+{b.kenki}</li>}{b.shiki.map((k, i) => <li key={i} style={{ '--c': SHIKI[k].tint }}><b>{SHIKI[k].name}</b>{SHIKI[k].text(B.shikiPower(b, k, false), B.shikiPower(b, k, true))}</li>)}</ul>}
+          <Head icon="stance">この戦で得た構え</Head>{stances ? <ul class="effects">{Object.entries(b.stances).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">「構え」と記された札を使うと、ここに積み重なる。</p>}
+          <Head icon="crown">大将技</Head><ul class="effects"><li><b>{shortName(lead.name)}</b>{describeLeader(WARRIORS[lead.defId].leaderSkill)}</li>{b.units[3].leader && describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy') !== '効果なし' && <li class="foeside"><b>敵将 {shortName(b.units[3].name)}</b>{describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy')}</li>}</ul>
+          <Head icon="star" note="立っている間だけ働く">特性</Head>{helpers.length ? <ul class="effects">{helpers.map(({ u, t }) => <li key={u.index + t.name}><b>{shortName(u.name)}・{t.name}</b>{describeLeader(t)}</li>)}</ul> : <p class="note">なし</p>}
+          <Head icon="shrine">家宝・名所・前触れ</Head>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
+          {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
+          <p class="note">{P.furyFrom}合目から、敵は激昂して合ごとに一撃が{P.furyStep}ずつ重くなる。</p>
         </Modal>
       )}
       {quit && (
@@ -292,6 +311,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           <p>撤退は敗北として扱われます。{b.kind === 'defense' && `${place}は敵の手に落ちます。`}</p>
         </Modal>
       )}
+      <div class="doors" aria-hidden="true"><i /><i /><b>{b.kind === 'defense' ? '守' : b.kind === 'boss' ? '天' : '出陣'}</b></div>
     </main>
   );
 }

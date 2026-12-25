@@ -40,7 +40,7 @@ describe('recruiting', () => {
   it('the price follows ability, and is taken exactly once', () => {
     const s = game(), price = (id: string) => G.recruitPrice(s, id);
     for (const a of RECRUIT_IDS) for (const b of RECRUIT_IDS) {
-      if (power(a) > power(b) && WARRIORS[a].base.income >= WARRIORS[b].base.income) expect(price(a), `${a} ${b}`).toBeGreaterThanOrEqual(price(b));
+      if (power(a) > power(b) && WARRIORS[a].salary >= WARRIORS[b].salary && WARRIORS[a].income >= WARRIORS[b].income) expect(price(a), `${a} ${b}`).toBeGreaterThanOrEqual(price(b));
     }
     expect(price('c_samuraidai')).toBeGreaterThan(price('c_rounin')); expect(price('c_rounin')).toBeGreaterThan(price('c_chounin'));
     s.money = price('c_rounin') - 1; expect(G.recruit(s, 'c_rounin')).toBeNull();

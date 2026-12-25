@@ -1,14 +1,15 @@
 import { CARDS, CURSES, isJunk, isX, POOL } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P, type CapitalParams } from '../data/config';
 import { foeOf } from '../data/foes';
+import { growthHp, techniqueAt, traitsAt } from '../data/growth';
 import { SHIKI } from '../data/shiki';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle, type HasRng } from './rng';
 import type {
-  BattleEvent, BattleState, CardDef, Choice, Cond, Effect, HandCard, LeaderMod, Move, PassiveId, Per, School, Shiki, Side, Stats, StatusId, Terrain, Unit,
+  BattleEvent, BattleState, CardDef, Choice, Cond, Effect, HandCard, LeaderMod, Mods, Move, PassiveId, Per, School, Shiki, Side, StatusId, Technique, Terrain, Unit,
 } from './types';
 
-export interface UnitSeed { warriorId: string | null; defId: string; level: number; /** current HP out of statsAt(...).hp; full when left out */ hp?: number }
+export interface UnitSeed { warriorId: string | null; defId: string; level: number; /** current HP out of maxHpAt(...); full when left out */ hp?: number; /** the path taken at the fork */ path?: number }
 export interface BattleSetup {
   kind: BattleState['kind']; attacker: BattleState['attacker']; defender: BattleState['defender'];
   territory: string | null; terrain: Terrain; allies: UnitSeed[]; enemies: UnitSeed[]; deck: string[]; params: CapitalParams;
@@ -18,16 +19,10 @@ export interface BattleSetup {
 }
 export const STATUSES: StatusId[] = ['power', 'focus', 'evade', 'taunt', 'riposte', 'mist', 'regen', 'thorns', 'weak', 'vuln', 'bleed', 'poison', 'doom', 'trap', 'confuse', 'seal', 'stun'];
 const GOOD: StatusId[] = ['power', 'focus', 'evade', 'taunt', 'riposte', 'mist', 'regen', 'thorns'];
-/** These grow with the attacker's strength, just as damage does. */
-const SCALED: StatusId[] = ['doom', 'trap', 'riposte'];
 export const freshStatus = () => Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<StatusId, number>;
 
-export function statsAt(defId: string, level: number): Stats {
-  const { base, growth } = WARRIORS[defId];
-  const out = { ...base };
-  for (const k of Object.keys(growth) as (keyof Stats)[]) out[k] = Math.round(base[k] + (growth[k] ?? 0) * (level - 1));
-  return out;
-}
+/** Maximum HP at a level: the only number a level raises. Everything else it gives is an ability (data/growth.ts). */
+export const maxHpAt = (defId: string, level: number): number => WARRIORS[defId].hp + (WARRIORS[defId].mob === undefined || WARRIORS[defId].recruit ? growthHp(defId) : P.foeHpPerLevel) * (level - 1);
 
 // HP outside and inside a battle: leader skills, relics and the enemy multiplier change the maximum, so the share is kept.
 export const hpIntoBattle = (hp: number, own: number, max: number) => Math.min(max, Math.max(1, Math.round((max * hp) / own)));
@@ -40,21 +35,25 @@ export function hpAfterBattle(u: Unit, before: number, own: number): number {
 // ---------- queries ----------
 export const alive = (b: BattleState, side: Side) => b.units.filter((u) => u.side === side && u.state === 'up');
 const other = (s: Side): Side => (s === 'ally' ? 'enemy' : 'ally');
+/** Everything lasting that a side can count on: landmarks and relics, stances, the leader's skill while the leader stands, and the traits of everyone standing. */
 export function leaderMod(b: BattleState, side: Side, mod: LeaderMod): number {
-  // Landmarks, relics and stances always apply. Only the leader's skill is ever consulted, and only while the leader is standing.
-  const l = b.units.find((u) => u.side === side && u.leader);
-  return (b.land[side][mod] ?? 0) + (side === 'ally' ? b.stances[mod] ?? 0 : 0) + (l && l.state === 'up' ? WARRIORS[l.defId].leaderSkill.mods[mod] ?? 0 : 0);
+  let n = (b.land[side][mod] ?? 0) + (side === 'ally' ? b.stances[mod] ?? 0 : 0);
+  for (const u of b.units) if (u.side === side && u.state === 'up') n += (u.mods[mod] ?? 0) + (u.leader ? WARRIORS[u.defId].leaderSkill.mods[mod] ?? 0 : 0);
+  return n;
 }
-/** Traits belong to enemies: the same person on the player's side fights with their technique instead. */
+export const sumMods = (list: Mods[]): Mods => {
+  const out: Mods = {};
+  for (const m of list) for (const [k, v] of Object.entries(m)) out[k as LeaderMod] = (out[k as LeaderMod] ?? 0) + v!;
+  return out;
+};
+/** A trait that concerns its bearer alone. */
+const own = (u: Unit, mod: LeaderMod): number => u.mods[mod] ?? 0;
+export const techniqueOf = (u: { defId: string; level: number }): Technique => techniqueAt(u.defId, u.level);
+/** Habits belong to enemies: the same person on the player's side has traits instead. */
 export const passive = (u: Unit, id: PassiveId): number => (u.side === 'enemy' ? foeOf(u.defId).passive?.[id] ?? 0 : 0);
-/** Cards are used by the party as a whole, so they use the standing warriors' average Attack and Luck. */
-export function partyAverage(b: BattleState, stat: 'atk' | 'luck'): number {
-  const us = alive(b, 'ally');
-  return us.length ? us.reduce((n, u) => n + u[stat], 0) / us.length : 0;
-}
 export function techniqueCost(b: BattleState, u: Unit): number {
   if (u.side === 'ally' && b.freeTech > 0) return 0;
-  return Math.round(WARRIORS[u.defId].technique.mana * (1 - leaderMod(b, u.side, 'techCostPct') / 100));
+  return Math.max(0, techniqueOf(u).mana - leaderMod(b, u.side, 'techCost'));
 }
 export const needsTarget = (effects: Effect[]): 'enemy' | 'ally' | null => {
   for (const e of effects) {
@@ -67,13 +66,15 @@ export function captureChance(hp: number): number {
   return hp < 1 || hp > CONFIRMED.captureHp ? 0 : 100 - (hp - 1) * 10;
 }
 export const isAttack = (c: CardDef) => c.effect.type === 'damage' || c.effect.type === 'drawDamage';
-const payer = (b: BattleState) => b.units.find((u) => u.side === 'ally' && u.leader && u.state === 'up') ?? alive(b, 'ally')[0];
+/** Cards are used by the leader: their wounds pay for them, and their statuses count. Someone else steps in while the leader is down. */
+export const payer = (b: BattleState) => b.units.find((u) => u.side === 'ally' && u.leader && u.state === 'up') ?? alive(b, 'ally')[0];
 /** Everything a card does, in order. */
 export const effectsOf = (c: CardDef): Effect[] => (c.plus ? [c.effect, c.plus] : [c.effect]);
 /** Energy needed to use a card right now. */
 export function costOf(b: BattleState, h: HandCard): number {
   const c = CARDS[h.id];
-  return Math.max(0, Math.min(c.energy, h.cost ?? c.energy) - (c.cheaper ? b.count[c.cheaper] : 0));
+  const less = (isAttack(c) || b.count.skills ? 0 : leaderMod(b, 'ally', 'skillCheap')) + (c.energy < 2 || b.count.bigs ? 0 : leaderMod(b, 'ally', 'bigCheap'));
+  return Math.max(0, Math.min(c.energy, h.cost ?? c.energy) - (c.cheaper ? b.count[c.cheaper] : 0) - less);
 }
 export const goldCost = (b: BattleState, c: CardDef) => Math.round(((c.gold ?? 0) * b.goldScale) / 10) * 10;
 /** Why a card in hand cannot be used now, in the player's words; null when it can. */
@@ -97,65 +98,75 @@ export function canCapture(b: BattleState, u: Unit): boolean {
   return b.phase === 'player' && !b.choice && u.side === 'enemy' && u.state === 'up' && u.capturable && !b.captureUsed && captureChance(u.hp) > 0;
 }
 
-interface Source { side: Side; atk: number; luck: number; unit: number; technique?: Unit; card?: CardDef; /** move values are written with 10 = an ordinary blow */ scale?: number }
-const SCHOOL_MOD = { sword: 'swordPct', ninja: 'ninjaPct', magic: 'magicPct', free: 'freePct', status: null, curse: null } as const;
-const schoolPct = (b: BattleState, c?: CardDef) => { const m = c && SCHOOL_MOD[c.school]; return m ? leaderMod(b, 'ally', m) : 0; };
-/** How much stronger enemies strike once a battle drags on; keeps anyone from healing up behind the last weak foe. */
-export const fury = (b: BattleState) => Math.max(0, b.turn - P.furyFrom + 1) * P.furyPct;
-/** Outgoing damage before the target's defence; also used by the UI to show real numbers on cards. */
-export function outgoing(b: BattleState, src: Source, base: number, power: boolean, weak: boolean): number {
-  let pct = 100 + leaderMod(b, src.side, 'damagePct');
-  const l = b.units.find((u) => u.side === src.side && u.leader);
-  if (l && l.hp * 2 <= l.maxHp) pct += leaderMod(b, src.side, 'desperatePct');
-  if (src.technique) {
-    pct += leaderMod(b, src.side, 'techPowerPct');
-    if (src.technique.leader) pct += leaderMod(b, src.side, 'leaderDamagePct');
-  }
+/** Whoever acts: `unit` is the leader for cards. */
+interface Source { side: Side; unit: number; technique?: Unit; card?: CardDef; /** the gauge was full when the card was played */ crit?: boolean }
+const SCHOOL_MOD = { sword: 'swordBonus', ninja: 'ninjaBonus', magic: 'magicBonus', free: 'freeBonus', status: null, curse: null } as const;
+/** How much harder enemies strike once a battle drags on; keeps anyone from healing up behind the last weak foe. */
+export const fury = (b: BattleState) => Math.max(0, b.turn - P.furyFrom + 1) * P.furyStep;
+/** One entry of the sum behind a blow, for the player to read: `add` is an amount, `mul` a factor. */
+export interface Part { key: LeaderMod | 'kenki' | 'fury' | 'grow' | 'pack' | 'power' | 'weak' | 'focus' | 'crit' | 'vuln' | 'guardian' | 'level'; add?: number; mul?: number }
+const ill = (u: Unit) => STATUSES.some((s) => !GOOD.includes(s) && u.status[s] > 0);
+/**
+ * The damage of one blow. A card deals what is written on it: first come visible flat bonuses, then the few statuses that multiply,
+ * last what the target takes off. Without a target the result is what the card itself promises. Block is not part of it.
+ */
+export function blow(b: BattleState, src: Source, value: number, target: Unit | null = null, parts?: Part[]): number {
+  const me = b.units[src.unit], mod = (m: LeaderMod) => leaderMod(b, src.side, m);
+  let n = value;
+  const add = (key: Part['key'], x: number) => { if (x) { n += x; parts?.push({ key, add: x }); } };
+  const mul = (key: Part['key'], x: number) => { n *= x; parts?.push({ key, mul: x }); };
+  if (src.side === 'enemy') { n = Math.round(n * (1 + P.foeBlowPerLevel * (me.level - 1))); add('fury', fury(b)); add('grow', me.grow); add('pack', passive(me, 'pack') * (alive(b, 'enemy').length - 1)); }
+  add('might', mod('might'));
+  const lead = src.side === 'ally' ? payer(b) : b.units.find((u) => u.side === 'enemy' && u.leader);
+  if (lead && lead.hp * 2 <= lead.maxHp) add('desperate', mod('desperate'));
+  if (src.technique) { add('techBonus', mod('techBonus')); if (src.technique.leader) add('leaderTechBonus', mod('leaderTechBonus')); }
   if (src.side === 'ally') {
-    if (b.mana >= CONFIRMED.manaMax) pct += leaderMod(b, 'ally', 'fullManaPct');
+    add('woundedMight', mod('woundedMight') * alive(b, 'ally').filter((u) => u.hp * 2 <= u.maxHp).length);
     if (src.card) {
-      pct += schoolPct(b, src.card) + (src.card.energy >= 2 ? leaderMod(b, 'ally', 'bigCostPct') : 0) + (b.count.firstAttack ? 0 : leaderMod(b, 'ally', 'firstAttackPct'));
-      if (src.card.energy === 0 && !isX(src.card)) base += leaderMod(b, 'ally', 'zeroBonus');
-      base += b.kenki;
+      const c = src.card, school = SCHOOL_MOD[c.school];
+      if (school) add(school, mod(school));
+      if (c.energy === 0 && !isX(c)) add('zeroBonus', mod('zeroBonus'));
+      if (c.energy >= 2) add('bigBonus', mod('bigBonus'));
+      if (!b.count.firstAttack) add('firstAttack', mod('firstAttack'));
+      if (b.mana >= CONFIRMED.manaMax) add('fullManaBonus', mod('fullManaBonus'));
+      add('kenki', b.kenki);
     }
-  } else {
-    const u = b.units[src.unit];
-    pct += fury(b) + u.grow + passive(u, 'pack') * (alive(b, 'enemy').length - 1);
+    if (target?.status.vuln) add('vulnBonus', mod('vulnBonus'));
+    if (target && ill(target)) add('illBonus', mod('illBonus'));
   }
-  return base * (src.scale ?? 1) * (src.atk / P.atkBaseline) * (Math.max(10, pct) / 100) * (power ? P.powerMultiplier : 1) * (weak ? P.weakMultiplier : 1);
+  if (me.status.power > 0) mul('power', P.powerMultiplier);
+  if (me.status.weak > 0) mul('weak', P.weakMultiplier);
+  if (src.crit) mul('crit', P.critMultiplier);
+  if (me.status.focus > 0) mul('focus', 2);
+  if (target) {
+    if (target.status.vuln > 0) mul('vuln', P.vulnMultiplier);
+    if (alive(b, target.side).some((u) => u !== target && passive(u, 'guardian'))) mul('guardian', 0.5);
+    add('armor', -(leaderMod(b, target.side, 'armor') + own(target, 'selfArmor')));
+  }
+  return Math.max(1, Math.round(n));
 }
-export function cardSource(b: BattleState, card?: CardDef): Source {
-  return { side: 'ally', atk: partyAverage(b, 'atk'), luck: partyAverage(b, 'luck'), unit: strikerIndex(b), card };
-}
-/** For cards, buffs and debuffs count when at least half of the standing party carries them. */
-const partyHas = (b: BattleState, s: StatusId) => {
-  const us = alive(b, 'ally');
-  return us.length > 0 && us.filter((u) => u.status[s] > 0).length * 2 >= us.length;
-};
-export const cardDamage = (b: BattleState, base: number, card?: CardDef) => Math.round(outgoing(b, cardSource(b, card), base, partyHas(b, 'power'), partyHas(b, 'weak')));
-export const techniqueDamage = (b: BattleState, u: Unit, base: number) =>
-  Math.round(outgoing(b, { side: u.side, atk: u.atk, luck: u.luck, unit: u.index, technique: u }, base, u.status.power > 0, u.status.weak > 0));
-/** Damage of one blow of an enemy's next move, before the target's defence. */
+/** Attack cards fill the gauge; when it is full the next attack card counts double. */
+export const critReady = (b: BattleState) => b.crit >= P.critFull;
+export const cardSource = (b: BattleState, card?: CardDef): Source => ({ side: 'ally', unit: payer(b)?.index ?? 0, card, crit: !!card && isAttack(card) && (b.playing ? !!b.playing.crit : critReady(b)) });
+/** What one blow of a card in hand deals right now, and why. */
+export const cardDamage = (b: BattleState, value: number, card?: CardDef, target: Unit | null = null, parts?: Part[]) => blow(b, cardSource(b, card), value, target, parts);
+export const techniqueDamage = (b: BattleState, u: Unit, value: number, parts?: Part[]) => blow(b, { side: u.side, unit: u.index, technique: u }, value, null, parts);
+const foeSource = (u: Unit): Source => ({ side: u.side, unit: u.index });
+/** Real strength of one blow of an enemy, for descriptions of its moves. */
+export const foeDamage = (b: BattleState, u: Unit, value: number, parts?: Part[]) => blow(b, foeSource(u), value, null, parts);
+/** Whom an announced single attack will really hit. */
+export const preyOf = (b: BattleState, u: Unit): Unit | null => alive(b, 'ally').find((a) => a.status.taunt > 0) ?? (u.intent?.target === undefined ? null : b.units[u.intent.target].state === 'up' ? b.units[u.intent.target] : null);
+/** Damage of one blow of an enemy's next move, exactly as it will arrive; only block still stands in its way. */
 export function attackPreview(b: BattleState, u: Unit): number {
   const e = moveOf(u)?.effects.find((x) => x.type === 'damage') as Extract<Effect, { type: 'damage' }> | undefined;
-  if (!e) return 0;
-  const n = outgoing(b, foeSource(u), e.per === 'block' ? u.block * e.value : e.value, u.status.power > 0, u.status.weak > 0);
-  return Math.round(n * (u.status.focus > 0 ? 2 : 1));
+  return e ? blow(b, foeSource(u), e.per === 'block' ? u.block * e.value : e.value, e.target === 'one' ? preyOf(b, u) : null) : 0;
 }
-const foeSource = (u: Unit): Source => ({ side: u.side, atk: u.atk, luck: u.luck, unit: u.index, scale: P.enemyAttack / 10 });
-/** Real strength of one blow of an enemy, for descriptions of its moves. */
-export const foeDamage = (b: BattleState, u: Unit, base: number) => Math.round(outgoing(b, foeSource(u), base, u.status.power > 0, u.status.weak > 0));
 export const PLAIN: Move = { name: '攻撃', icon: 'attack', effects: [{ type: 'damage', target: 'one', value: 10 }] };
 /** The move an enemy has announced; sealed enemies fall back to a plain blow. */
 export function moveOf(u: Unit): Move | null {
   if (u.intent?.type !== 'move') return null;
   const m = foeOf(u.defId).moves[u.intent.move ?? 0] ?? PLAIN;
   return m.special && u.status.seal > 0 ? PLAIN : m;
-}
-/** Which warrior visibly swings when a card is played (presentation only). */
-function strikerIndex(b: BattleState): number {
-  const us = alive(b, 'ally');
-  return us.length ? us[(b.discard.length + b.turn) % us.length].index : 0;
 }
 /** The number a scaling card counts right now. */
 export function countPer(b: BattleState, per: Per, target?: Unit | null): number {
@@ -181,7 +192,7 @@ export function countPer(b: BattleState, per: Per, target?: Unit | null): number
 }
 const OF_TARGET: Per[] = ['poison', 'doom', 'ills'];
 export const isAttacking = (u: Unit): boolean => u.status.stun === 0 && (u.intent?.type === 'technique'
-  ? WARRIORS[u.defId].technique.effects.some((e) => e.type === 'damage') : u.intent?.type === 'capture' || !!moveOf(u)?.effects.some((e) => e.type === 'damage'));
+  ? techniqueOf(u).effects.some((e) => e.type === 'damage') : u.intent?.type === 'capture' || !!moveOf(u)?.effects.some((e) => e.type === 'damage'));
 /** Whether a card's condition holds. Conditions about the target are false until one is known. */
 export function holds(b: BattleState, w: Cond, t?: Unit | null): boolean {
   const l = payer(b);
@@ -205,14 +216,18 @@ export function livePreview(b: BattleState, h: HandCard): string | null {
   const n = e.value * (countPer(b, e.per) - (e.per === 'hand' ? 1 : 0));
   return String(e.type === 'damage' ? cardDamage(b, n - (e.per === 'kenki' ? b.kenki : 0), c) : Math.round(n));
 }
-/** Doom, traps and ripostes grow with strength; this is what a card really inflicts. */
-export const scaledStatus = (b: BattleState, s: StatusId, n: number, card?: CardDef, atk = partyAverage(b, 'atk')): number =>
-  !SCALED.includes(s) ? n : Math.round(((n * atk) / P.atkBaseline) * (s === 'doom' ? 1 + schoolPct(b, card) / 100 : 1));
+/** Flat bonuses included: what a card or technique of the player really inflicts, blocks and heals. */
+export function realStatus(b: BattleState, s: StatusId, n: number, card?: CardDef): number {
+  const mod = (m: LeaderMod) => leaderMod(b, 'ally', m);
+  return s === 'doom' ? n + mod('doomBonus') + (card?.school === 'magic' ? mod('magicBonus') : 0) : s === 'trap' ? n + mod('trapBonus') : s === 'poison' ? n + mod('poisonBonus') : s === 'bleed' ? n + mod('bleedBonus') : n;
+}
+export const realBlock = (b: BattleState, n: number) => (n > 0 ? Math.max(1, n + leaderMod(b, 'ally', 'blockBonus')) : n);
+export const realHeal = (b: BattleState, n: number) => n + leaderMod(b, 'ally', 'healBonus');
 export const shikiSlots = (b: BattleState) => P.shikiSlots + leaderMod(b, 'ally', 'shikiSlots');
 /** What one familiar does at the end of a turn, or when it is released. */
 export function shikiPower(b: BattleState, k: Shiki, released: boolean): number {
-  const d = SHIKI[k], n = (released ? d.release : d.turn) + (released && k === 'wind' ? 0 : leaderMod(b, 'ally', 'shikiBonus'));
-  return k === 'fire' || k === 'dark' ? Math.round((n * partyAverage(b, 'atk')) / P.atkBaseline) : n;
+  const d = SHIKI[k];
+  return (released ? d.release : d.turn) + (released && k === 'wind' ? 0 : leaderMod(b, 'ally', 'shikiBonus'));
 }
 
 // ---------- state changes ----------
@@ -284,6 +299,7 @@ class Runner {
   burnt() {
     if (this.b.phase !== 'player') return;
     this.blockAll(this.mod('exhaustBlock'));
+    this.addMana(this.mod('exhaustMana'));
     this.sting('enemy', this.mod('exhaustStrike'));
     if (this.b.phase === 'player') this.draw(this.mod('exhaustDraw'));
   }
@@ -292,6 +308,7 @@ class Runner {
     if (n <= 0) return;
     this.b.mana = Math.max(0, this.b.mana - n);
     this.blockAll(Math.floor((n / 10) * this.mod('manaBlock')));
+    this.strayHit(Math.floor((n / 10) * this.mod('manaStrike')));
   }
   summon(k: Shiki) {
     const b = this.b;
@@ -299,6 +316,7 @@ class Runner {
     if (b.phase !== 'player') return;
     b.shiki.push(k);
     this.emit({ type: 'shiki', text: `${SHIKI[k].name}を呼び出した` });
+    this.blockAll(this.mod('summonBlock'));
   }
   release(n: number) {
     for (; n > 0 && this.b.shiki.length && this.b.phase === 'player'; n--) this.act(this.b.shiki.shift()!, true);
@@ -363,44 +381,32 @@ class Runner {
     else if (!alive(b, 'ally').length) b.phase = 'lost';
     if (b.phase !== 'player') this.emit({ type: 'end' });
   }
-  strike(src: Source, target: Unit, base: number, flags: { power: boolean; weak: boolean; pierce?: boolean; drain?: number; spare?: boolean }) {
-    const { b } = this;
+  strike(src: Source, target: Unit, value: number, o: { pierce?: boolean; drain?: number; spare?: boolean } = {}) {
+    const { b } = this, attacker = b.units[src.unit];
     if (target.state !== 'up' || b.phase !== 'player') return;
-    if (target.status.stun === 0) {
-      const evade = Math.min(P.evasionCap, target.luck * P.evasionPerLuck + leaderMod(b, target.side, 'evasion'));
-      const shadow = target.status.evade > 0;
-      if (shadow) target.status.evade--;
-      if (shadow || rand(this.rng) * 100 < evade) {
-        this.emit({ type: 'dodge', from: src.unit, to: target.index });
-        if (target.side === 'ally' && src.side === 'enemy') this.prick(b.units[src.unit], this.mod('evadeStrike'));
-        return;
-      }
+    if (target.status.evade > 0 && target.status.stun === 0) {
+      target.status.evade--;
+      this.emit({ type: 'dodge', from: src.unit, to: target.index });
+      if (target.side === 'ally' && src.side === 'enemy') { b.next.draw += this.mod('evadeDraw'); this.prick(attacker, this.mod('evadeStrike')); }
+      return;
     }
-    const crit = rand(this.rng) * 100 < Math.min(P.critCap, src.luck * P.critPerLuck + leaderMod(b, src.side, 'crit'));
-    let dmg = outgoing(b, src, base, flags.power, flags.weak);
-    if (crit) dmg *= P.critMultiplier;
-    const focused = src.card ? alive(b, 'ally').find((u) => u.status.focus > 0) : b.units[src.unit].status.focus > 0 ? b.units[src.unit] : undefined;
-    if (focused) { dmg *= 2; focused.status.focus--; }
-    if (target.status.vuln > 0) dmg *= P.vulnMultiplier + (target.side === 'enemy' ? this.mod('vulnPct') / 100 : 0);
-    if (alive(b, target.side).some((u) => u !== target && passive(u, 'guardian'))) dmg *= 0.5;
-    if (!flags.pierce) dmg *= 1 - Math.min(P.defCap, target.def * P.defPerPoint);
-    dmg = Math.max(1, Math.round(dmg * (1 - leaderMod(b, target.side, 'guardPct') / 100)));
+    let dmg = blow(b, src, value, target);
+    const heavy = !!src.crit || attacker.status.focus > 0;
+    if (attacker.status.focus > 0) attacker.status.focus--;
     if (target.status.mist > 0) dmg = 1;
-    const blocked = flags.pierce ? 0 : Math.min(target.block, dmg);
+    const blocked = o.pierce ? 0 : Math.min(target.block, dmg);
     target.block -= blocked;
-    const dealt = Math.min(flags.spare ? target.hp - 1 : target.hp, dmg - blocked + (target.status.mist > 0 ? 0 : target.status.bleed));
+    const dealt = Math.min(o.spare ? target.hp - 1 : target.hp, dmg - blocked + (target.status.mist > 0 ? 0 : target.status.bleed));
     this.loseHp(target, dealt);
-    this.emit({ type: 'attack', from: src.unit, to: target.index, amount: dealt, blocked, crit: crit || !!focused });
-    const attacker = b.units[src.unit];
-    const drain = (flags.drain ?? 0) + leaderMod(b, src.side, 'drainPct');
-    if (drain && dealt && attacker.state === 'up') this.heal(attacker, Math.round((dealt * drain) / 100));
+    this.emit({ type: 'attack', from: src.unit, to: target.index, amount: dealt, blocked, crit: heavy });
+    if (o.drain && dealt && attacker.state === 'up') this.heal(attacker, Math.round((dealt * o.drain) / 100));
     if (target.hp > 0) {
       if (src.card && target.side === 'enemy') { this.status(target, 'bleed', this.mod('attackBleed')); this.status(target, 'poison', this.mod('attackPoison')); }
       if (dealt && passive(attacker, 'venom')) this.status(target, 'poison', passive(attacker, 'venom'));
       if (dealt && passive(attacker, 'cutting')) this.status(target, 'bleed', passive(attacker, 'cutting'));
     }
     if (dealt && target.side === 'ally' && passive(attacker, 'steal')) { attacker.stolen += passive(attacker, 'steal'); this.emit({ type: 'steal', from: attacker.index, amount: passive(attacker, 'steal') }); }
-    const thorns = attacker.side === target.side ? 0 : leaderMod(b, target.side, 'thorns') + target.status.thorns + target.status.riposte;
+    const thorns = attacker.side === target.side ? 0 : leaderMod(b, target.side, 'thorns') + own(target, 'selfThorns') + target.status.thorns + target.status.riposte;
     this.checkDown(target);
     if (thorns && attacker.state === 'up' && b.phase === 'player') {
       const n = Math.min(attacker.hp, thorns);
@@ -410,16 +416,15 @@ class Runner {
     }
   }
   heal(u: Unit, n: number) {
-    const got = Math.min(n, u.maxHp - u.hp);
-    if (u.state !== 'up' || got <= 0) return;
+    const got = Math.min(n > 0 && u.side === 'ally' ? realHeal(this.b, n) : n, u.maxHp - u.hp);
+    if (u.state !== 'up' || n <= 0 || got <= 0) return;
     u.hp += got;
     this.emit({ type: 'heal', to: u.index, amount: got });
   }
   block(u: Unit, n: number) {
     if (u.state !== 'up' || n <= 0) return;
-    const v = Math.round(n * (1 + leaderMod(this.b, u.side, 'blockPct') / 100));
-    u.block += v;
-    this.emit({ type: 'block', to: u.index, amount: v });
+    u.block += n;
+    this.emit({ type: 'block', to: u.index, amount: n });
   }
   status(u: Unit, s: StatusId, n: number) {
     if (u.state !== 'up' || n <= 0) return;
@@ -427,16 +432,7 @@ class Runner {
     this.emit({ type: 'status', to: u.index, amount: n, text: s });
   }
   /** Bonuses apply to what the player's cards and techniques inflict. */
-  inflict(src: Source, t: Unit, s: StatusId, n: number) {
-    if (src.side === 'ally' && SCALED.includes(s)) n = Math.round((n * src.atk) / P.atkBaseline);
-    if (src.side === 'ally' && t.side === 'enemy') {
-      if (s === 'doom') n = Math.round(n * (1 + schoolPct(this.b, src.card) / 100)) + this.mod('doomBonus');
-      if (s === 'trap') n += this.mod('trapBonus');
-      if (s === 'poison') n += this.mod('poisonBonus');
-      if (s === 'bleed') n += this.mod('bleedBonus');
-    }
-    this.status(t, s, n);
-  }
+  inflict(src: Source, t: Unit, s: StatusId, n: number) { this.status(t, s, src.side === 'ally' && t.side === 'enemy' ? realStatus(this.b, s, n, src.card) : n); }
   apply(e: Effect, src: Source, target: Unit | null, times = 1) {
     const { b } = this;
     // A confused enemy lashes out at its own side, or at itself when nobody else is left.
@@ -444,9 +440,6 @@ class Runner {
     const foes = () => (lost ? (lost.length ? lost.filter((u) => u.state === 'up') : [b.units[src.unit]]) : alive(b, other(src.side)));
     const mine = () => alive(b, src.side);
     const caster = src.technique ?? (src.side === 'enemy' ? b.units[src.unit] : undefined);
-    const flags = caster
-      ? { power: caster.status.power > 0, weak: caster.status.weak > 0 }
-      : { power: partyHas(b, 'power'), weak: partyHas(b, 'weak') };
     const foe = () => (lost ? pick(this.rng, foes()) ?? null : target && target.side !== src.side && target.state === 'up' ? target : null);
     const self = caster ?? b.units[src.unit];
     const friend = () => (target && target.side === src.side && target.state === 'up' ? target : self);
@@ -460,14 +453,14 @@ class Runner {
             if (!t) continue;
             const n = e.per && OF_TARGET.includes(e.per) ? e.value * countPer(b, e.per, t) : e.per === 'block' && src.side === 'enemy' ? e.value * self.block : e.value * (e.flurry ? 1 : times);
             const twice = (e.versus && t.status[e.versus] > 0) || (e.first && b.count.attacks === 0) || (e.when && holds(b, e.when, t));
-            this.strike(src, t, n * (twice ? 2 : 1), { ...flags, pierce: e.pierce, drain: e.drain, spare: e.spare });
+            this.strike(src, t, n * (twice ? 2 : 1), { pierce: e.pierce, drain: e.drain, spare: e.spare });
             if (e.killEnergy && t.state === 'down' && b.phase === 'player') { b.energy += e.killEnergy; this.emit({ type: 'resource' }); }
           }
         }
         break;
       case 'drawDamage':
         if (src.side === 'ally') this.draw(e.draw);
-        { const t = foe(); if (t) this.strike(src, t, e.value, flags); }
+        { const t = foe(); if (t) this.strike(src, t, e.value); }
         break;
       case 'block': case 'heal': case 'status': {
         for (let i = 0; i < (e.type === 'status' ? e.hits ?? 1 : 1); i++) {
@@ -478,7 +471,7 @@ class Runner {
             : e.target === 'random' ? (foes().length ? [pick(this.rng, foes())] : []) : [foe()];
           for (const t of ts) {
             if (!t) continue;
-            if (e.type === 'block') this.block(t, Math.round(e.value * times));
+            if (e.type === 'block') { const n = Math.round(e.value * times); this.block(t, src.side === 'ally' ? realBlock(b, n) : Math.round(n * (1 + P.foeBlowPerLevel * (self.level - 1)))); }
             else if (e.type === 'heal') this.heal(t, e.value);
             else this.inflict(src, t, e.status, e.value * (e.stack && t.status[e.status] > 0 ? 2 : 1));
           }
@@ -550,7 +543,7 @@ class Runner {
         if (e.what === 'choose') { this.ask({ act: e.type, from: 'hand', uids: b.hand.map((c) => c.uid), offer: [], min: e.value, max: e.value, value: e.value, turnInto: e.turnInto }); break; }
         const cards = e.what === 'all' ? [...b.hand] : shuffle(this.rng, b.hand).slice(0, e.value);
         this[e.type](cards);
-        for (let i = 0; i < cards.length; i++) { if (e.sting) this.strayHit(Math.round((e.sting * src.atk) / P.atkBaseline)); if (e.turnInto) this.add(e.turnInto, 'hand'); }
+        for (let i = 0; i < cards.length; i++) { if (e.sting) this.strayHit(e.sting); if (e.turnInto) this.add(e.turnInto, 'hand'); }
         break;
       }
       case 'fetch': this.ask({ act: 'fetch', from: e.from, uids: b[e.from].filter((c) => !e.attack || isAttack(CARDS[c.id])).map((c) => c.uid), offer: [], min: e.value, max: e.value, value: e.value, free: e.free }); break;
@@ -592,7 +585,7 @@ class Runner {
   /** Works through the card being played until it is done or waits for a choice. */
   resume() {
     const b = this.b, p = b.playing!, card = CARDS[p.used.id];
-    const src = { ...cardSource(b, card), unit: p.from };
+    const src = { ...cardSource(b, card), unit: b.units[p.from].state === 'up' ? p.from : payer(b)?.index ?? p.from };
     while (p.queue.length && b.phase === 'player' && !b.choice) { const { effect, times } = p.queue.shift()!; this.apply(effect, src, p.target === null ? null : b.units[p.target], times); }
     if (b.choice && b.phase === 'player') return;
     // Tokens simply vanish; they do not count as cards used up. The pile is filled after the effect, so a card can never draw itself.
@@ -606,11 +599,11 @@ class Runner {
     this.afterCard(card, !!card.once);
   }
   technique(u: Unit, target: Unit | null) {
-    const t = WARRIORS[u.defId].technique;
+    const t = techniqueOf(u);
     this.emit({ type: 'technique', from: u.index, text: t.name });
     for (const e of t.effects) {
       if (u.state !== 'up' || this.b.phase !== 'player') break;
-      this.apply(e, { side: u.side, atk: u.atk, luck: u.luck, unit: u.index, technique: u }, target);
+      this.apply(e, { side: u.side, unit: u.index, technique: u }, target);
     }
   }
   bite(u: Unit, n: number) {
@@ -624,7 +617,7 @@ class Runner {
     for (const u of alive(this.b, side)) {
       if (this.b.phase !== 'player') return;
       if (u.status.regen > 0) this.heal(u, u.status.regen--);
-      if (u.status.poison > 0) this.bite(u, u.status.poison--);
+      if (u.status.poison > 0) this.bite(u, side === 'enemy' && this.mod('poisonKeep') ? u.status.poison : u.status.poison--);
       if (u.state === 'up' && u.status.doom >= u.hp && this.b.phase === 'player') { u.hp = 0; this.emit({ type: 'doom', to: u.index }); this.checkDown(u, 'doom'); }
     }
   }
@@ -644,8 +637,10 @@ class Runner {
   turnBonuses(side: Side) {
     const bl = leaderMod(this.b, side, 'turnBlock');
     const he = leaderMod(this.b, side, 'turnHeal');
-    for (const u of alive(this.b, side)) { this.block(u, bl); if (he) this.heal(u, he); }
+    for (const u of alive(this.b, side)) { this.block(u, bl + own(u, 'selfBlock')); this.heal(u, he + own(u, 'selfHeal')); }
+    if (side === 'ally' && this.mod('mendTurn')) this.heal(this.mostHurt(), this.mod('mendTurn'));
   }
+  mostHurt() { return [...alive(this.b, 'ally')].sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp)[0]; }
   chooseIntents() {
     const allies = alive(this.b, 'ally');
     const weakest = [...allies].sort((x, y) => x.hp - y.hp)[0];
@@ -665,7 +660,7 @@ class Runner {
     const b = this.b;
     b.turn++;
     b.captureUsed = false;
-    b.count.attacks = b.count.turnCards = b.count.discarded = 0; b.count.emptied = b.count.tech = b.count.shuffled = b.count.tenth = false;
+    b.count.attacks = b.count.skills = b.count.bigs = b.count.turnCards = b.count.discarded = 0; b.count.emptied = b.count.tech = b.count.shuffled = b.count.tenth = false;
     if (b.turn > 1) { this.clearBlock('ally'); this.addMana(b.manaRegen + this.mod('manaRegen') + b.next.mana); }
     for (const u of alive(b, 'ally')) u.status.riposte = u.status.mist = 0;
     b.energy = Math.max(0, b.energyPerTurn + this.mod('turnEnergy') + (b.turn === 1 ? this.mod('startEnergy') : 0) + b.next.energy);
@@ -676,6 +671,7 @@ class Runner {
     this.turnBonuses('ally');
     this.blockAll(shield);
     for (const u of alive(b, 'ally')) this.status(u, 'riposte', this.mod('riposteTurn'));
+    if (b.turn % 3 === 0) for (const u of alive(b, 'ally')) this.status(u, 'evade', own(u, 'selfEvade3'));
     this.addKenki(this.mod('kenkiTurn'));
     if (b.turn === 3) this.blockAll(this.mod('thirdBlock'));
     this.upkeep('ally');
@@ -684,7 +680,7 @@ class Runner {
     this.chooseIntents();
     for (let i = this.mod('turnShiki'); i > 0; i--) this.summon(pick(this.rng, KINDS));
     this.draw(cards);
-    for (let i = this.mod('turnStar'); i > 0; i--) this.add('t_shuriken', 'hand');
+    for (let i = this.mod('turnStar') + (b.turn === 1 ? this.mod('startStar') : 0); i > 0; i--) this.add('t_shuriken', 'hand');
   }
   enemyTurn() {
     const b = this.b;
@@ -694,11 +690,6 @@ class Runner {
     this.clearBlock('enemy');
     this.turnBonuses('enemy');
     this.upkeep('enemy');
-    for (const u of alive(b, 'enemy')) {
-      this.block(u, passive(u, 'shell'));
-      const n = passive(u, 'ritual');
-      if (n) { u.grow += n; this.emit({ type: 'grow', to: u.index, amount: n }); }
-    }
     for (const u of b.units.filter((x) => x.side === 'enemy')) {
       if (b.phase !== 'player') return;
       if (u.state !== 'up' || !u.intent) continue;
@@ -722,11 +713,17 @@ class Runner {
       if (strikes && type !== 'capture' && u.status.confuse > 0) u.status.confuse--;
       u.intent = null;
     }
+    // Last, so that the blow the player saw announced is the blow that lands.
+    for (const u of alive(b, 'enemy')) {
+      this.block(u, passive(u, 'shell'));
+      const n = passive(u, 'ritual');
+      if (n) { u.grow += n; this.emit({ type: 'grow', to: u.index, amount: n }); }
+    }
     this.foesMove = false;
     // Vulnerability on enemies is spent after the player has had a full turn to exploit it.
     this.decay('enemy', ['power', 'weak', 'stun', 'vuln', 'seal']);
     this.decay('ally', ['vuln', 'taunt']);
-    for (const u of b.units) u.status.bleed = Math.floor(u.status.bleed / 2);
+    for (const u of b.units) if (u.side === 'ally' || !this.mod('bleedKeep')) u.status.bleed = Math.floor(u.status.bleed / 2);
   }
   /** Traps wait for the first attack of whoever they were laid for. */
   springTrap(u: Unit) {
@@ -745,16 +742,28 @@ class Runner {
   afterCard(card: CardDef, gone: boolean) {
     const { b } = this;
     b.count.cards++; b.count.turnCards++;
+    if (card.energy >= 2) { b.count.bigs++; this.blockAll(this.mod('bigBlock')); }
     if (isAttack(card)) {
       b.count.attacks++; b.count.firstAttack = true;
       this.blockAll(this.mod('attackBlock'));
+      if (this.mod('critGauge') && b.crit < P.critFull) { b.crit = Math.min(P.critFull, b.crit + this.mod('critGauge')); this.emit({ type: 'crit', amount: b.crit }); }
+      if (b.phase === 'player' && this.mod('attackHeal')) this.heal(this.mostHurt(), this.mod('attackHeal'));
+      if (b.count.attacks === 1 && (this.mod('openerWeak') || this.mod('openerVuln'))) {
+        const t = [...alive(b, 'enemy')].sort((x, y) => y.hp - x.hp)[0];
+        if (t) { this.status(t, 'weak', this.mod('openerWeak')); this.status(t, 'vuln', this.mod('openerVuln')); }
+      }
       if (b.count.attacks % 3 === 0 && b.phase === 'player') {
         this.blockAll(this.mod('combo3Block'));
         this.sting('enemy', this.mod('combo3Strike'));
         if (this.mod('comboEnergy')) { b.energy += this.mod('comboEnergy'); this.emit({ type: 'resource' }); }
         if (b.phase === 'player') this.draw(this.mod('combo3Draw'));
       }
-    } else for (const u of alive(b, 'enemy')) { const n = passive(u, 'shun'); if (n) { u.grow += n; this.emit({ type: 'grow', to: u.index, amount: n }); } }
+    } else {
+      b.count.skills++;
+      this.blockAll(this.mod('skillBlock'));
+      if (this.mod('skillMana')) { this.addMana(this.mod('skillMana')); this.emit({ type: 'resource' }); }
+      for (const u of alive(b, 'enemy')) { const n = passive(u, 'shun'); if (n) { u.grow += n; this.emit({ type: 'grow', to: u.index, amount: n }); } }
+    }
     if (gone) this.burnt();
     if (b.phase !== 'player') return;
     this.blockAll(this.mod('cardBlock'));
@@ -767,19 +776,18 @@ class Runner {
 const KINDS = Object.keys(SHIKI) as Shiki[];
 
 // ---------- public API ----------
-const freshArts = (): Pick<BattleState, 'kenki' | 'shiki' | 'echo' | 'freeTech' | 'choice' | 'playing' | 'gold' | 'afflicted' | 'next' | 'count'> => ({
-  kenki: 0, shiki: [], echo: { any: 0, attack: 0, skill: 0 }, freeTech: 0, choice: null, playing: null, gold: 0, afflicted: [], next: { energy: 0, draw: 0, block: 0, mana: 0 },
-  count: { attacks: 0, cards: 0, turnCards: 0, discarded: 0, wounded: false, firstAttack: false, emptied: false, tech: false, shuffled: false, tenth: false, secondWind: 0 },
+const freshArts = (): Pick<BattleState, 'crit' | 'kenki' | 'shiki' | 'echo' | 'freeTech' | 'choice' | 'playing' | 'gold' | 'afflicted' | 'next' | 'count'> => ({
+  crit: 0, kenki: 0, shiki: [], echo: { any: 0, attack: 0, skill: 0 }, freeTech: 0, choice: null, playing: null, gold: 0, afflicted: [], next: { energy: 0, draw: 0, block: 0, mana: 0 },
+  count: { attacks: 0, skills: 0, bigs: 0, cards: 0, turnCards: 0, discarded: 0, wounded: false, firstAttack: false, emptied: false, tech: false, shuffled: false, tenth: false, secondWind: 0 },
 });
 export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState; events: BattleEvent[] } {
   let uid = 1;
   const cards: HandCard[] = s.deck.map((id) => ({ uid: uid++, id }));
   const unit = (seed: UnitSeed, side: Side, index: number, leader: boolean): Unit => {
-    const def = WARRIORS[seed.defId];
-    const st = statsAt(seed.defId, seed.level);
+    const def = WARRIORS[seed.defId], hp = maxHpAt(seed.defId, seed.level);
     return {
       index, side, leader, warriorId: seed.warriorId, defId: seed.defId, name: def.name, level: seed.level,
-      maxHp: st.hp, hp: seed.hp ?? st.hp, block: 0, atk: st.atk, def: st.def, luck: st.luck, capturable: def.capturable,
+      maxHp: hp, hp: seed.hp ?? hp, block: 0, capturable: def.capturable, mods: side === 'ally' ? sumMods(traitsAt(seed.defId, seed.level, seed.path).map((t) => t.mods)) : {}, path: seed.path,
       status: freshStatus(), state: 'up', intent: null, charge: 1 + (index % 2), step: index % 3, grow: 0, stolen: 0,
     };
   };
@@ -802,8 +810,10 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
     for (const u of alive(battle, side)) {
       r.block(u, leaderMod(battle, side, 'startBlock'));
       r.status(u, 'power', leaderMod(battle, side, 'openingPower'));
-      r.status(u, 'evade', leaderMod(battle, side, 'startEvade') + passive(u, 'evade'));
+      r.status(u, 'evade', leaderMod(battle, side, 'startEvade') + passive(u, 'evade') + own(u, 'selfEvade'));
       r.status(u, 'thorns', passive(u, 'thorns'));
+      r.status(u, 'taunt', own(u, 'selfTaunt'));
+      if (side === 'ally' && u.leader) r.status(u, 'focus', leaderMod(battle, side, 'startFocus'));
     }
     for (const u of alive(battle, other(side))) {
       for (const [mod, id] of [['openingWeak', 'weak'], ['openingVuln', 'vuln'], ['openingPoison', 'poison'], ['openingBleed', 'bleed'], ['openingDoom', 'doom'], ['openingSeal', 'seal']] as const) {
@@ -829,12 +839,13 @@ function resolveTarget(b: BattleState, effects: Effect[], target: number | null)
 export function playCard(b: BattleState, uid: number, target: number | null, rng: HasRng): BattleEvent[] | null {
   const i = b.hand.findIndex((c) => c.uid === uid);
   if (i < 0 || !canPlay(b, b.hand[i])) return null;
-  const card = CARDS[b.hand[i].id], effects = effectsOf(card), cost = costOf(b, b.hand[i]);
+  const card = CARDS[b.hand[i].id], effects = effectsOf(card), cost = costOf(b, b.hand[i]), crit = isAttack(card) && critReady(b);
   const t = resolveTarget(b, effects, target);
   if (t === false) return null;
-  const r = new Runner(b, rng), from = strikerIndex(b);
+  const r = new Runner(b, rng), from = payer(b).index;
   const [used] = b.hand.splice(i, 1);
-  b.playing = { used, from, target: t?.index ?? null, queue: [], felled: 0 };
+  b.playing = { used, from, target: t?.index ?? null, queue: [], felled: 0, crit };
+  if (crit) b.crit = 0;
   r.emit({ type: 'card', from, text: card.name });
   b.energy -= cost;
   if (card.gold) { b.gold -= goldCost(b, card); r.emit({ type: 'gold', amount: -goldCost(b, card) }); }
@@ -880,7 +891,7 @@ export function choose(b: BattleState, uids: number[], rng: HasRng): BattleEvent
 export function useTechnique(b: BattleState, index: number, target: number | null, rng: HasRng): BattleEvent[] | null {
   const u = b.units[index];
   if (!u || !canUseTechnique(b, u)) return null;
-  const t = resolveTarget(b, WARRIORS[u.defId].technique.effects, target);
+  const t = resolveTarget(b, techniqueOf(u).effects, target);
   if (t === false) return null;
   const r = new Runner(b, rng), cost = techniqueCost(b, u);
   if (b.freeTech > 0) b.freeTech--;
@@ -927,6 +938,17 @@ export function endTurn(b: BattleState, rng: HasRng): BattleEvent[] | null {
 
 export function retreat(b: BattleState): void {
   if (b.phase === 'player') b.phase = 'lost';
+}
+
+/** What a card or technique would do to one enemy, worked out on a copy of the battle. Null when chance decides. */
+export function foresee(b: BattleState, act: { uid: number } | { unit: number }, target: number): { loss: number; blocked: number; down: boolean } | null {
+  const h = 'uid' in act ? b.hand.find((c) => c.uid === act.uid) : null;
+  const effects = 'uid' in act ? (h ? effectsOf(CARDS[h.id]) : []) : techniqueOf(b.units[act.unit]).effects;
+  if (!effects.some((e) => ['damage', 'drawDamage', 'execute', 'gouge'].includes(e.type)) || effects.some((e) => ('target' in e && e.target === 'random') || ('per' in e && e.per === 'dice'))) return null;
+  const x: BattleState = JSON.parse(JSON.stringify(b)), rng = { rng: 1 };
+  const ev = 'uid' in act ? playCard(x, act.uid, target, rng) : useTechnique(x, act.unit, target, rng);
+  const mine = ev?.filter((e) => e.type === 'attack' && e.to === target && (e.from === undefined ? effects.some((q) => q.type === 'execute' || q.type === 'gouge') : b.units[e.from].side === 'ally')) ?? [];
+  return ev ? { loss: mine.reduce((n, e) => n + (e.amount ?? 0), 0), blocked: mine.reduce((n, e) => n + (e.blocked ?? 0), 0), down: x.units[target].state !== 'up' } : null;
 }
 
 /** Fills in what battles saved by an older version lack. */

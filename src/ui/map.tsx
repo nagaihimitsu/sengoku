@@ -9,7 +9,9 @@ import { BUILDINGS, MAP_SIZE, ROADS, TERRITORIES, TERRITORY_IDS } from '../data/
 import * as G from '../engine/strategy';
 import { siteStatus } from '../engine/sites';
 import type { FactionId, GameState } from '../engine/types';
-import { HpBar, Sprite } from './common';
+import { Crest, Icon } from './kit';
+import { calm } from './settings';
+import { Face, HpBar } from './warriors';
 
 const { width: W, height: H } = MAP_SIZE;
 const ROOF: Record<FactionId, string> = { red: roofRed, blue: roofBlue, yellow: roofYellow, neutral: roofNeutral };
@@ -29,10 +31,14 @@ function paint(c: HTMLCanvasElement, img: Record<string, HTMLImageElement>, owne
 }
 
 interface View { x: number; y: number; k: number }
-export function MapView({ g, selected, focus, onSelect }: { g: GameState; selected: string | null; focus: string | null; onSelect: (t: string | null) => void }) {
+export function MapView({ g, selected, focus, onSelect }: { g: GameState; selected: string | null; /** shown and centred, e.g. where a rival acts */ focus: string | null; onSelect: (t: string | null) => void }) {
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const [v, setV] = useState<View>({ x: 0, y: 0, k: 0.7 });
   const view = useRef(v);
+  const [glide, setGlide] = useState(false);
+  /** Places that have just changed hands, for the ripple in the new owner's colour. */
+  const [taken, setTaken] = useState<string[]>([]);
+  const owners = useRef(g.owner);
   const drag = useRef({ pts: new Map<number, { x: number; y: number }>(), moved: false });
   const ownerKey = TERRITORY_IDS.map((t) => g.owner[t][0]).join('');
 
@@ -51,6 +57,8 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
     const b = box.current!, d = TERRITORIES[t];
     move({ k, x: b.clientWidth / 2 - d.x * k, y: b.clientHeight * 0.42 - d.y * k });
   };
+  /** Like `center`, as a short movement the eye can follow. */
+  const glideTo = (t: string) => { if (!calm()) setGlide(true); center(t); };
   const zoomMid = (f: number) => zoomAt(box.current!.clientWidth / 2, box.current!.clientHeight / 2, f);
 
   useLayoutEffect(() => {
@@ -64,9 +72,18 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
     return () => { ro.disconnect(); b.removeEventListener('wheel', wheel); };
   }, []);
   useEffect(() => { let live = true; void loadImages().then((i) => { if (live && canvas.current) paint(canvas.current, i, g.owner); }).catch(() => {}); return () => { live = false; }; }, [ownerKey]);
-  useEffect(() => { if (focus) center(focus); }, [focus]);
+  useEffect(() => { if (focus) glideTo(focus); }, [focus]);
+  useEffect(() => { if (!glide) return; const t = setTimeout(() => setGlide(false), 460); return () => clearTimeout(t); }, [glide, focus]);
+  useEffect(() => {
+    const now = TERRITORY_IDS.filter((t) => owners.current[t] !== g.owner[t]);
+    owners.current = { ...g.owner };
+    if (!now.length) return;
+    setTaken(now);
+    const t = setTimeout(() => setTaken([]), 1700);
+    return () => clearTimeout(t);
+  }, [ownerKey]);
 
-  const down = (e: PointerEvent) => { const d = drag.current; if (!d.pts.size) d.moved = false; d.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  const down = (e: PointerEvent) => { const d = drag.current; setGlide(false); if (!d.pts.size) d.moved = false; d.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
   const onMove = (e: PointerEvent) => {
     const d = drag.current, p = d.pts.get(e.pointerId);
     if (!p) return;
@@ -86,48 +103,51 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
 
   const targets = new Set(g.phase === 'player' && !g.attacked ? G.targetsOf(g, g.player) : []);
   const near = selected ? TERRITORIES[selected].adjacent : [];
-  const inv = Math.min(1.35, Math.max(0.7, 0.95 / v.k));
+  const inv = Math.min(1.3, Math.max(0.62, 0.95 / v.k)), attack = !!selected && targets.has(selected);
   return (
-    <div class="map" ref={box} onPointerDown={down} onPointerMove={onMove} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onClick={click(null)}>
-      <div class="world" style={{ width: `${W}px`, height: `${H}px`, transform: `translate(${v.x}px,${v.y}px) scale(${v.k})`, '--inv': inv }}>
+    <div class={`map ${v.k < 0.56 ? 'far' : ''}`} ref={box} onPointerDown={down} onPointerMove={onMove} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onClick={click(null)}>
+      <div class={`world ${glide ? 'glide' : ''}`} style={{ width: `${W}px`, height: `${H}px`, transform: `translate(${v.x}px,${v.y}px) scale(${v.k})`, '--inv': inv }}>
         <canvas ref={canvas} width={W} height={H} />
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
           {ROADS.map((r) => {
-            const f = g.owner[r.a], own = f !== 'neutral' && f === g.owner[r.b], hot = selected === r.a || selected === r.b;
+            const f = g.owner[r.a], own = f !== 'neutral' && f === g.owner[r.b], hot = selected === r.a || selected === r.b, from = selected === r.a ? r.b : r.a;
+            const march = hot && attack && g.owner[from] === g.player;
             return <g key={r.a + r.b}>
-              {own && <path d={r.path} class="road own" style={{ '--c': FACTIONS[f].color }} />}
+              {own && <><path d={r.path} class="road bed" /><path d={r.path} class="road own" style={{ '--c': FACTIONS[f].color }} /></>}
               {!own && !r.painted && <path d={r.path} class="road link" />}
-              {hot && <path d={r.path} class="road hot" />}
+              {hot && <path d={r.path} class={`road ${march ? 'march' : 'hot'}`} />}
             </g>;
           })}
           {TERRITORY_IDS.map((t) => {
             const d = TERRITORIES[t], f = g.owner[t], castle = d.kind !== 'circle';
-            return <g key={t} transform={`translate(${d.x} ${d.y})`} class={`space ${d.kind}`} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}>
+            return <g key={t} transform={`translate(${d.x} ${d.y})`} class={`space ${d.kind} ${f}`} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}>
               {targets.has(t) && <ellipse class="ring" rx={castle ? 46 : 31} ry={castle ? 24 : 18} />}
               {(f !== 'neutral' || castle) && <><ellipse class="rim" rx={castle ? 36 : 23} ry={castle ? 17 : 12} /><ellipse class="disc" rx={castle ? 31 : 18.5} ry={castle ? 13 : 8.5} /></>}
-              {selected === t && <ellipse class="chosen" rx={castle ? 44 : 30} ry={castle ? 22 : 17} />}
+              {selected === t && <ellipse class={`chosen ${attack ? 'foe' : ''}`} rx={castle ? 44 : 30} ry={castle ? 22 : 17} />}
               {focus === t && <ellipse class="flash" rx="70" ry="40" />}
+              {taken.includes(t) && [0, 1].map((n) => <ellipse key={n} class="ripple" style={{ '--i': n }} rx="60" ry="34" />)}
             </g>;
           })}
         </svg>
         {[...TERRITORY_IDS].sort((a, b) => TERRITORIES[a].y - TERRITORIES[b].y).map((t) => {
-          const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), story = siteStatus(g, t) === 'available';
+          const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), story = siteStatus(g, t) === 'available', target = targets.has(t), own = f === g.player;
           return (
-            <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${targets.has(t) ? 'target' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
-              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${targets.has(t) ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}`}>
-              {guard && <span class="pawn"><Sprite id={guard.defId} size={d.kind === 'circle' ? 46 : d.kind === 'castle' ? 58 : 54} />{G.hpShare(guard) < 1 && <HpBar w={guard} />}{story && <span class="emote">！</span>}</span>}
+            <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${f} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${target ? 'target' : ''} ${taken.includes(t) ? 'taken' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
+              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${target ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}`}>
+              {guard ? <span class="medal"><Face id={guard.defId} f={f} size={d.kind === 'castle' ? 46 : d.kind === 'landmark' ? 42 : 36} flip={!own} />{f !== 'neutral' && <Crest f={f} size={15} />}{target && <span class="sword"><Icon n="swords" /></span>}{G.hpShare(guard) < 1 && <HpBar w={guard} />}{story && <span class="emote">！</span>}</span>
+                : <span class={`medal empty ${own ? 'own' : ''}`}>{target ? <Icon n="swords" /> : own ? '空' : ''}</span>}
             </button>
           );
         })}
         {TERRITORY_IDS.map((t) => { // names sit above every figure so that none is covered
           const d = TERRITORIES[t], f = g.owner[t], st = siteStatus(g, t);
-          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <i>本拠</i>}{d.kind === 'landmark' && <i>名所</i>}{d.name}{st !== 'none' && <u class={st}>{st === 'done' ? '✓' : st === 'available' ? '！' : '？'}</u>}</span></span>;
+          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) || targets.has(t) ? 'near' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <Icon n="crown" />}{d.kind === 'landmark' && <Icon n="shrine" />}{d.name}{st !== 'none' && <u class={st}>{st === 'done' ? '✓' : st === 'available' ? '！' : '？'}</u>}</span></span>;
         })}
       </div>
       <div class="zoom" onClick={(e) => e.stopPropagation()}>
         <button type="button" aria-label="拡大" onClick={() => zoomMid(1.25)}>＋</button>
         <button type="button" aria-label="縮小" onClick={() => zoomMid(0.8)}>−</button>
-        <button type="button" aria-label="本拠を表示" onClick={() => center(FACTIONS[g.player].capital!)}>城</button>
+        <button type="button" aria-label="本拠を表示" onClick={() => glideTo(FACTIONS[g.player].capital!)}><Icon n="castle" /></button>
       </div>
     </div>
   );

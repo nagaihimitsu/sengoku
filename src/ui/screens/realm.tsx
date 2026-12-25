@@ -1,0 +1,38 @@
+import { FACTIONS, MAJORS } from '../../data/factions';
+import { TERRITORIES } from '../../data/territories';
+import { describeLeader } from '../../data/text';
+import { WARRIORS } from '../../data/warriors';
+import * as G from '../../engine/strategy';
+import type { FactionId, GameState } from '../../engine/types';
+import { Crest, Facts, fmt, Head, Icon, Modal } from '../kit';
+import { Face } from '../warriors';
+
+/** Money, blessings and the balance of power. */
+export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
+  const { income, salary } = G.forecast(g), net = income - salary, lands = G.territoriesOf(g, g.player), boons = lands.filter((t) => TERRITORIES[t].bonus);
+  const all = Object.keys(TERRITORIES).length;
+  return (
+    <Modal title="国の様子" wide page onClose={onClose}>
+      <Facts items={[['収入', `+${fmt(income)}`, 'pos'], ['俸禄', `-${fmt(salary)}`, 'neg'], ['差引／ターン', `${net > 0 ? '+' : ''}${fmt(net)}`, net < 0 ? 'neg' : 'pos']]} />
+      {net < 0 && <p class="bad alarm"><Icon n="gold" /><span>このままだと、あと{Math.max(0, Math.floor(g.money / -net))}ターンで金が尽きる。収入の倍率が高い者を領地に置くか、領地を増やそう。</span></p>}
+      <Head icon="land">天下の形勢</Head>
+      <div class="balance">{([g.player, ...MAJORS.filter((f) => f !== g.player), 'neutral'] as FactionId[]).map((f) => { const n = G.territoriesOf(g, f).length; return <div key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} class={g.eliminated.includes(f) ? 'gone' : ''}><Crest f={f} size={26} /><b>{FACTIONS[f].name}</b><i style={{ width: `${(n / all) * 100}%` }} /><span>{g.eliminated.includes(f) ? '滅亡' : `領地${n}・武将${G.roster(g, f).length}`}</span></div>; })}</div>
+      <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/2。2つとも落とすと、最後の戦いになる。</p>
+      {boons.length > 0 && <><Head icon="shrine">名所の加護</Head><ul class="effects">{boons.map((t) => <li key={t}><b>{TERRITORIES[t].name}</b>{describeLeader({ mods: TERRITORIES[t].bonus! })}</li>)}</ul></>}
+      <Head icon="gold" note="領地の収入 × 守将の倍率">領地の収入</Head>
+      <div class="ledger">{lands.map((t) => { const q = G.guardOf(g, t), v = G.territoryIncome(g, t); return <div key={t}>{q ? <Face id={q.defId} f={g.player} size={36} /> : <span class="face vacant" style={{ '--s': '36px' }}><Icon n="person" /></span>}<p><b>{TERRITORIES[t].name}</b><small>{q ? WARRIORS[q.defId].name : '守将なし'}　{TERRITORIES[t].income}×{Math.round((v / TERRITORIES[t].income) * 100)}%</small></p><strong>{fmt(v)}</strong></div>; })}</div>
+      {(G.perk(g, 'incomePct') > 0 || G.perk(g, 'salaryPct') > 0) && <p class="note">合計には家宝の効果（収入+{G.perk(g, 'incomePct')}%、俸禄-{G.perk(g, 'salaryPct')}%）を含む。</p>}
+      <Head icon="warriors">武将の俸禄</Head>
+      <div class="ledger">{G.roster(g, g.player).sort((a, b) => WARRIORS[b.defId].salary - WARRIORS[a.defId].salary).map((w) => <div key={w.id}><Face id={w.defId} f={g.player} size={36} /><p><b>{WARRIORS[w.defId].name}</b><small>Lv{w.level}</small></p><strong>{fmt(WARRIORS[w.defId].salary)}</strong></div>)}</div>
+    </Modal>
+  );
+}
+export function Chronicle({ g, onClose }: { g: GameState; onClose: () => void }) {
+  const turns = [...new Set(g.log.map((l) => l.turn))];
+  return (
+    <Modal title="戦記" wide page onClose={onClose}>
+      {!turns.length && <p class="note">まだ何も起きていない。</p>}
+      {turns.map((n) => <section key={n} class="chapter"><Head>第{n}ターン</Head><ul class="log">{g.log.filter((l) => l.turn === n).map((l, i) => <li key={i} class={l.important ? 'big' : ''} style={{ '--c': l.faction ? FACTIONS[l.faction].color : '#6b6a7c' }}>{l.faction && <Crest f={l.faction} size={20} />}<span>{l.text}</span></li>)}</ul></section>)}
+    </Modal>
+  );
+}

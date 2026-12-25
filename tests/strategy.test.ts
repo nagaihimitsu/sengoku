@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { expToNext } from '../src/data/config';
 import { FACTIONS, MAJORS } from '../src/data/factions';
+import { growthHp } from '../src/data/growth';
+import { maxHpAt } from '../src/engine/battle';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
-import { statsAt } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { GameState } from '../src/engine/types';
 
@@ -37,12 +38,12 @@ describe('map', () => {
     const s = game();
     expect(G.landBonus(s, 'neutral')).toEqual({});
     G.conquer(s, 'todai', 'blue'); G.conquer(s, 'koto', 'blue');
-    expect(G.landBonus(s, 'blue')).toEqual({ crit: 3, startBlock: 3 });
+    expect(G.landBonus(s, 'blue')).toEqual({ firstDraw: 1, startBlock: 3 });
     G.startAttack(s, 'n19', ids(s));
-    expect(s.battle!.land).toEqual({ ally: { crit: 3, startBlock: 3 }, enemy: {} });
+    expect(s.battle!.land).toEqual({ ally: { firstDraw: 1, startBlock: 3 }, enemy: {} });
     for (const u of s.battle!.units.filter((x) => x.side === 'ally')) expect(u.block).toBeGreaterThanOrEqual(3);
     s.owner.koto = 'red';
-    expect(G.landBonus(s, 'blue')).toEqual({ crit: 3 });
+    expect(G.landBonus(s, 'blue')).toEqual({ firstDraw: 1 });
   });
   it('gives the three factions equal starts', () => {
     const s = game();
@@ -180,7 +181,7 @@ describe('faction turns', () => {
 describe('economy, progression and rewards', () => {
   it('multiplies base income by the assigned warrior and deducts salaries', () => {
     const s = game();
-    expect(G.territoryIncome(s, 'aomine')).toBe(Math.round((2500 * statsAt('kaidou', 3).income) / 100));
+    expect(G.territoryIncome(s, 'aomine')).toBe(Math.round((2500 * WARRIORS.kaidou.income) / 100));
     const { income, salary } = G.forecast(s), m = s.money;
     expect(salary).toBe(G.roster(s, 'blue').reduce((n, w) => n + WARRIORS[w.defId].salary, 0));
     G.settleEconomy(s);
@@ -195,11 +196,11 @@ describe('economy, progression and rewards', () => {
     if (r.exp.length === 3) { expect(lead).toBeGreaterThan(a); expect(a).toBe(b); }
     if (foe.status !== 'dead') expect(foe.exp).toBeGreaterThan(before);
   });
-  it('levels up along the warrior’s own growth pattern', () => {
+  it('a level adds the warrior’s own amount of maximum HP', () => {
     const s = game(), w = s.warriors.isogai, lv = w.level;
     expect(G.gainExp(w, expToNext(lv) + 5)).toBe(1);
     expect([w.level, w.exp]).toEqual([lv + 1, 5]);
-    expect(statsAt('isogai', lv + 1).hp - statsAt('isogai', lv).hp).toBe(WARRIORS.isogai.growth.hp);
+    expect(maxHpAt('isogai', lv + 1) - maxHpAt('isogai', lv)).toBe(growthHp('isogai'));
   });
   it('grants at most one card per full turn across attack, defence and stories', () => {
     const s = game();

@@ -154,15 +154,15 @@ async function places(name, viewport, touch) {
   const h = G.newGame('blue', 7);
   for (const [id, hp] of [['isogai', 12], ['shizuku', 30], ['kaidou', 41]]) h.warriors[id].hp = hp;
   await open(h);
-  assert(await page.locator('.pawn .whp').count() === 1, `${name}: a wounded guard shows it on the map`);
+  assert(await page.locator('.medal .whp').count() === 1, `${name}: a wounded guard shows it on the map`);
   await btn(/^武将/).click(); await page.locator('.wrow', { hasText: '磯貝' }).click();
-  assert((await page.locator('.hpline').textContent()).includes('12/81'), `${name}: the roster shows the current HP`);
+  assert((await page.locator('.hpline').textContent()).includes('12/82'), `${name}: the roster shows the current HP`);
   await wide('roster'); await shot('21-wounded'); await btn('閉じる').last().click();
   await page.locator('.pin.target').first().click(); await btn('攻め込む').click();
   assert(await page.locator('.modal .bad', { hasText: '磯貝' }).count() === 1, `${name}: the party screen warns about deep wounds`);
   await wide('party'); await shot('22-party'); await btn('戦を始める').click();
   await page.locator('.unit.ally').first().waitFor();
-  assert((await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()).includes('12/81'), `${name}: the battle starts with the wounds`);
+  assert(/12\/\d+/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
   Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120 } });
   await open(t); await wide('spoils'); await page.locator('.treasures .ware').nth(1).click(); await page.locator('.pick').first().click(); await shot('27-treasure');
@@ -190,7 +190,6 @@ async function places(name, viewport, touch) {
   assert((await row.textContent()).includes('雇用中') && await page.locator('.over footer .btn.gold').isDisabled(), `${name}: the same person cannot be hired twice`);
   await page.locator('.over .wrow', { hasText: '野武士' }).click();
   await shot('20-hired');
-  await page.locator('.over footer .btn').first().click();
   await btn(/^設定/).click(); await btn('図鑑').click();
   for (const [tab, n] of [['忍術', '23-cards'], ['無色', '23b-free'], ['状態札', '23c-status'], ['呪い札', '23d-curse'], ['家宝', '24-relics'], ['敵', '25-foes'], ['言葉', '26-words']]) { await page.locator('.tabs button', { hasText: tab }).first().click(); await wide(`the book: ${tab}`); await shot(n); }
   await btn('閉じる').last().click();

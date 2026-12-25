@@ -1,0 +1,37 @@
+/*
+ * 漆と金: the design system. Lacquer (dark indigo) carries everything, washi (warm ivory) carries what is read closely,
+ * gold marks rank, choice and confirmation, vermilion marks attack, danger and the end of a turn.
+ * Every screen takes its colours, sizes and speeds from here.
+ */
+@font-face{font-family:Brush;src:url('../../assets/brush.woff2?inline') format('woff2');font-display:swap}
+:root{color-scheme:dark;
+  --lacq0:#0c0e19;--lacq1:#141727;--lacq2:#1b2036;--lacq3:#262c47;--lacq4:#333b5c;
+  --washi:#f1e8d5;--washi2:#e3d6bb;--ink:#241d1a;--ink2:#665a4c;
+  --gold:#d8b160;--gold-hi:#f6dfa2;--gold-lo:#8b682b;--hair:rgba(216,177,96,.34);--hair2:rgba(216,177,96,.16);
+  --shu:#c93f28;--shu-hi:#ea6a48;--shu-lo:#83210f;
+  --text:#eee7d9;--dim:#b3b0c2;--pos:#8fd69a;--neg:#ff9a86;
+  --ki:#d6452c;--rei:#4fb3dd;--rei-lo:#1b6289;--iki:#58b368;--mid:#e0a63a;--low:#dd5640;--wall:#4f86cf;
+  --c:#2f7fe0;--d:#174a96;
+  --title:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--brush:Brush,"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;
+  --r1:6px;--r2:10px;--r3:14px;--shadow:0 12px 34px rgba(4,5,12,.6);--lift:0 3px 8px rgba(4,5,12,.45);
+  --fast:.12s;--mid-t:.24s;--slow:.42s;--out:cubic-bezier(.2,.8,.3,1);--spring:cubic-bezier(.3,1.5,.5,1);
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+  --waves:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23d8b160' stroke-opacity='.10'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M8 24a16 16 0 0 1 32 0M16 24a8 8 0 0 1 16 0M-24 12a24 24 0 0 1 48 0M24 12a24 24 0 0 1 48 0M-16 12a16 16 0 0 1 32 0M32 12a16 16 0 0 1 32 0M-8 12a8 8 0 0 1 16 0M40 12a8 8 0 0 1 16 0'/%3E%3C/g%3E%3C/svg%3E");
+  --hemp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72.7' viewBox='0 0 42 72.7'%3E%3Cg fill='none' stroke='%23d8b160' stroke-opacity='.075'%3E%3Cpath d='M21 0v72.7M0 12.1l42 24.3M42 12.1L0 36.4M0 36.4l42 24.2M42 36.4L0 60.6M0 0v12.1L21 0l21 12.1V0M0 36.4V60.6l21 12.1 21-12.1V36.4L21 24.2M0 12.1l21 12.1 21-12.1M0 12.1v24.3l21-12.2M42 12.1v24.3M21 48.5L0 36.4M21 48.5l21-12.1M21 48.5v24.2M0 72.7V60.6M42 72.7V60.6'/%3E%3C/g%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body,#app{height:100%;margin:0}
+@supports(height:100dvh){html,body,#app{height:100dvh}}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--lacq0);color:var(--text);font:500 15px/1.6 var(--sans);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,dl,dd,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h2{font-size:20px;line-height:1.3}h3{font-size:17px}
+i,em{font-style:normal}u,s{text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}[role=dialog]:focus{outline:0}
+p,.cdesc,small{word-break:auto-phrase;text-wrap:pretty}
+small{font-size:13px;color:var(--dim)}
+.neg{color:var(--neg)!important}.pos{color:var(--pos)!important}.good{color:var(--pos)}.bad{color:var(--neg)}
+.nb{white-space:nowrap}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sprite{display:block;object-fit:contain;user-select:none;pointer-events:none}
+.icon{width:1.15em;height:1.15em;fill:currentColor;flex:none;vertical-align:-.2em}

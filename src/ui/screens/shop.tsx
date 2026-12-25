@@ -1,0 +1,53 @@
+import { useState } from 'preact/hooks';
+import { CARDS, SCHOOL_OF } from '../../data/cards';
+import { FACTIONS } from '../../data/factions';
+import { RELICS } from '../../data/relics';
+import { SCHOOL } from '../../data/text';
+import * as Shop from '../../engine/shop';
+import * as G from '../../engine/strategy';
+import type { GameState } from '../../engine/types';
+import { figureUrl, MERCHANT, sceneUrl } from '../art';
+import { CardFace } from '../cards';
+import { Btn, Count, fmt, Head, Icon, Modal } from '../kit';
+import { RelicLine } from '../relics';
+import { sfx } from '../sfx';
+import { commit, gained } from '../store';
+import { DeckPicker } from './story';
+
+type Shelf = 'cards' | 'free' | 'relics';
+/** The travelling merchant. A ware is chosen with one touch and bought with the button below. */
+export function ShopScreen({ g }: { g: GameState }) {
+  const s = g.shop!, [sel, setSel] = useState<{ kind: Shelf; i: number } | null>(null), [say, setSay] = useState('「戦のあとは物入りでしょう。よい品を揃えておりますよ」');
+  const [purge, setPurge] = useState(false), [give, setGive] = useState<number | null>(null);
+  const item = sel ? s[sel.kind][sel.i] : null, name = item && sel ? (sel.kind === 'relics' ? RELICS[item.id].name : CARDS[item.id].name) : '';
+  const price = item ? Shop.itemPrice(g, item) : 0, fee = Shop.removalPrice(g);
+  const buy = () => { if (item && sel && Shop.buy(g, sel.kind, sel.i)) { setSay(`「${name}、確かに。お目が高い」`); setSel(null); commit(); gained(sel.kind === 'relics' ? 'relic' : 'card', item.id); } };
+  const tag = (n: number, sold: boolean, sale = false) => <span class={`price ${sold ? 'sold' : g.money < n ? 'short' : ''}`}>{sold ? '売切' : <>{sale && <i>半値</i>}金{fmt(n)}</>}</span>;
+  const ware = (kind: Shelf, i: number) => ({
+    type: 'button' as const, disabled: s[kind][i].sold, 'aria-pressed': sel?.kind === kind && sel.i === i,
+    class: `ware ${kind} ${s[kind][i].sold ? 'gone' : ''} ${sel?.kind === kind && sel.i === i ? 'on' : ''}`, onClick: () => { sfx('card'); setSel({ kind, i }); },
+  });
+  const purse = <span class="purse"><Icon n="gold" /><b><Count n={g.money} /></b></span>;
+  if (purge) {
+    return (
+      <Modal key="purge" title="札を引き取ってもらう" wide onClose={() => setPurge(false)} foot={<>{purse}<Btn onClick={() => setPurge(false)}>戻る</Btn><Btn kind="danger" icon="cut" snd="shuffle" disabled={give === null || !Shop.canRemove(g)} onClick={() => { if (Shop.buyRemoval(g, give!)) { setSay('「確かにお預かりしました。身軽が一番でございます」'); setPurge(false); setGive(null); commit(); } }}>手放す<small class="nb">金{fmt(fee)}</small></Btn></>}>
+        <p class="note">選んだ1枚を、束から永久に取り除く。</p><DeckPicker g={g} value={give} onPick={setGive} />
+      </Modal>
+    );
+  }
+  return (
+    <Modal key="shop" title="旅商人の店" wide kind="market" foot={<>{purse}<Btn icon="exit" onClick={() => { if (Shop.leaveShop(g)) commit(); }}>店を出る</Btn><Btn kind="gold" snd="coin" disabled={!item || item.sold || g.money < price} onClick={buy}>{!item ? '品を選べ' : g.money < price ? '金が足りない' : `${name}を買う`}</Btn></>}>
+      <div class="stall" style={{ backgroundImage: `url("${sceneUrl('plain')}")` }}><img class="sprite" src={figureUrl('merchant', MERCHANT)} width={128} height={128} alt="" /><p class="speech" role="status" key={say}>{say}</p></div>
+      <Head icon="deck" note={`${FACTIONS[g.player].name}の技`}>{SCHOOL[SCHOOL_OF[g.player]]}の札</Head>
+      <div class="wares">{s.cards.map((c, i) => <button key={i} {...ware('cards', i)}><CardFace card={CARDS[c.id]} />{tag(Shop.itemPrice(g, c), c.sold, c.sale)}</button>)}</div>
+      <Head icon="deck" note="どの国でも使える、変わり種">無色の札</Head>
+      <div class="wares">{s.free.map((c, i) => <button key={i} {...ware('free', i)}><CardFace card={CARDS[c.id]} />{tag(Shop.itemPrice(g, c), c.sold, c.sale)}</button>)}</div>
+      <Head icon="star">家宝と引き取り</Head>
+      <div class="wares low">
+        {s.relics.map((r, i) => <button key={r.id} {...ware('relics', i)}><RelicLine id={r.id} />{tag(Shop.itemPrice(g, r), r.sold)}</button>)}
+        <button type="button" class="ware purge" disabled={!Shop.canRemove(g)} onClick={() => { sfx('open'); setPurge(true); }}><span class="relicline"><span class="cut" aria-hidden="true"><Icon n="cut" /></span><p><b>札の引き取り</b><span>束から札を1枚取り除く。頼むたびに高くなる</span></p></span>{tag(fee, s.removed)}</button>
+      </div>
+      <p class="note">召し抱えや俸禄にも金は要る。店の札は「1ターンに1枚まで」の数に入らない。{G.perk(g, 'discountPct') > 0 && '割符のおかげで値引きされている。'}</p>
+    </Modal>
+  );
+}

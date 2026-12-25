@@ -20,23 +20,22 @@ export const PROVISIONAL = {
   shikiSlots: 3,              // familiars that can serve at the same time
   gougeMax: 80,               // 下剋上 never takes more than this
 
-  // --- combat ---
-  atkBaseline: 10,            // an Attack of 10 deals exactly the listed card value
-  defPerPoint: 0.012, defCap: 0.6,
-  evasionPerLuck: 0.5, evasionCap: 40,
-  critPerLuck: 0.5, critCap: 50, critMultiplier: 1.5,
+  // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
-  enemyAttack: 21,            // an ordinary enemy blow; moves in foes.ts are written relative to it (10 = this)
-  furyFrom: 9, furyPct: 12,   // from this round on enemies strike harder every round, so battles end
-  enemyHpMultiplier: 2.2,       // enemy side only, on top of the warrior's own HP
+  critFull: 10, critMultiplier: 2,   // 会心: the gauge fills with attack cards and doubles the next one
+  foeBlowPerLevel: 0.05,      // enemies strike this much harder per level above the first; the announced number includes it
+  foeHpPerLevel: 2,           // maximum HP gained per level by those who are nobody's warrior
+  furyFrom: 9, furyStep: 2,   // from this round on every enemy blow gains this much each round, so battles end
+  enemyHpMultiplier: 2.2,     // enemy side only, on top of the warrior's own HP
   salaryScale: 1.5,
   enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
   captureAttemptsPerTurn: 1,
   enemyCaptureChance: 0.35,   // chance an enemy tries to capture an ally at 10 HP or lower
 
-  // --- progression ---
+  // --- progression (abilities per level: growth.ts) ---
   expWin: 60, expLoss: 25, expPerEnemyLevel: 5, leaderExpMultiplier: 1.2,
-  expBase: 100, expStep: 40, maxLevel: 30,
+  expBase: 90, expStep: 35,
+  catchUpPct: 20, catchUpMax: 100,   // extra experience per level below the best warrior of the same nation
 
   // --- wounds: HP carries over from battle to battle, for every faction ---
   recoveryPct: 20,            // share of maximum HP regained at the end of each full turn
@@ -75,7 +74,7 @@ export const PROVISIONAL = {
   minDeck: 5,                 // cards cannot be removed below this size
 
   // --- recruiting ordinary people: price = what they are worth at the level they join with ---
-  recruitPerPower: 1900, recruitPowerExponent: 1.2, recruitPerIncome: 3, recruitIncomeFrom: 60,
+  recruitBase: 250, recruitPerSalary: 3.4, recruitPerLevel: 0.12, recruitPerIncome: 3, recruitIncomeFrom: 60,
   recruitGrowthPerCapital: 0.5,
 
   // --- named warriors without a lord ---

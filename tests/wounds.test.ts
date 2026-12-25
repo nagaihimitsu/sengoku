@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL as P } from '../src/data/config';
-import { statsAt } from '../src/engine/battle';
+import { maxHpAt } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { GameState } from '../src/engine/types';
 
-const game = (seed = 5) => { const s = G.newGame('blue', seed); s.merchant.wins = -99; return s; };
-/** Led by 時雨, whose leader skill does not touch HP. */
-const ids = (_: GameState) => ['shigure', 'isogai', 'shizuku'];
+const game = (seed = 5) => { const s = G.newGame('blue', seed); s.merchant.wins = -99; for (const w of Object.values(s.warriors)) w.exp = -1e5; return s; }; // nobody rises here
+/** Nobody here heals or has a hand in HP. */
+const ids = (s: GameState) => { for (const id of ['minamo', 'suishaya']) G.assign(s, id, null); return ['shigure', 'minamo', 'suishaya']; };
 /** Ends the running battle with the given HP for allies and enemies (0 = beaten down). */
 function settle(s: GameState, won: boolean, ally: number[], enemy: number[]) {
   const set = (side: 'ally' | 'enemy', hp: number[]) => s.battle!.units.filter((u) => u.side === side).forEach((u, i) => { u.hp = hp[i]; u.state = hp[i] ? 'up' : 'down'; });
@@ -18,7 +18,7 @@ const nextTurn = (s: GameState) => { s.phase = 'ai'; s.queue = []; G.stepAi(s); 
 
 describe('lasting wounds', () => {
   it('everyone starts unhurt', () => {
-    for (const w of Object.values(game().warriors)) expect(w.hp).toBe(statsAt(w.defId, w.level).hp);
+    for (const w of Object.values(game().warriors)) expect(w.hp).toBe(maxHpAt(w.defId, w.level));
   });
   it('HP left after a battle is the HP the next battle starts with, won or lost', () => {
     for (const won of [true, false]) {
@@ -73,7 +73,7 @@ describe('lasting wounds', () => {
     u.state = 'captured'; u.hp = 6;
     s.battle!.units.filter((x) => x.side === 'enemy' && x !== u).forEach((x) => { x.state = 'down'; x.hp = 0; });
     s.battle!.phase = 'won'; G.finishBattle(s);
-    expect([s.warriors.akane.faction, s.warriors.akane.hp]).toEqual(['blue', Math.round((6 / u.maxHp) * statsAt('akane', 2).hp)]);
+    expect([s.warriors.akane.faction, s.warriors.akane.hp]).toEqual(['blue', Math.round((6 / u.maxHp) * maxHpAt('akane', s.warriors.akane.level))]);
   });
   it('bonuses to maximum HP keep the share, and an untouched warrior does not drift', () => {
     const s = game(), party = ids(s), w = s.warriors[party[0]];
@@ -89,7 +89,7 @@ describe('lasting wounds', () => {
     }
   });
   it('gaining a level raises HP by the growth only', () => {
-    const s = game(), w = s.warriors.isogai, max = G.maxHpOf(w); w.hp = 10;
+    const s = game(), w = s.warriors.isogai, max = G.maxHpOf(w); w.hp = 10; w.exp = 0;
     expect(G.gainExp(w, 500)).toBeGreaterThan(0);
     expect(w.hp).toBe(10 + G.maxHpOf(w) - max);
   });

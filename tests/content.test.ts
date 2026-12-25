@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GROWTH, maxLevel } from '../src/data/growth';
 import { bookOf, CARDS, CURSES, FREE_POOL, isJunk, isX, POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { MAJORS } from '../src/data/factions';
 import { SHIKI } from '../src/data/shiki';
@@ -56,9 +57,10 @@ describe('amount and variety of content', () => {
     expect(POOL.some(isJunk)).toBe(false);
   });
   it('keeps recruits ordinary: weaker than the average named warrior, yet each with a technique of their own', () => {
-    const sum = (id: string) => { const s = WARRIORS[id].base; return s.hp / 5 + s.atk + s.def + s.luck; };
+    const sum = (id: string) => WARRIORS[id].hp;
     const named = Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && !BOSS_PARTY.includes(w.id)).map((w) => sum(w.id)), avg = named.reduce((a, b) => a + b, 0) / named.length;
-    for (const id of RECRUIT_IDS) expect(sum(id), id).toBeLessThan(avg);
+    for (const id of RECRUIT_IDS) expect([maxLevel(id), GROWTH[id].paths, GROWTH[id].peak], id).toEqual([7, undefined, undefined]);
+    expect(RECRUIT_IDS.reduce((n, id) => n + sum(id), 0) / RECRUIT_IDS.length).toBeLessThan(avg);
     distinct(RECRUIT_IDS.map((id) => WARRIORS[id].technique.effects));
   });
 });

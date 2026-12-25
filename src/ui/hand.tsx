@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARDS } from '../data/cards';
-import { CARD_RARITY, describeCard, SCHOOL, termsOf } from '../data/text';
+import { CARD_RARITY, describeCard, PART_NAME, SCHOOL, termsOf } from '../data/text';
 import * as B from '../engine/battle';
 import type { BattleState, CardDef, Choice, HandCard } from '../engine/types';
-import { Btn, CardFace, Costs, Glossary, Modal, SmallCard } from './common';
+import { CardFace, Costs, Glossary, KindMark, SmallCard, Words, worth } from './cards';
+import { Btn, Modal } from './kit';
 import { sfx } from './sfx';
 
 export const cardNeed = (c: CardDef) => B.needsTarget(B.effectsOf(c));
@@ -14,12 +15,13 @@ interface HandProps {
   /** Touch: null puts the card back. */ onChoose: (uid: number | null) => void;
   onUse: (uid: number, target: number | null) => void;
   /** Unit under a finger that drags a card. */ onHover: (unit: number | null) => void;
+  /** Card under the mouse, for the preview on the enemies. */ onLook: (uid: number | null) => void;
 }
 /**
  * The cards in hand. With a finger: touch to read a card, slide sideways to leaf through the hand, push a card up and
  * let go to use it (on an enemy or friend if it needs one), or touch the chosen card again.
  */
-export function Hand({ b, chosen, phone, onClick, onChoose, onUse, onHover }: HandProps) {
+export function Hand({ b, chosen, phone, onClick, onChoose, onUse, onHover, onLook }: HandProps) {
   const box = useRef<HTMLDivElement>(null);
   const touch = useRef<{ id: number; uid: number; before: number | null; x: number; y: number; moved: boolean; lifted: boolean } | null>(null);
   const lastTouch = useRef(0);
@@ -68,12 +70,12 @@ export function Hand({ b, chosen, phone, onClick, onChoose, onUse, onHover }: Ha
   };
   const lifted = lift && b.hand.find((h) => h.uid === lift.uid);
   return (
-    <div class={`hand ${b.hand.length > 5 ? 'tight' : ''}`} ref={box} data-n={b.hand.length} style={{ '--n': b.hand.length, '--gaps': Math.max(1, b.hand.length - 1) }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      {b.hand.map((h) => {
+    <div class={`hand ${b.hand.length > 5 ? 'tight' : ''}`} ref={box} data-n={b.hand.length} style={{ '--n': b.hand.length, '--gaps': Math.max(1, b.hand.length - 1) }} onPointerLeave={() => onLook(null)} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {b.hand.map((h, i) => {
         const d = CARDS[h.id], poor = !B.canPlay(b, h);
         return (
-          <button type="button" key={h.uid} class={`hc ${chosen === h.uid ? 'on' : ''} ${lift?.uid === h.uid ? 'away' : ''}`} data-card={h.id} data-uid={h.uid} aria-label={`${d.name}　${describeCard(d)}`}
-            onClick={() => { if (Date.now() - lastTouch.current > 700) onClick(h); }}>
+          <button type="button" key={h.uid} class={`hc ${chosen === h.uid ? 'on' : ''} ${lift?.uid === h.uid ? 'away' : ''} ${poor ? '' : 'can'}`} style={{ '--i': i, '--at': (i - (b.hand.length - 1) / 2) * Math.min(1, 4 / Math.max(1, b.hand.length - 1)) }} data-card={h.id} data-uid={h.uid} aria-label={`${d.name}　${describeCard(d)}`}
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') onLook(h.uid); }} onClick={() => { if (Date.now() - lastTouch.current > 700) onClick(h); }}>
             {phone ? <SmallCard card={d} battle={b} held={h} poor={poor} /> : <CardFace card={d} battle={b} held={h} poor={poor} />}
           </button>
         );
@@ -83,24 +85,35 @@ export function Hand({ b, chosen, phone, onClick, onChoose, onUse, onHover }: Ha
   );
 }
 
+/** How a number came about: what is written, then every visible effect that changed it. */
+export function Sum({ base, parts, total }: { base: number; parts: B.Part[]; total: number }) {
+  if (!parts.length) return null;
+  return <p class="sum"><i>内訳</i><b>{base}</b>{parts.map((p, i) => <span key={i} class={(p.add ?? 0) > 0 || (p.mul ?? 1) > 1 ? 'up' : 'dn'}>{PART_NAME[p.key]}{p.add !== undefined ? (p.add > 0 ? `+${p.add}` : p.add) : `×${p.mul}`}</span>)}<b class="total">{total}</b></p>;
+}
 /** Large description of the chosen card or technique. It covers the half of the field that is not being aimed at. */
-export function Peek({ away, head, school, name, note, text, terms, refusal, aim, busy, onUse, onClose, onMore }: {
-  away: 'allies' | 'enemies'; head: ComponentChildren; school: string; name: string; note: string; text: string; terms: Array<[string, string]>;
+export function Peek({ away, head, school, name, note, text, sum, terms, refusal, aim, busy, onUse, onClose, onMore }: {
+  away: 'allies' | 'enemies'; head: ComponentChildren; school: string; name: string; note: ComponentChildren; text: ComponentChildren; sum?: ComponentChildren; terms: Array<[string, string]>;
   refusal: string | null; aim: string | null; busy: boolean; onUse: () => void; onClose: () => void; onMore?: () => void;
 }) {
   return (
     <section class={`peek ${school} over-${away}`} aria-label={name}>
       <header>{head}<h3>{name}</h3><small>{note}</small><button type="button" class="x" aria-label="戻す" onClick={onClose}>×</button></header>
-      <div class="pbody"><p class="ptext">{text}</p>{terms.map(([t, why]) => <p key={t} class="pterm"><b>{t}</b>{why}</p>)}</div>
-      <footer>{onMore && <Btn kind="sm" onClick={onMore}>詳しく</Btn>}{refusal ? <span class="bad">{refusal}</span> : aim ? <span class="aimhint">{aim}</span> : <Btn kind="primary" disabled={busy} onClick={onUse}>使う</Btn>}</footer>
+      <div class="pbody"><p class="ptext">{text}</p>{sum}{terms.map(([t, why]) => <p key={t} class="pterm"><b>{t}</b>{why}</p>)}</div>
+      <footer>{onMore && <Btn kind="sm" onClick={onMore}>詳しく</Btn>}{refusal ? <span class="refusal">{refusal}</span> : aim ? <span class="aimhint">{aim}</span> : <Btn kind="primary" disabled={busy} onClick={onUse}>使う</Btn>}</footer>
     </section>
   );
 }
+/** The sum behind the first damage of a card, when anything changes it. */
+export function cardSum(b: BattleState, h: HandCard) {
+  const c = CARDS[h.id], e = B.effectsOf(c).find((x) => x.type === 'damage' && !x.per);
+  if (!e || !('value' in e)) return undefined;
+  const base = e.value + (h.bonus ?? 0), parts: B.Part[] = [], total = B.cardDamage(b, base, c, null, parts);
+  return <Sum base={base} parts={parts} total={total} />;
+}
 export function CardPeek({ b, h, ...rest }: { b: BattleState; h: HandCard; aim: string | null; busy: boolean; onUse: () => void; onClose: () => void }) {
   const c = CARDS[h.id], now = c.unplayable ? null : B.livePreview(b, h);
-  const text = describeCard(c, (n) => B.cardDamage(b, n, c), (k, n) => B.scaledStatus(b, k, n, c), h.bonus);
-  return <Peek {...rest} away={cardNeed(c) === 'ally' ? 'enemies' : 'allies'} school={c.school} name={c.name} note={`${SCHOOL[c.school]}・${CARD_RARITY[c.rarity]}`} head={<Costs card={c} battle={b} held={h} />}
-    text={now === null ? text : `${text}（今 ${now}）`} terms={termsOf([c])} refusal={B.refusal(b, h)} />;
+  return <Peek {...rest} away={cardNeed(c) === 'ally' ? 'enemies' : 'allies'} school={c.school} name={c.name} note={<><KindMark card={c} />{SCHOOL[c.school]}・{CARD_RARITY[c.rarity]}</>} head={<Costs card={c} battle={b} held={h} />}
+    text={<><Words plain={describeCard(c)} now={describeCard(c, worth(c, b), h.bonus)} />{now !== null && <em class="nowis">今 {now}</em>}</>} sum={cardSum(b, h)} terms={termsOf([c])} refusal={B.refusal(b, h)} />;
 }
 
 const ASK: Record<Choice['act'], (c: Choice) => string> = {

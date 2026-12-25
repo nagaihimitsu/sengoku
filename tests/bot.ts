@@ -1,7 +1,7 @@
 import { CARDS, isJunk } from '../src/data/cards';
 import { foeOf } from '../src/data/foes';
-import { WARRIORS } from '../src/data/warriors';
-import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, moveOf, needsTarget, passive, playCard, useTechnique } from '../src/engine/battle';
+import { mustChoose } from '../src/data/growth';
+import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, moveOf, needsTarget, passive, playCard, techniqueOf, useTechnique } from '../src/engine/battle';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
@@ -36,10 +36,10 @@ export function threat(b: BattleState): Map<number, number> {
 }
 /** Worth per remaining round of one unit of everything that lasts, in points of damage. */
 const LASTING: Partial<Record<LeaderMod, number>> = {
-  combo3Block: 1.2, attackBlock: 5, kenkiHurt: 5, bigCostPct: 0.12, desperatePct: 0.05, combo3Strike: 1.2, attackBleed: 6, kenkiTurn: 6, comboEnergy: 6, bloodEnergy: 3, riposteTurn: 1.6,
-  zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, evadeStrike: 0.6, poisonSpread: 4, vulnPct: 0.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
+  combo3Block: 1.2, attackBlock: 5, kenkiHurt: 5, bigBonus: 0.5, desperate: 0.5, combo3Strike: 1.2, attackBleed: 6, kenkiTurn: 6, comboEnergy: 6, bloodEnergy: 3, riposteTurn: 1.6,
+  zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, evadeStrike: 0.6, poisonSpread: 4, vulnBonus: 1.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
   exhaustBlock: 2, manaBlock: 9, junkStrike: 0.5, exhaustDraw: 4, techStrike: 1.6, turnDoom: 1.4, exhaustStrike: 1.5, manaRegen: 0.35, shikiSlots: 3, shikiBonus: 4, turnShiki: 9, doomSpread: 0.3,
-  emptyDraw: 2, techBlock: 1.6, techDraw: 3, keepBlockPct: 0.12, damagePct: 0.3, turnDraw: 6, turnEnergy: 11, secondWind: 3,
+  emptyDraw: 2, techBlock: 1.6, techDraw: 3, keepBlockPct: 0.12, might: 3, turnDraw: 6, turnEnergy: 11, secondWind: 3,
 };
 /** How good a position is for the party, in points of damage. Knows statuses, resources and lasting effects, not single cards. */
 export function outlook(b: BattleState): number {
@@ -54,7 +54,7 @@ export function outlook(b: BattleState): number {
     v -= left * (passive(u, 'guardian') ? 1.15 : 1) + 14 + (u.hp < 45 ? 0 : 4) + u.block * 0.6;
     v += Math.min(u.hp, s.trap) * (isAttacking(u) && !s.stun ? 0.9 : 0.6) + s.bleed * (1 + attacks * 0.6) + Math.min(4, s.vuln) * (1.5 + attacks) + Math.min(4, s.weak) * 2.2 + (s.seal ? (moveOf(u)?.special || u.intent?.type === 'technique' || foeSpecial(u) ? 7 : 1.5) : 0) + (s.confuse ? 8 : 0);
     if (passive(u, 'revive') && !u.revived) v -= (u.maxHp * passive(u, 'revive')) / 100 + 22; // it will rise again: that work is still to be done
-    v -= (s.evade + s.focus) * 5 + u.grow * 0.08 + s.power * 2;
+    v -= (s.evade + s.focus) * 5 + u.grow * 0.6 + s.power * 2;
   }
   for (const u of us) {
     const d = (t.get(u.index) ?? 0), hurt = Math.max(0, d - u.block), s = u.status;
@@ -62,7 +62,7 @@ export function outlook(b: BattleState): number {
     v += (d > 0 ? s.riposte * 0.9 : s.riposte * 0.2) + s.thorns * long * 0.8 + Math.min(8, s.regen) * 1.2 + s.power * 1.6 + (s.focus ? 8 : 0) + s.evade * (d > 0 ? 2 : 5) + s.mist;
     v -= s.poison * 2 + s.bleed + s.weak * 2 + s.vuln * 3 + (s.doom >= u.hp ? 40 : s.doom * 0.6);
   }
-  v += b.energy * 5 + b.mana * 0.1 + b.gold * 0.03 + b.kenki * (1.6 + attacks) * Math.min(1.6, long / 2) + b.freeTech * 5 + b.echo.any * 9 + b.echo.attack * 9 + b.echo.skill * 8;
+  v += b.energy * 5 + b.mana * 0.1 + b.gold * 0.03 + b.kenki * (1.6 + attacks) * Math.min(1.6, long / 2) + b.freeTech * 5 + b.crit * 0.9 + b.echo.any * 9 + b.echo.attack * 9 + b.echo.skill * 8;
   v += b.next.energy * 8 + b.next.draw * 4 + b.next.block * us.length * 0.6 + b.next.mana * 0.1;
   for (const c of b.hand) { const d = CARDS[c.id]; v += isJunk(d) ? -1.5 : costOf(b, c) <= b.energy ? (c.cost === 0 && d.energy ? 9 : d.rarity === 'token' ? 4.5 : 3.2) : d.keep ? 2 : 0.8; }
   for (const k of b.shiki) v += { fire: 5, water: 4.5, wind: 3, dark: 4.5 }[k] * Math.min(3, long) * 0.8 + 5;
@@ -92,7 +92,7 @@ function bestAct(b: BattleState, rng: HasRng, favour?: string): Act | null {
   const acts: Act[] = [], seen = new Set<string>();
   const add = (kind: Act['kind'], id: string, uid: number, need: 'enemy' | 'ally' | null) => { for (const t of need ? alive(b, need).map((u) => u.index) : [null]) acts.push({ kind, id, uid, target: t }); };
   for (const c of b.hand) { const key = `${c.id}/${c.bonus ?? 0}/${c.cost ?? ''}`; if (!canPlay(b, c) || seen.has(key)) continue; seen.add(key); add('card', c.id, c.uid, needsTarget(effectsOf(CARDS[c.id]))); }
-  for (const u of alive(b, 'ally')) if (canUseTechnique(b, u)) add('tech', u.defId, u.index, needsTarget(WARRIORS[u.defId].technique.effects));
+  for (const u of alive(b, 'ally')) if (canUseTechnique(b, u)) add('tech', u.defId, u.index, needsTarget(techniqueOf(u).effects));
   const now = outlook(b);
   let best: Act | null = null, gain = 0.4;
   for (const a of acts) {
@@ -160,6 +160,8 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
   const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b, ...(ignoreWounds ? { hp: undefined } : {}) }) - G.unitPower({ warriorId: null, ...a, ...(ignoreWounds ? { hp: undefined } : {}) });
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
     if (s.phase === 'player') {
+      for (const w of G.roster(s, s.player)) if (mustChoose(w)) G.choosePath(s, w.id, (w.defId.length % 2) as 0 | 1);
+      s.promotions = [];
       const story = Sites.availableSites(s)[0];
       if (story && s.turn % 2 && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
       const { income, salary } = G.forecast(s);

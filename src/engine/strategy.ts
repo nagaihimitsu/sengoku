@@ -1,17 +1,19 @@
 import { CARDS, CURSES, FREE_POOL, poolOf, SCHOOL_OF, startingDeck } from '../data/cards';
 import { bossLevel, capitalParams, CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
+import { maxLevel, mustChoose, traitsAt } from '../data/growth';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../data/encounters';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { BOSS_PARTY, RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../data/warriors';
-import { createBattle, hpAfterBattle, statsAt, upgradeBattle, type UnitSeed } from './battle';
+import { createBattle, hpAfterBattle, leaderMod, maxHpAt, sumMods, upgradeBattle, type UnitSeed } from './battle';
+import { modernMods, oldMaxHp } from './legacy';
 import { chance, pick, rand, shuffle } from './rng';
 import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
-import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, LeaderMod, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
+import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, Mods, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 7; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 8; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. Saves from version 3 on are upgraded
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
@@ -20,7 +22,7 @@ export function newGame(player: MajorId, seed: number): GameState {
     const d = WARRIORS[id];
     const ronin = d.faction === 'neutral' && !posts.has(id);
     warriors[id] = {
-      id, defId: id, faction: d.faction, homeFaction: d.faction, level: d.startLevel, exp: 0, hp: statsAt(id, d.startLevel).hp,
+      id, defId: id, faction: d.faction, homeFaction: d.faction, level: d.startLevel, exp: 0, hp: maxHpAt(id, d.startLevel),
       status: ronin ? 'ronin' : 'alive', territory: posts.get(id) ?? null,
     };
   }
@@ -57,13 +59,13 @@ function settleBands(s: GameState) {
     spawnBand(s, e).territory = t;
   }
 }
-const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted'> => ({
-  shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
+const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions'> => ({
+  promotions: [], shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
 });
 
 // ---------- queries ----------
 export const usable = (w: WarriorState) => w.status === 'alive' || w.status === 'captured';
-export const maxHpOf = (w: WarriorState) => statsAt(w.defId, w.level).hp;
+export const maxHpOf = (w: WarriorState) => maxHpAt(w.defId, w.level);
 export const hpShare = (w: WarriorState) => w.hp / maxHpOf(w);
 export const recoveryOf = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) * Math.max(1, P.recoveryPct + (s && w.faction === s.player ? perk(s, 'restPct') : 0))) / 100);
 export const turnsToHeal = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) - w.hp) / recoveryOf(w, s));
@@ -78,7 +80,7 @@ export const targetsOf = (s: GameState, f: FactionId) =>
 export const canAttack = (s: GameState, tid: string) => s.phase === 'player' && !s.attacked && targetsOf(s, s.player).includes(tid);
 export const territoryIncome = (s: GameState, tid: string) => {
   const g = guardOf(s, tid);
-  return Math.round(TERRITORIES[tid].income * (g ? statsAt(g.defId, g.level).income / 100 : 1));
+  return Math.round(TERRITORIES[tid].income * (g ? WARRIORS[g.defId].income / 100 : 1));
 };
 export function forecast(s: GameState) {
   return {
@@ -87,20 +89,9 @@ export function forecast(s: GameState) {
   };
 }
 /** Bonuses from the landmarks a nation holds. The neutral groups are not united, so they get none. */
-export function landBonus(s: GameState, f: FactionId | 'heaven'): BattleState['land']['ally'] {
-  const sum: BattleState['land']['ally'] = {};
-  if (f === 'neutral' || f === 'heaven') return sum;
-  for (const t of territoriesOf(s, f)) for (const [k, v] of Object.entries(TERRITORIES[t].bonus ?? {})) sum[k as LeaderMod] = (sum[k as LeaderMod] ?? 0) + v;
-  return sum;
-}
-/** Relics, omens and landmarks together: everything besides the leader that shapes the player's battles. */
-export function playerMods(s: GameState): BattleState['land']['ally'] {
-  const sum = landBonus(s, s.player);
-  for (const m of [...s.relics.map((id) => RELICS[id].mods ?? {}), ...s.omens.map((o) => o.mods)]) {
-    for (const [k, v] of Object.entries(m)) sum[k as LeaderMod] = (sum[k as LeaderMod] ?? 0) + v!;
-  }
-  return sum;
-}
+export const landBonus = (s: GameState, f: FactionId | 'heaven'): Mods => (f === 'neutral' || f === 'heaven' ? {} : sumMods(territoriesOf(s, f).map((t) => TERRITORIES[t].bonus ?? {})));
+/** Relics, omens and landmarks together: everything besides the warriors that shapes the player's battles. */
+export const playerMods = (s: GameState): Mods => sumMods([landBonus(s, s.player), ...s.relics.map((id) => RELICS[id].mods ?? {}), ...s.omens.map((o) => o.mods)]);
 export const perk = (s: GameState, p: RelicPerk) => s.relics.reduce((n, id) => n + (RELICS[id].perks?.[p] ?? 0), 0);
 /** Prices and story rewards keep pace with income, which jumps with each rival capital. */
 export const priceScale = (s: GameState) => 1 + P.priceGrowthPerCapital * s.conqueredCapitals.length;
@@ -120,12 +111,12 @@ export function randomRelic(s: GameState, want: string): RelicDef | null {
   return left.length ? pick(s, same.length ? same : left) : null;
 }
 export const params = (s: GameState) => capitalParams(s.conqueredCapitals.length);
-/** Fighting strength at the current HP, so that wounded warriors are sent less often. */
-export function unitPower(u: UnitSeed): number {
-  const st = statsAt(u.defId, u.level);
-  return ((u.hp ?? st.hp) * st.atk * (1 + st.def * 0.03) * (1 + st.luck * 0.005)) / 1000;
-}
-const seedOf = (w: WarriorState): UnitSeed => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: w.hp });
+/**
+ * How much a warrior counts for where no cards are played: battles between other nations, the choice of whom to send, and the price
+ * of a hire. HP at hand, weighed with experience and standing (what they are paid). It never enters a battle of the player.
+ */
+export const unitPower = (u: UnitSeed): number => ((u.hp ?? maxHpAt(u.defId, u.level)) * (8 + WARRIORS[u.defId].salary / 100) * (1 + 0.07 * (u.level - 1))) / 800;
+const seedOf = (w: WarriorState): UnitSeed => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: w.hp, path: w.path });
 const strength = (w: WarriorState) => unitPower(seedOf(w));
 const byStrength = (a: WarriorState, b: WarriorState) => strength(b) - strength(a);
 export function winChance(att: UnitSeed[], def: UnitSeed[]): number {
@@ -179,7 +170,7 @@ function raiders(s: GameState, target: string): WarriorState {
 }
 function spawnNeutral(s: GameState, defId: string): WarriorState {
   const w: WarriorState = {
-    id: `${defId}#${s.nextId++}`, defId, faction: 'neutral', homeFaction: 'neutral', level: neutralLevel(s), exp: 0, hp: statsAt(defId, neutralLevel(s)).hp, status: 'alive', territory: null,
+    id: `${defId}#${s.nextId++}`, defId, faction: 'neutral', homeFaction: 'neutral', level: neutralLevel(s), exp: 0, hp: maxHpAt(defId, neutralLevel(s)), status: 'alive', territory: null,
   };
   s.warriors[w.id] = w;
   return w;
@@ -303,15 +294,31 @@ const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: F
   eliminated: r.eliminated, capitalBonus: r.bonus, cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
 });
 
-export function gainExp(w: WarriorState, amount: number): number {
-  let levels = 0;
-  const before = maxHpOf(w);
+/** Experience raises maximum HP and abilities. `s` is given for the player's side, whose rises are kept to be shown. */
+export function gainExp(w: WarriorState, amount: number, s?: GameState): number {
+  const before = maxHpOf(w), from = w.level, top = maxLevel(w.defId);
   w.exp += amount;
-  while (w.level < P.maxLevel && w.exp >= expToNext(w.level)) { w.exp -= expToNext(w.level); w.level++; levels++; }
-  if (w.level >= P.maxLevel) w.exp = 0;
+  while (w.level < top && w.exp >= expToNext(w.level)) { w.exp -= expToNext(w.level); w.level++; }
+  if (w.level >= top) w.exp = 0;
   w.hp += maxHpOf(w) - before; // a higher maximum adds its own HP but heals nothing
-  return levels;
+  if (s && w.level > from && w.faction === s.player) s.promotions.push({ warriorId: w.id, from, to: w.level });
+  return w.level - from;
 }
+/** Those behind the best of their nation learn faster, so that newcomers and rested warriors are worth their place. */
+export function catchUp(s: GameState, w: WarriorState): number {
+  const best = Math.max(...roster(s, w.faction).map((x) => x.level), w.level);
+  return Math.min(P.catchUpMax, P.catchUpPct * Math.max(0, Math.min(best, maxLevel(w.defId)) - w.level));
+}
+/** At the fork a named warrior takes one of two paths, for good. */
+export function choosePath(s: GameState, warriorId: string, path: 0 | 1): boolean {
+  const w = s.warriors[warriorId];
+  if (!w || w.faction !== s.player || !usable(w) || !mustChoose(w) || s.phase === 'battle') return false;
+  w.path = path;
+  return true;
+}
+/** The next rise to show; null when there is none. */
+export const nextPromotion = (s: GameState) => s.promotions.find((p) => s.warriors[p.warriorId] && usable(s.warriors[p.warriorId]) && s.warriors[p.warriorId].faction === s.player) ?? null;
+export function donePromotion(s: GameState): void { const p = nextPromotion(s); s.promotions = p ? s.promotions.filter((x) => x !== p) : []; }
 function battleExp(won: boolean, enemyLevel: number, leader: boolean, bonusPct = 0) {
   const base = (won ? P.expWin : P.expLoss) + P.expPerEnemyLevel * enemyLevel;
   return Math.round(base * (leader ? P.leaderExpMultiplier : 1) * (1 + bonusPct / 100));
@@ -382,8 +389,8 @@ export function finishBattle(s: GameState): BattleResult | null {
   };
   const avg = (side: 'ally' | 'enemy') => { const u = b.units.filter((x) => x.side === side); return u.reduce((n, x) => n + x.level, 0) / u.length; };
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
-  const allyLeader = b.units.find((u) => u.side === 'ally' && u.leader)!;
-  const expBonus = (WARRIORS[allyLeader.defId].leaderSkill.mods.expPct ?? 0) + (b.land.ally.expPct ?? 0);
+  const expBonus = leaderMod(b, 'ally', 'expPct'), winHeal = leaderMod(b, 'ally', 'winHealPct'), winGold = perk(s, 'winGold') + leaderMod(b, 'ally', 'winGold');
+  const behind = Object.fromEntries(b.units.flatMap((u) => (u.warriorId && s.warriors[u.warriorId] ? [[u.warriorId, catchUp(s, s.warriors[u.warriorId])]] : []))); // before anyone rises
   for (const u of b.units) {
     const w = u.warriorId ? s.warriors[u.warriorId] : null;
     if (!w) continue;
@@ -399,9 +406,9 @@ export function finishBattle(s: GameState): BattleResult | null {
       log(s, `${WARRIORS[w.defId].name}、討死`, w.faction, true);
       continue;
     }
-    const gained = battleExp(sideWon, levels[ally ? 'enemy' : 'ally'], u.leader, ally ? expBonus : 0);
-    const up = gainExp(w, gained);
-    if (ally) res.exp.push({ warriorId: w.id, gained, levels: up, level: w.level });
+    const gained = battleExp(sideWon, levels[ally ? 'enemy' : 'ally'], u.leader, behind[w.id] + (ally ? expBonus : 0));
+    const up = gainExp(w, gained, s);
+    if (ally) res.exp.push({ warriorId: w.id, gained, levels: up, level: w.level, catchUp: behind[w.id] });
   }
   if (b.territory && b.kind !== 'event') {
     const attackerWon = b.kind === 'offense' ? won : !won;
@@ -416,12 +423,11 @@ export function finishBattle(s: GameState): BattleResult | null {
   const lost = b.units.filter((u) => u.side === 'enemy' && (u.fled || !won)).reduce((n, u) => n + u.stolen, 0);
   if (lost) { const n = Math.min(Math.max(0, s.money), Math.round((lost * priceScale(s)) / 10) * 10); s.money -= n; res.gold -= n; }
   if (won && b.kind !== 'boss') {
-    const bonus = Math.round((perk(s, 'winGold') * priceScale(s)) / 10) * 10;
+    const bonus = Math.round((winGold * priceScale(s)) / 10) * 10;
     s.money += bonus; res.gold += bonus;
-    for (const u of b.units) { // relics that tend to the party after a victory
+    for (const u of b.units) { // relics and healers that tend to the party after a victory
       const w = u.side === 'ally' && u.warriorId ? s.warriors[u.warriorId] : null;
-      const pct = b.land.ally.winHealPct ?? 0;
-      if (w && pct && usable(w) && w.faction === s.player) w.hp = Math.min(maxHpOf(w), w.hp + Math.round((maxHpOf(w) * pct) / 100));
+      if (w && winHeal && usable(w) && w.faction === s.player) w.hp = Math.min(maxHpOf(w), w.hp + Math.round((maxHpOf(w) * winHeal) / 100));
     }
     const opened = spoils(s, res);
     if (s.cardGained) res.cardBlocked = true;
@@ -528,7 +534,7 @@ function autoBattle(s: GameState, f: FactionId, target: string, party: WarriorSt
     if (!w) return;
     const lost = win ? P.autoWoundWin * (side === att ? 1 - odds : odds) : P.autoWoundLoss;
     w.hp = Math.max(1, w.hp - Math.round(maxHpOf(w) * lost));
-    gainExp(w, battleExp(win, foe.reduce((n, x) => n + x.level, 0) / foe.length, i === 0));
+    gainExp(w, battleExp(win, foe.reduce((n, x) => n + x.level, 0) / foe.length, i === 0, catchUp(s, w)));
     if (win) return;
     const r = rand(s);
     if (r < P.autoDeathChance) kill(w);
@@ -597,11 +603,10 @@ function startNextTurn(s: GameState) {
 /** Who may answer the call: people without a nation, and the player's own countrymen. Nobody serving a rival. */
 export const recruitsOf = (f: MajorId) => RECRUIT_IDS.filter((id) => !WARRIORS[id].home || WARRIORS[id].home === f);
 /** Only ordinary people, at any moment of a running campaign. One of each kind; losing them frees the place again. */
-export const recruitLevel = neutralLevel;
+export const recruitLevel = (s: GameState, defId: string) => Math.min(maxLevel(defId), neutralLevel(s));
 export const ownsKind = (s: GameState, defId: string) => roster(s, s.player).some((w) => w.defId === defId);
 export function recruitPrice(s: GameState, defId: string): number {
-  const level = recruitLevel(s), power = unitPower({ warriorId: null, defId, level });
-  const worth = P.recruitPerPower * power ** P.recruitPowerExponent + P.recruitPerIncome * Math.max(0, statsAt(defId, level).income - P.recruitIncomeFrom);
+  const d = WARRIORS[defId], worth = (P.recruitBase + P.recruitPerSalary * d.salary) * (1 + P.recruitPerLevel * (recruitLevel(s, defId) - 1)) + P.recruitPerIncome * Math.max(0, d.income - P.recruitIncomeFrom);
   return Math.round((worth * (1 + P.recruitGrowthPerCapital * s.conqueredCapitals.length) * (1 - perk(s, 'recruitPct') / 100)) / 10) * 10;
 }
 export const recruitOpen = (s: GameState) => s.phase !== 'gameover' && s.phase !== 'victory';
@@ -615,7 +620,7 @@ export function recruit(s: GameState, defId: string): WarriorState | null {
 /** An ordinary person joins: hired, or won over in a story. */
 export function enlist(s: GameState, defId: string): WarriorState {
   const w: WarriorState = {
-    id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s), exp: 0, hp: statsAt(defId, recruitLevel(s)).hp, status: 'alive', territory: null,
+    id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s, defId), exp: 0, hp: maxHpAt(defId, recruitLevel(s, defId)), status: 'alive', territory: null,
   };
   s.warriors[w.id] = w;
   log(s, `${WARRIORS[defId].name}が仲間に加わった`, s.player);
@@ -637,6 +642,19 @@ export function settleWanderers(s: GameState) {
 
 // ---------- save / load ----------
 export const serialize = (s: GameState) => JSON.stringify(s);
+/** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
+function reviseBattle(s: GameState, b: BattleState) {
+  b.crit = 0;
+  b.stances = modernMods(b.stances as Record<string, number>);
+  b.land = { ally: playerMods(s), enemy: b.attacker === s.player || b.kind === 'boss' ? landBonus(s, b.defender === s.player ? 'heaven' : b.defender) : landBonus(s, b.attacker) };
+  Object.assign(b.count, { skills: 0, bigs: 0 });
+  for (const u of b.units) {
+    for (const k of ['atk', 'def', 'luck']) delete (u as unknown as Record<string, unknown>)[k];
+    u.level = Math.min(u.side === 'ally' ? maxLevel(u.defId) : Infinity, u.level);
+    u.grow = Math.round(u.grow / 6);
+    u.mods = u.side === 'ally' ? sumMods(traitsAt(u.defId, u.level).map((t) => t.mods)) : {};
+  }
+}
 export function deserialize(text: string): GameState | null {
   try {
     const s = JSON.parse(text) as GameState;
@@ -645,7 +663,7 @@ export function deserialize(text: string): GameState | null {
       if (s.result) s.result.fought = true;
     }
     if ((s.version as number) === 4) {
-      for (const w of Object.values(s.warriors)) w.hp = maxHpOf(w);
+      for (const w of Object.values(s.warriors)) w.hp = oldMaxHp(w.defId, WARRIORS[w.defId].hp, w.level);
       s.version = 5;
     }
     if ((s.version as number) === 5) {
@@ -671,6 +689,20 @@ export function deserialize(text: string): GameState | null {
         for (const p of [s.battle.draw, s.battle.hand, s.battle.discard, s.battle.exhausted ?? []]) for (const c of p) c.id = now(c.id);
         upgradeBattle(s.battle, own, s.money);
       }
+      s.version = 7;
+    }
+    if ((s.version as number) === 7) { // attack and defence are gone: wounds keep their share, levels their place on the new road
+      s.promotions = [];
+      for (const w of Object.values(s.warriors)) {
+        const share = w.hp / oldMaxHp(w.defId, WARRIORS[w.defId].hp, w.level);
+        if (!WARRIORS[w.defId].mob || WARRIORS[w.defId].recruit) w.level = Math.min(maxLevel(w.defId), w.level);
+        if (w.level >= maxLevel(w.defId) || w.exp >= expToNext(w.level)) w.exp = 0;
+        w.hp = Math.min(maxHpOf(w), Math.max(1, Math.round(maxHpOf(w) * share)));
+      }
+      s.omens = s.omens.map((o) => ({ ...o, mods: modernMods(o.mods as Record<string, number>) }));
+      for (const x of s.event?.todo ?? []) if (x.t === 'omen') x.mods = modernMods(x.mods as Record<string, number>);
+      for (const e of s.result?.exp ?? []) e.catchUp = 0;
+      if (s.battle) reviseBattle(s, s.battle);
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

@@ -2,7 +2,6 @@ export type MajorId = 'red' | 'blue' | 'yellow';
 export type FactionId = MajorId | 'neutral';
 export type Terrain = 'castle' | 'plain' | 'forest' | 'mountain' | 'cave' | 'waste' | 'sea' | 'heaven';
 
-export interface Stats { hp: number; atk: number; def: number; luck: number; income: number; governance: number }
 
 // ---------- effects (shared by cards and unique techniques) ----------
 export type StatusId =
@@ -103,22 +102,37 @@ export type Effect =
 
 export interface Technique { name: string; mana: number; effects: Effect[] }
 
-/** Leader-only passive modifiers. Percentages are additive. */
+/**
+ * Lasting effects: leader skills, traits, relics, landmarks, stances and omens are all built from these, so each needs one rule
+ * and one description. Numbers are flat amounts the player can add up; sums are additive.
+ */
 export type LeaderMod =
-  | 'damagePct' | 'guardPct' | 'maxHpPct' | 'evasion' | 'crit' | 'startBlock' | 'turnBlock' | 'turnHeal'
-  | 'firstDraw' | 'techCostPct' | 'techPowerPct' | 'killMana' | 'thorns' | 'drainPct' | 'expPct' | 'blockPct'
-  | 'desperatePct' | 'openingPower' | 'openingWeak' | 'openingVuln' | 'openingPoison' | 'keepBlockPct' | 'leaderDamagePct'
+  // --- both sides ---
+  | 'might' | 'armor' | 'desperate' | 'techBonus' | 'leaderTechBonus' | 'maxHpPct' | 'startBlock' | 'turnBlock' | 'turnHeal' | 'keepBlockPct'
+  | 'thorns' | 'startEvade' | 'openingPower' | 'openingWeak' | 'openingVuln' | 'openingPoison' | 'openingBleed' | 'openingDoom' | 'openingSeal' | 'techCost' | 'expPct'
   // --- the following act through cards and turns, so they only matter on the player's side ---
-  | 'swordPct' | 'ninjaPct' | 'magicPct' | 'freePct' | 'zeroBonus' | 'bigCostPct' | 'firstAttackPct' | 'fullManaPct'
-  | 'poisonBonus' | 'bleedBonus' | 'doomBonus' | 'attackBleed'
-  | 'combo3Block' | 'combo3Strike' | 'combo3Draw' | 'tenthEnergy' | 'noAttackEnergy' | 'emptyDraw' | 'shuffleBlock' | 'shuffleEnergy'
-  | 'exhaustBlock' | 'exhaustStrike' | 'techBlock' | 'techDraw' | 'techEnergy' | 'killEnergy' | 'killDraw' | 'killHeal'
-  | 'startEnergy' | 'startEvade' | 'thirdBlock' | 'turnEnergy' | 'turnDraw' | 'manaRegen' | 'turnPoison' | 'turnDoom' | 'keepHand'
-  | 'attackBlock' | 'comboEnergy' | 'kenkiTurn' | 'kenkiHurt' | 'startKenki' | 'riposteTurn' | 'bloodEnergy'
-  | 'attackPoison' | 'trapBonus' | 'vulnPct' | 'discardStrike' | 'discardBlock' | 'evadeStrike' | 'cardBlock' | 'cardPoison' | 'turnStar' | 'turnEcho' | 'poisonSpread'
-  | 'shikiBonus' | 'shikiSlots' | 'startShiki' | 'turnShiki' | 'manaBlock' | 'exhaustDraw' | 'junkStrike' | 'techStrike' | 'doomSpread'
-  | 'openingBleed' | 'openingDoom' | 'openingSeal' | 'secondWind' | 'startCurse' | 'winHealPct';
-export interface LeaderSkill { name: string; mods: Partial<Record<LeaderMod, number>> }
+  | 'blockBonus' | 'swordBonus' | 'ninjaBonus' | 'magicBonus' | 'freeBonus' | 'zeroBonus' | 'bigBonus' | 'firstAttack' | 'fullManaBonus' | 'illBonus' | 'vulnBonus' | 'woundedMight' | 'critGauge'
+  | 'poisonBonus' | 'bleedBonus' | 'doomBonus' | 'trapBonus' | 'healBonus' | 'attackBleed' | 'attackPoison' | 'attackBlock' | 'attackHeal' | 'openerWeak' | 'openerVuln'
+  | 'combo3Block' | 'combo3Strike' | 'combo3Draw' | 'comboEnergy' | 'tenthEnergy' | 'noAttackEnergy' | 'emptyDraw' | 'shuffleBlock' | 'shuffleEnergy'
+  | 'exhaustBlock' | 'exhaustStrike' | 'exhaustDraw' | 'exhaustMana' | 'techBlock' | 'techDraw' | 'techEnergy' | 'techStrike' | 'killMana' | 'killEnergy' | 'killDraw' | 'killHeal'
+  | 'firstDraw' | 'startEnergy' | 'startKenki' | 'startShiki' | 'startStar' | 'startFocus' | 'startCurse' | 'thirdBlock' | 'mendTurn'
+  | 'turnEnergy' | 'turnDraw' | 'manaRegen' | 'turnPoison' | 'turnDoom' | 'turnStar' | 'turnEcho' | 'turnShiki' | 'kenkiTurn' | 'riposteTurn' | 'keepHand'
+  | 'kenkiHurt' | 'bloodEnergy' | 'discardStrike' | 'discardBlock' | 'evadeStrike' | 'evadeDraw' | 'cardBlock' | 'cardPoison' | 'skillBlock' | 'skillMana' | 'skillCheap' | 'bigCheap' | 'bigBlock'
+  | 'poisonSpread' | 'poisonKeep' | 'bleedKeep' | 'doomSpread' | 'shikiBonus' | 'shikiSlots' | 'summonBlock' | 'manaBlock' | 'manaStrike' | 'junkStrike'
+  | 'secondWind' | 'winHealPct' | 'winGold'
+  // --- for the bearer of a trait alone ---
+  | 'selfBlock' | 'selfArmor' | 'selfHeal' | 'selfThorns' | 'selfTaunt' | 'selfEvade' | 'selfEvade3';
+export type Mods = Partial<Record<LeaderMod, number>>;
+export interface LeaderSkill { name: string; mods: Mods }
+/** Works for the whole party while its bearer is standing. See data/growth.ts. */
+export interface Trait { name: string; mods: Mods }
+export interface GrowthDef {
+  /** Maximum HP gained per level. */ hp: number;
+  trait: Trait; /** the same trait, grown stronger */ up: Trait;
+  /** Named warriors only: one of two is chosen. */ paths?: [Trait, Trait];
+  /** What the technique gains: something more, or a lower price. */ rider: Effect | { mana: number };
+  /** Named warriors only: the ability that defines them. */ peak?: Trait;
+}
 
 // ---------- static definitions ----------
 export interface SpriteSpec {
@@ -130,10 +144,9 @@ export interface SpriteSpec {
   beard?: boolean; eyepatch?: boolean; faceless?: boolean;
 }
 export interface WarriorDef {
-  id: string; name: string; title: string; faction: FactionId; base: Stats; salary: number;
+  id: string; name: string; title: string; faction: FactionId; salary: number;
+  /** Maximum HP at level 1. income: percent of a territory's income while stationed there. */ hp: number; income: number; governance: number;
   technique: Technique; leaderSkill: LeaderSkill;
-  /** Added per level gained. */
-  growth: Partial<Stats>; growthLabel: string;
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
   mob?: 'human' | 'yokai' | 'heaven';
@@ -190,7 +203,7 @@ export type RelicIcon = 'charm' | 'box' | 'mask' | 'sword' | 'armor' | 'bag' | '
   | 'bell' | 'lantern' | 'coin' | 'statue' | 'gourd' | 'beads' | 'dice' | 'comb' | 'helmet' | 'wheel' | 'arrow' | 'stone' | 'flute';
 export interface RelicDef {
   id: string; name: string; rarity: RelicRarity; icon: RelicIcon; tint: string;
-  mods?: Partial<Record<LeaderMod, number>>; perks?: Partial<Record<RelicPerk, number>>;
+  mods?: Mods; perks?: Partial<Record<RelicPerk, number>>;
   /** Only turns up for this nation, whose cards it feeds. */
   home?: MajorId;
 }
@@ -205,7 +218,7 @@ export type SiteFx =
   | { t: 'heal'; pct: number; all: boolean } | { t: 'hurt'; pct: number; all: boolean } // the stationed warrior, or everyone
   | { t: 'join'; id: string }                  // an ordinary person joins for free
   | { t: 'exp'; n: number; all: boolean }      // the stationed warrior, or everyone
-  | { t: 'omen'; name: string; battles: number; mods: Partial<Record<LeaderMod, number>> }
+  | { t: 'omen'; name: string; battles: number; mods: Mods }
   | { t: 'fight'; foes: [string, string, string]; tier: number; win: SiteFx[]; lose: SiteFx[] };
 export interface SiteOutcome { weight?: number; text: string; fx: SiteFx[]; goto?: string }
 export interface SiteOption { label: string; cost?: number; outcomes: SiteOutcome[] }
@@ -217,7 +230,7 @@ export interface TerritoryDef {
   /** circle = one of the round spaces painted on the map; castle = a castle on the road network. */
   kind: 'circle' | 'castle' | 'landmark'; guard: string;
   /** Landmarks only: applies to every battle of the player or rival that holds it. */
-  bonus?: Partial<Record<LeaderMod, number>>;
+  bonus?: Mods;
   adjacent: string[]; x: number; y: number;
 }
 
@@ -226,9 +239,10 @@ export type Side = 'ally' | 'enemy';
 export interface Intent { type: 'technique' | 'capture' | 'move'; move?: number; target?: number }
 export interface Unit {
   index: number; side: Side; warriorId: string | null; defId: string; name: string; level: number;
-  maxHp: number; hp: number; block: number; atk: number; def: number; luck: number; leader: boolean;
+  maxHp: number; hp: number; block: number; leader: boolean;
+  /** Summed traits; empty for enemies, who have their own habits (data/foes.ts). */ mods: Mods; path?: number;
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
-  /** Enemies: position in their pattern, attack gained during the battle (percent), stolen gold. */
+  /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean;
 }
 export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number }
@@ -238,15 +252,16 @@ export interface Choice {
   min: number; max: number; /** copies taken */ value: number; free?: boolean; turnInto?: string;
 }
 /** The card being resolved: what of it is still to happen once a choice has been made. */
-export interface Playing { used: HandCard; from: number; target: number | null; queue: Array<{ effect: Effect; times: number }>; felled: number }
+export interface Playing { used: HandCard; from: number; target: number | null; queue: Array<{ effect: Effect; times: number }>; felled: number; /** counts double */ crit?: boolean }
 export interface BattleState {
   /** Summed landmark bonuses of each side. */
-  land: Record<Side, Partial<Record<LeaderMod, number>>>;
+  land: Record<Side, Mods>;
   kind: 'offense' | 'defense' | 'event' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
   territory: string | null; terrain: Terrain; turn: number; phase: 'player' | 'won' | 'lost';
   energy: number; energyPerTurn: number; mana: number; manaRegen: number; drawPerTurn: number;
   draw: HandCard[]; hand: HandCard[]; discard: HandCard[]; exhausted: HandCard[]; units: Unit[]; captureUsed: boolean;
-  uid: number; stances: Partial<Record<LeaderMod, number>>;
+  uid: number; stances: Mods;
+  /** Fills with every attack card; at ten the next one counts double. */ crit: number;
   /** Which nation's cards this side draws on. */
   school: School; kenki: number; shiki: Shiki[]; echo: Record<'any' | 'attack' | 'skill', number>; freeTech: number; choice: Choice | null; playing: Playing | null;
   /** Gold at hand when the battle began, and what was won or spent since. */
@@ -254,13 +269,13 @@ export interface BattleState {
   /** Curses laid on the player for good during this battle. */
   afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
-  count: { attacks: number; cards: number; turnCards: number; discarded: number; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
+  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number };
 }
 export interface UnitSnap { hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
-  | 'trap' | 'shiki' | 'kenki' | 'dice' | 'gold'
+  | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
   | 'doom' | 'revive' | 'flee' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
@@ -271,6 +286,7 @@ export interface BattleEvent {
 // ---------- strategic state ----------
 export interface WarriorState {
   id: string; defId: string; faction: FactionId; homeFaction: FactionId; level: number; exp: number;
+  /** Which of the two paths was taken at the fork; see data/growth.ts. */ path?: number;
   /** Current HP on the scale of the warrior's own maximum. Carried from battle to battle; see maxHpOf. */
   hp: number;
   /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. */
@@ -284,7 +300,7 @@ export interface BattleResult {
   /** False when land changed hands without a battle. */
   fought: boolean;
   won: boolean; kind: BattleState['kind']; territory: string | null; ownerChanged: boolean; attacker: BattleState['attacker'];
-  exp: Array<{ warriorId: string; gained: number; levels: number; level: number }>;
+  exp: Array<{ warriorId: string; gained: number; levels: number; level: number; /** extra share for those who lag behind, in percent */ catchUp: number }>;
   dead: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
   cards: string[]; cardBlocked: boolean;
   /** Curses that will stay in the deck. */
@@ -299,7 +315,7 @@ export interface SiteVisit {
 }
 export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
 export interface ShopState { cards: ShopItem[]; /** colourless cards */ free: ShopItem[]; relics: ShopItem[]; removed: boolean; next: Phase }
-export interface Omen { name: string; battles: number; mods: Partial<Record<LeaderMod, number>> }
+export interface Omen { name: string; battles: number; mods: Mods }
 export interface LogEntry { turn: number; text: string; faction?: FactionId; important?: boolean }
 export interface GameState {
   version: number; rng: number; turn: number; phase: Phase; player: MajorId; money: number;
@@ -309,6 +325,8 @@ export interface GameState {
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];
+  /** Levels gained by the player's warriors that have not been shown yet. */
+  promotions: Array<{ warriorId: string; from: number; to: number }>;
   /** Castles and landmarks whose treasury has been opened. */
   looted: string[];
   /** noticed = a stationed warrior is signalling; done = the story has happened and never returns. */

@@ -40,7 +40,7 @@ describe('states', () => {
     expect(ev.some((e) => e.type === 'heal' && e.to === 0 && e.amount === 3)).toBe(true);
   });
   it('挑発 draws every blow aimed at one person, 棘 answers it', () => {
-    const { b, r } = facing('nobushi', 0); b.units[1].status.taunt = 1; b.units[1].status.thorns = 3; b.units.forEach((x) => { x.luck = 0; });
+    const { b, r } = facing('nobushi', 0); b.units[1].status.taunt = 1; b.units[1].status.thorns = 3;
     endTurn(b, r);
     expect([lost(b, 0), lost(b, 2), lost(b, 1) > 0]).toEqual([0, 0, true]);
     expect([3, 4, 5].map((i) => lost(b, i))).toEqual([3, 3, 3]); expect(b.units[1].status.taunt).toBe(0);
@@ -181,7 +181,7 @@ describe('states and curses', () => {
 describe('traits and tricks of enemies', () => {
   const index = (id: string, f: (m: Move) => boolean) => foeOf(id).moves.findIndex(f);
   it('thieves take gold and run; felling them returns it', () => {
-    const { b, r } = facing('nusubito', 0); only(b, 3); b.units.forEach((x) => { x.luck = 0; }); endTurn(b, r);
+    const { b, r } = facing('nusubito', 0); only(b, 3); endTurn(b, r);
     expect(b.units[3].stolen).toBe(80);
     b.units[3].intent = { type: 'move', move: 2 }; const ev = endTurn(b, r)!;
     expect(ev.some((e) => e.type === 'flee')).toBe(true); expect([b.phase, b.units[3].fled, b.units[3].stolen]).toEqual(['won', true, 80]);
@@ -190,7 +190,7 @@ describe('traits and tricks of enemies', () => {
   it('焙烙兵 explode, 骸兵 rise once, 塗壁 or 楯持ち shelter their friends', () => {
     const a = facing('houkahei', 0); a.b.units[3].hp = 1; give(a.b, 'naguru_red'); playCard(a.b, 900, 3, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([9, 9, 9]);
     const c = facing('gaikotsu', 0); give(c.b, 'naguru_red', 'kenbu'); c.b.energy = 9; c.b.units[3].hp = 1; playCard(c.b, 900, 3, c.r); expect(c.b.units[3].state).toBe('up'); c.b.units[3].hp = 1; playCard(c.b, 901, 3, c.r); expect(c.b.units[3].state).toBe('down');
-    const g = battle({ enemies: ['tatemochi', 'nobushi', 'nobushi'].map(u) }); g.b.units.forEach((x) => { x.luck = 0; x.def = 0; x.atk = 10; x.block = 0; }); expect(foeOf('tatemochi').passive!.guardian).toBeTruthy();
+    const g = battle({ enemies: ['tatemochi', 'nobushi', 'nobushi'].map(u) }); g.b.units.forEach((x) => { x.block = 0; }); expect(foeOf('tatemochi').passive!.guardian).toBeTruthy();
     give(g.b, 'naguru_red', 'naguru_red'); playCard(g.b, 900, 4, g.r); expect(lost(g.b, 4)).toBe(5); g.b.units[3].state = 'down'; playCard(g.b, 901, 4, g.r); expect(lost(g.b, 4)).toBe(15);
   });
   it('clog the deck, drain mana, freeze energy and snare the draw for one turn', () => {
@@ -207,8 +207,8 @@ describe('traits and tricks of enemies', () => {
     }
   });
   it('a drawn-out battle turns against the player', () => {
-    const { b, r } = facing('nobushi', 1); b.turn = P.furyFrom + 3; b.units[3].grow = 0; only(b, 3); b.units[3].intent = { type: 'move', move: 0, target: 0 }; b.units.forEach((x) => { x.luck = 0; });
-    endTurn(b, r); const late = lost(b, 0); const c = facing('nobushi', 0); only(c.b, 3); c.b.units.forEach((x) => { x.luck = 0; }); endTurn(c.b, c.r); expect(late).toBeGreaterThan(lost(c.b, 0));
+    const { b, r } = facing('nobushi', 1); b.turn = P.furyFrom + 3; b.units[3].grow = 0; only(b, 3); b.units[3].intent = { type: 'move', move: 0, target: 0 };
+    endTurn(b, r); const late = lost(b, 0); const c = facing('nobushi', 0); only(c.b, 3); endTurn(c.b, c.r); expect(late).toBeGreaterThan(lost(c.b, 0));
   });
 });
 
@@ -222,7 +222,7 @@ describe('relics in battle', () => {
     expect(withMods({ startEnergy: 1, firstDraw: 2, startEvade: 1 }).b).toMatchObject({ energy: 4 }); expect(withMods({ startCurse: 2 }).b.draw.concat(withMods({}).b.hand).filter((q) => q.id === 'onnen').length).toBeGreaterThanOrEqual(0);
   });
   it('school bonuses lift only their own school', () => {
-    const { b } = withMods({ swordPct: 50 }); expect([cardDamage(b, 10, CARDS.naguru_red), cardDamage(b, 10, CARDS.kitsunebi)]).toEqual([15, 10]);
+    const { b } = withMods({ swordBonus: 5 }); expect([cardDamage(b, 10, CARDS.naguru_red), cardDamage(b, 10, CARDS.kitsunebi)]).toEqual([15, 10]);
   });
   it('不死 effects hold a falling friend at 1 HP once', () => {
     const { b, r } = withMods({ secondWind: 1 }); give(b, 'onnen'); b.units.slice(0, 3).forEach((v) => { v.hp = 1; }); const ev = endTurn(b, r)!;

@@ -5,9 +5,15 @@ import type { BattleEvent, GameState, MajorId } from '../engine/types';
 type Slot = 'auto' | 'manual';
 const key = (s: Slot) => `sengoku.save.${s}`;
 export const store = { game: null as GameState | null, opening: [] as BattleEvent[] };
+/** Something just gained, shown for a moment on its way to the deck, the treasury or the roster. See gained.tsx. */
+export interface Gain { key: number; kind: 'card' | 'relic' | 'warrior'; id: string }
+export const gains = { list: [] as Gain[], next: 1 };
+export function gained(kind: Gain['kind'], id: string) { gains.list = [...gains.list, { key: gains.next++, kind, id }]; redraw(); }
+export function forget(key: number) { gains.list = gains.list.filter((x) => x.key !== key); redraw(); }
+const redraw = () => listeners.forEach((f) => f());
 /** The recruiting page lies over whatever else is open, so it can be reached from every screen. */
 export const recruiting = { open: false };
-export function showRecruit(open: boolean) { recruiting.open = open; listeners.forEach((f) => f()); }
+export function showRecruit(open: boolean) { recruiting.open = open; redraw(); }
 const listeners = new Set<() => void>();
 
 export function useGame(): GameState | null {
@@ -16,7 +22,7 @@ export function useGame(): GameState | null {
   return store.game;
 }
 /** Call after any change to the game state: redraws the UI and autosaves. */
-export function commit() { if (store.game) save('auto'); listeners.forEach((f) => f()); }
+export function commit() { if (store.game) save('auto'); redraw(); }
 export function save(slot: Slot): boolean {
   try { localStorage.setItem(key(slot), serialize(store.game!)); return true; } catch { return false; }
 }
@@ -30,6 +36,6 @@ export function load(slot: Slot): boolean {
   return true;
 }
 export function start(f: MajorId) { store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
-export function toTitle() { store.game = null; recruiting.open = false; listeners.forEach((f) => f()); }
+export function toTitle() { store.game = null; recruiting.open = false; redraw(); }
 /** Stores the opening events of a battle so the battle screen can animate them. */
 export function beginBattle(ev: BattleEvent[] | null): boolean { if (!ev) return false; store.opening = ev; commit(); return true; }

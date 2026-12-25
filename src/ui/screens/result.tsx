@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'preact/hooks';
+import { CARDS } from '../../data/cards';
+import { expToNext } from '../../data/config';
+import { FACTIONS } from '../../data/factions';
+import { growthHp, maxLevel } from '../../data/growth';
+import { TERRITORIES } from '../../data/territories';
+import { WARRIORS } from '../../data/warriors';
+import * as G from '../../engine/strategy';
+import type { BattleResult, GameState } from '../../engine/types';
+import { CardChoice } from '../cards';
+import { Bar, Btn, fmt, Head, Icon, Modal } from '../kit';
+import { RelicLine } from '../relics';
+import { calm } from '../settings';
+import { sceneUrl } from '../art';
+import { sfx } from '../sfx';
+import { commit, gained } from '../store';
+import { Face, HpBar, Sprite } from '../warriors';
+
+/** One warrior's experience: the bar runs to its new place, and a new level is stamped on. */
+function Learned({ g, e, i }: { g: GameState; e: BattleResult['exp'][number]; i: number }) {
+  const w = g.warriors[e.warriorId], top = w.level >= maxLevel(w.defId), end = top ? 1 : w.exp / expToNext(w.level);
+  const [share, setShare] = useState(calm() ? end : e.levels ? 0 : Math.max(0, (w.exp - e.gained) / expToNext(w.level)));
+  useEffect(() => { const t = setTimeout(() => setShare(end), 260 + i * 160); return () => clearTimeout(t); }, []);
+  return (
+    <div class={`learned ${e.levels ? 'rose' : ''}`} style={{ '--i': i }}>
+      <Face id={w.defId} f={w.faction} size={52} />
+      <div><p><b>{WARRIORS[w.defId].name}</b><em class="lv">Lv{e.level}</em></p>
+        <Bar kind="exp" share={share}>{top ? '極めた' : `経験 +${e.gained}`}</Bar>
+        {G.usable(w) && <HpBar w={w} />}
+        {e.catchUp > 0 && !top && <small class="good">遅れを取り戻す +{e.catchUp}%</small>}</div>
+      {e.levels > 0 && <span class="rise"><b>昇格</b><small>最大HP+{growthHp(w.defId) * e.levels}</small></span>}
+    </div>
+  );
+}
+export function Result({ g }: { g: GameState }) {
+  const r = g.result!, [card, setCard] = useState<string | null>(null), [relic, setRelic] = useState<string | null>(null);
+  const choice = r.capitalBonus && r.relics.length > 0, offers = r.cards.length > 0 || choice;
+  const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name, place = r.territory ? TERRITORIES[r.territory].name : '';
+  const title = r.kind === 'event' ? (r.won ? `${place}で勝利！` : `${place}で敗れた…`) : r.kind === 'boss' ? (r.won ? '天魔、討伐！' : '敗北…') : r.won ? (r.kind === 'offense' ? `${place}を制圧！` : `${place}を守り抜いた！`) : r.kind === 'offense' ? '攻略失敗…' : `${place}を失った…`;
+  const p = G.params(g);
+  useEffect(() => { if (r.exp.some((e) => e.levels)) { const t = setTimeout(() => sfx('level'), 500); return () => clearTimeout(t); } }, []);
+  const done = (c: string | null, x: string | null = null) => {
+    const spoils = choice ? (x ? [x] : []) : r.relics;
+    G.closeResult(g, c, x); commit();
+    for (const id of spoils) gained('relic', id);
+    if (c) gained('card', c);
+  };
+  const seal = r.kind === 'defense' ? (r.won ? '守' : '落') : r.won ? (r.kind === 'offense' ? '制圧' : '勝利') : '敗北';
+  return (
+    <Modal title={title} wide kind={`spoils ${r.won ? 'won' : 'lost'}`} foot={offers ? <><Btn onClick={() => done(null)}>{choice ? '何も取らずに進む' : '札を取らずに進む'}</Btn><Btn kind="primary" snd="stamp" disabled={!card && !relic} onClick={() => done(card, relic)}>{card && relic ? '札と宝を得る' : relic ? 'この宝を得る' : 'この札を得る'}</Btn></> : <Btn kind="primary" onClick={() => done(null)}>進む</Btn>}>
+      <div class={`verdict ${r.won ? 'won' : 'lost'}`} aria-hidden="true" style={{ '--scene': `url("${sceneUrl(r.territory ? TERRITORIES[r.territory].terrain : 'heaven')}")` }}>
+        {r.exp.map((e) => <Sprite key={e.warriorId} id={g.warriors[e.warriorId].defId} size={96} />)}<span class="stamp">{seal}</span>
+      </div>
+      {r.eliminated && r.won && <p class="fanfare" style={{ '--c': FACTIONS[r.eliminated].color, '--d': FACTIONS[r.eliminated].dark }}><b>{FACTIONS[r.eliminated].name}、滅亡！</b>その全領地が我が国のものとなった。</p>}
+      {r.capitalBonus && <p class="fanfare bonus"><b>敵本拠を落とした恩恵</b><span><Icon n="flame" />気力 {p.energy}／合</span><span><Icon n="deck" />初期手札 {p.draw}枚</span><span><Icon n="mana" />霊力回復 {p.manaRegen}／合</span></p>}
+      {r.exp.length > 0 && <div class="exps">{r.exp.map((e, i) => <Learned key={e.warriorId} g={g} e={e} i={i} />)}</div>}
+      <ul class="notes">
+        {r.captured.length > 0 && <li class="good"><Icon n="seal" /><span>捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></span></li>}
+        {r.gold !== 0 && <li class={r.gold > 0 ? 'good' : 'bad'}><Icon n="gold" /><span>{r.gold > 0 ? `金${fmt(r.gold)}を得た` : `金${fmt(-r.gold)}を盗まれた`}</span></li>}
+        {r.lostCaptured.length > 0 && <li class="bad"><Icon n="seal" /><span>敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</span></li>}
+        {r.dead.length > 0 && <li class="bad"><Icon n="skull" /><span>討死：{r.dead.map(name).join('、')}</span></li>}
+        {r.curses.length > 0 && <li class="bad"><Icon n="curse" /><span>呪い札が束に加わった：{r.curses.map((id) => CARDS[id].name).join('、')}</span></li>}
+      </ul>
+      {!choice && r.relics.length > 0 && <><Head icon="star">戦利品</Head><div class="reliclist">{r.relics.map((id) => <RelicLine key={id} id={id} />)}</div></>}
+      {choice && <><Head icon="star">天下の宝を1つ選べ</Head><div class="treasures">{r.relics.map((id) => <button type="button" key={id} class={`ware ${relic === id ? 'on' : ''}`} aria-pressed={relic === id} onClick={() => { sfx('click'); setRelic(relic === id ? null : id); }}><RelicLine id={id} /></button>)}</div></>}
+      {r.cards.length > 0 && <><Head icon="deck">札を1枚選べ</Head><CardChoice ids={r.cards} value={card} onPick={setCard} /></>}
+      {r.cardBlocked && <p class="note">このターンはすでに札を得ているため、新たな札は得られない。</p>}
+    </Modal>
+  );
+}
