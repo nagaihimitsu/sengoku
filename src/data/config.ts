@@ -17,6 +17,8 @@ export const PROVISIONAL = {
   /** Processing order of the two per-turn money steps is undecided. */
   economyOrder: 'incomeFirst' as 'incomeFirst' | 'salaryFirst',
   handLimit: 10,
+  shikiSlots: 3,              // familiars that can serve at the same time
+  gougeMax: 80,               // 下剋上 never takes more than this
 
   // --- combat ---
   atkBaseline: 10,            // an Attack of 10 deals exactly the listed card value
@@ -65,8 +67,9 @@ export const PROVISIONAL = {
   // --- travelling merchant ---
   merchantFirst: 0.3,         // chance after the first win; also the chance two wins after a visit
   merchantStep: 0.2,          // added for each further win without a visit; never twice in a row
-  shopCards: { common: 3, uncommon: 2, rare: 1 },
-  cardPrice: { common: 450, uncommon: 750, rare: 1200 }, relicPrice: { common: 1400, uncommon: 1900, rare: 2600, shop: 1700 },
+  shopCards: { common: 3, uncommon: 2, rare: 1 }, // of the player's nation
+  shopFree: { uncommon: 2, rare: 1 },             // colourless, on a shelf of their own
+  cardPrice: { common: 450, uncommon: 750, rare: 1200 }, freePrice: { uncommon: 900, rare: 1500 }, relicPrice: { common: 1400, uncommon: 1900, rare: 2600, shop: 1700 },
   priceSpread: 0.12, saleFactor: 0.5,
   removalPrice: 500, removalStep: 250,
   minDeck: 5,                 // cards cannot be removed below this size
@@ -78,6 +81,7 @@ export const PROVISIONAL = {
   // --- named warriors without a lord ---
   wandererChance: 0.35,       // per turn and warrior: takes over a neutral space, where they can be captured
   cardChance: { rare: 0.12, uncommon: 0.38 },          // the rest is common
+  freeRare: 0.3,              // colourless cards are uncommon or rare
   // --- spoils ---
   relicChance: { rare: 0.15, uncommon: 0.35 },         // first conquest of a castle or landmark
   treasureChoices: 3,         // offered for each rival capital; one may be taken

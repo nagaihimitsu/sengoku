@@ -1,18 +1,18 @@
 import { useState } from 'preact/hooks';
-import { CARDS } from '../data/cards';
+import { CARDS, SCHOOL_OF } from '../data/cards';
 import { CONFIRMED } from '../data/config';
 import { FACTIONS } from '../data/factions';
 import { RELICS } from '../data/relics';
 import { SITES } from '../data/sites';
 import { TERRITORIES } from '../data/territories';
-import { describeFx, describeLeader, describeRelic, RELIC_RARITY } from '../data/text';
+import { describeFx, describeLeader, describeRelic, RELIC_RARITY, SCHOOL } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import * as Shop from '../engine/shop';
 import * as Sites from '../engine/sites';
 import * as G from '../engine/strategy';
 import type { GameState, SiteOption } from '../engine/types';
 import { figureUrl, MERCHANT, relicArtUrl, sceneUrl } from './art';
-import { Btn, CardChoice, CardFace, fmt, Modal, Sprite } from './common';
+import { Btn, byKind, CardChoice, CardFace, fmt, Modal, Sprite } from './common';
 import { sfx } from './sfx';
 import { commit } from './store';
 
@@ -111,12 +111,13 @@ export function SiteModal({ g }: { g: GameState }) {
   );
 }
 export function DeckPicker({ g, value, onPick }: { g: GameState; value: number | null; onPick: (i: number) => void }) {
-  const list = g.deck.map((id, i) => ({ id, i })).sort((a, b) => a.id.localeCompare(b.id));
-  return <div class="cardgrid">{list.map(({ id, i }) => <button type="button" key={i} class={`pick ${value === i ? 'on' : ''}`} aria-pressed={value === i} aria-label={CARDS[id].name} onClick={() => { sfx('card'); onPick(i); }}><CardFace card={CARDS[id]} /></button>)}</div>;
+  const list = [...new Set(g.deck)].sort(byKind); // equal cards are shown once; it does not matter which copy goes
+  return <div class="cardgrid">{list.map((id) => { const i = g.deck.indexOf(id), d = CARDS[id]; return <button type="button" key={id} class={`pick ${value === i ? 'on' : ''}`} disabled={d.bound} aria-pressed={value === i} aria-label={d.name} onClick={() => { sfx('card'); onPick(i); }}><CardFace card={d} poor={d.bound} count={g.deck.filter((x) => x === id).length} /></button>; })}</div>;
 }
 
 // ---------- travelling merchant ----------
-type Pick = { kind: 'cards' | 'relics'; i: number } | null;
+type Shelf = 'cards' | 'free' | 'relics';
+type Pick = { kind: Shelf; i: number } | null;
 export function ShopScreen({ g }: { g: GameState }) {
   const s = g.shop!;
   const [sel, setSel] = useState<Pick>(null);
@@ -124,11 +125,11 @@ export function ShopScreen({ g }: { g: GameState }) {
   const [purge, setPurge] = useState(false);
   const [give, setGive] = useState<number | null>(null);
   const item = sel ? s[sel.kind][sel.i] : null;
-  const name = item && sel ? (sel.kind === 'cards' ? CARDS[item.id].name : RELICS[item.id].name) : '';
+  const name = item && sel ? (sel.kind === 'relics' ? RELICS[item.id].name : CARDS[item.id].name) : '';
   const price = item ? Shop.itemPrice(g, item) : 0, fee = Shop.removalPrice(g);
   const buy = () => { if (sel && Shop.buy(g, sel.kind, sel.i)) { sfx('capture'); setSay(`「${name}、確かに。お目が高い」`); setSel(null); commit(); } };
   const tag = (n: number, sold: boolean, sale = false) => <span class={`price ${sold ? 'sold' : g.money < n ? 'short' : ''}`}>{sold ? '売切' : <>{sale && <i>半値</i>}金{fmt(n)}</>}</span>;
-  const ware = (kind: 'cards' | 'relics', i: number) => ({
+  const ware = (kind: Shelf, i: number) => ({
     type: 'button' as const, disabled: s[kind][i].sold, 'aria-pressed': sel?.kind === kind && sel.i === i,
     class: `ware ${kind} ${sel?.kind === kind && sel.i === i ? 'on' : ''}`, onClick: () => { sfx('click'); setSel({ kind, i }); },
   });
@@ -142,7 +143,11 @@ export function ShopScreen({ g }: { g: GameState }) {
   return (
     <Modal title="旅商人の店" wide foot={<><span class="purse">所持金 <b>{fmt(g.money)}</b></span><Btn onClick={() => { if (Shop.leaveShop(g)) commit(); }}>店を出る</Btn><Btn kind="gold" disabled={!item || item.sold || g.money < price} onClick={buy}>{!item ? '品を選べ' : g.money < price ? '金が足りない' : `${name}を買う`}</Btn></>}>
       <div class="stall" style={{ backgroundImage: `url("${sceneUrl('plain')}")` }}><img class="sprite" src={figureUrl('merchant', MERCHANT)} width={128} height={128} alt="" /><p class="speech" role="status">{say}</p></div>
+      <h3 class="shelf">{SCHOOL[SCHOOL_OF[g.player]]}の札<small>{FACTIONS[g.player].name}の技</small></h3>
       <div class="wares">{s.cards.map((c, i) => <button key={i} {...ware('cards', i)}><CardFace card={CARDS[c.id]} />{tag(Shop.itemPrice(g, c), c.sold, c.sale)}</button>)}</div>
+      <h3 class="shelf">無色の札<small>どの国でも使える、変わり種</small></h3>
+      <div class="wares">{s.free.map((c, i) => <button key={i} {...ware('free', i)}><CardFace card={CARDS[c.id]} />{tag(Shop.itemPrice(g, c), c.sold, c.sale)}</button>)}</div>
+      <h3 class="shelf">家宝と引き取り</h3>
       <div class="wares low">
         {s.relics.map((r, i) => <button key={r.id} {...ware('relics', i)}><RelicLine id={r.id} />{tag(Shop.itemPrice(g, r), r.sold)}</button>)}
         <button type="button" class="ware purge" disabled={!Shop.canRemove(g)} onClick={() => { sfx('click'); setPurge(true); }}><span class="relicline"><span class="cut" aria-hidden="true">✂</span><p><b>札の引き取り</b><br />束から札を1枚取り除く。頼むたびに高くなる</p></span>{tag(fee, s.removed)}</button>

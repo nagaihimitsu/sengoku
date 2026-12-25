@@ -208,13 +208,13 @@ describe('economy, progression and rewards', () => {
     expect(r.cards.length).toBe(3);
     s.merchant.wins = 0; // no merchant in this test
     G.closeResult(s, r.cards[0]);
-    expect(s.deck.length).toBe(11);
+    expect(s.deck.length).toBe(12);
     s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
     G.startDefense(s, ids(s, 2));
     expect(settle(s, true)).toMatchObject({ cards: [], cardBlocked: true });
-    G.closeResult(s, 'naguru');
+    G.closeResult(s, 'naguru_red');
     expect(G.gainCard(s, 'kiai')).toBe(false); // the same gate serves the stories of places
-    expect(s.deck.length).toBe(11);
+    expect(s.deck.length).toBe(12);
   });
   it('captured warriors serve the captor and return when recaptured', () => {
     const s = game(), w = s.warriors.shizuku;

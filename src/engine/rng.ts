@@ -8,7 +8,9 @@ export function rand(s: HasRng): number {
 }
 export const chance = (s: HasRng, p: number) => rand(s) < p;
 export const pick = <T>(s: HasRng, a: readonly T[]): T => a[Math.floor(rand(s) * a.length)];
-export function shuffle<T>(s: HasRng, a: T[]): T[] {
+/** Returns a new list; the given one keeps its order. */
+export function shuffle<T>(s: HasRng, list: readonly T[]): T[] {
+  const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand(s) * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];

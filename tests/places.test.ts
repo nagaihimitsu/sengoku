@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS } from '../src/data/cards';
+import { CARDS, FREE_POOL, poolOf, SCHOOL_OF } from '../src/data/cards';
 import { PROVISIONAL as P } from '../src/data/config';
 import { MAJORS } from '../src/data/factions';
 import { RELICS } from '../src/data/relics';
@@ -51,7 +51,7 @@ describe('stories of places: data', () => {
           const cards = (l: SiteFx[]) => l.filter((x) => x.t === 'pick' || x.t === 'gain').length;
           expect(cards(o.fx)).toBeLessThanOrEqual(1);
           for (const x of o.fx) {
-            if (x.t === 'gain') expect(CARDS[x.id]).toBeTruthy();
+            if (x.t === 'gain') expect(CARDS[x.id] ?? (x.id === 'curse'), `${e.site} ${x.id}`).toBeTruthy();
             if (x.t === 'relic') expect(RELICS[x.id] || ['common', 'uncommon', 'rare'].includes(x.id)).toBeTruthy();
             if (x.t === 'fight') { expect(cards([...x.win, ...x.lose])).toBe(0); x.foes.forEach((f) => expect(WARRIORS[f]).toBeTruthy()); }
           }
@@ -60,7 +60,7 @@ describe('stories of places: data', () => {
     }
   });
   it('mix risk and reward: every story has a price, a gamble, a fight or a harmful side', () => {
-    const harm = (x: SiteFx): boolean => (x.t === 'gold' && x.n < 0) || x.t === 'fight' || (x.t === 'gain' && CARDS[x.id].rarity === 'curse') || (x.t === 'omen' && Object.values(x.mods).some((n) => n! < 0));
+    const harm = (x: SiteFx): boolean => (x.t === 'gold' && x.n < 0) || x.t === 'fight' || (x.t === 'gain' && (x.id === 'curse' || CARDS[x.id].rarity === 'curse')) || (x.t === 'omen' && Object.values(x.mods).some((n) => n! < 0));
     for (const e of SITE_EVENTS) expect(Object.values(e.nodes).flatMap((n) => n.options).some((o) => o.cost || o.outcomes.some((q) => q.fx.some(harm))), e.site).toBe(true);
   });
 });
@@ -137,6 +137,13 @@ describe('stories of places: rules', () => {
       expect(s.owner[e.site]).toBe('blue');
     }
   });
+  it('win and story rewards show cards of the own nation; colourless ones come from stories and first conquests', () => {
+    for (const f of MAJORS) for (let i = 0; i < 60; i++) {
+      const s = G.newGame(f, i + 1); expect(G.rollCards(s, 'battle').every((id) => CARDS[id].school === SCHOOL_OF[f])).toBe(true);
+      expect(G.rollCards(s, 'event', 'free').every((id) => CARDS[id].school === 'free')).toBe(true);
+    }
+    expect(SITE_EVENTS.filter((e) => JSON.stringify(e.nodes).includes('"pool":"free"')).length).toBeGreaterThanOrEqual(4);
+  });
   it('refuses a choice that cannot be paid, and never robs an empty treasury', () => {
     const s = ready(game(), 'tengen'); s.money = 100;
     Sites.visitSite(s, 'tengen');
@@ -198,11 +205,26 @@ describe('travelling merchant', () => {
       expect(new Set(cards.map((c) => CARDS[c.id].effect.type === 'damage' || CARDS[c.id].effect.type === 'drawDamage')).size).toBe(2);
     }
   });
+  it('keeps a shelf of its own for colourless cards, apart from those of the nation, with its own prices', () => {
+    const seen = new Set<string>(), sold = new Set<string>();
+    for (const f of MAJORS) for (let seed = 1; seed <= 260; seed++) {
+      const s = G.newGame(f, seed); Shop.openShop(s, 'player'); const { cards, free } = s.shop!;
+      expect(cards.every((c) => CARDS[c.id].school === SCHOOL_OF[f])).toBe(true); expect(free.length).toBeGreaterThanOrEqual(2); expect(free.every((c) => CARDS[c.id].school === 'free')).toBe(true);
+      free.forEach((c) => seen.add(c.id)); cards.forEach((c) => sold.add(c.id));
+    }
+    expect(seen.size).toBe(FREE_POOL.length); expect(sold.size).toBe(MAJORS.reduce((n, f) => n + poolOf(SCHOOL_OF[f]).length, 0)); // everything turns up sooner or later
+    for (const rarity of ['uncommon', 'rare'] as const) expect(P.freePrice[rarity]).toBeGreaterThan(P.cardPrice[rarity]);
+    const s = game(); Shop.openShop(s, 'player'); const id = s.shop!.free[0].id; expect(Shop.buy(s, 'free', 0)).toBe(true); expect([s.deck.at(-1), s.shop!.free[0].sold, Shop.buy(s, 'free', 0)]).toEqual([id, true, false]);
+  });
+  it('takes a curse away for the usual fee, except the one that never lets go', () => {
+    const s = game(); s.deck.push('onnen', 'nanadai'); Shop.openShop(s, 'player');
+    expect(Shop.buyRemoval(s, s.deck.indexOf('nanadai'))).toBe(false); expect(Shop.buyRemoval(s, s.deck.indexOf('onnen'))).toBe(true); expect(s.deck).toContain('nanadai');
+  });
   it('sells once, only for enough gold, and bought cards leave the free-card limit alone', () => {
     const s = game(); s.cardGained = true; Shop.openShop(s, 'player');
     const price = Shop.itemPrice(s, s.shop!.cards[0]), had = s.money;
     expect(Shop.buy(s, 'cards', 0)).toBe(true);
-    expect([s.money, s.deck.length]).toEqual([had - price, 11]);
+    expect([s.money, s.deck.length]).toEqual([had - price, 12]);
     expect(Shop.buy(s, 'cards', 0)).toBe(false);
     s.money = 10;
     expect(Shop.buy(s, 'relics', 0)).toBe(false);
@@ -212,7 +234,7 @@ describe('travelling merchant', () => {
     const s = game(); s.money = 99999; Shop.openShop(s, 'player');
     const fee = Shop.removalPrice(s);
     expect(Shop.buyRemoval(s, 0)).toBe(true);
-    expect([s.deck.length, s.money]).toEqual([9, 99999 - fee]);
+    expect([s.deck.length, s.money]).toEqual([10, 99999 - fee]);
     expect(Shop.buyRemoval(s, 0)).toBe(false);
     Shop.openShop(s, 'player');
     expect(Shop.removalPrice(s)).toBeGreaterThan(fee);

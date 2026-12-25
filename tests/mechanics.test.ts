@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, STARTING_DECK } from '../src/data/cards';
+import { CARDS, SCHOOL_OF, startingDeck } from '../src/data/cards';
+import { MAJORS } from '../src/data/factions';
 import { PROVISIONAL as P } from '../src/data/config';
 import { RELICS } from '../src/data/relics';
 import { TERRITORIES } from '../src/data/territories';
-import { cardDamage, endTurn, livePreview, moveOf, playCard, useTechnique } from '../src/engine/battle';
+import { cardDamage, choose, endTurn, livePreview, moveOf, playCard, useTechnique } from '../src/engine/battle';
 import { stepAi } from '../src/engine/strategy';
 import * as G from '../src/engine/strategy';
 import type { GameState, Move, StatusId } from '../src/engine/types';
@@ -61,18 +62,18 @@ describe('states', () => {
 
 describe('special words on cards', () => {
   it('放棄 removes a card for the battle, 保持 keeps it, 初手 is in the opening hand, HP is paid by the leader', () => {
-    const { b, r } = battle(); give(b, 'reifu', 'shingari', 'naguru', 'sutemi');
+    const { b, r } = battle(); give(b, 'reifu', 'shingari', 'naguru_red', 'sutemi');
     playCard(b, 900, null, r); expect(b.exhausted.map((c) => c.id)).toEqual(['reifu']);
     playCard(b, 903, 3, r); expect(lost(b, 0)).toBe(CARDS.sutemi.blood);
     b.units.forEach((x) => { x.hp = x.maxHp = 999; });
     endTurn(b, r); expect(b.hand.some((c) => c.id === 'shingari')).toBe(true); expect(b.hand.some((c) => c.uid === 902)).toBe(false);
-    for (let i = 0; i < 10; i++) expect(battle({ deck: [...STARTING_DECK, ...STARTING_DECK, 'gunshin'] }).b.hand.some((c) => c.id === 'gunshin')).toBe(true);
+    for (let i = 0; i < 10; i++) expect(battle({ deck: [...startingDeck('red'), ...startingDeck('red'), 'gunshin'] }).b.hand.some((c) => c.id === 'gunshin')).toBe(true);
     const weak = battle(); give(weak.b, 'sutemi'); weak.b.units[0].hp = 5; expect(playCard(weak.b, 900, 3, weak.r)).toBeNull();
   });
   it('scaling cards show the number they deal', () => {
     for (const id of ['tsubame', 'tatezuki', 'hyaku', 'haisui', 'kakuyoku', 'ichii', 'reimyaku']) {
-      const { b, r } = battle(); give(b, id, 'naguru', 'naguru'); b.energy = 4; b.count.attacks = 2; b.exhausted = [{ uid: 1, id: 'reifu' }, { uid: 2, id: 'reifu' }]; b.units[1].block = 9; b.units[0].hp -= 20;
-      const shown = livePreview(b, CARDS[id]); playCard(b, 900, 3, r);
+      const { b, r } = battle(); give(b, id, 'naguru_red', 'naguru_red'); b.energy = 4; b.count.attacks = 2; b.exhausted = [{ uid: 1, id: 'reifu' }, { uid: 2, id: 'reifu' }]; b.units[1].block = 9; b.units[0].hp -= 20;
+      const shown = Number(livePreview(b, b.hand[0])); playCard(b, 900, 3, r);
       expect(lost(b, 3), id).toBe(shown);
     }
   });
@@ -87,19 +88,93 @@ describe('special words on cards', () => {
     playCard(b, 900, null, r); expect(b.hand.some((c) => c.id === 'kabutowari')).toBe(true);
     playCard(b, 901, null, r); expect(['inazuma', 'fukiya'].every((id) => b.hand.some((c) => c.id === id))).toBe(true);
     playCard(b, 902, null, r); expect(b.hand.filter((c) => c.id === 't_shuriken').length).toBe(3);
-    const c = battle(); give(c.b, 'gungi', 'naguru', 'mamoru'); playCard(c.b, 900, null, c.r);
+    const c = battle(); give(c.b, 'gungi', 'naguru_red', 'mamoru_red'); playCard(c.b, 900, null, c.r);
     expect(c.b.hand.length).toBe(2); expect(c.b.hand.every((x) => x.uid < 900)).toBe(true);
   });
   it('構え last for the battle and add up', () => {
-    const { b, r } = battle({ deck: [...STARTING_DECK, ...STARTING_DECK] }); give(b, 'gunshin', 'senken'); b.energy = 9; b.units.forEach((x) => { x.hp = x.maxHp = 999; });
+    const { b, r } = battle({ deck: [...startingDeck('red'), ...startingDeck('red')] }); give(b, 'gunshin', 'senken'); b.energy = 9; b.units.forEach((x) => { x.hp = x.maxHp = 999; });
     playCard(b, 900, null, r); playCard(b, 901, null, r); endTurn(b, r);
     expect([b.energy, b.hand.length]).toEqual([4, 6]); endTurn(b, r); expect([b.energy, b.hand.length]).toEqual([4, 6]);
   });
-  it('a free draw loop cannot make endless energy', () => {
+  it('drawing in a loop cannot make endless energy: rewards for shuffling and playing on come once a turn', () => {
     const land = { ally: { shuffleEnergy: 1, tenthEnergy: 1, shuffleBlock: 7 }, enemy: {} };
-    const { b, r } = battle({ deck: ['hayauma', 'hayauma', 'hayauma'], land }); b.units.forEach((x) => { x.block = 0; });
-    for (let i = 0; i < 60; i++) playCard(b, (b.hand.find((c) => c.id === 'hayauma') ?? { uid: -1 }).uid, null, r);
-    expect(b.count.cards).toBeGreaterThan(30); expect(b.energy).toBeLessThanOrEqual(5); expect(b.units[0].block).toBeLessThanOrEqual(8);
+    const { b, r } = battle({ deck: ['shakyou', 'shakyou', 'shakyou'], land }); b.units.forEach((x) => { x.block = 0; }); let won = 0;
+    for (let i = 0; i < 40; i++) { b.energy = 1; if (!b.hand.length) give(b, 'shakyou'); expect(playCard(b, b.hand[0].uid, null, r)).not.toBeNull(); won += b.energy; }
+    expect(won).toBeLessThanOrEqual(2); expect(b.units[0].block).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('the arts of the three nations', () => {
+  const pick = (b: B, r: { rng: number }, ...ids: string[]) => choose(b, ids.map((id) => b.choice!.uids.find((u) => [...b.hand, ...b.draw, ...b.discard, ...b.exhausted, ...b.choice!.offer].find((c) => c.uid === u)!.id === id)!), r);
+  it('赤 剣気 sharpens every blow and is spent by 気刃; the leader’s blood feeds the desperate', () => {
+    const { b, r } = battle(); give(b, 'togi', 'nidan', 'kijin'); b.energy = 9;
+    playCard(b, 900, null, r); expect(b.kenki).toBe(4);
+    playCard(b, 901, 3, r); expect(lost(b, 3)).toBe(20); // (6 + 4) twice
+    const shown = Number(livePreview(b, b.hand[0])); playCard(b, 902, 4, r); expect([lost(b, 4), b.kenki]).toEqual([shown, 0]); expect(shown).toBeGreaterThanOrEqual(24);
+    const s = battle(); give(s.b, 'chishio', 'chigiri'); playCard(s.b, 900, null, s.r); playCard(s.b, 901, null, s.r); expect([s.b.kenki, s.b.energy, lost(s.b, 0)]).toEqual([1, 4, 6]);
+  });
+  it('赤 a card can come back, grow, or get cheaper with every attack', () => {
+    const { b, r } = battle(); give(b, 'nadegiri', 'inazuma', 'inazuma', 'tatamikake', 'saedachi'); b.energy = 9; b.units[3].hp = 1;
+    playCard(b, 900, 3, r); expect(b.hand.some((c) => c.id === 'nadegiri')).toBe(true);
+    playCard(b, 901, 4, r); playCard(b, 902, 4, r); const e = b.energy; playCard(b, 903, 4, r); expect(e - b.energy).toBe(0);
+    const was = lost(b, 5); playCard(b, 904, 5, r); expect(lost(b, 5) - was).toBe(7); b.hand = [b.discard.find((c) => c.id === 'saedachi')!]; b.energy = 9; playCard(b, b.hand[0].uid, 5, r); expect(lost(b, 5) - was).toBe(19);
+  });
+  it('青 罠 springs on the attacker, 惑い turns a blow on its own side, 伝染 and 疫病 carry poison on', () => {
+    const a = facing('nobushi', 0); only(a.b, 3); a.b.units[3].status.trap = 14; endTurn(a.b, a.r); expect([lost(a.b, 3), a.b.units[3].status.trap]).toEqual([14, 0]);
+    const c = facing('nobushi', 0); c.b.units[5].state = 'down'; c.b.units[4].status.stun = 1; c.b.units[3].status.confuse = 1; endTurn(c.b, c.r); expect([0, 1, 2].map((i) => lost(c.b, i))).toEqual([0, 0, 0]); expect(lost(c.b, 4)).toBeGreaterThan(0);
+    const d = battle(); give(d.b, 'densen', 'ekibyou'); d.b.units[3].status.poison = 6; playCard(d.b, 900, 3, d.r); expect([4, 5].map((i) => d.b.units[i].status.poison)).toEqual([6, 6]);
+  });
+  it('青 discarding pays: 隠し刃 strikes, 流れ矢 follows, 捨て鉢 counts', () => {
+    const { b, r } = battle(); give(b, 'nagareya', 'nagesute', 'kakushiba', 'sutebachi'); b.energy = 9; b.units.slice(4).forEach((x) => { x.state = 'down'; });
+    playCard(b, 900, null, r); playCard(b, 901, 3, r); expect(b.choice).toMatchObject({ act: 'toss', min: 1 });
+    expect([playCard(b, 903, null, r), endTurn(b, r)]).toEqual([null, null]); // nothing else until it is decided
+    pick(b, r, 'kakushiba'); expect([b.choice, lost(b, 3)]).toEqual([null, 13 + 9 + 4]);
+    playCard(b, 903, null, r); expect(lost(b, 3)).toBe(26 + 5);
+  });
+  it('青 clones: the next card works twice; 手裏剣 are blows of their own', () => {
+    const { b, r } = battle(); give(b, 'bunshin', 'tezuma', 'anki'); b.energy = 9; playCard(b, 900, null, r); playCard(b, 901, null, r);
+    expect([b.echo.any, b.hand.filter((c) => c.id === 't_shuriken').length]).toEqual([0, 4]);
+    playCard(b, 902, null, r); playCard(b, b.hand.find((c) => c.id === 't_shuriken')!.uid, 3, r); expect(lost(b, 3)).toBe(8);
+    const m = battle(); give(m.b, 'kagami', 'kagami', 'fukiya'); playCard(m.b, 900, null, m.r); expect(m.b.choice).toBeNull(); expect(m.b.hand.map((c) => c.id)).toEqual(['kagami', 'fukiya', 'fukiya', 'fukiya']); // it cannot copy itself
+    expect(b.exhausted.some((c) => c.id === 't_shuriken')).toBe(false); // they vanish, they are not given up
+  });
+  it('黄 familiars act at the end of the turn, and once more when a new one drives them out', () => {
+    const { b, r } = battle(); b.units.forEach((x) => { x.hp = x.maxHp = 500; }); give(b, 'hishiki', 'kyuubi', 'yobimizu', 'shikizeme'); b.energy = 9;
+    playCard(b, 900, null, r); expect(b.shiki).toEqual(['fire']);
+    const foe = () => [3, 4, 5].reduce((n, i) => n + lost(b, i), 0); playCard(b, 901, null, r); expect(b.shiki).toEqual(['water', 'wind', 'dark']); expect(foe()).toBeGreaterThan(0);
+    playCard(b, 902, null, r); expect(b.shiki).toEqual(['wind', 'dark']); const n = lost(b, 3); playCard(b, 903, 3, r); expect(lost(b, 3) - n).toBe(14);
+    const f = facing('nobushi', 1); f.b.shiki = ['fire']; f.b.units.slice(3).forEach((v) => { v.status.stun = 1; }); endTurn(f.b, f.r); expect([3, 4, 5].reduce((k, i) => k + lost(f.b, i), 0)).toBeGreaterThan(0);
+  });
+  it('黄 giving cards up feeds 護摩行, 成仏 and 火生三昧; clutter becomes a weapon', () => {
+    const { b, r } = battle(); b.units.forEach((x) => { x.block = 0; }); give(b, 'goma', 'kashou', 'yakubarai', 't_doro', 'yakugaeshi', 'onnen'); b.energy = 9;
+    playCard(b, 900, null, r); const early = b.units[0].block; playCard(b, 901, null, r); playCard(b, 902, null, r); pick(b, r, 't_doro');
+    expect(b.units[0].block).toBeGreaterThan(early + 5); expect(lost(b, 4)).toBeGreaterThanOrEqual(4);
+    const was = lost(b, 4); playCard(b, 904, null, r); expect(lost(b, 4) - was).toBeGreaterThanOrEqual(6); expect(b.exhausted.some((c) => c.id === 't_doro')).toBe(true);
+  });
+  it('colourless: borrows from other nations, delays energy, stakes gold and moves command', () => {
+    const { b, r } = battle(); give(b, 'taryuu', 'hyoutan', 'taishou', 'zenitsubute'); b.purse = 0;
+    playCard(b, 900, null, r); expect(b.choice!.offer.length).toBe(3); expect(b.choice!.offer.every((c) => !['sword', 'free'].includes(CARDS[c.id].school))).toBe(true);
+    choose(b, [b.choice!.uids[0]], r); expect(b.hand.at(-1)!.cost).toBe(0);
+    expect(playCard(b, 903, 3, r)).toBeNull(); b.purse = 9999; expect(playCard(b, 903, 3, r)).not.toBeNull(); expect(b.gold).toBeLessThan(0);
+    playCard(b, 902, 2, r); expect(b.units.slice(0, 3).map((x) => x.leader)).toEqual([false, false, true]);
+    const left = b.energy; expect(left).toBeGreaterThan(0); playCard(b, 901, null, r); expect([b.energy, b.next.energy]).toEqual([0, left]);
+  });
+});
+
+describe('states and curses', () => {
+  it('states are thrown in by enemies and gone after the battle; curses stay in the deck', () => {
+    const { b, r } = battle(); give(b, 't_doro', 't_kizu'); playCard(b, 900, null, r); expect(b.exhausted.map((c) => c.id)).toEqual(['t_doro']); expect(playCard(b, 901, null, r)).toBeNull();
+    const s = G.newGame('red', 3); s.deck.push('onnen'); G.startAttack(s, G.targetsOf(s, 'red').find((t) => G.guardOf(s, t))!, G.reserves(s, 'red').slice(0, 3).map((w) => w.id));
+    s.battle!.discard.push({ uid: 9999, id: 't_doro' }); s.battle!.units.slice(3).forEach((x) => { x.state = 'down'; x.hp = 0; }); s.battle!.phase = 'won'; G.finishBattle(s);
+    expect(s.deck.includes('onnen')).toBe(true); expect(s.deck.some((id) => CARDS[id].school === 'status')).toBe(false);
+  });
+  it('each curse does its harm', () => {
+    const curse = (id: string, more: string[] = []) => { const x = facing('nobushi', 1); only(x.b, 3); x.b.units[3].status.stun = 1; give(x.b, id, ...more); return x; };
+    const a = curse('onnen'); endTurn(a.b, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([3, 3, 3]);
+    const k = curse('kaikon', ['naguru_red', 'naguru_red']); endTurn(k.b, k.r); expect(lost(k.b, 0)).toBe(3);
+    const u1 = curse('uzuki', ['inazuma']); playCard(u1.b, 901, 3, u1.r); expect(lost(u1.b, 0)).toBe(1);
+    const j = curse('jubaku', ['inazuma', 'inazuma', 'inazuma', 'inazuma']); for (const id of [901, 902, 903]) expect(playCard(j.b, id, 3, j.r)).not.toBeNull(); expect(playCard(j.b, 904, 3, j.r)).toBeNull();
+    const f = curse('ashikase'); endTurn(f.b, f.r); expect(f.b.hand.some((c) => c.id === 'ashikase')).toBe(true);
   });
 });
 
@@ -110,13 +185,13 @@ describe('traits and tricks of enemies', () => {
     expect(b.units[3].stolen).toBe(80);
     b.units[3].intent = { type: 'move', move: 2 }; const ev = endTurn(b, r)!;
     expect(ev.some((e) => e.type === 'flee')).toBe(true); expect([b.phase, b.units[3].fled, b.units[3].stolen]).toEqual(['won', true, 80]);
-    const c = facing('nusubito', 0); c.b.units[3].stolen = 80; c.b.units[3].hp = 1; give(c.b, 'naguru'); playCard(c.b, 900, 3, c.r); expect(c.b.units[3].stolen).toBe(0);
+    const c = facing('nusubito', 0); c.b.units[3].stolen = 80; c.b.units[3].hp = 1; give(c.b, 'naguru_red'); playCard(c.b, 900, 3, c.r); expect(c.b.units[3].stolen).toBe(0);
   });
   it('焙烙兵 explode, 骸兵 rise once, 塗壁 or 楯持ち shelter their friends', () => {
-    const a = facing('houkahei', 0); a.b.units[3].hp = 1; give(a.b, 'naguru'); playCard(a.b, 900, 3, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([9, 9, 9]);
-    const c = facing('gaikotsu', 0); give(c.b, 'naguru', 'kenbu'); c.b.energy = 9; c.b.units[3].hp = 1; playCard(c.b, 900, 3, c.r); expect(c.b.units[3].state).toBe('up'); c.b.units[3].hp = 1; playCard(c.b, 901, 3, c.r); expect(c.b.units[3].state).toBe('down');
+    const a = facing('houkahei', 0); a.b.units[3].hp = 1; give(a.b, 'naguru_red'); playCard(a.b, 900, 3, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([9, 9, 9]);
+    const c = facing('gaikotsu', 0); give(c.b, 'naguru_red', 'kenbu'); c.b.energy = 9; c.b.units[3].hp = 1; playCard(c.b, 900, 3, c.r); expect(c.b.units[3].state).toBe('up'); c.b.units[3].hp = 1; playCard(c.b, 901, 3, c.r); expect(c.b.units[3].state).toBe('down');
     const g = battle({ enemies: ['tatemochi', 'nobushi', 'nobushi'].map(u) }); g.b.units.forEach((x) => { x.luck = 0; x.def = 0; x.atk = 10; x.block = 0; }); expect(foeOf('tatemochi').passive!.guardian).toBeTruthy();
-    give(g.b, 'naguru', 'naguru'); playCard(g.b, 900, 4, g.r); expect(lost(g.b, 4)).toBe(5); g.b.units[3].state = 'down'; playCard(g.b, 901, 4, g.r); expect(lost(g.b, 4)).toBe(15);
+    give(g.b, 'naguru_red', 'naguru_red'); playCard(g.b, 900, 4, g.r); expect(lost(g.b, 4)).toBe(5); g.b.units[3].state = 'down'; playCard(g.b, 901, 4, g.r); expect(lost(g.b, 4)).toBe(15);
   });
   it('clog the deck, drain mana, freeze energy and snare the draw for one turn', () => {
     const { b, r } = facing('onmyoji', 0); only(b, 3); const n = [...b.draw, ...b.hand, ...b.discard].length; endTurn(b, r);
@@ -140,14 +215,14 @@ describe('traits and tricks of enemies', () => {
 describe('relics in battle', () => {
   const withMods = (mods: object) => battle({ land: { ally: mods, enemy: {} } });
   it('react to kills, combinations, techniques, used-up cards and the first turns', () => {
-    const k = withMods({ killEnergy: 1, killDraw: 2 }); give(k.b, 'naguru'); k.b.units[3].hp = 1; playCard(k.b, 900, 3, k.r); expect([k.b.energy, k.b.hand.length]).toEqual([3, 2]);
+    const k = withMods({ killEnergy: 1, killDraw: 2 }); give(k.b, 'naguru_red'); k.b.units[3].hp = 1; playCard(k.b, 900, 3, k.r); expect([k.b.energy, k.b.hand.length]).toEqual([3, 2]);
     const c = withMods({ combo3Strike: 8 }); give(c.b, 'inazuma', 'inazuma', 'inazuma'); [900, 901, 902].forEach((id) => playCard(c.b, id, 3, c.r)); expect([lost(c.b, 3), lost(c.b, 4)]).toEqual([23, 8]);
     const x = withMods({ exhaustBlock: 2, exhaustStrike: 3 }); give(x.b, 'reifu'); const bl = x.b.units[0].block; playCard(x.b, 900, null, x.r); expect([x.b.units[0].block - bl, lost(x.b, 5)]).toEqual([2, 3]);
     const t = withMods({ techEnergy: 1, techDraw: 1 }); useTechnique(t.b, 1, 3, t.r); expect([t.b.energy, t.b.hand.length]).toEqual([4, 6]);
     expect(withMods({ startEnergy: 1, firstDraw: 2, startEvade: 1 }).b).toMatchObject({ energy: 4 }); expect(withMods({ startCurse: 2 }).b.draw.concat(withMods({}).b.hand).filter((q) => q.id === 'onnen').length).toBeGreaterThanOrEqual(0);
   });
   it('school bonuses lift only their own school', () => {
-    const { b } = withMods({ swordPct: 50 }); expect([cardDamage(b, 10, CARDS.naguru), cardDamage(b, 10, CARDS.kitsunebi)]).toEqual([15, 10]);
+    const { b } = withMods({ swordPct: 50 }); expect([cardDamage(b, 10, CARDS.naguru_red), cardDamage(b, 10, CARDS.kitsunebi)]).toEqual([15, 10]);
   });
   it('不死 effects hold a falling friend at 1 HP once', () => {
     const { b, r } = withMods({ secondWind: 1 }); give(b, 'onnen'); b.units.slice(0, 3).forEach((v) => { v.hp = 1; }); const ev = endTurn(b, r)!;
@@ -170,10 +245,10 @@ describe('spoils and saves', () => {
   });
   it('a rival capital offers three treasures of which one may be taken, beside the one card', () => {
     const s = G.newGame('blue', 3), r = assault(s, 'hinomiya');
-    expect([r.capitalBonus, r.relics.length, s.relics.length, r.cards.length]).toEqual([true, P.treasureChoices, 0, 3]);
+    expect([r.capitalBonus, r.relics.length, s.relics.length, r.cards.length, r.cards.filter((id) => CARDS[id].school === 'free').length]).toEqual([true, P.treasureChoices, 0, 4, 1]);
     expect(r.relics.every((id) => RELICS[id].rarity === 'treasure')).toBe(true);
     G.closeResult(s, r.cards[0], 'meitou'); expect(s.relics).toEqual([]); // not on offer
-    const t = G.newGame('blue', 4), q = assault(t, 'hinomiya'); G.closeResult(t, q.cards[0], q.relics[1]); expect([t.relics, t.deck.length]).toEqual([[q.relics[1]], 11]);
+    const t = G.newGame('blue', 4), q = assault(t, 'hinomiya'); G.closeResult(t, q.cards[0], q.relics[1]); expect([t.relics, t.deck.length]).toEqual([[q.relics[1]], 12]);
   });
   it('stolen gold is gone after a defeat', () => {
     const s = G.newGame('blue', 3); s.money = 3000; G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); s.battle!.units[3].stolen = 80; s.battle!.phase = 'lost';
@@ -187,6 +262,17 @@ describe('spoils and saves', () => {
     const n = G.deserialize(JSON.stringify(old))!;
     expect([n.version, n.looted]).toEqual([G.SAVE_VERSION, ['aomine']]);
     const rng = { rng: 5 }; for (let i = 0; i < 3 && n.battle!.phase === 'player'; i++) expect(endTurn(n.battle!, rng)).not.toBeNull();
+  });
+  it('turns the decks of older saves into cards of the player’s own nation', () => {
+    for (const f of MAJORS) {
+      const s = G.newGame(f, 3); s.phase = 'result';
+      const old = JSON.parse(G.serialize(s)); old.version = 6; old.deck = ['naguru', 'naguru', 'mamoru', 'jingamae', 'drawattack', 'renzan', 'dokuya', 'juso', 'tetsuheki', 'gunryaku', 'onnen', 'gunshin'];
+      old.phase = 'shop'; old.shop = { cards: [{ id: 'hiya', base: 9, sold: false, sale: false }], relics: [], removed: false, next: 'player' };
+      const n = G.deserialize(JSON.stringify(old))!; expect(n.deck.length).toBe(12); expect(n.shop!.free).toEqual([]);
+      expect(n.deck.slice(0, 4)).toEqual([`naguru_${f}`, `naguru_${f}`, `mamoru_${f}`, `mamoru_${f}`]);
+      for (const id of [...n.deck, n.shop!.cards[0].id]) expect([SCHOOL_OF[f], 'free', 'curse']).toContain(CARDS[id].school);
+      for (const id of ['drawattack', 'onnen', 'gunshin', { red: 'renzan', blue: 'dokuya', yellow: 'juso' }[f]]) expect(n.deck).toContain(id);
+    }
   });
   it('raiders grow more dangerous with the years', () => {
     const tiers = (turn: number) => { const seen = new Set<number>(); for (let seed = 1; seed <= 25; seed++) { const s = G.newGame('blue', seed); s.turn = turn; s.phase = 'ai'; s.queue = ['neutral']; stepAi(s); for (const w of Object.values(s.warriors)) if (Number(w.id.split('#')[1]) >= s.nextId - 1) { const b = G.bandOf(w); if (b && w.level > 1) seen.add(b.tier); } } return seen; };

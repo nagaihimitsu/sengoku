@@ -9,29 +9,78 @@ export type StatusId =
   | 'power' | 'weak' | 'vuln' | 'poison' | 'stun'
   /** bleed: every hit taken hurts more. doom: falls once it reaches the remaining HP. seal: no special moves. */
   | 'bleed' | 'doom' | 'seal'
+  /** trap: goes off when the bearer attacks. confuse: the next attack hits the bearer's own side. */
+  | 'trap' | 'confuse'
   /** evade: the next hits miss. focus: the next hit counts double. taunt: draws single attacks. */
-  | 'evade' | 'focus' | 'taunt' | 'regen' | 'thorns';
+  | 'evade' | 'focus' | 'taunt' | 'regen' | 'thorns'
+  /** riposte: thorns until the bearer's next turn. mist: every hit does 1 damage until the bearer's next turn. */
+  | 'riposte' | 'mist';
 export type Target = 'one' | 'all' | 'random' | 'self' | 'ally' | 'allies';
-/** What a scaling effect counts. energy and mana are spent completely by the card. */
-export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhausted' | 'energy' | 'mana';
+/** What a scaling effect counts. energy, mana and kenki are spent completely by the card. poison, doom and ills are the target's. */
+export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhausted' | 'energy' | 'mana'
+  | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom';
+/** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
+ * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
+ * last turn drew blood. */
+export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'fullMana' | 'halfHp' | 'wounded';
+/** Familiars called by the yellow nation; they act at the end of every turn and once more, strongly, when released. */
+export type Shiki = 'fire' | 'water' | 'wind' | 'dark';
+export type Pile = 'hand' | 'draw' | 'discard' | 'exhausted';
 
 export type Effect =
   | {
     type: 'damage'; target: 'one' | 'all' | 'random'; value: number; hits?: number; pierce?: boolean; drain?: number;
     per?: Per; /** double against a target with this status */ versus?: StatusId; /** double as the turn's first attack card */ first?: boolean;
     /** energy gained when this fells the target */ killEnergy?: number;
+    when?: Cond; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent */ flurry?: boolean;
+    /** as many more blows as this counts */ more?: Per;
   }
   | { type: 'drawDamage'; target: 'one'; value: number; draw: number }
   | { type: 'block'; target: 'self' | 'ally' | 'allies'; value: number; per?: Per }
   | { type: 'heal'; target: 'self' | 'ally' | 'allies'; value: number }
-  | { type: 'status'; target: Target; status: StatusId; value: number }
-  | { type: 'draw'; value: number }
+  | { type: 'status'; target: Target; status: StatusId; value: number; /** random targets drawn this many times */ hits?: number; /** double if already there */ stack?: boolean }
+  | { type: 'draw'; value: number; /** until this many cards are in hand */ upTo?: boolean }
   | { type: 'energy'; value: number }
   | { type: 'mana'; value: number }
-  /** Hurts the whole party if still in hand when the turn ends; playing it only gets rid of it for now. */
-  | { type: 'curse'; value: number }
   /** A clogging card without any use. */
   | { type: 'junk' }
+  /** Sword spirit: every blow of an attack card is this much stronger, until a card spends it all. */
+  | { type: 'kenki'; value: number }
+  | { type: 'kenkiDouble' }
+  /** The next card of this kind takes effect twice. */
+  | { type: 'echo'; what: 'any' | 'attack' | 'skill'; value: number }
+  /** toss: hand to discard pile. burn: hand to 放棄. `turnInto` gives a card for each one lost, `sting` damage to the target. */
+  | { type: 'toss' | 'burn'; what: 'choose' | 'random' | 'all'; value: number; turnInto?: string; sting?: number }
+  /** Choose cards from a pile and take them in hand. */
+  | { type: 'fetch'; from: 'draw' | 'discard' | 'exhausted'; value: number; attack?: boolean; free?: boolean }
+  /** Choose one of three cards that are not in the deck; it is free this turn and gone after the battle. */
+  | { type: 'discover'; pool: 'own' | 'other' }
+  /** Draws cards that are free this turn. */
+  | { type: 'gamble'; value: number }
+  /** Moves everything bad on the own side to one enemy. */
+  | { type: 'transfer'; target: 'one' }
+  /** Choose a card in hand and take copies of it. */
+  | { type: 'copy'; value: number }
+  /** Look at the top of the draw pile and discard any of it. */
+  | { type: 'scry'; value: number }
+  | { type: 'summon'; kind: Shiki | 'random' | 'every'; value: number }
+  | { type: 'release'; value: number }
+  /** Arrives with the next turn. */
+  | { type: 'next'; what: 'energy' | 'draw' | 'block' | 'mana'; value: number }
+  | { type: 'saveEnergy' }
+  | { type: 'execute'; value: number }
+  | { type: 'gouge'; target: 'one'; value: number }
+  | { type: 'spread'; target: 'one' }
+  /** Every card of the kind in hand costs less this turn. */
+  | { type: 'cheapen'; attack?: boolean; value: number }
+  | { type: 'reshuffle' }
+  | { type: 'freeTech' }
+  | { type: 'recapture' }
+  | { type: 'swapLeader'; target: 'ally' }
+  | { type: 'gold'; value: number }
+  /** What burdens do. */
+  | { type: 'loseHp'; target: 'leader' | 'allies'; value: number; per?: 'hand' }
+  | { type: 'loseEnergy'; value: number }
   /** Lasts for the rest of the battle. */
   | { type: 'stance'; mod: LeaderMod; value: number }
   | { type: 'amplify'; target: 'one' | 'all'; status: StatusId; times: number }
@@ -39,13 +88,14 @@ export type Effect =
   | { type: 'burst'; target: 'all' }
   | { type: 'recall'; what: 'last' | 'zero' }
   | { type: 'cycle' }
-  | { type: 'create'; id: string; value: number }
+  | { type: 'create'; id: string; value: number; to?: 'hand' | 'draw' | 'discard' }
   | { type: 'fortify'; target: 'ally' }
   | { type: 'cleanse' }
   | { type: 'strip'; target: 'one' | 'all' }
   // --- used by enemies only ---
   | { type: 'litter'; id: string; value: number } // puts cards into the player's discard pile
   | { type: 'drainMana'; value: number }
+  | { type: 'afflict' }                           // a curse that stays in the deck after the battle
   | { type: 'chill'; value: number }              // less energy next turn
   | { type: 'snare'; value: number }              // fewer cards next turn
   | { type: 'grow'; target: 'self' | 'allies'; value: number }
@@ -59,11 +109,14 @@ export type LeaderMod =
   | 'firstDraw' | 'techCostPct' | 'techPowerPct' | 'killMana' | 'thorns' | 'drainPct' | 'expPct' | 'blockPct'
   | 'desperatePct' | 'openingPower' | 'openingWeak' | 'openingVuln' | 'openingPoison' | 'keepBlockPct' | 'leaderDamagePct'
   // --- the following act through cards and turns, so they only matter on the player's side ---
-  | 'swordPct' | 'ninjaPct' | 'magicPct' | 'warPct' | 'zeroBonus' | 'bigCostPct' | 'firstAttackPct' | 'fullManaPct'
+  | 'swordPct' | 'ninjaPct' | 'magicPct' | 'freePct' | 'zeroBonus' | 'bigCostPct' | 'firstAttackPct' | 'fullManaPct'
   | 'poisonBonus' | 'bleedBonus' | 'doomBonus' | 'attackBleed'
   | 'combo3Block' | 'combo3Strike' | 'combo3Draw' | 'tenthEnergy' | 'noAttackEnergy' | 'emptyDraw' | 'shuffleBlock' | 'shuffleEnergy'
   | 'exhaustBlock' | 'exhaustStrike' | 'techBlock' | 'techDraw' | 'techEnergy' | 'killEnergy' | 'killDraw' | 'killHeal'
   | 'startEnergy' | 'startEvade' | 'thirdBlock' | 'turnEnergy' | 'turnDraw' | 'manaRegen' | 'turnPoison' | 'turnDoom' | 'keepHand'
+  | 'attackBlock' | 'comboEnergy' | 'kenkiTurn' | 'kenkiHurt' | 'startKenki' | 'riposteTurn' | 'bloodEnergy'
+  | 'attackPoison' | 'trapBonus' | 'vulnPct' | 'discardStrike' | 'discardBlock' | 'evadeStrike' | 'cardBlock' | 'cardPoison' | 'turnStar' | 'turnEcho' | 'poisonSpread'
+  | 'shikiBonus' | 'shikiSlots' | 'startShiki' | 'turnShiki' | 'manaBlock' | 'exhaustDraw' | 'junkStrike' | 'techStrike' | 'doomSpread'
   | 'openingBleed' | 'openingDoom' | 'openingSeal' | 'secondWind' | 'startCurse' | 'winHealPct';
 export interface LeaderSkill { name: string; mods: Partial<Record<LeaderMod, number>> }
 
@@ -84,19 +137,40 @@ export interface WarriorDef {
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
   mob?: 'human' | 'yokai' | 'heaven';
-  /** Ordinary person anyone can hire. Named warriors must never have this: they are won by capture. */
+  /** Ordinary person for hire. Named warriors must never have this: they are won by capture. */
   recruit?: boolean;
+  /** Recruits only: serves this nation alone, so no other nation can hire them. */
+  home?: MajorId;
 }
 export interface CardDef {
   id: string; name: string; energy: number; mana: number; effect: Effect;
-  rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'curse' | 'token'; source: Array<'battle' | 'event'>;
+  rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'curse' | 'status' | 'token';
   school: School; art: string;
+  /** A rider on the main effect, with the same target. */
+  plus?: Effect;
   /** keep: stays in hand. once: leaves the deck for the rest of the battle when played. first: always in the opening hand. */
   keep?: boolean; once?: boolean; first?: boolean;
-  /** HP paid by the leader. */
-  blood?: number;
+  /** HP paid by the leader; gold paid by the treasury. */
+  blood?: number; gold?: number;
+  /** Damage gained with every use in this battle; block gained with every turn it is kept. */
+  grow?: number; keepGrow?: number;
+  /** Costs 1 less for each attack card used, or card discarded, this turn. */
+  cheaper?: 'attacks' | 'discarded';
+  /** When this card fells an enemy: `back` returns it to the hand. */
+  onKill?: Effect | 'back';
+  onDiscard?: Effect; onDraw?: Effect; /** in hand as the turn ends */ onEnd?: Effect;
+  /** Vanishes for the battle if still in hand as the turn ends. */
+  fleeting?: boolean;
+  unplayable?: boolean;
+  /** While in hand: at most this many cards per turn, or HP lost by the leader for every card used. */
+  limit?: number; toll?: number;
+  /** Gold lost after every battle while in the deck. */
+  tithe?: number;
+  /** No one can take it out of the deck. */
+  bound?: boolean;
 }
-export type School = 'sword' | 'ninja' | 'magic' | 'war' | 'tactics' | 'none';
+/** The three nations' arts, the colourless cards all share, and the two kinds of harmful cards. */
+export type School = 'sword' | 'ninja' | 'magic' | 'free' | 'status' | 'curse';
 // ---------- how enemies behave ----------
 export interface Move {
   name: string; icon: 'attack' | 'guard' | 'buff' | 'debuff'; effects: Effect[];
@@ -117,13 +191,15 @@ export type RelicIcon = 'charm' | 'box' | 'mask' | 'sword' | 'armor' | 'bag' | '
 export interface RelicDef {
   id: string; name: string; rarity: RelicRarity; icon: RelicIcon; tint: string;
   mods?: Partial<Record<LeaderMod, number>>; perks?: Partial<Record<RelicPerk, number>>;
+  /** Only turns up for this nation, whose cards it feeds. */
+  home?: MajorId;
 }
 
 // ---------- stories tied to one place ----------
 export type SiteFx =
   | { t: 'gold'; n: number }
-  | { t: 'pick'; pool: 'any' | 'rare' }        // choose one of three cards
-  | { t: 'gain'; id: string }                  // a specific card
+  | { t: 'pick'; pool: 'any' | 'rare' | 'free' } // choose one of three cards; free: colourless ones
+  | { t: 'gain'; id: string }                  // a specific card; 'curse' = any curse
   | { t: 'remove' } | { t: 'swap'; pool: 'any' | 'rare' }
   | { t: 'relic'; id: string }                 // a relic id or a rarity
   | { t: 'heal'; pct: number; all: boolean } | { t: 'hurt'; pct: number; all: boolean } // the stationed warrior, or everyone
@@ -155,7 +231,14 @@ export interface Unit {
   /** Enemies: position in their pattern, attack gained during the battle (percent), stolen gold. */
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean;
 }
-export interface HandCard { uid: number; id: string }
+export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number }
+/** A card waits for the player to pick cards. `rest` still has to happen afterwards. */
+export interface Choice {
+  act: 'toss' | 'burn' | 'fetch' | 'copy' | 'scry' | 'discover'; from: Pile | 'offer'; uids: number[]; offer: HandCard[];
+  min: number; max: number; /** copies taken */ value: number; free?: boolean; turnInto?: string;
+}
+/** The card being resolved: what of it is still to happen once a choice has been made. */
+export interface Playing { used: HandCard; from: number; target: number | null; queue: Array<{ effect: Effect; times: number }>; felled: number }
 export interface BattleState {
   /** Summed landmark bonuses of each side. */
   land: Record<Side, Partial<Record<LeaderMod, number>>>;
@@ -164,13 +247,20 @@ export interface BattleState {
   energy: number; energyPerTurn: number; mana: number; manaRegen: number; drawPerTurn: number;
   draw: HandCard[]; hand: HandCard[]; discard: HandCard[]; exhausted: HandCard[]; units: Unit[]; captureUsed: boolean;
   uid: number; stances: Partial<Record<LeaderMod, number>>;
+  /** Which nation's cards this side draws on. */
+  school: School; kenki: number; shiki: Shiki[]; echo: Record<'any' | 'attack' | 'skill', number>; freeTech: number; choice: Choice | null; playing: Playing | null;
+  /** Gold at hand when the battle began, and what was won or spent since. */
+  purse: number; gold: number; goldScale: number;
+  /** Curses laid on the player for good during this battle. */
+  afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
-  count: { attacks: number; cards: number; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
-  next: { energy: number; draw: number };
+  count: { attacks: number; cards: number; turnCards: number; discarded: number; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
+  next: { energy: number; draw: number; block: number; mana: number };
 }
 export interface UnitSnap { hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
+  | 'trap' | 'shiki' | 'kenki' | 'dice' | 'gold'
   | 'doom' | 'revive' | 'flee' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
@@ -197,6 +287,8 @@ export interface BattleResult {
   exp: Array<{ warriorId: string; gained: number; levels: number; level: number }>;
   dead: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
   cards: string[]; cardBlocked: boolean;
+  /** Curses that will stay in the deck. */
+  curses: string[];
   /** Relics offered: one is a gift, several are a choice. */
   relics: string[]; gold: number;
 }
@@ -206,7 +298,7 @@ export interface SiteVisit {
   text: string; notes: Array<{ text: string; good: boolean }>; todo: SiteFx[]; cards: string[];
 }
 export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
-export interface ShopState { cards: ShopItem[]; relics: ShopItem[]; removed: boolean; next: Phase }
+export interface ShopState { cards: ShopItem[]; /** colourless cards */ free: ShopItem[]; relics: ShopItem[]; removed: boolean; next: Phase }
 export interface Omen { name: string; battles: number; mods: Partial<Record<LeaderMod, number>> }
 export interface LogEntry { turn: number; text: string; faction?: FactionId; important?: boolean }
 export interface GameState {

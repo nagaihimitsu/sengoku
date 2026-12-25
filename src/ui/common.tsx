@@ -1,13 +1,13 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
-import { CARDS, isX } from '../data/cards';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { CARDS } from '../data/cards';
 import { CONFIRMED, expToNext } from '../data/config';
 import { FACTIONS } from '../data/factions';
 import { TERRITORIES } from '../data/territories';
-import { CARD_RARITY, cardTags, describeEffect, describeEffects, describeLeader, SCHOOL, STATUS_INFO } from '../data/text';
+import { briefCard, CARD_RARITY, cardTags, describeCard, describeEffects, describeLeader, SCHOOL, termsOf } from '../data/text';
 import { WARRIORS } from '../data/warriors';
-import { cardDamage, livePreview, statsAt } from '../engine/battle';
-import type { BattleState, CardDef, FactionId, StatusId, WarriorState } from '../engine/types';
+import { cardDamage, costOf, goldCost, livePreview, scaledStatus, statsAt } from '../engine/battle';
+import type { BattleState, CardDef, FactionId, HandCard, WarriorState } from '../engine/types';
 import { sfx } from './sfx';
 import { cardArtUrl, figureUrl } from './art';
 import { hpShare, maxHpOf, recruitOpen, turnsToHeal, usable } from '../engine/strategy';
@@ -46,32 +46,65 @@ export function Modal({ title, children, onClose, foot, wide }: { title: string;
   );
 }
 
-/** `battle` turns the printed numbers into what the card would do right now. */
-export function CardFace({ card, battle, poor }: { card: CardDef; battle?: BattleState; poor?: boolean }) {
-  const now = battle ? livePreview(battle, card) : null, x = isX(card);
-  const cost = x && 'per' in card.effect && card.effect.per === 'mana' ? card.energy : x ? '全' : card.energy;
+/** Follows a media query, e.g. when a phone is turned on its side. */
+export function useMedia(query: string): boolean {
+  const [on, set] = useState(() => matchMedia(query).matches);
+  useEffect(() => { const m = matchMedia(query), f = () => set(m.matches); m.addEventListener('change', f); f(); return () => m.removeEventListener('change', f); }, [query]);
+  return on;
+}
+/** Phones, upright or on their side: small cards in hand, a large description of the chosen one. */
+export const PHONE = '(max-width: 720px), (max-height: 560px)';
+
+/** What the printed numbers of a card are worth in this battle. */
+const worth = (card: CardDef, b?: BattleState) => ({ scale: b && ((n: number) => cardDamage(b, n, card)), st: b && ((k: Parameters<typeof scaledStatus>[1], n: number) => scaledStatus(b, k, n, card)) });
+export function Costs({ card, battle, held }: { card: CardDef; battle?: BattleState; held?: HandCard }) {
+  const per = 'per' in card.effect ? card.effect.per : undefined, now = battle && held ? costOf(battle, held) : card.energy;
+  if (card.unplayable) return null;
+  return <div class="costs"><b class={`cost-e ${now < card.energy ? 'cheap' : ''}`} title="気力">{per === 'energy' || (card.effect.type === 'damage' && card.effect.flurry) ? '全' : now}</b>{card.mana > 0 ? <b class="cost-m" title="霊力">霊{card.mana}</b> : per === 'mana' && <b class="cost-m" title="霊力">霊全</b>}</div>;
+}
+/** `battle` and `held` turn the printed numbers into what the card would do right now. */
+export function CardFace({ card, battle, held, poor, count }: { card: CardDef; battle?: BattleState; held?: HandCard; poor?: boolean; count?: number }) {
+  const now = battle && held ? livePreview(battle, held) : null, { scale, st } = worth(card, battle);
+  const tags = cardTags(card).map(([t, why]) => [battle && card.gold && t.startsWith('金') ? `金${goldCost(battle, card)}` : t, why]);
+  const text = describeCard(card, scale, st, held?.bonus);
   return (
-    <div class={`card ${card.school} ${card.rarity} ${poor ? 'poor' : ''}`}>
-      <div class="costs"><b class="cost-e" title="気力">{cost}</b>{card.mana > 0 ? <b class="cost-m" title="霊力">霊{card.mana}</b> : x && cost !== '全' && <b class="cost-m" title="霊力">霊全</b>}</div>
+    <div class={`card ${card.school} ${card.rarity} ${poor ? 'poor' : ''} ${text.length > 27 ? 'wordy' : ''}`}>
+      <Costs card={card} battle={battle} held={held} />
       <div class="cart"><img src={cardArtUrl(card)} alt="" draggable={false} />{now !== null && <b class="now">今 {now}</b>}</div>
+      <div class="cname">{card.name}{!!count && count > 1 && <em class="times">×{count}</em>}</div>
+      <div class="cdesc"><span>{text}</span></div>
+      <div class="ctags"><i title={CARD_RARITY[card.rarity]}>{SCHOOL[card.school]}{(card.rarity === 'uncommon' || card.rarity === 'rare') && <u>{CARD_RARITY[card.rarity]}</u>}</i>{tags.map(([t, why]) => <b key={t} title={why}>{t}</b>)}</div>
+    </div>
+  );
+}
+/** A card in hand on a phone: price, picture, name and the gist. The full text is shown for the chosen card. */
+export function SmallCard({ card, battle, held, poor }: { card: CardDef; battle: BattleState; held: HandCard; poor?: boolean }) {
+  const { scale, st } = worth(card, battle), [main, rest] = briefCard(card, scale, st, held.bonus), now = livePreview(battle, held);
+  const breadth = [...(now ?? main)].reduce((n, c) => n + (c < '\u2000' ? 0.56 : 1), 0); // in full-width letters
+  return (
+    <div class={`card small ${card.school} ${card.rarity} ${poor ? 'poor' : ''}`}>
+      <Costs card={card} battle={battle} held={held} />
+      <img src={cardArtUrl(card)} alt="" draggable={false} />
       <div class="cname">{card.name}</div>
-      <div class="cdesc"><span>{describeEffect(card.effect, battle && ((n) => cardDamage(battle, n, card)))}</span></div>
-      <div class="ctags"><i title={CARD_RARITY[card.rarity]}>{SCHOOL[card.school]}{(card.rarity === 'uncommon' || card.rarity === 'rare') && <u>{CARD_RARITY[card.rarity]}</u>}</i>{cardTags(card).map(([t, why]) => <b key={t} title={why}>{t}</b>)}</div>
+      <div class="brief"><b class={breadth > 4.3 ? 'long' : breadth > 3.2 ? 'mid' : ''}>{now ?? main}</b>{rest && <small>{rest}</small>}</div>
     </div>
   );
 }
 /** Explains the special words used by a set of cards. */
-export function Glossary({ ids }: { ids: string[] }) {
-  const cards = [...new Set(ids)].map((id) => CARDS[id]);
-  const words = new Map(cards.flatMap((c) => cardTags(c)).map(([t, why]) => [t.startsWith('HP') ? 'HP（数字）' : t, t.startsWith('HP') ? '使うと、大将のHPが数字の分だけ減る' : why]));
-  const st = [...new Set(cards.flatMap((c) => ('status' in c.effect ? [c.effect.status] : 'versus' in c.effect && c.effect.versus ? [c.effect.versus] : [])))] as StatusId[];
-  if (!words.size && !st.length) return null;
-  return (
-    <details class="terms"><summary>言葉の意味</summary>
-      <dl>{[...words].map(([t, why]) => <div key={t}><dt>{t}</dt><dd>{why}</dd></div>)}{st.map((k) => <div key={k}><dt>{STATUS_INFO[k].name}</dt><dd>{STATUS_INFO[k].desc}</dd></div>)}</dl>
-    </details>
-  );
+export function Glossary({ ids, open }: { ids: string[]; open?: boolean }) {
+  const words = termsOf([...new Set(ids)].map((id) => CARDS[id]));
+  if (!words.length) return null;
+  return <details class="terms" open={open}><summary>言葉の意味</summary><dl>{words.map(([t, why]) => <div key={t}><dt>{t}</dt><dd>{why}</dd></div>)}</dl></details>;
 }
+/** Every card of a pile once, with how often it is there. */
+export function CardPile({ ids }: { ids: string[] }) {
+  const n = new Map<string, number>();
+  for (const id of ids) n.set(id, (n.get(id) ?? 0) + 1);
+  return <div class="cardgrid">{[...n].sort((a, z) => byKind(a[0], z[0])).map(([id, count]) => <CardFace key={id} card={CARDS[id]} count={count} />)}</div>;
+}
+const RANK: Record<CardDef['rarity'], number> = { curse: 0, status: 1, rare: 2, uncommon: 3, common: 4, token: 5, starter: 6 };
+/** Burdens first, then from rare to plain. */
+export const byKind = (a: string, z: string) => RANK[CARDS[a].rarity] - RANK[CARDS[z].rarity] || CARDS[a].school.localeCompare(CARDS[z].school) || a.localeCompare(z);
 export function Tabs<T extends string>({ items, value, onPick }: { items: Array<[T, string]>; value: T; onPick: (v: T) => void }) {
   return <div class="tabs plain">{items.map(([k, l]) => <button type="button" key={k} class={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => { sfx('click'); onPick(k); }}>{l}</button>)}</div>;
 }

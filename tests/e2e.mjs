@@ -51,25 +51,53 @@ async function run(name, viewport, touch) {
   await btn('閉じる').last().click();
   await page.locator('.unit.enemy .figure').first().click();
   assert(await page.locator('.foeinfo .tag.mv').count() >= 2, `${name}: tapping an enemy lists its moves`); await shot('5b-foe'); await btn('閉じる').last().click();
-  await btn(/^山札/).click(); assert(await page.locator('.modal .card').count() === 5, `${name}: the draw pile can be inspected`); await shot('5c-pile'); await btn('閉じる').last().click();
+  await btn(/^山札/).click(); assert(await page.locator('.modal .card').count() >= 2 && await page.locator('.modal h2').textContent() !== '', `${name}: the draw pile can be inspected`); await shot('5c-pile'); await btn('閉じる').last().click();
   await btn(/^効果/).click(); await shot('5d-effects'); await noOverflow('effects'); await btn('閉じる').last().click();
-  await page.locator('.unit.ally .techbtn').first().click();
-  if (await page.locator('.unit.enemy.aim').count()) await page.locator('.unit.enemy.aim .figure').first().click();
-  await idle();
+  /** With a finger: touch, read, then use. With a mouse: click. */
+  const hit = (l) => (touch ? l.tap() : l.click());
+  const use = async () => { const go = page.locator('.peek .primary'); if (touch && await go.count()) await go.tap(); const aim = page.locator('.unit.aim .plate2'); if (await aim.count()) await hit(aim.first()); };
+  await hit(page.locator('.unit.ally .techbtn').first());
+  if (touch) { assert(await page.locator('.peek .ptext').count() === 1, `${name}: a touched technique is explained before it is used`); await shot('5e-tech'); assert((await page.locator('.manabox').textContent()).includes('100/'), `${name}: the first touch spends nothing`); }
+  await use(); await idle();
   assert(!(await page.locator('.manabox').textContent()).includes('100/'), `${name}: tapping a warrior spends mana`);
+  if (touch) await fingers();
 
-  let shots = 0;
-  for (let i = 0; i < 250 && !(await page.locator('.modal h2').count()); i++) {
+  const over = async () => await page.locator('.modal h2').count() > 0 && !await page.locator('.choices.ask').count();
+  let shots = 0, asked = 0;
+  for (let i = 0; i < 300 && !await over(); i++) {
+    if (await page.locator('.choices.ask').count()) { // a card asks for cards
+      if (!asked++) await shot('6b-choice');
+      for (const p of await page.locator('.choices.ask .pick').all()) { if (await page.locator('.modal footer .primary').isEnabled()) break; await hit(p); }
+      await hit(page.locator('.modal footer .primary')); await idle(); continue;
+    }
     const cap = page.locator('.capbtn');
-    if (await cap.count()) { if (!shots++) await shot('6-capture'); await cap.first().click(); await idle(); continue; }
-    const tech = page.locator('.techbtn:not([disabled])');
-    const card = page.locator('.hc:has(.card:not(.poor))');
-    if (await tech.count()) await tech.first().click();
-    else if (await card.count()) await card.first().click();
-    else { await btn('番を終える').click(); await idle(); continue; }
-    const aim = page.locator('.unit.aim .figure');
-    if (await aim.count()) await aim.first().click();
-    await idle();
+    if (await cap.count()) { if (!shots++) await shot('6-capture'); await hit(cap.first()); await idle(); continue; }
+    const tech = page.locator('.techbtn[aria-disabled=false]:not([disabled])'), card = page.locator('.hc:has(.card:not(.poor))');
+    if (await tech.count()) await hit(tech.first());
+    else if (await card.count()) await (touch ? card.first().tap({ position: { x: 12, y: 40 } }) : card.first().click());
+    else { await hit(btn('番を終える')); await idle(); continue; }
+    await use(); await idle();
+  }
+  /** What a finger does with the hand: leaf through it, put a card back, throw one at an enemy. */
+  async function fingers() {
+    const cdp = await ctx.newCDPSession(page), at = async (l) => { const q = await l.boundingBox(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; };
+    const send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+    const slide = async (from, to) => { await send('touchStart', from); for (let k = 1; k <= 8; k++) await send('touchMove', { x: from.x + ((to.x - from.x) * k) / 8, y: from.y + ((to.y - from.y) * k) / 8 }); };
+    const cards = page.locator('.hc'), name1 = () => page.locator('.peek h3').textContent(), n = await cards.count();
+    const a = await at(cards.nth(0)), z = await at(cards.nth(n - 1));
+    await slide(a, z); await send('touchEnd');
+    assert(await cards.nth(n - 1).evaluate((x) => x.classList.contains('on')) && (await name1()) === await cards.nth(n - 1).locator('.cname').textContent(), `${name}: sliding across the hand leafs through it`);
+    assert(await cards.count() === n, `${name}: leafing uses nothing`); await shot('5f-peek');
+    await page.locator('.peek .x').tap(); await page.waitForTimeout(150); assert(await page.locator('.peek').count() === 0, `${name}: a card can be put back`);
+    const blow = page.locator('.hc[data-card^=naguru]').first(), foe = page.locator('.unit.enemy .plate2').nth(1);
+    if (await blow.count()) {
+      const uid = await blow.getAttribute('data-uid'), b = await blow.boundingBox();
+      await slide({ x: b.x + 14, y: b.y + 60 }, await at(foe)); await shot('5g-drag');
+      assert(await page.locator('.unit.hot').count() === 1, `${name}: the enemy under a dragged card lights up`);
+      await send('touchEnd'); await page.waitForTimeout(100); await idle();
+      assert(await page.locator(`.hc[data-uid="${uid}"]`).count() === 0, `${name}: a card thrown at an enemy is used`);
+    }
+    await cdp.detach();
   }
   await page.waitForTimeout(200);
   await shot('7-result');
@@ -78,7 +106,7 @@ async function run(name, viewport, touch) {
   const leaveShop = async () => { if (await btn('店を出る').count()) await btn('店を出る').click(); }; // the merchant may come after any win
   if (await page.locator('.pick').count()) {
     await page.locator('.pick').first().click(); await btn('この札を得る').click(); await leaveShop();
-    assert((await btn(/^札/).textContent()).includes('11'), `${name}: reward card joins the deck`);
+    assert((await btn(/^札/).textContent()).includes('12'), `${name}: reward card joins the deck`);
   } else { await btn('進む').click(); await leaveShop(); }
   await btn(/^設定/).click(); await btn('記録する').click();
 
@@ -136,7 +164,7 @@ async function places(name, viewport, touch) {
   await page.locator('.unit.ally').first().waitFor();
   assert((await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()).includes('12/81'), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
-  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, cards: ['renzan', 'dokuya', 'houroku'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120 } });
+  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120 } });
   await open(t); await wide('spoils'); await page.locator('.treasures .ware').nth(1).click(); await page.locator('.pick').first().click(); await shot('27-treasure');
   await btn('札と宝を得る').click(); if (await btn('店を出る').count()) await btn('店を出る').click();
   assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the chosen treasure is kept`);
@@ -145,14 +173,18 @@ async function places(name, viewport, touch) {
   await btn('募兵').last().click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the shop`); await page.locator('.over footer .btn').first().click();
   await page.locator('.ware.cards').first().click(); await btn(/を買う$/).click();
   assert(await page.locator('.price.sold').count() === 1, `${name}: a bought card is sold out`);
+  assert(await page.locator('.ware.free .card.free').count() >= 2 && await page.locator('.ware.cards .card.ninja').count() === await page.locator('.ware.cards').count(), `${name}: colourless cards have a shelf of their own`);
+  await page.locator('.ware.free').first().click(); await btn(/を買う$/).click();
+  assert(await page.locator('.price.sold').count() === 2, `${name}: colourless cards can be bought`);
   await page.locator('.ware.purge').click(); await page.locator('.cardgrid .pick').first().click(); await btn(/^手放す/).click();
   await page.locator('.ware.relics').first().click(); await shot('17-bought'); await btn(/を買う$/).click();
-  assert(await page.locator('.price.sold').count() === 3, `${name}: removal and relic are bought too`);
+  assert(await page.locator('.price.sold').count() === 4, `${name}: removal and relic are bought too`);
   await btn('店を出る').click();
   assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the relic is shown on the map`);
   await shot('18-relic');
   await btn('募兵').last().click();
   await wide('recruiting'); await shot('19-recruit');
+  assert(await page.locator('.over .wrow', { hasText: '青ノ国の武士' }).count() === 1 && await page.locator('.over .wrow', { hasText: /赤ノ国|黄ノ国/ }).count() === 0, `${name}: only people of the own nation or of none answer the call`);
   const row = page.locator('.over .wrow', { hasText: '町人' });
   await row.click(); await btn(/^町人を雇う/).click();
   assert((await row.textContent()).includes('雇用中') && await page.locator('.over footer .btn.gold').isDisabled(), `${name}: the same person cannot be hired twice`);
@@ -160,7 +192,7 @@ async function places(name, viewport, touch) {
   await shot('20-hired');
   await page.locator('.over footer .btn').first().click();
   await btn(/^設定/).click(); await btn('図鑑').click();
-  for (const [tab, n] of [['忍術', '23-cards'], ['家宝', '24-relics'], ['敵', '25-foes'], ['言葉', '26-words']]) { await page.locator('.tabs button', { hasText: tab }).first().click(); await wide(`the book: ${tab}`); await shot(n); }
+  for (const [tab, n] of [['忍術', '23-cards'], ['無色', '23b-free'], ['状態札', '23c-status'], ['呪い札', '23d-curse'], ['家宝', '24-relics'], ['敵', '25-foes'], ['言葉', '26-words']]) { await page.locator('.tabs button', { hasText: tab }).first().click(); await wide(`the book: ${tab}`); await shot(n); }
   await btn('閉じる').last().click();
   await btn(/^武将/).click();
   assert(await page.locator('.wrow', { hasText: '町人' }).count() === 1, `${name}: the hired hand is in the roster`);

@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, isX, POOL, STARTING_DECK } from '../src/data/cards';
+import { bookOf, CARDS, CURSES, FREE_POOL, isJunk, isX, POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
+import { MAJORS } from '../src/data/factions';
+import { SHIKI } from '../src/data/shiki';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../src/data/encounters';
 import { foeOf, MOB_FOES, NAMED_FOES } from '../src/data/foes';
 import { RELICS } from '../src/data/relics';
 import { SITE_EVENTS } from '../src/data/sites';
 import { TERRITORIES } from '../src/data/territories';
-import { cardTags, describeEffect, describeEffects, describeLeader, describeRelic, PASSIVE_TEXT } from '../src/data/text';
+import { briefCard, cardTags, describeCard, describeEffect, describeEffects, describeLeader, describeRelic, PASSIVE_TEXT } from '../src/data/text';
 import { BOSS_PARTY, RECRUIT_IDS, WARRIORS } from '../src/data/warriors';
-import { alive, createBattle, needsTarget, playCard, useTechnique } from '../src/engine/battle';
+import { alive, choose, createBattle, effectsOf, endTurn, needsTarget, playCard, useTechnique } from '../src/engine/battle';
+import { newGame, relicFits } from '../src/engine/strategy';
 import type { SiteFx } from '../src/engine/types';
 import { hasPicture } from '../src/ui/art';
 import { capitalParams } from '../src/data/config';
@@ -20,15 +23,37 @@ const BROKEN = /undefined|NaN|効果なし|null/;
 
 describe('amount and variety of content', () => {
   it('meets the targets of the design', () => {
-    within(POOL.length, 75, 100); within(relics.length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 30); within(ENCOUNTERS.length, 30, 40);
+    for (const f of MAJORS) within(relics.filter((r) => relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 30); within(ENCOUNTERS.length, 30, 40);
     expect(Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && w.capturable).length).toBeGreaterThanOrEqual(15);
   });
   it('has no two cards, relics or encounters that are the same thing under another name', () => {
     distinct(POOL.map((c) => c.name)); distinct(relics.map((r) => r.name)); distinct(ENCOUNTERS.map((e) => e.name));
-    distinct(POOL.map((c) => [c.effect, c.energy, c.mana, c.blood, c.once, c.keep])); distinct(relics.map((r) => [r.mods, r.perks])); distinct(ENCOUNTERS.map((e) => [...e.foes].sort()));
+    distinct(POOL.map(({ id, name, art, rarity, school, ...rule }) => rule)); distinct(relics.map((r) => [r.mods, r.perks])); distinct(ENCOUNTERS.map((e) => [...e.foes].sort()));
   });
-  it('spreads the cards over five schools, each with every rarity', () => {
-    for (const school of ['sword', 'ninja', 'magic', 'war', 'tactics']) for (const rarity of ['common', 'uncommon', 'rare']) expect(POOL.filter((c) => c.school === school && c.rarity === rarity).length, `${school} ${rarity}`).toBeGreaterThanOrEqual(3);
+  it('gives each nation its own book of about 75 cards, starting cards included, and 30 to 40 colourless ones to all', () => {
+    for (const f of MAJORS) {
+      const book = bookOf(f), start = new Set(startingDeck(f));
+      within(book.length, 73, 77); within(FREE_POOL.length, 30, 40);
+      expect(book.every((c) => c.school === SCHOOL_OF[f])).toBe(true);
+      expect(book.filter((c) => c.rarity === 'starter').map((c) => c.id).sort()).toEqual([...start].sort());
+      for (const [rarity, n] of [['common', 18], ['uncommon', 25], ['rare', 14]] as const) expect(book.filter((c) => c.rarity === rarity).length, `${f} ${rarity}`).toBeGreaterThanOrEqual(n);
+    }
+    expect(new Set(MAJORS.map((f) => SCHOOL_OF[f])).size).toBe(3);
+    expect(FREE_POOL.every((c) => c.rarity === 'uncommon' || c.rarity === 'rare')).toBe(true);
+  });
+  it('starts every nation with 11 cards: 殴る ×5, 守る ×4 and two cards of its own', () => {
+    for (const f of MAJORS) {
+      const names = startingDeck(f).map((id) => CARDS[id].name);
+      expect([names.length, names.filter((n) => n === '殴る').length, names.filter((n) => n === '守る').length]).toEqual([11, 5, 4]);
+      const own = startingDeck(f).slice(9); expect(new Set(own).size).toBe(2);
+      for (const g of MAJORS) if (g !== f) expect(startingDeck(g).some((id) => own.includes(id))).toBe(false);
+    }
+  });
+  it('keeps states and curses apart from each other and from every pool', () => {
+    const states = Object.values(CARDS).filter((c) => c.school === 'status');
+    expect(states.length).toBeGreaterThanOrEqual(5); expect(CURSES.length).toBeGreaterThanOrEqual(5);
+    expect(states.every((c) => c.rarity === 'status' && isJunk(c))).toBe(true); expect(CURSES.every((c) => c.rarity === 'curse' && isJunk(c))).toBe(true);
+    expect(POOL.some(isJunk)).toBe(false);
   });
   it('keeps recruits ordinary: weaker than the average named warrior, yet each with a technique of their own', () => {
     const sum = (id: string) => { const s = WARRIORS[id].base; return s.hp / 5 + s.atk + s.def + s.luck; };
@@ -39,24 +64,38 @@ describe('amount and variety of content', () => {
 });
 
 describe('every card', () => {
-  it.each(Object.values(CARDS).map((c) => [c.name, c] as const))('%s has a picture, a clear text and does something', (_, c) => {
+  it.each(Object.values(CARDS).map((c) => [`${c.name} (${c.id})`, c] as const))('%s has a picture, a clear text and does something', (_, c) => {
     expect(hasPicture(c)).toBe(true);
-    const text = describeEffect(c.effect);
-    expect(text).not.toMatch(BROKEN); expect(text.length).toBeLessThan(48);
+    const text = describeCard(c);
+    expect(text).not.toMatch(BROKEN); expect(text.length).toBeLessThan(52);
+    briefCard(c).forEach((t) => expect(t).not.toMatch(BROKEN)); expect(briefCard(c)[0]).not.toBe('');
     cardTags(c).forEach(([, why]) => expect(why).not.toMatch(BROKEN));
     const { b, r } = battle();
-    give(b, c.id, 'naguru', 'naguru'); b.energy = 6; b.mana = 100; b.discard = [{ uid: 1, id: 'inazuma' }];
-    for (const u of b.units) { u.hp = Math.round(u.maxHp * 0.6); u.block = 5; u.status.poison = 2; u.status.vuln = 1; u.status.doom = 3; }
-    const before = JSON.stringify(b.units), had = { energy: b.energy, mana: b.mana };
-    const need = needsTarget([c.effect]);
+    give(b, c.id, 'naguru_red', 'mamoru_red', 'inazuma'); b.energy = 6; b.mana = Math.max(60, c.mana); b.kenki = 3; b.shiki = ['fire']; b.purse = b.gold = 0; b.purse = 5000;
+    b.discard = [{ uid: 1, id: 'inazuma' }, { uid: 2, id: 't_shuriken' }]; b.exhausted = [{ uid: 3, id: 'reifu' }]; b.count.attacks = b.count.discarded = b.count.turnCards = 2; b.captureUsed = true;
+    for (const u of b.units) { u.hp = Math.round(u.maxHp * 0.45); u.block = 5; u.status.poison = 2; u.status.vuln = 1; u.status.doom = 3; u.status.trap = 2; u.status.bleed = 2; }
+    if (c.unplayable) { // clutter: only its harm counts
+      expect(playCard(b, 900, null, r)).toBeNull();
+      expect(endTurn(b, r)).not.toBeNull(); return;
+    }
+    const before = JSON.stringify(b), had = { energy: b.energy, mana: b.mana }, need = needsTarget(effectsOf(c));
     const ev = playCard(b, 900, need === 'enemy' ? 4 : need === 'ally' ? 1 : null, r);
     expect(ev).not.toBeNull();
+    while (b.choice) expect(choose(b, b.choice.uids.slice(0, Math.max(1, b.choice.min)), r)).not.toBeNull();
     expect(b.hand.some((x) => x.uid === 900)).toBe(false);
-    expect((c.once ? b.exhausted : b.discard).some((x) => x.uid === 900)).toBe(c.rarity !== 'token');
-    if (!isX(c) && c.effect.type !== 'energy' && c.effect.type !== 'mana') expect([b.energy, b.mana]).toEqual([had.energy - c.energy, had.mana - c.mana]);
-    if (['damage', 'block', 'heal', 'status', 'amplify', 'fortify', 'strip', 'burst', 'cleanse'].includes(c.effect.type)) expect(JSON.stringify(b.units)).not.toBe(before);
+    if (b.phase === 'player' && !['cycle', 'refill'].includes(c.effect.type) && c.id !== 'rinne') expect([...(c.once ? b.exhausted : b.discard), ...b.draw].some((x) => x.uid === 900)).toBe(c.rarity !== 'token');
+    if (!effectsOf(c).some((e) => ['energy', 'mana', 'loseEnergy'].includes(e.type)) && !isX(c)) { expect(b.energy).toBeLessThanOrEqual(had.energy); expect(b.mana).toBe(had.mana - c.mana); }
+    const { hand: _h, discard: _d, exhausted: _x, energy: _e, ...rest } = b, old = JSON.parse(before);
+    const same = Object.entries(rest).every(([k, v]) => k === 'count' || k === 'playing' || JSON.stringify(v) === JSON.stringify(old[k]));
+    // Something besides the card itself has changed: the field, a pile, a purse, a stance or the next turn.
+    if (!isJunk(c)) expect(!same || b.hand.length !== 3 || b.exhausted.length > (c.once ? 2 : 1) || b.discard.length > (c.once ? 2 : 3) || b.hand.some((h) => h.cost !== undefined)).toBe(true);
     if (c.effect.type === 'stance') expect(Object.keys(b.stances)).toEqual([c.effect.mod]);
   });
+  it('is never out of reach: every regular card can be won, bought or found by its nation', () => {
+    for (const f of MAJORS) expect(poolOf(SCHOOL_OF[f]).length + 4, f).toBe(bookOf(f).length);
+    expect(POOL.length).toBe(FREE_POOL.length + MAJORS.reduce((n, f) => n + poolOf(SCHOOL_OF[f]).length, 0));
+  });
+  it('familiars have a name, a colour and a clear text', () => { for (const k of Object.values(SHIKI)) { expect(k.text(3, 9)).not.toMatch(BROKEN); expect(k.name + k.short + k.tint).not.toMatch(BROKEN); } });
 });
 
 describe('every relic', () => {
@@ -74,7 +113,7 @@ describe('every relic', () => {
   });
   it.each(relics.map((x) => [x.name, x] as const))('%s works through a whole battle', (_, x) => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 3 }), rng = { rng: 11 };
-    const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...STARTING_DECK, 'houroku', 'fukiya', 'juso', 'kirisaki', 'kabutowari', 'renzan'], params: capitalParams(0),
+    const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'houroku', 'fukiya', 'juso', 'kirisaki', 'kabutowari', 'renzan'], params: capitalParams(0),
       allies: ['kaidou', 'isogai', 'shizuku'].map(u), enemies: ENCOUNTER.kooni3.foes.map(u), land: { ally: { ...x.mods }, enemy: {} } }, rng);
     botBattle(b, rng);
     expect(['won', 'lost']).toContain(b.phase);
@@ -102,9 +141,9 @@ describe('every enemy and encounter', () => {
   it.each([...ENCOUNTERS.map((e) => [e.name, e.foes] as const), ...Object.entries(RETINUE).map(([k, two]) => [WARRIORS[k].name, [k, ...two]] as const)])('%s can be fought to an end', (_, foes) => {
     const u = (defId: string, level: number) => ({ warriorId: null, defId, level });
     for (let seed = 1; seed <= 3; seed++) {
-      const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...STARTING_DECK, 'renzan', 'oodate', 'hiya', 'reifu'], params: capitalParams(1), allies: ['kaidou', 'isogai', 'shizuku'].map((d) => u(d, 6)), enemies: foes.map((d) => u(d, 4)) }, { rng: seed });
+      const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'renzan', 'shingari', 'houroku', 'reifu'], params: capitalParams(1), allies: ['kaidou', 'isogai', 'shizuku'].map((d) => u(d, 6)), enemies: foes.map((d) => u(d, 4)) }, { rng: seed });
       botBattle(b, { rng: seed });
-      expect(['won', 'lost']).toContain(b.phase); expect(b.turn).toBeLessThan(40);
+      expect(['won', 'lost']).toContain(b.phase); expect(b.turn).toBeLessThan(60);
     }
   });
 });

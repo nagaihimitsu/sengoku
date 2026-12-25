@@ -1,12 +1,12 @@
 import { PROVISIONAL } from './config';
-import type { Effect, FactionId, LeaderMod, SpriteSpec, Stats, StatusId, WarriorDef } from '../engine/types';
+import type { Effect, FactionId, LeaderMod, MajorId, SpriteSpec, Stats, StatusId, WarriorDef } from '../engine/types';
 
 /**
  * PROVISIONAL numbers throughout. To add a warrior, append one w(...) entry: descriptions, combat,
  * sprites and the roster screen are all derived from this data.
  */
 type S = [hp: number, atk: number, def: number, luck: number, income: number, governance: number];
-interface Extra { lv?: number; capturable?: boolean; mob?: WarriorDef['mob']; recruit?: boolean }
+interface Extra { lv?: number; capturable?: boolean; mob?: WarriorDef['mob']; recruit?: boolean; home?: MajorId }
 
 const GROWTH: Record<string, Partial<Stats>> = {
   剛撃型: { hp: 2, atk: 0.9, def: 0.2, luck: 0.1 },
@@ -24,7 +24,7 @@ const w = (
   base: { hp: s[0], atk: s[1], def: s[2], luck: s[3], income: s[4], governance: s[5] },
   technique: { name: tech[0], mana: tech[1], effects: tech.slice(2) as Effect[] },
   leaderSkill: { name: leader[0], mods: leader[1] },
-  capturable: x.capturable ?? true, startLevel: x.lv ?? 1, mob: x.mob, recruit: x.recruit,
+  capturable: x.capturable ?? true, startLevel: x.lv ?? 1, mob: x.mob, recruit: x.recruit, home: x.home,
 });
 const hit = (value: number, o: Partial<Extract<Effect, { type: 'damage' }>> = {}): Effect => ({ type: 'damage', target: 'one', value, ...o });
 const sweep = (value: number, hits?: number): Effect => ({ type: 'damage', target: 'all', value, ...(hits ? { hits } : {}) });
@@ -34,8 +34,8 @@ const heal = (value: number, target: 'self' | 'allies' = 'allies'): Effect => ({
 const st = (status: StatusId, target: 'one' | 'all' | 'self' | 'allies', value: number): Effect => ({ type: 'status', status, target, value });
 
 /** An ordinary person without a name of their own: weaker than named warriors, hired for gold, never captured. */
-const hire = (id: string, name: string, title: string, s: S, salary: number, growth: Parameters<typeof w>[6], tech: Parameters<typeof w>[7], leader: Parameters<typeof w>[8], sprite: SpriteSpec) =>
-  w(id, name, title, 'neutral', s, salary, growth, tech, leader, sprite, { capturable: false, recruit: true });
+const hire = (id: string, name: string, title: string, s: S, salary: number, growth: Parameters<typeof w>[6], tech: Parameters<typeof w>[7], leader: Parameters<typeof w>[8], sprite: SpriteSpec, home?: MajorId) =>
+  w(id, name, title, 'neutral', s, salary, growth, tech, leader, sprite, { capturable: false, recruit: true, home });
 
 /** Enemies of the open country. They follow their pattern in foes.ts; the technique is only a name for the info window. */
 const foe = (id: string, name: string, title: string, s: [number, number, number, number], sprite: SpriteSpec, mob: 'human' | 'yokai' = 'yokai') =>
@@ -131,17 +131,17 @@ const list: WarriorDef[] = [
   w('okimaru', '沖丸', '離れ島の船幽霊', 'neutral', [62, 12, 8, 10, 80, 30], 290, '均整型', ['引き潮', 50, sweep(8), st('poison', 'all', 3)], ['底なしの柄杓', { openingPoison: 3 }],
     { body: 'skeleton', main: '#2a5a7a', sub: '#dfeae8', head: 'straw', weapon: 'spear' }, { lv: 2 }),
   // ===== 流浪の武将（無の地に身を寄せ、捕縛で仲間になる）=====
-  w('r_musou', '無想 一刀', '旅の剣豪', 'neutral', [60, 15, 7, 12, 80, 40], 360, '剛撃型', ['無想剣', 60, st('focus', 'self', 1), hit(17)], ['一刀の極意', { swordPct: 15, bigCostPct: 15 }],
+  w('r_musou', '無想 一刀', '旅の剣豪', 'neutral', [60, 15, 7, 12, 80, 40], 360, '剛撃型', ['無想剣', 60, st('focus', 'self', 1), hit(17)], ['一刀の極意', { bigCostPct: 20, crit: 5 }],
     { body: 'robe', main: '#5a5a7a', sub: '#e0e0e8', head: 'topknot', hair: '#888890', weapon: 'katana', beard: true }, { lv: 3 }),
   w('r_ayame', '菖蒲', '元御庭番', 'neutral', [50, 12, 6, 16, 100, 50], 300, '幸運型', ['影縫い', 55, hit(12), st('stun', 'one', 1)], ['忍びの差配', { firstDraw: 1, evasion: 5 }],
     { body: 'ninja', main: '#6a4a9a', sub: '#d0c0f0', head: 'long', hair: '#30244a', weapon: 'katana' }, { lv: 2 }),
   w('r_daikoku', '大黒屋 宗二', '隠居した豪商', 'neutral', [52, 8, 8, 14, 165, 80], 280, '内政型', ['大盤振る舞い', 40, guard(8), heal(4)], ['商いの才', { techCostPct: 10, killMana: 15 }],
     { body: 'robe', main: '#3a6a4a', sub: '#f0c850', head: 'topknot', hair: '#ccc', weapon: 'fan' }, { lv: 2 }),
-  w('r_hanzou', '影蔵', '名を捨てた忍びの頭領', 'neutral', [52, 13, 6, 17, 80, 40], 330, '幸運型', ['千本手裏剣', 50, flurry(4, 8)], ['忍び頭の采配', { ninjaPct: 20, zeroBonus: 2 }],
+  w('r_hanzou', '影蔵', '名を捨てた忍びの頭領', 'neutral', [52, 13, 6, 17, 80, 40], 330, '幸運型', ['千本手裏剣', 50, flurry(4, 8)], ['忍び頭の采配', { zeroBonus: 3, evasion: 5 }],
     { body: 'ninja', main: '#2a2a34', sub: '#c03a4a', head: 'cowl', weapon: 'dual' }, { lv: 3 }),
-  w('r_biwa', '芳玄', '亡者に琵琶を聴かせる法師', 'neutral', [52, 9, 7, 13, 95, 60], 310, '均整型', ['壇ノ浦の段', 55, st('doom', 'all', 15)], ['鎮魂の調べ', { magicPct: 20, doomBonus: 2 }],
+  w('r_biwa', '芳玄', '亡者に琵琶を聴かせる法師', 'neutral', [52, 9, 7, 13, 95, 60], 310, '均整型', ['壇ノ浦の段', 55, st('doom', 'all', 15)], ['鎮魂の調べ', { turnDoom: 4 }],
     { body: 'robe', main: '#4a3a5a', sub: '#d8c8a0', head: 'cowl', weapon: 'staff' }, { lv: 2 }),
-  w('r_tetsu', '国友 玄蕃', '流れの鉄砲鍛冶', 'neutral', [62, 12, 10, 7, 115, 55], 320, '剛撃型', ['大鉄砲', 60, hit(26, { pierce: true })], ['火縄の備え', { warPct: 15, bigCostPct: 10 }],
+  w('r_tetsu', '国友 玄蕃', '流れの鉄砲鍛冶', 'neutral', [62, 12, 10, 7, 115, 55], 320, '剛撃型', ['大鉄砲', 60, hit(26, { pierce: true })], ['火縄の備え', { freePct: 25, bigCostPct: 10 }],
     { body: 'samurai', main: '#5a4a3a', sub: '#e08a3a', head: 'topknot', hair: '#3a2a2a', weapon: 'gun', beard: true }, { lv: 3 }),
   // ===== 補充兵（部隊が3人に満たない時だけ加わる）=====
   w('ashigaru', '足軽', '雑兵', 'neutral', [40, 8, 5, 5, 90, 30], 60, '均整型', ['槍衾', 35, hit(8), st('thorns', 'self', 3)], ['烏合の衆', {}],
@@ -179,7 +179,7 @@ const list: WarriorDef[] = [
   foe('ushioni', '牛鬼', '淵に潜む角の蜘蛛', [68, 10, 8, 5], { body: 'spider', main: '#7a2a2a', sub: '#f0d8a0', head: 'horns', weapon: 'none' }),
   foe('oomukade', '大百足', '山を七巻きする妖', [54, 9, 10, 4], { body: 'centipede', main: '#7a3a4a', sub: '#e8a03a', weapon: 'none' }),
   foe('shinigami', '黄泉の使い', '死相を刻む者', [44, 9, 5, 9], { body: 'skeleton', main: '#1f1a2c', sub: '#d8d4e8', head: 'cowl', weapon: 'naginata' }),
-  // ===== 募兵で雇える普通の人々（固有名のない者だけ。同じ者は1人まで。捕縛の対象にはならない）=====
+  // ===== 募兵で雇える普通の人々（固有名のない者だけ。末尾に国の名がある者は、その国でだけ雇える。同じ者は1人まで。捕縛の対象にはならない）=====
   hire('c_chounin', '町人', '腕に覚えのある商家の若衆', [34, 6, 4, 8, 125, 60], 70, '内政型', ['石つぶて', 30, flurry(4, 3)], ['町の寄り合い', { turnHeal: 1 }],
     { body: 'robe', main: '#5a7a8a', sub: '#e8e0c8', head: 'topknot', hair: '#2a2a30', weapon: 'club' }),
   hire('c_nouhei', '農兵', '鍬を槍に持ち替えた百姓', [42, 7, 5, 6, 110, 45], 70, '頑健型', ['畑仕込み', 35, hit(9, { drain: 50 })], ['村の結束', { maxHpPct: 4 }],
@@ -192,8 +192,8 @@ const list: WarriorDef[] = [
     { body: 'robe', main: '#7a5a3a', sub: '#c8b080', head: 'cowl', weapon: 'bow' }),
   hire('c_teppou', '鉄砲足軽', '火縄銃の撃ち手', [38, 11, 3, 6, 80, 25], 130, '剛撃型', ['狙い撃ち', 50, hit(19)], ['火蓋を切れ', { firstAttackPct: 30 }],
     { body: 'samurai', main: '#4a5a6a', sub: '#c8a860', head: 'jingasa', weapon: 'gun' }),
-  hire('c_genin', '下忍', '里を出た若い忍び', [38, 11, 4, 14, 70, 20], 150, '幸運型', ['手裏剣投げ', 40, { type: 'create', id: 't_shuriken', value: 2 }], ['忍び足', { zeroBonus: 1 }],
-    { body: 'ninja', main: '#4a4a58', sub: '#a8a8b8', head: 'hood', weapon: 'katana' }),
+  hire('c_genin', '下忍', '青ノ国の里で育った若い忍び', [38, 11, 4, 14, 70, 20], 150, '幸運型', ['手裏剣投げ', 40, { type: 'create', id: 't_shuriken', value: 2 }], ['忍び足', { zeroBonus: 1 }],
+    { body: 'ninja', main: '#4a4a58', sub: '#a8a8b8', head: 'hood', weapon: 'katana' }, 'blue'),
   hire('c_rounin', '浪人', '主家を失った剣士', [46, 11, 5, 8, 70, 25], 160, '剛撃型', ['袈裟斬り', 45, hit(13), st('bleed', 'one', 4)], ['捨て身の剣', { desperatePct: 15 }],
     { body: 'robe', main: '#6a6058', sub: '#b8b0a0', head: 'pony', hair: '#2a2420', weapon: 'katana', beard: true }),
   hire('c_yamabushi', '山伏', '霊山で修行を積む行者', [46, 9, 7, 8, 85, 40], 150, '鉄壁型', ['法螺の音', 45, guard(4), st('weak', 'one', 1)], ['山の行', { blockPct: 6 }],
@@ -203,11 +203,21 @@ const list: WarriorDef[] = [
   hire('c_jizamurai', '地侍', '土地に根を張る小領主', [50, 10, 7, 6, 110, 55], 190, '均整型', ['一番槍', 45, hit(10, { first: true })], ['地の利', { startBlock: 4 }],
     { body: 'samurai', main: '#7a8a5a', sub: '#d8c898', head: 'topknot', hair: '#2a2a2a', weapon: 'spear' }),
   hire('c_aka', '赤ノ国の武士', '赤ノ国に連なる一般武士', [50, 12, 5, 6, 85, 35], 200, '剛撃型', ['赤備えの突き', 45, hit(15, { killEnergy: 1 })], ['攻めの陣', { swordPct: 8 }],
-    { body: 'samurai', main: '#b83a3a', sub: '#e8c8a0', head: 'jingasa', weapon: 'katana' }),
+    { body: 'samurai', main: '#b83a3a', sub: '#e8c8a0', head: 'jingasa', weapon: 'katana' }, 'red'),
+  hire('c_monjin', '道場の門人', '赤ノ国の剣術道場で学ぶ若者', [40, 10, 4, 9, 85, 30], 130, '剛撃型', ['素振り千本', 40, hit(5), { type: 'kenki', value: 3 }], ['朝稽古', { startKenki: 1 }],
+    { body: 'robe', main: '#d86a5a', sub: '#f4ece0', head: 'topknot', hair: '#2a2020', weapon: 'katana' }, 'red'),
+  hire('c_onnamusha', '女武者', '赤ノ国の城を守る薙刀組', [48, 10, 6, 9, 90, 45], 180, '均整型', ['薙刀の返し', 45, st('riposte', 'allies', 5)], ['守りの刃', { riposteTurn: 2 }],
+    { body: 'samurai', main: '#a83a5a', sub: '#f0d0c0', head: 'long', hair: '#2a1a20', weapon: 'naginata' }, 'red'),
   hire('c_ao', '青ノ国の武士', '青ノ国に連なる一般武士', [52, 10, 8, 7, 90, 45], 200, '鉄壁型', ['水際の構え', 45, guard(7)], ['守りの陣', { startBlock: 5 }],
-    { body: 'samurai', main: '#3a6ab0', sub: '#d0e0f0', head: 'jingasa', weapon: 'spear' }),
-  hire('c_ki', '黄ノ国の武士', '黄ノ国に連なる一般武士', [50, 10, 6, 9, 105, 45], 200, '均整型', ['金の一振り', 45, hit(14), guard(4, 'self')], ['勢いの陣', { combo3Strike: 3 }],
-    { body: 'samurai', main: '#c8982a', sub: '#f0e0b0', head: 'jingasa', weapon: 'naginata' }),
+    { body: 'samurai', main: '#3a6ab0', sub: '#d0e0f0', head: 'jingasa', weapon: 'spear' }, 'blue'),
+  hire('c_suigun', '水軍の水夫', '青ノ国の海を守る船乗り', [50, 10, 6, 8, 100, 35], 170, '頑健型', ['投網', 45, st('trap', 'all', 8)], ['潮目を読む', { trapBonus: 2 }],
+    { body: 'robe', main: '#2a5a8a', sub: '#e0f0f4', head: 'straw', weapon: 'spear' }, 'blue'),
+  hire('c_ki', '黄ノ国の武士', '黄ノ国に連なる一般武士', [50, 10, 6, 9, 105, 45], 200, '均整型', ['金の一振り', 45, hit(14), guard(4, 'self')], ['加護の陣', { magicPct: 8 }],
+    { body: 'samurai', main: '#c8982a', sub: '#f0e0b0', head: 'jingasa', weapon: 'naginata' }, 'yellow'),
+  hire('c_deshi', '陰陽寮の見習い', '黄ノ国の役所で式を習う若者', [36, 8, 4, 12, 105, 50], 140, '幸運型', ['式打ち', 40, { type: 'summon', kind: 'random', value: 1 }], ['手習いの式', { startShiki: 1 }],
+    { body: 'robe', main: '#e8d8a0', sub: '#7a5a9a', head: 'topknot', hair: '#2a2a30', weapon: 'fan' }, 'yellow'),
+  hire('c_kitoushi', '祈祷師', '黄ノ国の村々で厄を焚く者', [40, 8, 5, 10, 110, 55], 150, '内政型', ['厄焚き', 40, { type: 'burn', what: 'random', value: 1 }, guard(9)], ['火の守り', { exhaustBlock: 1 }],
+    { body: 'robe', main: '#b0562a', sub: '#f0d880', head: 'cowl', weapon: 'staff' }, 'yellow'),
   hire('c_kiba', '騎馬武者', '馬上槍の使い手', [54, 12, 6, 7, 80, 35], 230, '剛撃型', ['蹴散らし', 50, { type: 'strip', target: 'one' }, hit(16)], ['駆け足', { openingVuln: 1 }],
     { body: 'samurai', main: '#6a4a3a', sub: '#d8b070', head: 'antlers', weapon: 'spear' }),
   hire('c_ashigarudai', '足軽大将', '雑兵をまとめる古強者', [56, 11, 8, 6, 90, 50], 240, '頑健型', ['突撃の下知', 50, st('vuln', 'all', 1), sweep(5)], ['足並みの号令', { maxHpPct: 7 }],

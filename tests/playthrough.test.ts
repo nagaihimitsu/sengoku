@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { CARDS, SCHOOL_OF } from '../src/data/cards';
+import { ENCOUNTERS } from '../src/data/encounters';
+import { RELICS } from '../src/data/relics';
+import { SITE_EVENTS } from '../src/data/sites';
+import { WARRIORS } from '../src/data/warriors';
 import { MAJORS } from '../src/data/factions';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import * as G from '../src/engine/strategy';
@@ -16,15 +21,21 @@ function invariants(s: GameState) {
   expect(new Set(s.sites.done).size).toBe(s.sites.done.length);
   expect(new Set(s.relics).size).toBe(s.relics.length);
   expect(s.deck.length).toBeGreaterThanOrEqual(5);
+  // Only cards of the own nation, colourless ones and curses; states never outlive a battle.
+  for (const id of s.deck) expect([SCHOOL_OF[s.player], 'free', 'curse']).toContain(CARDS[id].school);
   expect(!!s.event).toBe(s.phase === 'event' || s.battle?.kind === 'event' || s.result?.kind === 'event' || (s.phase === 'shop' && s.shop!.next === 'event'));
   if (s.battle) { expect(s.battle.units.length).toBe(6); expect(s.battle.mana).toBeLessThanOrEqual(100); }
   if (s.phase === 'victory' || s.phase === 'bossSelect') expect(s.conqueredCapitals.length).toBe(2);
 }
+// Rules and content are shared by every game in a session: nothing may change them while playing.
+const freeze = (o: unknown) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } };
+[CARDS, WARRIORS, RELICS, SITE_EVENTS, ENCOUNTERS, TERRITORIES, TERRITORY_IDS].forEach(freeze);
 describe('whole campaign', () => {
   it.each(MAJORS)('%s can be played to an ending without breaking any rule', (f) => {
     const ends = [1, 2, 3, 4].map((seed) => {
-      const s = G.newGame(f, seed * 101); let turn = 1, deck = s.deck.length, size = deck, shop = false;
-      botGame(s, 80, (g) => { invariants(g); if (shop) deck += g.deck.length - size; /* bought cards are outside the limit */ shop = g.phase === 'shop'; size = g.deck.length; if (g.turn !== turn) { turn = g.turn; deck = g.deck.length; } expect(g.deck.length - deck).toBeLessThanOrEqual(1); });
+      const own = (g: GameState) => g.deck.filter((id) => CARDS[id].school !== 'curse').length; // curses are a burden, not a gain
+      const s = G.newGame(f, seed * 101); let turn = 1, deck = own(s), size = deck, shop = false;
+      botGame(s, 80, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards are outside the limit */ shop = g.phase === 'shop'; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); });
       return s.phase;
     });
     expect(ends.every((e) => e === 'victory' || e === 'gameover')).toBe(true);

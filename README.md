@@ -15,7 +15,7 @@ npm run preview    # serve the build
 npm test           # rule tests, including whole automated campaigns
 npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
-npx vite-node tests/measure.ts foes|sites|cards|decks   # how hard each fight is, what each card and deck style is worth
+npx vite-node tests/measure.ts foes|sites|cards|decks   # how hard each fight is, what each card and deck style is worth (append a nation to measure only that one)
 ```
 
 `dist/` is static with relative URLs: put it on any web host. (Opening `index.html` through `file://` does not work; browsers block modules there.)
@@ -26,13 +26,14 @@ npx vite-node tests/measure.ts foes|sites|cards|decks   # how hard each fight is
 2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing white ring can be attacked, **once per turn**.
 3. Station one warrior per territory. They change its income and lead its defence, but cannot attack while stationed. A territory without a warrior standing on it falls without a battle.
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
+   On a phone or tablet, touching a card or a warrior first shows what it does in large type. Then press 「使う」, touch the card again, or push it up and let go; cards with a target go on the glowing enemy or friend. Slide sideways to leaf through the hand.
    HP carries over between battles, won or lost. Everyone regains 20% of their maximum when a full turn ends, so rotate your warriors.
 5. An enemy at 10 HP or lower can be captured (one attempt per battle turn). Captives join you if you win.
 6. The territory panel shows who you will face and how to deal with them. Winning offers one card and some gold. The first capture of a castle or landmark also yields a relic, and a rival capital a choice of three treasures, each strong but with a drawback. Battles and stories together give at most one new card per full turn; cards bought from the merchant are separate.
 7. Taking a rival capital gives you all of that nation's land, +1 energy, +1 draw and +25 mana regeneration.
 8. A 「！」 over one of your stationed warriors means their castle, landmark or pagoda has a story to tell. Tap the warrior to visit: this uses the turn, and each place tells its story once.
-9. After a won battle and its rewards, a travelling merchant may appear with cards, relics and a paid card removal.
-10. 募兵 (recruiting) is open from every screen. It offers ordinary people for gold, one of each kind at a time. Named warriors are never for hire; capture them.
+9. After a won battle and its rewards, a travelling merchant may appear with cards of your nation, a separate shelf of colourless cards, relics and a paid card removal.
+10. 募兵 (recruiting) is open from every screen. It offers people of your own nation and people without a lord for gold, one of each kind at a time. Nobody who belongs to a rival nation can be hired. Named warriors are never for hire; capture them.
 11. 図鑑 (title screen and 設定) lists every card, relic, enemy and term.
 12. After both capitals fall, defeat the invader from the heavens to win.
 
@@ -65,15 +66,35 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 
 | Kind | Count | Notes |
 | --- | --- | --- |
-| Cards | 100 | Five schools: 剣術 (combos, wounds), 忍術 (poison, evasion), 呪術 (doom, mana), 合戦 (block, heavy blows), 軍略 (cards, energy). Plus 4 tokens and 2 curses |
-| Relics | 80 | 20 common, 20 uncommon, 13 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories |
+| 剣術 (red) | 75 | 剣気, combos, wounds, counters, self-sacrifice, heavy blows |
+| 忍術 (blue) | 75 | Poison, shuriken, evasion, traps and confusion, discarding, clones |
+| 呪術 (yellow) | 75 | Familiars, doom, mana, giving cards up, curses as weapons, techniques |
+| 無色 (colourless) | 37 | For every nation: borrowed cards, bribery, dice, delayed energy, a new commander, ... |
+| 状態札 / 呪い札 | 7 / 9 | States last for one battle; curses stay in the deck |
+| Relics | 87 | 15 of them feed the cards of one nation and turn up only for it. 23 common, 23 uncommon, 14 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories |
 | Stories | 40 | Each happens once per campaign |
-| Recruits | 25 | Ordinary people, modest but each with a technique of their own |
+| Recruits | 30 | Ordinary people, modest but each with a technique of their own: 21 without a nation, 3 of each nation |
 | Named warriors | 48 | Only by capture, apart from the seven you start with |
-| Enemy groups | 34 + 27 | 34 roaming groups in three tiers; 27 retinues that belong to a named warrior. 26 common enemies with their own moves and habits |
+| Enemy groups | 34 + 27 | 34 roaming groups in three tiers; 27 retinues that belong to a named warrior. 30 common enemies with their own moves and habits |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
 Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics.
+
+## Cards
+
+`cards.ts` holds every card in one list; `school` decides who can find it.
+
+| Where | What it offers |
+| --- | --- |
+| Start | 11 cards: 殴る ×5, 守る ×4 and two signature cards of the nation (counted in its 75) |
+| Won battles | Three cards of the player's nation, choose one |
+| First capture of a castle or landmark | The same, plus one colourless card among the choices |
+| Merchant | Six cards of the nation, and a separate shelf of three colourless cards with higher prices |
+| Stories | Cards of the nation; six of them offer colourless cards instead |
+| States (状態札) | Thrown into the piles by enemies, a few by the player's own cards; never saved to the deck |
+| Curses (呪い札) | From stories, some treasures and reaper-like enemies. Removed by the merchant or by stories, except 七代祟り |
+
+Some cards stop to ask for cards (`BattleState.choice`); nothing else can be done until `choose` answers, and the question survives a reload.
 
 ## Stories, merchant, recruiting, wounds
 
@@ -81,11 +102,11 @@ The first three are separate systems that share only gold, cards and relics.
 
 - **Stories** (`sites.ts`): 40 in all, at the castles, landmarks and other notable spaces. A place is marked done the moment it is visited, and this is saved, so reloading, losing or retaking it never repeats the story. Name plates show ？ untold, ！ available, ✓ done. Consequences are applied one at a time from a saved queue; the visit ends the player's turn.
 - **Merchant** (`shop.ts`): rolled once in `closeResult`, after a fought and won battle's card reward, never after a defeat, a bloodless capture or the final battle. The saved `shop.next` phase says where play resumes.
-- **Recruiting** (`strategy.ts`): people marked `recruit` in `warriors.ts`. The price is computed from the abilities they join with. Whether a kind is available is derived from the current roster, so a death or other loss reopens it without extra bookkeeping. They cannot be captured. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
+- **Recruiting** (`strategy.ts`): people marked `recruit` in `warriors.ts`; `home` ties them to a nation, and `recruitsOf` leaves out those of the rivals. The price is computed from the abilities they join with. Whether a kind is available is derived from the current roster, so a death or other loss reopens it without extra bookkeeping. They cannot be captured. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
 
 - **Wounds** (`WarriorState.hp`): stored on the warrior's own scale. Battles change the maximum (leader skills, relics, doubled enemy HP), so the share is converted on the way in (`hpIntoBattle`) and out (`hpAfterBattle`). `recover` runs once, when a full turn ends. `unitPower` scales with current HP, so the AI rests its wounded too.
 
-Saves from version 3 on are upgraded on load.
+Saves from version 3 on are upgraded on load. Decks from before the nations had their own cards are translated card by card into the player's own school.
 
 ## Provisional decisions
 
@@ -111,9 +132,9 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Landmarks | Which places count, their bonuses and guardians; auto-resolved AI battles ignore the bonuses |
 | Rival nations | Do not attack on turn 1 |
 | Story notices | 50% per turn for each stationed place, at most two at a time |
-| Merchant | 30% on the first win, +20 points per further win, never twice in a row; five cards (one half price), two relics, one removal |
+| Merchant | 30% on the first win, +20 points per further win, never twice in a row; six cards of the nation (one half price), three colourless cards, three relics, one removal |
 | Prices and story gold | Grow by 125% per conquered capital; removal costs more each time |
-| Recruits | 25 kinds, join at a level that rises with the turn count; prices also grow by 50% per conquered capital |
-| Relics, omens (effects lasting some battles), curse card | All contents and values |
+| Recruits | 24 kinds for each nation, join at a level that rises with the turn count; prices also grow by 50% per conquered capital |
+| Relics, omens (effects lasting some battles), states, curses | All contents and values |
 | Final boss | Simple three-unit fight; can be retried after a loss |
 | Experience, salaries, incomes, techniques, card list | All values |

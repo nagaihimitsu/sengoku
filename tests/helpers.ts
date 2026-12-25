@@ -1,13 +1,13 @@
 import { createBattle, type BattleSetup } from '../src/engine/battle';
 import { capitalParams } from '../src/data/config';
-import { STARTING_DECK } from '../src/data/cards';
+import { startingDeck } from '../src/data/cards';
 
 export const rng = { rng: 1 };
 export function battle(o: Partial<BattleSetup> = {}, conquered = 0) {
   const r = { rng: 42 };
   const u = (defId: string) => ({ warriorId: null, defId, level: 1 });
   const { battle: b, events } = createBattle({
-    kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: STARTING_DECK, params: capitalParams(conquered),
+    kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: startingDeck('red'), school: 'sword', params: capitalParams(conquered),
     allies: ['ashigaru', 'isogai', 'shizuku'].map(u), enemies: ['ashigaru', 'ishikura_g', 'yubana'].map(u), ...o,
   }, r);
   // Remove luck so numbers are exact; tests that need it set it explicitly.

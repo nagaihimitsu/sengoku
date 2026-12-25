@@ -1,4 +1,4 @@
-import { CARDS, POOL } from '../data/cards';
+import { CARDS } from '../data/cards';
 import { PROVISIONAL as P } from '../data/config';
 import { SITE_EVENTS, SITES } from '../data/sites';
 import { TERRITORIES } from '../data/territories';
@@ -6,7 +6,7 @@ import { describeFx } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle } from './rng';
 import {
-  endPlayerTurn, enlist, fightAtSite, gainCard, gainExp, gainRelic, guardOf, log, maxHpOf, ownsKind, priceScale, randomRelic, rollCards, roster,
+  endPlayerTurn, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainRelic, guardOf, log, maxHpOf, ownsKind, priceScale, randomRelic, rollCards, roster,
 } from './strategy';
 import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome } from './types';
 
@@ -85,7 +85,7 @@ function advance(s: GameState): void {
     apply(s, x);
   }
 }
-export const removable = (s: GameState) => s.deck.length > P.minDeck;
+export const removable = (s: GameState) => s.deck.length > P.minDeck && s.deck.some((id) => !CARDS[id].bound);
 function apply(s: GameState, x: SiteFx): void {
   switch (x.t) {
     case 'gold': {
@@ -96,7 +96,8 @@ function apply(s: GameState, x: SiteFx): void {
       break;
     }
     case 'gain':
-      if (gainCard(s, x.id)) note(s, `札「${CARDS[x.id].name}」が加わった`, CARDS[x.id].rarity !== 'curse');
+      if (x.id === 'curse' || CARDS[x.id].school === 'curse') note(s, `呪い札「${CARDS[gainCurse(s, x.id === 'curse' ? undefined : x.id)].name}」が加わった`, false);
+      else if (gainCard(s, x.id)) note(s, `札「${CARDS[x.id].name}」が加わった`);
       break;
     case 'relic': {
       const r = randomRelic(s, x.id);
@@ -143,10 +144,11 @@ export function pickSiteCard(s: GameState, id: string | null): boolean {
 /** Stages 'remove' and 'swap': index into the deck. */
 export function giveUpCard(s: GameState, index: number): boolean {
   const e = s.event;
-  if (!e || (e.stage !== 'remove' && e.stage !== 'swap') || !s.deck[index]) return false;
+  if (!e || (e.stage !== 'remove' && e.stage !== 'swap') || !s.deck[index] || CARDS[s.deck[index]].bound) return false;
   const x = e.todo[0], [old] = s.deck.splice(index, 1);
   if (x.t === 'swap') {
-    const pool = POOL.filter((c) => c.id !== old && (x.pool === 'rare' ? c.rarity === 'rare' : c.rarity !== 'starter'));
+    // A colourless card turns into another colourless one, everything else into one of the nation's own.
+    const pool = findable(s, CARDS[old].school === 'free' ? 'free' : 'any').filter((c) => c.id !== old && (x.pool !== 'rare' || c.rarity === 'rare'));
     const now = pick(s, pool);
     s.deck.push(now.id); // an exchange, so it does not count as this turn's new card
     note(s, `「${CARDS[old].name}」が「${now.name}」に変わった`);

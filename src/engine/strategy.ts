@@ -1,17 +1,17 @@
-import { CARDS, POOL, STARTING_DECK } from '../data/cards';
+import { CARDS, CURSES, FREE_POOL, poolOf, SCHOOL_OF, startingDeck } from '../data/cards';
 import { bossLevel, capitalParams, CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../data/encounters';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
-import { BOSS_PARTY, ROSTER_IDS, WARRIORS } from '../data/warriors';
+import { BOSS_PARTY, RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../data/warriors';
 import { createBattle, hpAfterBattle, statsAt, upgradeBattle, type UnitSeed } from './battle';
 import { chance, pick, rand, shuffle } from './rng';
 import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
 import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, LeaderMod, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 6; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 7; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. Saves from version 3 on are upgraded
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
@@ -28,7 +28,7 @@ export function newGame(player: MajorId, seed: number): GameState {
     version: SAVE_VERSION, rng: seed | 0, turn: 1, phase: 'player', player, money: P.startMoney,
     owner: Object.fromEntries(TERRITORY_IDS.map((t) => [t, TERRITORIES[t].owner])),
     governance: Object.fromEntries(TERRITORY_IDS.map((t) => [t, 100])), // placeholder: governance rules are undecided
-    eliminated: [], warriors, nextId: 1, deck: [...STARTING_DECK], cardGained: false, attacked: false,
+    eliminated: [], warriors, nextId: 1, deck: startingDeck(player), cardGained: false, attacked: false,
     conqueredCapitals: [], queue: [], battle: null, pending: null, result: null, event: null, economy: null, log: [], ...freshExtras(),
   };
   for (const t of TERRITORY_IDS) if (WARRIORS[TERRITORIES[t].guard]?.mob && s.owner[t] !== 'neutral') {
@@ -110,10 +110,12 @@ export function gainRelic(s: GameState, id: string): boolean {
   log(s, `家宝「${RELICS[id].name}」を得た`, s.player, true);
   return true;
 }
+/** Relics that feed one nation's cards never turn up for another. */
+export const relicFits = (s: GameState, r: RelicDef) => !r.home || r.home === s.player;
 /** `want` is a relic id or a rarity. Falls back to any relic that is still missing. */
 export function randomRelic(s: GameState, want: string): RelicDef | null {
   if (RELICS[want] && !s.relics.includes(want)) return RELICS[want];
-  const left = Object.values(RELICS).filter((x) => ['common', 'uncommon', 'rare'].includes(x.rarity) && !s.relics.includes(x.id));
+  const left = Object.values(RELICS).filter((x) => ['common', 'uncommon', 'rare'].includes(x.rarity) && !s.relics.includes(x.id) && relicFits(s, x));
   const same = left.filter((x) => x.rarity === want);
   return left.length ? pick(s, same.length ? same : left) : null;
 }
@@ -262,13 +264,14 @@ export function startDefense(s: GameState, helperIds: string[]): BattleEvent[] |
   const enemies = fillParty(s, p.attacker, p.party.map((id) => s.warriors[id]));
   return begin(s, 'defense', p.territory, p.attacker, fillParty(s, s.player, [guard, ...(helpers as WarriorState[])]), enemies);
 }
+const arts = (s: GameState) => ({ school: SCHOOL_OF[s.player], purse: s.money, goldScale: priceScale(s) });
 export function startBoss(s: GameState, partyIds: string[]): BattleEvent[] | null {
   if (s.phase !== 'bossSelect') return null;
   const pool = roster(s, s.player);
   const party = [...new Set(partyIds)].map((id) => pool.find((w) => w.id === id));
   if (party.some((w) => !w) || party.length !== Math.min(CONFIRMED.partySize, pool.length)) return null;
   const { battle, events } = createBattle({
-    kind: 'boss', attacker: 'heaven', defender: s.player, territory: null, terrain: 'heaven', deck: s.deck, params: params(s), land: { ally: playerMods(s), enemy: {} },
+    kind: 'boss', attacker: 'heaven', defender: s.player, territory: null, terrain: 'heaven', deck: s.deck, params: params(s), land: { ally: playerMods(s), enemy: {} }, ...arts(s),
     allies: fillParty(s, s.player, party as WarriorState[]), enemies: BOSS_PARTY.map((defId) => ({ warriorId: null, defId, level: bossLevel })),
   }, s);
   s.battle = battle;
@@ -289,7 +292,7 @@ export function fightAtSite(s: GameState, tid: string, helperIds: string[], foes
 function begin(s: GameState, kind: 'offense' | 'defense' | 'event', tid: string, attacker: FactionId, allies: UnitSeed[], enemies: UnitSeed[]) {
   const { battle, events } = createBattle({
     kind, attacker, defender: s.owner[tid], territory: tid, terrain: TERRITORIES[tid].terrain, allies, enemies, deck: s.deck, params: params(s),
-    land: { ally: playerMods(s), enemy: landBonus(s, kind === 'offense' ? s.owner[tid] : attacker) },
+    land: { ally: playerMods(s), enemy: landBonus(s, kind === 'offense' ? s.owner[tid] : attacker) }, ...arts(s),
   }, s);
   s.battle = battle;
   s.phase = 'battle';
@@ -297,7 +300,7 @@ function begin(s: GameState, kind: 'offense' | 'defense' | 'event', tid: string,
 }
 const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: FactionId | null; bonus: boolean }): BattleResult => ({
   fought: false, won: true, kind: 'offense', territory: tid, ownerChanged: true, attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-  eliminated: r.eliminated, capitalBonus: r.bonus, cards: [], cardBlocked: false, relics: [], gold: 0,
+  eliminated: r.eliminated, capitalBonus: r.bonus, cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
 });
 
 export function gainExp(w: WarriorState, amount: number): number {
@@ -321,12 +324,15 @@ export function captureWarrior(w: WarriorState, by: FactionId) {
 }
 function kill(w: WarriorState) { w.status = 'dead'; w.territory = null; }
 
-export function rollCards(s: GameState, source: 'battle' | 'event', rarity: 'any' | 'rare' = 'any'): string[] {
-  const pool = POOL.filter((c) => c.source.includes(source));
+/** Cards the player may find: those of their own nation, or the colourless ones. Never another nation's. */
+export const findable = (s: GameState, pool: 'any' | 'rare' | 'free') =>
+  (pool === 'free' ? FREE_POOL : poolOf(SCHOOL_OF[s.player])).filter((c) => pool !== 'rare' || c.rarity === 'rare');
+export function rollCards(s: GameState, source: 'battle' | 'event', kind: 'any' | 'rare' | 'free' = 'any'): string[] {
+  const pool = findable(s, kind);
   const out: string[] = [];
   const want = Math.max(1, 3 + (source === 'battle' ? perk(s, 'extraChoice') : 0));
   while (out.length < want) {
-    const r = rarity === 'rare' ? 'rare' : rollRarity(s, P.cardChance);
+    const r = kind === 'rare' ? 'rare' : kind === 'free' ? (chance(s, P.freeRare) ? 'rare' : 'uncommon') : rollRarity(s, P.cardChance);
     const c = pick(s, pool.filter((x) => x.rarity === r));
     if (!out.includes(c.id)) out.push(c.id);
   }
@@ -337,17 +343,25 @@ function rollRarity(s: GameState, odds: { rare: number; uncommon: number }): 'co
   return r < odds.rare ? 'rare' : r < odds.rare + odds.uncommon ? 'uncommon' : 'common';
 }
 export const TREASURES = Object.values(RELICS).filter((x) => x.rarity === 'treasure').map((x) => x.id);
-/** Treasure on top of the usual rewards: one relic from the store of a castle or landmark, a choice for a rival capital. */
-function spoils(s: GameState, res: BattleResult) {
+/** Treasure on top of the usual rewards: one relic from the store of a castle or landmark, a choice for a rival capital. True when there was a store to open. */
+function spoils(s: GameState, res: BattleResult): boolean {
   const t = res.territory;
-  if (!t || !res.ownerChanged || res.attacker !== s.player) return;
+  if (!t || !res.ownerChanged || res.attacker !== s.player || TERRITORIES[t].kind === 'circle' || s.looted.includes(t)) return false;
+  s.looted.push(t);
   if (res.capitalBonus) {
     res.relics = shuffle(s, TREASURES.filter((x) => !s.relics.includes(x))).slice(0, P.treasureChoices);
-  } else if (TERRITORIES[t].kind !== 'circle' && !s.looted.includes(t)) {
+  } else {
     const got = randomRelic(s, rollRarity(s, P.relicChance));
     if (got) { gainRelic(s, got.id); res.relics = [got.id]; }
   }
-  if (TERRITORIES[t].kind !== 'circle' && !s.looted.includes(t)) s.looted.push(t);
+  return true;
+}
+/** Burdens are not gains: they neither need nor use up the turn's one new card. */
+export function gainCurse(s: GameState, id?: string): string {
+  const got = id ?? pick(s, CURSES.filter((c) => !c.bound)).id;
+  s.deck.push(got);
+  log(s, `呪い札「${CARDS[got].name}」が束に紛れ込んだ`, s.player);
+  return got;
 }
 export function gainCard(s: GameState, id: string): boolean {
   if (s.cardGained || !CARDS[id]) return false;
@@ -364,7 +378,7 @@ export function finishBattle(s: GameState): BattleResult | null {
   const won = b.phase === 'won';
   const res: BattleResult = {
     fought: true, won, kind: b.kind, territory: b.territory, ownerChanged: false, attacker: b.attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-    eliminated: null, capitalBonus: false, cards: [], cardBlocked: false, relics: [], gold: 0,
+    eliminated: null, capitalBonus: false, cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
   };
   const avg = (side: 'ally' | 'enemy') => { const u = b.units.filter((x) => x.side === side); return u.reduce((n, x) => n + x.level, 0) / u.length; };
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
@@ -409,9 +423,15 @@ export function finishBattle(s: GameState): BattleResult | null {
       const pct = b.land.ally.winHealPct ?? 0;
       if (w && pct && usable(w) && w.faction === s.player) w.hp = Math.min(maxHpOf(w), w.hp + Math.round((maxHpOf(w) * pct) / 100));
     }
-    spoils(s, res);
+    const opened = spoils(s, res);
     if (s.cardGained) res.cardBlocked = true;
-    else res.cards = rollCards(s, 'battle');
+    else res.cards = [...rollCards(s, 'battle'), ...(opened ? rollCards(s, 'event', 'free').slice(0, 1) : [])]; // storehouses also hold something colourless
+  }
+  if (b.kind !== 'boss') {
+    const tithe = Math.min(Math.max(0, s.money), Math.round((s.deck.reduce((n, id) => n + (CARDS[id].tithe ?? 0), 0) * priceScale(s)) / 10) * 10);
+    s.money += b.gold - tithe; res.gold += b.gold - tithe;
+    res.curses = [...b.afflicted];
+    for (const id of b.afflicted) gainCurse(s, id);
   }
   s.omens = s.omens.map((o) => ({ ...o, battles: o.battles - 1 })).filter((o) => o.battles > 0);
   tidyRaiders(s);
@@ -574,6 +594,8 @@ function startNextTurn(s: GameState) {
 }
 
 // ---------- recruiting ----------
+/** Who may answer the call: people without a nation, and the player's own countrymen. Nobody serving a rival. */
+export const recruitsOf = (f: MajorId) => RECRUIT_IDS.filter((id) => !WARRIORS[id].home || WARRIORS[id].home === f);
 /** Only ordinary people, at any moment of a running campaign. One of each kind; losing them frees the place again. */
 export const recruitLevel = neutralLevel;
 export const ownsKind = (s: GameState, defId: string) => roster(s, s.player).some((w) => w.defId === defId);
@@ -584,7 +606,7 @@ export function recruitPrice(s: GameState, defId: string): number {
 }
 export const recruitOpen = (s: GameState) => s.phase !== 'gameover' && s.phase !== 'victory';
 export const canRecruit = (s: GameState, defId: string) =>
-  recruitOpen(s) && !!WARRIORS[defId]?.recruit && !ownsKind(s, defId) && s.money >= recruitPrice(s, defId);
+  recruitOpen(s) && recruitsOf(s.player).includes(defId) && !ownsKind(s, defId) && s.money >= recruitPrice(s, defId);
 export function recruit(s: GameState, defId: string): WarriorState | null {
   if (!canRecruit(s, defId)) return null;
   s.money -= recruitPrice(s, defId);
@@ -630,7 +652,25 @@ export function deserialize(text: string): GameState | null {
       s.looted = TERRITORY_IDS.filter((t) => TERRITORIES[t].kind !== 'circle' && s.owner[t] === s.player);
       for (const w of Object.values(s.warriors)) if (w.faction === 'neutral' && WARRIORS[w.defId].mob) { const e = ENCOUNTERS.find((x) => x.foes[0] === w.defId); if (e) w.band = e.id; }
       if (s.result) Object.assign(s.result, { relics: [], gold: 0 });
-      if (s.battle) upgradeBattle(s.battle);
+      s.version = 6;
+    }
+    if ((s.version as number) === 6) { // the schools were redrawn: every card of another nation becomes one of the player's own
+      const own = SCHOOL_OF[s.player], pool = poolOf(own).filter((c) => c.rarity !== 'rare');
+      const now = (id: string) => {
+        if (id === 'naguru') return `naguru_${s.player}`;
+        if (id === 'mamoru' || id === 'jingamae') return `mamoru_${s.player}`;
+        const c = CARDS[id];
+        if (c && [own, 'free', 'curse', 'status'].includes(c.school)) return id;
+        return id === 't_shuriken' ? id : pool[[...id].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 9973, 7) % pool.length].id;
+      };
+      s.deck = s.deck.map(now);
+      if (s.shop) { s.shop.free = []; for (const i of s.shop.cards) i.id = now(i.id); }
+      if (s.event) s.event.cards = s.event.cards.map(now);
+      if (s.result) Object.assign(s.result, { cards: s.result.cards.map(now), curses: [] });
+      if (s.battle) {
+        for (const p of [s.battle.draw, s.battle.hand, s.battle.discard, s.battle.exhausted ?? []]) for (const c of p) c.id = now(c.id);
+        upgradeBattle(s.battle, own, s.money);
+      }
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

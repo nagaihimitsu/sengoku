@@ -15,7 +15,7 @@ export function sfx(name: Sfx) {
   if (!on) return;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     for (const [type, f0, f1, len, vol, delay = 0] of S[name] as unknown as [string, number, number, number, number, number?][]) {
       const t = ctx.currentTime + delay, g = ctx.createGain();
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); g.connect(ctx.destination);

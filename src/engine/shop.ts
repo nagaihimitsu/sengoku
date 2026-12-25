@@ -1,9 +1,9 @@
-import { CARDS, POOL } from '../data/cards';
+import { CARDS, FREE_POOL } from '../data/cards';
 import { PROVISIONAL as P } from '../data/config';
 import { RELICS } from '../data/relics';
 import { isAttack } from './battle';
 import { chance, pick, rand, shuffle } from './rng';
-import { gainRelic, log, perk, priceScale } from './strategy';
+import { findable, gainRelic, log, perk, priceScale, relicFits } from './strategy';
 import type { GameState, Phase, RelicDef, ShopItem } from './types';
 
 /**
@@ -27,23 +27,25 @@ export function rollMerchant(s: GameState, next: Phase): boolean {
 export function openShop(s: GameState, next: Phase): void {
   const base = (n: number) => n * (1 + (rand(s) * 2 - 1) * P.priceSpread);
   const cards = (['common', 'uncommon', 'rare'] as const).flatMap((rarity) => {
-    const pool = shuffle(s, POOL.filter((c) => c.rarity === rarity));
+    const pool = shuffle(s, findable(s, 'any').filter((c) => c.rarity === rarity));
     // Both an attack and a support card where there is room, so there is always something to weigh up.
     const first = pick(s, pool);
     const out = [first, pool.find((c) => isAttack(c) !== isAttack(first))!];
     out.push(...pool.filter((c) => !out.includes(c)));
     return out.slice(0, P.shopCards[rarity]).map((c): ShopItem => ({ id: c.id, base: base(P.cardPrice[rarity]), sold: false, sale: false }));
   });
+  const free = (['uncommon', 'rare'] as const).flatMap((rarity) => shuffle(s, FREE_POOL.filter((c) => c.rarity === rarity)).slice(0, P.shopFree[rarity])
+    .map((c): ShopItem => ({ id: c.id, base: base(P.freePrice[rarity]), sold: false, sale: false })));
   pick(s, cards).sale = true;
   // A sold-out class is replaced by a rare piece.
-  const left = shuffle(s, Object.values(RELICS).filter((r) => !s.relics.includes(r.id)));
+  const left = shuffle(s, Object.values(RELICS).filter((r) => !s.relics.includes(r.id) && relicFits(s, r)));
   const chosen: RelicDef[] = [];
   for (const want of ['common', 'uncommon', 'shop'] as const) {
     const r = [want, 'rare', 'uncommon', 'common'].map((k) => left.find((x) => x.rarity === k && !chosen.includes(x))).find(Boolean);
     if (r) chosen.push(r);
   }
   const relics = chosen.map((r): ShopItem => ({ id: r.id, base: base(P.relicPrice[r.rarity as keyof typeof P.relicPrice]), sold: false, sale: false }));
-  s.shop = { cards, relics, removed: false, next };
+  s.shop = { cards, free, relics, removed: false, next };
   s.phase = 'shop';
 }
 const priced = (s: GameState, n: number) => Math.round((n * priceScale(s) * (1 - perk(s, 'discountPct') / 100)) / 10) * 10;
@@ -51,16 +53,16 @@ export const itemPrice = (s: GameState, i: ShopItem) => priced(s, i.base * (i.sa
 export const removalPrice = (s: GameState) => priced(s, P.removalPrice + (perk(s, 'removalFlat') ? 0 : P.removalStep * s.merchant.removals));
 export const canRemove = (s: GameState) => !!s.shop && !s.shop.removed && s.deck.length > P.minDeck && s.money >= removalPrice(s);
 
-export function buy(s: GameState, kind: 'cards' | 'relics', index: number): boolean {
+export function buy(s: GameState, kind: 'cards' | 'free' | 'relics', index: number): boolean {
   const i = s.shop?.[kind][index];
   if (s.phase !== 'shop' || !i || i.sold || s.money < itemPrice(s, i)) return false;
   s.money -= itemPrice(s, i);
   i.sold = true;
-  if (kind === 'cards') { s.deck.push(i.id); log(s, `旅商人から札「${CARDS[i.id].name}」を買った`, s.player); } else gainRelic(s, i.id);
+  if (kind !== 'relics') { s.deck.push(i.id); log(s, `旅商人から札「${CARDS[i.id].name}」を買った`, s.player); } else gainRelic(s, i.id);
   return true;
 }
 export function buyRemoval(s: GameState, deckIndex: number): boolean {
-  if (s.phase !== 'shop' || !canRemove(s) || !s.deck[deckIndex]) return false;
+  if (s.phase !== 'shop' || !canRemove(s) || !s.deck[deckIndex] || CARDS[s.deck[deckIndex]].bound) return false;
   s.money -= removalPrice(s);
   s.shop!.removed = true;
   s.merchant.removals++;

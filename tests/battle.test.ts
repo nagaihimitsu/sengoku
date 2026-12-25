@@ -26,17 +26,17 @@ describe('energy, draw and mana', () => {
 describe('shared deck', () => {
   it('moves cards between one draw pile, hand and discard pile without losing any, reshuffling when empty', () => {
     const { b, r } = battle();
-    expect(b.draw.length).toBe(5);
+    expect(b.draw.length).toBe(6);
     for (const u of b.units) { u.hp = u.maxHp = 9999; }
-    for (let i = 0; i < 6; i++) { endTurn(b, r); expect(total(b)).toBe(10); expect(b.hand.length).toBe(5); }
+    for (let i = 0; i < 6; i++) { endTurn(b, r); expect(total(b)).toBe(11); expect(b.hand.length).toBe(5); }
   });
   it('殴る costs 1 energy, deals 10 damage and is discarded', () => {
     const { b, r } = battle();
-    give(b, 'naguru');
+    give(b, 'naguru_red');
     const hp = b.units[3].hp;
     playCard(b, 900, 3, r);
     expect(b.units[3].hp).toBe(hp - 10);
-    expect([b.energy, b.hand.length, b.discard.at(-1)!.id]).toEqual([2, 0, 'naguru']);
+    expect([b.energy, b.hand.length, b.discard.at(-1)!.id]).toEqual([2, 0, 'naguru_red']);
   });
   it('refuses a card when either resource is short, changing nothing', () => {
     const { b, r } = battle();
@@ -57,7 +57,7 @@ describe('shared deck', () => {
   });
   it('asks for a target instead of guessing when several are possible', () => {
     const { b, r } = battle();
-    give(b, 'naguru');
+    give(b, 'naguru_red');
     expect(playCard(b, 900, null, r)).toBeNull();
     expect(b.energy).toBe(3);
   });
@@ -73,7 +73,7 @@ describe('shared deck', () => {
 describe('damage, defence and evasion', () => {
   it('block absorbs damage first, piercing ignores it', () => {
     const { b, r } = battle();
-    give(b, 'naguru', 'yoroidoshi');
+    give(b, 'naguru_red', 'yoroidoshi');
     const t = b.units[3];
     t.block = 6;
     playCard(b, 900, 3, r);
@@ -84,7 +84,7 @@ describe('damage, defence and evasion', () => {
   });
   it('Defense lowers damage and Attack raises it', () => {
     const hit = (atk: number, def: number) => {
-      const { b, r } = battle(); give(b, 'naguru');
+      const { b, r } = battle(); give(b, 'naguru_red');
       b.units.forEach((u) => { u.atk = atk; }); b.units[3].def = def;
       playCard(b, 900, 3, r); return b.units[3].maxHp - b.units[3].hp;
     };
@@ -95,7 +95,7 @@ describe('damage, defence and evasion', () => {
     const { b, r } = battle();
     b.units[3].luck = 1000; b.units[3].hp = b.units[3].maxHp = 1e6;
     let dodged = 0;
-    for (let i = 0; i < 400; i++) { give(b, 'naguru'); b.energy = 1; if (playCard(b, 900, 3, r)!.some((e) => e.type === 'dodge')) dodged++; }
+    for (let i = 0; i < 400; i++) { give(b, 'naguru_red'); b.energy = 1; if (playCard(b, 900, 3, r)!.some((e) => e.type === 'dodge')) dodged++; }
     expect(dodged / 400).toBeGreaterThan(0.3);
     expect(dodged / 400).toBeLessThan(0.5);
   });

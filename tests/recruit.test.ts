@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FACTIONS, MAJORS } from '../src/data/factions';
 import { RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../src/data/warriors';
 import * as G from '../src/engine/strategy';
 import type { GameState, Phase } from '../src/engine/types';
@@ -8,6 +9,19 @@ const power = (defId: string) => G.unitPower({ warriorId: null, defId, level: 1 
 const kinds = (s: GameState, id: string) => G.roster(s, 'blue').filter((w) => w.defId === id).length;
 
 describe('recruiting', () => {
+  it('answers the call of its own nation only: rivals’ people are never for hire, those without a nation always', () => {
+    const homes = new Set(RECRUIT_IDS.map((id) => WARRIORS[id].home).filter(Boolean)); expect([...homes].sort()).toEqual(['blue', 'red', 'yellow']);
+    for (const f of MAJORS) {
+      const s = G.newGame(f, 5), list = G.recruitsOf(f); s.money = 50000;
+      expect(list.length).toBeGreaterThanOrEqual(20); expect(list.filter((id) => WARRIORS[id].home === f).length).toBeGreaterThanOrEqual(3);
+      for (const id of RECRUIT_IDS) {
+        const h = WARRIORS[id].home, rival = !!h && h !== f;
+        if (G.ownsKind(s, id)) continue; // one of them serves from the start
+        expect(list.includes(id), `${f} ${id}`).toBe(!rival); expect(!!G.recruit(s, id), `${f} ${id}`).toBe(!rival);
+      }
+      for (const m of MAJORS) if (m !== f) for (const id of list) expect(WARRIORS[id].name + WARRIORS[id].title).not.toContain(FACTIONS[m].name);
+    }
+  });
   it('offers ordinary people only: 野武士, 浪人, 町人, soldiers of each nation, common generals', () => {
     const names = RECRUIT_IDS.map((id) => WARRIORS[id].name);
     expect(names).toEqual(expect.arrayContaining(['野武士', '浪人', '町人', '赤ノ国の武士', '青ノ国の武士', '黄ノ国の武士', '侍大将']));
@@ -47,7 +61,7 @@ describe('recruiting', () => {
   });
   it('a kind can be hired again after a death in battle or any other loss, also after reloading', () => {
     let s = game();
-    const party = ['c_rounin', 'c_aka', 'c_kiba'].map((id) => G.recruit(s, id)!.id);
+    const party = ['c_rounin', 'c_ao', 'c_kiba'].map((id) => G.recruit(s, id)!.id);
     let died: string | undefined;
     for (let i = 0; i < 80 && !died; i++) { // lose battles until one of them falls for good
       s.phase = 'player'; s.attacked = false;
@@ -61,13 +75,13 @@ describe('recruiting', () => {
     expect(kinds(s, kind)).toBe(0);
     expect(G.recruit(s, kind)).not.toBeNull();
     expect(G.recruit(s, kind)).toBeNull();
-    const other = G.recruit(s, 'c_ki')!; other.faction = 'red'; other.status = 'captured';
-    expect(G.recruit(s, 'c_ki')).not.toBeNull();
+    const other = G.recruit(s, 'c_souhei')!; other.faction = 'red'; other.status = 'captured';
+    expect(G.recruit(s, 'c_souhei')).not.toBeNull();
   });
   it('is open at every point of a running campaign, and the hired hand can serve at once', () => {
     const phases: Phase[] = ['player', 'event', 'shop', 'ai', 'defenseSelect', 'battle', 'result', 'bossSelect'];
     const s = game();
-    phases.forEach((p, i) => { s.phase = p; expect(G.recruit(s, RECRUIT_IDS[i + 3]), p).not.toBeNull(); expect(s.phase).toBe(p); });
+    phases.forEach((p, i) => { s.phase = p; expect(G.recruit(s, G.recruitsOf('blue')[i + 1]), p).not.toBeNull(); expect(s.phase).toBe(p); });
     s.phase = 'player';
     const w = G.recruit(s, 'c_samuraidai')!;
     expect(G.assign(s, w.id, 'n5')).toBe(true); expect(G.guardOf(s, 'n5')).toBe(w);

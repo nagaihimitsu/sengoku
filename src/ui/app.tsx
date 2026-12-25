@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
 import mapUrl from '../assets/map.webp';
-import { CARDS } from '../data/cards';
+import { CARDS, SCHOOL_OF } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { TERRITORIES } from '../data/territories';
 import { foeOf } from '../data/foes';
-import { describeLeader } from '../data/text';
-import { RECRUIT_IDS, WARRIORS } from '../data/warriors';
+import { describeLeader, SCHOOL, SCHOOL_NOTE } from '../data/text';
+import { WARRIORS } from '../data/warriors';
 import { statsAt } from '../engine/battle';
 import { availableSites, siteStatus, startSiteFight } from '../engine/sites';
 import * as G from '../engine/strategy';
 import type { FactionId, GameState, MajorId, WarriorState } from '../engine/types';
 import { BattleScreen } from './battle';
 import { Codex } from './codex';
-import { Btn, CardChoice, CardFace, captureRule, Chip, fmt, Glossary, HpBar, Modal, Skills, Sprite, StatRow, WarriorDetail, WarriorRow } from './common';
+import { Btn, CardChoice, CardPile, captureRule, Chip, fmt, Glossary, HpBar, Modal, Skills, Sprite, StatRow, WarriorDetail, WarriorRow } from './common';
 import { MapView } from './map';
 import { RelicBar, RelicLine, RelicList, ShopScreen, SiteModal, SiteNote, VisitModal } from './places';
 import { sfx, soundOn, toggleSound } from './sfx';
@@ -45,7 +45,7 @@ function Title() {
             </button>
           ))}
         </div>
-        <p class="intro">{FACTIONS[f].intro}</p>
+        <p class="intro">{FACTIONS[f].intro}<br /><b>{SCHOOL[SCHOOL_OF[f]]}</b>　{SCHOOL_NOTE[SCHOOL_OF[f]].replace(/^[^。]*。/, '')}</p>
         <div class="row">
           <Btn kind="primary" onClick={() => start(f)}>{FACTIONS[f].name}で始める</Btn>
           {auto && auto.phase !== 'gameover' && auto.phase !== 'victory' && <Btn onClick={() => load('auto')}>続きから（{label(auto)}）</Btn>}
@@ -115,7 +115,7 @@ function Strategy({ g }: { g: GameState }) {
         <Btn kind="primary end" disabled={!mine} onClick={askEnd}>{mine ? 'ターン終了' : '他国の番…'}</Btn>
       </nav>
       {panel === 'roster' && <Roster g={g} onClose={() => setPanel(null)} />}
-      {panel === 'deck' && <Modal title={`札の束（${g.deck.length}枚）`} wide onClose={() => setPanel(null)}><h3>家宝</h3><RelicList g={g} /><h3>札</h3><p class="note">3人の武将がこの束を共有して戦う。戦や逸話で得る札は1ターンに1枚まで。旅商人から買う札は別。{g.cardGained && '今ターンはすでに札を得た。'}</p><div class="cardgrid">{[...g.deck].sort().map((c, i) => <CardFace key={i} card={CARDS[c]} />)}</div><Glossary ids={g.deck} /></Modal>}
+      {panel === 'deck' && <Modal title={`札の束（${g.deck.length}枚）`} wide onClose={() => setPanel(null)}><h3>家宝</h3><RelicList g={g} /><h3>札</h3><p class="note">3人の武将がこの束を共有して戦う。戦や逸話で得る札は1ターンに1枚まで。旅商人から買う札は別。{g.cardGained && '今ターンはすでに札を得た。'}</p><CardPile ids={g.deck} /><Glossary ids={g.deck} /></Modal>}
       {panel === 'economy' && <Economy g={g} onClose={() => setPanel(null)} />}
       {panel === 'log' && <Modal title="戦記" onClose={() => setPanel(null)}><ul class="log">{g.log.map((l, i) => <li key={i} class={l.important ? 'big' : ''} style={{ '--c': l.faction ? FACTIONS[l.faction].color : '#888' }}><small>第{l.turn}ターン</small>{l.text}</li>)}</ul></Modal>}
       {panel === 'help' && <Help onClose={() => setPanel(null)} />}
@@ -256,6 +256,7 @@ function Result({ g }: { g: GameState }) {
       {r.capitalBonus && <p class="fanfare bonus">敵本拠を落とした恩恵<br /><b>気力 {p.energy}／合　初期手札 {p.draw}枚　霊力回復 {p.manaRegen}／合</b></p>}
       {r.captured.length > 0 && <p class="good">捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></p>}
       {r.lostCaptured.length > 0 && <p class="bad">敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</p>}
+      {r.curses.length > 0 && <p class="bad">呪い札が束に加わった：{r.curses.map((id) => CARDS[id].name).join('、')}</p>}
       {r.dead.length > 0 && <p class="bad">討死：{r.dead.map(name).join('、')}</p>}
       {r.exp.length > 0 && <div class="exps">{r.exp.map((e) => <div key={e.warriorId}><Sprite id={g.warriors[e.warriorId].defId} size={48} /><span>{name(e.warriorId)}<br /><small>経験 +{e.gained}</small>{G.usable(g.warriors[e.warriorId]) && <HpBar w={g.warriors[e.warriorId]} />}</span>{e.levels > 0 && <b>Lv{e.level}！</b>}</div>)}</div>}
       {r.gold !== 0 && <p class={r.gold > 0 ? 'good' : 'bad'}>{r.gold > 0 ? `金${fmt(r.gold)}を得た` : `金${fmt(-r.gold)}を盗まれた`}</p>}
@@ -291,7 +292,7 @@ function Roster({ g, onClose }: { g: GameState; onClose: () => void }) {
 }
 /** Ordinary people for hire. Opens over any screen, also in the middle of a battle. */
 function Recruit({ g }: { g: GameState }) {
-  const list = [...RECRUIT_IDS].sort((a, b) => G.recruitPrice(g, a) - G.recruitPrice(g, b));
+  const list = G.recruitsOf(g.player).sort((a, b) => G.recruitPrice(g, a) - G.recruitPrice(g, b));
   const [id, setId] = useState(() => list.find((x) => G.canRecruit(g, x)) ?? list[0]);
   const [said, setSaid] = useState('');
   const d = WARRIORS[id], level = G.recruitLevel(g), price = G.recruitPrice(g, id), owned = G.ownsKind(g, id), { income, salary } = G.forecast(g);
@@ -299,7 +300,7 @@ function Recruit({ g }: { g: GameState }) {
   return (
     <div class="over">
       <Modal title="募兵" wide onClose={() => showRecruit(false)} foot={<><span class="purse">所持金 <b>{fmt(g.money)}</b></span><Btn onClick={() => showRecruit(false)}>閉じる</Btn><Btn kind="gold" disabled={!G.canRecruit(g, id)} onClick={hire}>{owned ? '雇用中' : g.money < price ? '金が足りない' : <>{d.name}を雇う<small class="nb">金{fmt(price)}</small></>}</Btn></>}>
-        <p class="note" role="status">{said || (g.phase === 'battle' ? '戦いの最中に雇った者は、次の戦から使える。' : '同じ者は1人まで。討死などで失えば、また雇える。名のある武将は戦で捕縛して仲間にする。')}</p>
+        <p class="note" role="status">{said || (g.phase === 'battle' ? '戦いの最中に雇った者は、次の戦から使える。' : `${FACTIONS[g.player].name}の者と、どの国にも属さない者を雇える。同じ者は1人まで。討死などで失えば、また雇える。名のある武将は戦で捕縛して仲間にする。`)}</p>
         <div class="split hiring">
           <div class="wdetail">
             <div class="whead"><div class="portrait" style={{ background: FACTIONS[g.player].dark }}><Sprite id={id} size={96} /></div><div><small>{d.title}</small><h3>{d.name}</h3><p>Lv{level}　{d.growthLabel}</p></div></div>
@@ -357,9 +358,11 @@ function Help({ onClose }: { onClose: () => void }) {
         <h3>名所</h3><p>滝や灯台、離れ島などの名所には手ごわい主がいる。押さえている間、自国の戦すべてに加護が働く。敵国が押さえれば敵に働く。</p>
         <h3>逸話</h3><p>城や名所、五重塔には、その地だけの逸話が眠る。領有して武将を置くと、時おり<b>！</b>の吹き出しで知らせてくる。武将に触れて訪れると、そのターンの行動を使う。逸話は1か所につき一度きり。地図の名札の<b>？</b>はまだ、<b>！</b>は訪問できる、<b>✓</b>は終わった印。</p>
         <h3>家宝と旅商人</h3><p>家宝は最後まで効き続ける。無の城や名所を初めて攻め落とすと1つ、敵国の本拠を落とすと「天下の宝」を3つの中から1つ得る。天下の宝は強いが代償もある。戦に勝ったあと、旅商人が現れることもある。札と家宝を買い、いらない札を引き取ってもらえる。</p>
-        <h3>募兵</h3><p>「募兵」はどの画面からでも開ける。町人や浪人、野武士など、普通の人々を金で雇える。同じ者を同時に雇えるのは1人まで。討死などで失えば、また雇える。名のある武将は募兵には出ない。戦で捕縛して仲間にする。主を失った名将は、無の地に身を寄せることがある。</p>
+        <h3>募兵</h3><p>「募兵」はどの画面からでも開ける。自国の者と、町人や浪人、野武士など、どの国にも属さない普通の人々を金で雇える。他国の者は雇えない。同じ者を同時に雇えるのは1人まで。討死などで失えば、また雇える。名のある武将は募兵には出ない。戦で捕縛して仲間にする。主を失った名将は、無の地に身を寄せることがある。</p>
         <h3>戦い</h3><p>3人で1つの札の束を使う。札は<b>気力</b>で使い、味方に触れると<b>霊力</b>で固有技を放つ。霊力は最大100で、次の番に持ち越せる。大将技は大将のものだけが働く。敵の頭上には次の行動が出る。敵に触れると、動きの順と弱みがわかる。{P.furyFrom}合目からは敵が激昂し、攻撃が強まり続ける。</p>
-        <h3>札の流派</h3><p><b>剣術</b>は連撃と裂傷、<b>忍術</b>は毒と回避と手裏剣、<b>呪術</b>は死相と霊力と放棄、<b>合戦</b>は防壁と大技、<b>軍略</b>は札と気力と固有技。似た狙いの札を集めるほど強い。すべての札と言葉の意味は「図鑑」で見られる。</p>
+        <h3>札の流儀</h3><p>国ごとに使う札が違う。赤ノ国は<b>剣術</b>、青ノ国は<b>忍術</b>、黄ノ国は<b>呪術</b>。戦の褒美で増えるのは自国の札で、似た狙いの札を集めるほど強い。どの国でも使える<b>無色</b>の札は、旅商人の「無色の札」の棚、土地の逸話、城や名所を初めて落とした時の褒美で手に入る。すべての札と言葉の意味は「図鑑」で見られる。</p>
+        <h3>邪魔な札</h3><p><b>状態札</b>は敵が戦の最中に投げ込む札で、戦が終われば消える。<b>呪い札</b>は戦が終わっても束に残り、逸話の報いや死神の呪いで増える。旅商人の引き取りや、逸話で取り除ける。黄ノ国には、これらを力に変える札もある。</p>
+        <h3>札の使い方（スマホ）</h3><p>札に触れると、効果が大きく出る。指を横に滑らせると手札をめくれる。「使う」を押すか、同じ札にもう一度触れるか、上へ引き上げて放すと使う。相手を選ぶ札は、光っている敵や味方に触れるか、そこまで引いて放す。</p>
         <h3>傷と休息</h3><p>戦で減ったHPは、勝っても負けても次の戦に持ち越す。全員の番が終わるたびに、最大HPの{P.recoveryPct}%ずつ回復する。配置中も待機中も同じだけ回復する。力尽きた者は討死することがあり、生き残ってもHPは1になる。大将技や家宝で最大HPが増えている間は、同じ割合のままHPも増え、戦が終わると元の目盛りに戻る。敵の傷も残るので、立て続けに攻めるのも手。強い武将に頼りきらず、交代で戦わせよう。</p>
         <h3>捕縛</h3><p>{captureRule}（HP1で100%、HP10で10%）。試せるのは1合に1度で、勝てば配下になる。</p>
         <h3>本拠を落とした恩恵</h3><p>1つにつき、気力+1、初期手札+1、霊力回復+25。</p>

@@ -1,4 +1,4 @@
-import type { LeaderMod, RelicDef, RelicIcon, RelicPerk, RelicRarity } from '../engine/types';
+import type { LeaderMod, MajorId, RelicDef, RelicIcon, RelicPerk, RelicRarity } from '../engine/types';
 
 /**
  * Relics (家宝) last for the whole campaign. `mods` use the same modifiers as leader skills, stances and landmarks and
@@ -7,22 +7,23 @@ import type { LeaderMod, RelicDef, RelicIcon, RelicPerk, RelicRarity } from '../
  *   shop                      the merchant only
  *   treasure                  one of three may be taken for a rival capital: strong, with a price to pay
  *   unique                    the story of one place only
+ * Those that name a nation at the end feed its own cards and are found by that nation alone.
  */
 type Mods = Partial<Record<LeaderMod, number>>;
 type Perks = Partial<Record<RelicPerk, number>>;
 const list: RelicDef[] = [];
-const of = (rarity: RelicRarity) => (id: string, name: string, icon: RelicIcon, tint: string, mods: Mods, perks?: Perks) => {
-  list.push({ id, name, rarity, icon, tint, ...(Object.keys(mods).length ? { mods } : {}), ...(perks ? { perks } : {}) });
+const of = (rarity: RelicRarity) => (id: string, name: string, icon: RelicIcon, tint: string, mods: Mods, perks?: Perks, home?: MajorId) => {
+  list.push({ id, name, rarity, icon, tint, ...(Object.keys(mods).length ? { mods } : {}), ...(perks ? { perks } : {}), ...(home ? { home } : {}) });
 };
 
 const c = of('common');
 c('mamorifuda', '鉄の守り札', 'charm', '#7b8794', { startBlock: 6 });
 c('yakurou', '漆の薬籠', 'box', '#4a9c5a', { winHealPct: 8 });
 c('onigawara', '鬼瓦', 'mask', '#7a7f94', { thorns: 2 });
-c('shuzaya', '朱塗りの鞘', 'sword', '#d8433c', { swordPct: 12 });
-c('kunai', '黒塗りの苦無', 'arrow', '#4a4a5e', { ninjaPct: 15 });
-c('juzu', '水晶の数珠', 'beads', '#8a7ce0', { magicPct: 15 });
-c('tamabukuro', '早合の弾袋', 'bag', '#8a6a3a', { warPct: 12 });
+c('shuzaya', '朱塗りの鞘', 'sword', '#d8433c', { swordPct: 12 }, undefined, 'red');
+c('kunai', '黒塗りの苦無', 'arrow', '#4a4a5e', { ninjaPct: 15 }, undefined, 'blue');
+c('juzu', '水晶の数珠', 'beads', '#8a7ce0', { magicPct: 15 }, undefined, 'yellow');
+c('tamabukuro', '早合の弾袋', 'bag', '#8a6a3a', { freePct: 30 });
 c('nanbandou', '南蛮胴', 'armor', '#8fa3b8', { thirdBlock: 12 });
 c('hyourou', '兵糧袋', 'bag', '#c89a5a', { maxHpPct: 8 });
 c('magatama', '翠の勾玉', 'jewel', '#3aa87a', { techCostPct: 10 });
@@ -30,8 +31,11 @@ c('takanoha', '鷹の羽', 'feather', '#a8683a', { crit: 6 });
 c('tetsubishi', '鉄菱', 'stone', '#6a7080', { openingBleed: 3 });
 c('waraji', '早駆けの草鞋', 'charm', '#c8a050', { firstDraw: 2 });
 c('kagurasuzu', '神楽鈴', 'bell', '#e2a820', { techBlock: 3 });
-c('nioibukuro', '毒草の匂い袋', 'bag', '#7cae4a', { poisonBonus: 1 });
+c('nioibukuro', '毒草の匂い袋', 'bag', '#7cae4a', { poisonBonus: 1 }, undefined, 'blue');
 c('jingane', '陣鐘', 'bell', '#b9713a', { startEnergy: 1 });
+c('komayosai', '剣聖の木刀', 'sword', '#a87a4a', { startKenki: 2 }, undefined, 'red');
+c('sageo', '忍びの下げ緒', 'charm', '#3a5a8a', { discardBlock: 2 }, undefined, 'blue');
+c('shikibako', '式神の文箱', 'box', '#e2b83a', { startShiki: 1 }, undefined, 'yellow');
 c('soroban', '金の算盤', 'box', '#e2a820', {}, { incomePct: 10 });
 c('warifu', '商人の割符', 'charm', '#b9713a', {}, { discountPct: 20 });
 c('jizou', '道端の地蔵', 'statue', '#9aa0a8', {}, { deathPct: 50 });
@@ -53,7 +57,10 @@ u('yatagarasu', '八咫烏の羽', 'feather', '#3a3450', { shuffleBlock: 7 });
 u('kote', '剛力の籠手', 'armor', '#a84a3a', { bigCostPct: 20 });
 u('hinawa', '長い火縄', 'flute', '#d88a3a', { firstAttackPct: 80 });
 u('shimenawa', '神域の注連縄', 'charm', '#e8dcb0', { fullManaPct: 15 });
-u('waraningyou', '藁人形', 'charm', '#c8a860', { doomBonus: 4 });
+u('waraningyou', '藁人形', 'charm', '#c8a860', { doomBonus: 4 }, undefined, 'yellow');
+u('koiguchi', '返しの鯉口', 'armor', '#b83a4a', { riposteTurn: 3 }, undefined, 'red');
+u('wana', '罠師の工具箱', 'box', '#4a6a5a', { trapBonus: 4 }, undefined, 'blue');
+u('gofu', '五芒の護符', 'scroll', '#f0c83a', { manaBlock: 1 }, undefined, 'yellow');
 u('tessen', '鉄扇', 'fan', '#5a6a80', { blockPct: 15 });
 u('chaki', '青磁の茶器', 'cup', '#5ab8a8', {}, { salaryPct: 15 });
 u('jindaiko', '陣太鼓', 'drum', '#d8433c', { expPct: 25 });
@@ -62,14 +69,15 @@ u('hyoutan', '千成瓢箪', 'gourd', '#e2a820', {}, { winGold: 150 });
 const r = of('rare');
 r('meitou', '名刀・暁', 'sword', '#f0a03a', { openingPower: 2 });
 r('reikyou', '霊鏡', 'mirror', '#7c8ae0', { techPowerPct: 25 });
-r('mikazuki', '三日月の太刀', 'sword', '#8fb8f0', { attackBleed: 1 });
+r('mikazuki', '三日月の太刀', 'sword', '#8fb8f0', { attackBleed: 1 }, undefined, 'red');
 r('hiragumo', '平蜘蛛の釜', 'cup', '#5a5060', { emptyDraw: 2 });
 r('hachiman', '八幡の白旗', 'banner', '#e8e4f0', { combo3Strike: 5 });
-r('yashamen', '夜叉の面', 'mask', '#d8433c', { zeroBonus: 2 });
+r('yashamen', '夜叉の面', 'mask', '#d8433c', { zeroBonus: 2 }, undefined, 'blue');
 r('fushichou', '不死鳥の兜', 'helmet', '#f06a3a', { secondWind: 1 });
 r('youhen', '曜変天目', 'cup', '#3a4ab0', { techEnergy: 1 });
 r('ryuuteki', '龍笛', 'flute', '#3aa0a8', { manaRegen: 15 });
-r('dokutsubo', '蟲毒の壺', 'gourd', '#7a4a9a', { turnPoison: 1 });
+r('dokutsubo', '蟲毒の壺', 'gourd', '#7a4a9a', { turnPoison: 1 }, undefined, 'blue');
+r('ryakuzu', '十二式の略図', 'scroll', '#d8a83a', { shikiSlots: 1, shikiBonus: 1 }, undefined, 'yellow');
 r('kuji', '九字の護符', 'scroll', '#d8433c', { openingSeal: 1 });
 r('oomon', '城門の閂', 'box', '#8a5a38', { keepBlockPct: 30 });
 r('heihousho', '兵法の秘伝書', 'scroll', '#7c48b4', {}, { extraChoice: 1 });
