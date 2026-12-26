@@ -249,6 +249,18 @@ class Runner {
     this.emit({ type, to: u.index, amount: lost, blocked: 0 });
     this.checkDown(u);
   }
+  /** A blast: nobody aims it, so it cannot be dodged, but a wall stands in its way like in that of any blow. */
+  blast(from: Unit, side: Side, n: number) {
+    this.emit({ type: 'explode', from: from.index });
+    for (const u of alive(this.b, side)) {
+      if (this.b.phase !== 'player') return;
+      const blocked = Math.min(u.block, n), lost = Math.min(u.hp, n - blocked);
+      u.block -= blocked;
+      this.loseHp(u, lost);
+      this.emit({ type: 'attack', to: u.index, amount: lost, blocked });
+      this.checkDown(u);
+    }
+  }
   sting(side: Side, n: number) { if (n) for (const u of alive(this.b, side)) this.prick(u, n); }
   strayHit(n: number) { const f = alive(this.b, 'enemy'); if (n && f.length) this.prick(pick(this.rng, f), n); }
   /** The discard pile goes back under the draw pile. */
@@ -369,7 +381,7 @@ class Runner {
         const h = this.mod('killHeal');
         if (h) for (const a of alive(b, 'ally')) this.heal(a, h);
         this.checkEnd();
-        if (b.phase === 'player') { this.draw(this.mod('killDraw')); if (boom) { this.emit({ type: 'explode', from: u.index }); this.sting('ally', boom); } }
+        if (b.phase === 'player') { this.draw(this.mod('killDraw')); if (boom) this.blast(u, 'ally', boom); }
       }
     }
     this.checkEnd();

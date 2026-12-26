@@ -9,6 +9,7 @@ import { stepAi } from '../src/engine/strategy';
 import * as G from '../src/engine/strategy';
 import type { GameState, Move, StatusId } from '../src/engine/types';
 import { foeOf } from '../src/data/foes';
+import { PASSIVE_TEXT } from '../src/data/text';
 import { battle, give } from './helpers';
 
 type B = ReturnType<typeof battle>['b'];
@@ -187,8 +188,17 @@ describe('traits and tricks of enemies', () => {
     expect(ev.some((e) => e.type === 'flee')).toBe(true); expect([b.phase, b.units[3].fled, b.units[3].stolen]).toEqual(['won', true, 80]);
     const c = facing('nusubito', 0); c.b.units[3].stolen = 80; c.b.units[3].hp = 1; give(c.b, 'naguru_red'); playCard(c.b, 900, 3, c.r); expect(c.b.units[3].stolen).toBe(0);
   });
+  it('block stands in the way of an explosion like in that of any blow, and what is left of it hurts', () => {
+    const { b, r } = facing('houkahei', 0); [0, 5, 14].forEach((n, i) => { b.units[i].block = n; }); b.units[3].hp = 1; give(b, 'naguru_red');
+    const ev = playCard(b, 900, 3, r)!, blasts = ev.slice(ev.findIndex((e) => e.type === 'explode')).filter((e) => e.type === 'attack');
+    expect([0, 1, 2].map((i) => lost(b, i))).toEqual([9, 4, 0]); expect([0, 1, 2].map((i) => b.units[i].block)).toEqual([0, 0, 5]);
+    expect(blasts.map((e) => [e.amount, e.blocked])).toEqual([[9, 0], [4, 5], [0, 9]]);
+    expect(PASSIVE_TEXT.explode.text(9)).toContain('防壁で防げる');
+    // Harm that has always ignored block still does: a trap, a counterblow, poison.
+    const c = facing('nobushi', 0); c.b.units[3].block = 30; c.b.units[3].status.poison = 4; const hp = c.b.units[3].hp; endTurn(c.b, c.r); expect(hp - c.b.units[3].hp).toBe(4);
+  });
   it('焙烙兵 explode, 骸兵 rise once, 塗壁 or 楯持ち shelter their friends', () => {
-    const a = facing('houkahei', 0); a.b.units[3].hp = 1; give(a.b, 'naguru_red'); playCard(a.b, 900, 3, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([9, 9, 9]);
+    const a = facing('houkahei', 0); a.b.units.forEach((x) => { x.block = 0; }); a.b.units[3].hp = 1; give(a.b, 'naguru_red'); playCard(a.b, 900, 3, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([9, 9, 9]);
     const c = facing('gaikotsu', 0); give(c.b, 'naguru_red', 'kenbu'); c.b.energy = 9; c.b.units[3].hp = 1; playCard(c.b, 900, 3, c.r); expect(c.b.units[3].state).toBe('up'); c.b.units[3].hp = 1; playCard(c.b, 901, 3, c.r); expect(c.b.units[3].state).toBe('down');
     const g = battle({ enemies: ['tatemochi', 'nobushi', 'nobushi'].map(u) }); g.b.units.forEach((x) => { x.block = 0; }); expect(foeOf('tatemochi').passive!.guardian).toBeTruthy();
     give(g.b, 'naguru_red', 'naguru_red'); playCard(g.b, 900, 4, g.r); expect(lost(g.b, 4)).toBe(5); g.b.units[3].state = 'down'; playCard(g.b, 901, 4, g.r); expect(lost(g.b, 4)).toBe(15);

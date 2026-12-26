@@ -1,8 +1,8 @@
 /** Player preferences, kept apart from saved games. */
-export interface Settings { sound: boolean; /** 0 to 100 */ volume: number; haptics: boolean; /** less movement */ calm: boolean }
+export interface Settings { sound: boolean; /** 0 to 100 */ volume: number; haptics: boolean; /** less movement */ calm: boolean; /** how lists of warriors are ordered; see muster.tsx */ sort: string; sortBack: boolean }
 const KEY = 'sengoku.settings';
 const read = (): Settings => {
-  const s: Settings = { sound: true, volume: 70, haptics: true, calm: false };
+  const s: Settings = { sound: true, volume: 70, haptics: true, calm: false, sort: 'power', sortBack: false };
   try {
     if (localStorage.getItem('sengoku.sound') === 'off') s.sound = false; // the only preference older versions had
     Object.assign(s, JSON.parse(localStorage.getItem(KEY) ?? '{}'));

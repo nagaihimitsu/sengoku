@@ -293,6 +293,7 @@ export interface WarriorState {
   status: 'alive' | 'captured' | 'dead' | 'ronin'; territory: string | null;
   /** Neutral groups: which encounter they fight as (see data/encounters.ts). */
   band?: string;
+  /** Marked by the player: always at the head of every list. */ star?: boolean;
 }
 export type Phase =
   | 'player' | 'event' | 'shop' | 'ai' | 'defenseSelect' | 'battle' | 'result' | 'bossSelect' | 'victory' | 'gameover';
@@ -302,6 +303,8 @@ export interface BattleResult {
   won: boolean; kind: BattleState['kind']; territory: string | null; ownerChanged: boolean; attacker: BattleState['attacker'];
   exp: Array<{ warriorId: string; gained: number; levels: number; level: number; /** extra share for those who lag behind, in percent */ catchUp: number }>;
   dead: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
+  /** Stationed warriors who joined the sortie: back at their posts, or posts that stand empty because they did not come back. */
+  returned: string[]; vacated: string[];
   cards: string[]; cardBlocked: boolean;
   /** Curses that will stay in the deck. */
   curses: string[];
@@ -325,6 +328,8 @@ export interface GameState {
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];
+  /** While a sortie is under way: the posts its stationed members left, by warrior. */
+  posts: Record<string, string>;
   /** Levels gained by the player's warriors that have not been shown yet. */
   promotions: Array<{ warriorId: string; from: number; to: number }>;
   /** Castles and landmarks whose treasury has been opened. */

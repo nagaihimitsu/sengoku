@@ -13,6 +13,7 @@ import { Btn, Count, fmt, Head, Icon, Modal } from '../kit';
 import { sfx } from '../sfx';
 import { commit, gained } from '../store';
 import { Face, Sprite } from '../warriors';
+import { useBelongings } from './belongings';
 
 export function VisitModal({ g, t, onClose, onDetail }: { g: GameState; t: string; onClose: () => void; onDetail: () => void }) {
   const guard = G.guardOf(g, t);
@@ -44,13 +45,13 @@ function Hint({ g, o }: { g: GameState; o: SiteOption }) {
 /** Everything except the party choice before a fight, which the strategy screen shows. */
 export function SiteModal({ g }: { g: GameState }) {
   const e = g.event!, d = SITES[e.site], place = TERRITORIES[e.site];
-  const [card, setCard] = useState<string | null>(null), [give, setGive] = useState<number | null>(null);
+  const [card, setCard] = useState<string | null>(null), [give, setGive] = useState<number | null>(null), bag = useBelongings(g);
   const done = (ok: boolean) => { if (ok) { setCard(null); setGive(null); commit(); } };
   useEffect(() => { if (e.stage === 'end' && e.notes.length) sfx(e.notes.some((n) => n.good) ? 'reward' : 'poison'); }, [e.stage]);
   const foot = e.stage === 'end' ? <Btn kind="primary" onClick={() => done(Sites.leaveSite(g))}>この地を後にする</Btn>
     : e.stage === 'pick' ? <><Btn onClick={() => done(Sites.pickSiteCard(g, null))}>受け取らない</Btn><Btn kind="primary" snd="stamp" disabled={!card} onClick={() => { const c = card!; done(Sites.pickSiteCard(g, c)); gained('card', c); }}>この札を得る</Btn></>
     : e.stage === 'remove' || e.stage === 'swap' ? <Btn kind="primary" snd="shuffle" disabled={give === null} onClick={() => done(Sites.giveUpCard(g, give!))}>{e.stage === 'swap' ? 'この札を差し出す' : 'この札を手放す'}</Btn> : undefined;
-  return (
+  return (<>
     <Modal key={`${e.node}${e.stage}`} title={d.title} wide kind="tale" foot={foot} sub={<span class="purse"><Icon n="gold" /><b><Count n={g.money} /></b></span>}>
       <div class="scene" style={{ backgroundImage: `url("${sceneUrl(place.terrain)}")` }}><Sprite id={d.who} size={190} flip /><span class="where">{place.name}</span></div>
       <p class="story">{e.stage === 'choose' ? d.nodes[e.node].text : e.text}</p>
@@ -59,10 +60,11 @@ export function SiteModal({ g }: { g: GameState }) {
         const ok = Sites.affordable(g, o);
         return <button type="button" key={i} class="option" style={{ '--i': i }} disabled={!ok} onClick={() => { sfx('stamp'); done(Sites.chooseOption(g, i)); }}><b>{o.label}</b>{!ok && <small class="bad">金が足りない</small>}<Hint g={g} o={o} /></button>;
       })}</div>}
+      {(e.stage === 'choose' || e.stage === 'pick') && bag.buttons}
       {e.stage === 'pick' && <CardChoice ids={e.cards} value={card} onPick={setCard} />}
       {(e.stage === 'remove' || e.stage === 'swap') && <><Head icon="cut">{e.stage === 'swap' ? '別の札に変える1枚を選べ' : '手放す1枚を選べ'}</Head><DeckPicker g={g} value={give} onPick={setGive} /></>}
-    </Modal>
-  );
+    </Modal>{bag.sheet}
+  </>);
 }
 export function DeckPicker({ g, value, onPick }: { g: GameState; value: number | null; onPick: (i: number) => void }) {
   const list = [...new Set(g.deck)].sort(byKind); // equal cards are shown once; it does not matter which copy goes

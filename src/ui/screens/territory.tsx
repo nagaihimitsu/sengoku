@@ -13,7 +13,7 @@ import { Face, HpBar, Rank, Sprite } from '../warriors';
 
 /** Everything about one place, with what can be done there at the lower edge. */
 export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onLook }: { g: GameState; t: string; onClose: () => void; onAssign: () => void; onAttack: () => void; onVisit: () => void; onLook: (t: string) => void }) {
-  const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), own = f === g.player, can = G.canAttack(g, t), reach = G.targetsOf(g, g.player).includes(t);
+  const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), own = f === g.player, vacant = G.isVacant(g, t), free = G.canOccupy(g, t), can = free || G.canAttack(g, t), reach = G.targetsOf(g, g.player).includes(t);
   return (
     <aside class="tpanel" key={t} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} aria-label={d.name}>
       <header style={{ '--scene': `url("${sceneUrl(d.terrain)}")` }}>
@@ -23,7 +23,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
       <div class="body">
         <div class="guard">
           {guard ? <><Face id={guard.defId} f={f} size={64} flip={!own} /><p><small>守将　Lv{guard.level}　<Rank id={guard.defId} /></small><b>{WARRIORS[guard.defId].name}</b><HpBar w={guard} /></p></>
-            : <><span class="face vacant"><Icon n="person" /></span><p class="warn"><b>守将なし</b><small>{own ? '攻められると戦わずに奪われる' : '戦わずに占領できる'}</small></p></>}
+            : <><span class="face vacant"><Icon n="person" /></span><p class="warn"><b>守将なし</b><small>{own ? '攻められると戦わずに奪われる' : vacant ? '誰のものでもない空き地。手番を使わずに占領できる' : '戦わずに占領できる（出陣1回に数える）'}</small></p></>}
         </div>
         {!own && guard && <Lineup ids={G.defenseParty(g, t).map((u) => u.defId)} name={G.bandOf(guard)?.name} tip={G.bandOf(guard)?.tip ?? foeOf(guard.defId).tip} lead={describeLeader(WARRIORS[guard.defId].leaderSkill, 'enemy')} />}
         <SiteNote g={g} t={t} onVisit={onVisit} />
@@ -32,7 +32,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
         <div class="adj"><small>隣の地</small>{d.adjacent.map((a) => <button type="button" key={a} onClick={() => onLook(a)}><Crest f={g.owner[a]} size={18} />{TERRITORIES[a].name}</button>)}</div>
       </div>
       <footer>{own ? <Btn kind="primary" icon="warriors" disabled={g.phase !== 'player'} onClick={onAssign}>{guard ? '守将を替える' : '守将を置く'}</Btn>
-        : <Btn kind="danger" icon={can ? 'swords' : undefined} disabled={!can} onClick={onAttack}>{can ? (guard ? '攻め込む' : '占領する') : !reach ? '自領に隣接していない' : g.attacked ? '出陣は1ターンに1度まで' : '他国の番'}</Btn>}</footer>
+        : <Btn kind={free ? 'primary' : 'danger'} icon={free ? 'land' : can ? 'swords' : undefined} disabled={!can} onClick={onAttack}>{free ? <>占領する<small class="nb">手番を使わない</small></> : can ? (guard ? '攻め込む' : '占領する') : !reach ? '自領に隣接していない' : g.attacked ? '出陣は1ターンに1度まで' : '他国の番'}</Btn>}</footer>
     </aside>
   );
 }

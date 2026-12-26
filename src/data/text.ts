@@ -1,4 +1,4 @@
-import type { CardDef, Cond, Effect, LeaderMod, LeaderSkill, PassiveId, Per, RelicDef, RelicPerk, RelicRarity, School, SiteFx, StatusId } from '../engine/types';
+import type { CardDef, Cond, Effect, LeaderMod, LeaderSkill, PassiveId, Per, RelicDef, RelicPerk, RelicRarity, School, SiteFx, StatusId, WarriorDef } from '../engine/types';
 import type { Part } from '../engine/battle';
 import { CARDS } from './cards';
 import { PROVISIONAL as P } from './config';
@@ -27,7 +27,7 @@ export const STATUS_INFO: Record<StatusId, { name: string; short: string; desc: 
 };
 export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) => string }> = {
   steal: { name: '盗み', text: (n) => `傷を負わせるたび金${n}を盗む。倒せば取り返せる` },
-  explode: { name: '爆発', text: (n) => `倒れると、味方全員に${n}ダメージ` },
+  explode: { name: '爆発', text: (n) => `倒れると爆ぜて、味方全員に${n}ダメージ（防壁で防げる）` },
   revive: { name: '蘇り', text: (n) => `一度だけ、HP${n}%で起き上がる` },
   shun: { name: '嘲り', text: (n) => `攻撃でない札を使われるたび、一撃のダメージ+${n}` },
   shell: { name: '堅殻', text: (n) => `毎合、防壁${n}を積む。防壁は消えない` },
@@ -40,6 +40,10 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   venom: { name: '毒牙', text: (n) => `傷を負わせるたび、毒${n}` },
   cutting: { name: '鎌刃', text: (n) => `傷を負わせるたび、裂傷${n}` },
 };
+/** What sort of person a warrior is, told by how they are dressed and what they carry. */
+export type PersonKind = 'samurai' | 'gunner' | 'ninja' | 'robe' | 'yokai';
+export const PERSON_KIND: Record<PersonKind, string> = { samurai: '武者', gunner: '砲手', ninja: '忍び', robe: '術者', yokai: '妖' };
+export const personKind = (d: WarriorDef): PersonKind => (d.sprite.weapon === 'gun' ? 'gunner' : d.sprite.body === 'samurai' || d.sprite.body === 'ninja' || d.sprite.body === 'robe' ? d.sprite.body : 'yokai');
 export const SCHOOL: Record<School, string> = { sword: '剣術', ninja: '忍術', magic: '呪術', free: '無色', status: '状態札', curse: '呪い札' };
 export const SCHOOL_NOTE: Record<School, string> = {
   sword: '赤ノ国の札。剣気をためて一撃を重くする、連撃、裂傷、反撃、捨て身、大技。',

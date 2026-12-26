@@ -30,7 +30,9 @@ async function run(name, viewport, touch) {
   await page.waitForTimeout(700);
   await shot('2-map'); await noOverflow('map');
 
-  // assignment: a stationed warrior must disappear from the attacking pool
+  assert(await page.locator('.idlers button').count() === 3 && (await page.locator('.idlehead').textContent()).includes('待機3'), `${name}: the map shows who is free`);
+  if (touch) await roam();
+  // assignment: those who guard a place beside the target can still march, but nobody is offered twice
   await btn(/^蒼嶺城/).click();
   await btn('守将を替える').click();
   await page.locator('.wrow', { hasText: '時雨' }).click();
@@ -38,8 +40,15 @@ async function run(name, viewport, touch) {
   await btn(/^橋詰/).click();
   await shot('3-territory');
   await btn('攻め込む').click();
-  assert(await page.locator('.wrow', { hasText: '時雨' }).count() === 0, `${name}: stationed warrior cannot join an attack`);
-  await shot('4-party');
+  const names = await page.locator('.modal .wrow .l1 b').allTextContents(), guard = page.locator('.modal .wrow:has(.d-post)');
+  assert(new Set(names).size === names.length && !names.includes('時雨') && await guard.count() === 1 && (await guard.textContent()).includes('松風'), `${name}: the guard beside the target is offered once, marked as stationed; the one further back is not`);
+  assert(!await page.locator('.leaving').count(), `${name}: those who are free are proposed first`);
+  await page.locator('.sorter select').selectOption('hp');
+  const hps = (await page.locator('.modal .wrow .whp b').allTextContents()).map((x) => parseInt(x)); assert(hps.every((x, i) => !i || hps[i - 1] >= x), `${name}: the list can be sorted by HP (${hps})`);
+  await page.locator('.shows button', { hasText: '守備' }).click(); assert(await page.locator('.modal .wrow').count() === await page.locator('.modal .wrow .d-post').count(), `${name}: the list can be narrowed to those stationed`); await page.locator('.shows button', { hasText: '全員' }).click();
+  await page.locator('.modal .wrow.on').first().click(); await guard.click();
+  assert(await page.locator('.leaving').count() === 1, `${name}: choosing a guard tells which post they leave`);
+  await noOverflow('party'); await shot('4-party');
   await btn('戦を始める').click();
   await page.locator('.hc').first().waitFor();
   const idle = () => page.locator('.res .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
@@ -77,6 +86,29 @@ async function run(name, viewport, touch) {
     else if (await card.count()) await (touch ? card.first().tap({ position: { x: 12, y: 40 } }) : card.first().click());
     else { await hit(btn('番を終える')); await idle(); continue; }
     await use(); await idle();
+  }
+  /** What a finger does with the map: push it sideways wherever it lands, let it glide on, and choose places only by tapping. */
+  async function roam() {
+    const cdp = await ctx.newCDPSession(page), send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+    const pos = () => page.locator('.world').evaluate((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return { x: Math.round(m.e), y: Math.round(m.f), scroll: scrollY + document.scrollingElement.scrollTop }; });
+    const push = async (from, dx, dy, end = true) => { await send('touchStart', from); for (let k = 1; k <= 10; k++) { await send('touchMove', { x: from.x + (dx * k) / 10, y: from.y + (dy * k) / 10 }); await page.waitForTimeout(12); } if (end) await send('touchEnd'); };
+    const pin = page.locator('.pin').filter({ hasText: '' }), spots = (await pin.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }))).filter((p) => p.x > viewport.width * 0.55 && p.x < viewport.width - 30 && p.y > 110 && p.y < viewport.height - 190);
+    const from = spots[0], a = await pos();
+    await push(from, -viewport.width * 0.45, 0); const b = await pos(); await page.waitForTimeout(500); const c = await pos();
+    assert(Math.abs(b.x - a.x + viewport.width * 0.45) < 40 && c.scroll === 0, `${name}: a drag that starts on a place moves the map sideways (${a.x} -> ${b.x}) and nothing else`);
+    assert(await page.locator('.tpanel').count() === 0, `${name}: a drag chooses nothing`);
+    await push({ x: 60, y: viewport.height * 0.45 }, viewport.width * 0.5, 6); await page.waitForTimeout(500); const d = await pos();
+    assert(d.x - c.x > viewport.width * 0.4, `${name}: and back the other way`);
+    for (let i = 0; i < 9; i++) await push({ x: viewport.width - 40, y: viewport.height * 0.4 }, -viewport.width * 0.8, 0);
+    await page.waitForTimeout(300); const e = await pos(), w = await page.locator('.world').evaluate((x) => x.getBoundingClientRect().right);
+    assert(Math.abs(w - viewport.width) < 2, `${name}: the far edge of the map can be reached (${e.x})`);
+    await page.locator('.zoom button').last().tap(); await page.waitForTimeout(500);
+    const tap = await page.locator('.pin').evaluateAll((l) => l.map((x) => { const r = x.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, el: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.pin') === x }; }).filter((p) => p.el && p.y > 90 && p.x > 20 && p.x < innerWidth - 20).sort((p, q) => q.y - p.y)[0]);
+    await send('touchStart', tap); await page.waitForTimeout(40); await send('touchMove', { x: tap.x + 5, y: tap.y + 3 }); await page.waitForTimeout(30); await send('touchEnd'); await page.waitForTimeout(500);
+    assert(await page.locator('.tpanel').count() === 1, `${name}: a tap with a slightly restless finger still chooses the place`);
+    const seen = await page.evaluate(() => { const c = document.querySelector('.pin.on').getBoundingClientRect(), p = document.querySelector('.tpanel').getBoundingClientRect(); return p.width < innerWidth * 0.8 || c.bottom <= p.top + 8; });
+    assert(seen, `${name}: the chosen place stays in sight above its panel`);
+    await page.locator('.tpanel .x').tap(); await cdp.detach(); await page.waitForTimeout(200);
   }
   /** What a finger does with the hand: leaf through it, put a card back, throw one at an enemy. */
   async function fingers() {
@@ -164,14 +196,19 @@ async function places(name, viewport, touch) {
   await page.locator('.unit.ally').first().waitFor();
   assert(/12\/\d+/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
-  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120 } });
+  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, returned: [], vacated: ['aomine'], cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120 } });
   await open(t); await wide('spoils'); await page.locator('.treasures .ware').nth(1).click(); await page.locator('.pick').first().click(); await shot('27-treasure');
   await btn('札と宝を得る').click(); if (await btn('店を出る').count()) await btn('店を出る').click();
   assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the chosen treasure is kept`);
   await open(m);
   await wide('shop'); await shot('16-shop');
   await btn('募兵').last().click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the shop`); await page.locator('.over footer .btn').first().click();
-  await page.locator('.ware.cards').first().click(); await btn(/を買う$/).click();
+  await page.locator('.ware.cards').first().click(); const picked = await page.locator('.ware.on').count();
+  await page.locator('.bagbar .btn').first().click(); assert(await page.locator('.bag .cardgrid .card, .bag .card').count() >= 3, `${name}: the shop shows the own deck`); await wide('the bag'); await shot('16b-bag');
+  await page.locator('.bag .tabs button', { hasText: '家宝' }).click(); assert(await page.locator('.bag .relics, .bag .note, .bag li').count() >= 1, `${name}: the shop shows the own relics`);
+  await page.locator('.bag .tabs button', { hasText: '武将' }).click(); await page.locator('.bag .wrow').first().click(); assert(await page.locator('.bag .abilities').count() === 1, `${name}: the shop shows what the own warriors can do`); await wide('the bag'); await shot('16c-bag');
+  await btn('元の画面へ').click(); assert(picked === 1 && await page.locator('.ware.on').count() === 1, `${name}: the shop is as it was left`);
+  await btn(/を買う$/).click();
   assert(await page.locator('.price.sold').count() === 1, `${name}: a bought card is sold out`);
   assert(await page.locator('.ware.free .card.free').count() >= 2 && await page.locator('.ware.cards .card.ninja').count() === await page.locator('.ware.cards').count(), `${name}: colourless cards have a shelf of their own`);
   await page.locator('.ware.free').first().click(); await btn(/を買う$/).click();

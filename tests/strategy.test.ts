@@ -87,8 +87,8 @@ describe('assignment and attack', () => {
     const s = game();
     G.startAttack(s, 'n19', ids(s)); settle(s, true);
     expect(s.owner.n19).toBe('blue');
-    const u = game();
-    G.guardOf(u, 'n19')!.territory = null;
+    const u = game(); // land of another nation: no battle either, but marching in is the turn's attack
+    G.guardOf(u, 'n19')!.territory = null; u.owner.n19 = 'red';
     G.startAttack(u, 'n19', []);
     expect([u.owner.n19, u.battle, u.attacked]).toEqual(['blue', null, true]);
   });

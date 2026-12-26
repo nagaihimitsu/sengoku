@@ -1,13 +1,14 @@
-import { CONFIRMED, expToNext } from '../data/config';
+import { CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
 import { FACTIONS } from '../data/factions';
 import { GROWTH, ladder, maxLevel, mustChoose, techniqueAt, traitsAt, type Rung } from '../data/growth';
 import { TERRITORIES } from '../data/territories';
-import { describeEffect, describeEffects, describeLeader } from '../data/text';
+import { describeEffect, describeEffects, describeLeader, PERSON_KIND, personKind } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import { choosePath, hpShare, maxHpOf, turnsToHeal, usable } from '../engine/strategy';
 import type { FactionId, Trait, WarriorState } from '../engine/types';
 import { figureUrl } from './art';
 import { Bar, Chip, fmt, Head, Icon } from './kit';
+import { DutyTag } from './muster';
 import { sfx } from './sfx';
 import { commit, store } from './store';
 
@@ -93,7 +94,7 @@ export function WarriorDetail({ w }: { w: WarriorState }) {
   return (
     <div class="wdetail">
       <Hero id={w.defId} f={w.faction} level={w.level} dead={w.status === 'dead'}>
-        <p class="where"><Icon n={w.territory ? 'land' : 'rest'} />{statusText(w)}</p>
+        <p class="where">{own ? <DutyTag g={store.game!} w={w} /> : <><Icon n={w.territory ? 'land' : 'rest'} />{statusText(w)}</>}{own && <button type="button" class={`star ${w.star ? 'on' : ''}`} aria-pressed={!!w.star} aria-label="一覧の先頭に出す" title="一覧の先頭に出す" onClick={() => { w.star = !w.star; sfx('click'); commit(); }}><Icon n="star" />{w.star ? '先頭に出している' : '先頭に出す'}</button>}</p>
         {grows && <ExpBar w={w} />}
       </Hero>
       {w.status !== 'dead' && <div class="hpline"><Icon n="heart" /><HpBar w={w} /><small>{w.hp >= maxHpOf(w) ? '万全' : `全快まで${turnsToHeal(w, store.game ?? undefined)}ターン`}</small></div>}
@@ -124,10 +125,10 @@ export function WarriorRow({ w, on, badge, onClick, disabled, income }: { w: War
   return (
     <button type="button" class={`wrow ${on ? 'on' : ''} ${alive ? '' : 'lost'} ${d.recruit || d.mob ? 'plain' : 'named'}`} aria-pressed={!!on} disabled={disabled} onClick={() => { sfx('click'); onClick(); }}>
       <Face id={w.defId} f={w.faction} />
-      <span class="winfo"><span class="l1"><b>{d.name}</b><em class="lv">Lv{w.level}</em></span>
+      <span class="winfo"><span class="l1">{w.star && <Icon n="star" class="starred" />}<b>{d.name}</b><em class="lv">Lv{w.level}</em></span>
         {alive && <HpBar w={w} />}
-        <small class="l3">{w.territory ? <><Icon n="land" />{TERRITORIES[w.territory].name}</> : traits.length ? traits[traits.length - 1].name : '待機'}{income && <span class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}><Icon n="gold" />{d.income}%</span>}</small></span>
-      {badge ? <em class="badge">{badge}</em> : own && mustChoose(w) ? <em class="badge new">道を選べ</em> : alive && r < 0.35 ? <em class="badge hurt">深手</em> : null}
+        <small class="l3">{own && alive ? <DutyTag g={store.game!} w={w} /> : w.territory ? <><Icon n="land" />{TERRITORIES[w.territory].name}</> : traits.length ? traits[traits.length - 1].name : ''}{own && alive && <span class="kindof">{PERSON_KIND[personKind(d)]}</span>}{income && <span class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}><Icon n="gold" />{d.income}%</span>}</small></span>
+      {badge ? <em class="badge">{badge}</em> : own && mustChoose(w) ? <em class="badge new">道を選べ</em> : alive && r < P.deepWound ? <em class="badge hurt">深手</em> : null}
     </button>
   );
 }

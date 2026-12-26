@@ -38,6 +38,7 @@ export const PROVISIONAL = {
   catchUpPct: 20, catchUpMax: 100,   // extra experience per level below the best warrior of the same nation
 
   // --- wounds: HP carries over from battle to battle, for every faction ---
+  deepWound: 0.4,             // below this share of HP a warrior counts as nursing wounds; still free to fight, but warned about
   recoveryPct: 20,            // share of maximum HP regained at the end of each full turn
   autoWoundWin: 0.6,          // automatically resolved battles: winner loses this × the loser's odds of winning
   autoWoundLoss: 0.8,         // ... and the loser this share of maximum HP

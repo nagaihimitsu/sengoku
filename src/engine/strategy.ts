@@ -13,7 +13,7 @@ import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
 import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, Mods, RelicDef, RelicPerk, MajorId, WarriorState } from './types';
 
-export const SAVE_VERSION = 8; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 9; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. Saves from version 3 on are upgraded
 
 export function newGame(player: MajorId, seed: number): GameState {
   const warriors: Record<string, WarriorState> = {};
@@ -59,8 +59,8 @@ function settleBands(s: GameState) {
     spawnBand(s, e).territory = t;
   }
 }
-const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions'> => ({
-  promotions: [], shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
+const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'posts'> => ({
+  promotions: [], posts: {}, shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
 });
 
 // ---------- queries ----------
@@ -77,7 +77,21 @@ export const guardOf = (s: GameState, tid: string) => Object.values(s.warriors).
 export const territoriesOf = (s: GameState, f: FactionId) => TERRITORY_IDS.filter((t) => s.owner[t] === f);
 export const targetsOf = (s: GameState, f: FactionId) =>
   TERRITORY_IDS.filter((t) => s.owner[t] !== f && TERRITORIES[t].adjacent.some((a) => s.owner[a] === f));
-export const canAttack = (s: GameState, tid: string) => s.phase === 'player' && !s.attacked && targetsOf(s, s.player).includes(tid);
+export const canAttack = (s: GameState, tid: string) => s.phase === 'player' && !s.attacked && !isVacant(s, tid) && targetsOf(s, s.player).includes(tid);
+/** Land that belongs to nobody and that nobody guards. Walking in is neither an attack nor a turn's action, for any nation. */
+export const isVacant = (s: GameState, tid: string) => s.owner[tid] === 'neutral' && !guardOf(s, tid);
+export const canOccupy = (s: GameState, tid: string) => s.phase === 'player' && isVacant(s, tid) && targetsOf(s, s.player).includes(tid);
+/** Vacant land a nation could walk into right now. */
+export const vacantFor = (s: GameState, f: FactionId) => targetsOf(s, f).filter((t) => isVacant(s, t));
+/** What a warrior is doing, in the words the player needs: free to go, nursing deep wounds, at a post, in battle, or out of reach. */
+export type Duty = 'ready' | 'hurt' | 'post' | 'field' | 'gone';
+export function dutyOf(s: GameState, w: WarriorState): Duty {
+  if (!usable(w)) return 'gone';
+  if (s.battle?.units.some((u) => u.warriorId === w.id)) return 'field';
+  return w.territory ? 'post' : hpShare(w) < P.deepWound ? 'hurt' : 'ready';
+}
+/** Who can march on a place: everyone without a post, and those stationed right beside it. */
+export const sortiePool = (s: GameState, tid: string) => roster(s, s.player).filter((w) => !w.territory || TERRITORIES[tid].adjacent.includes(w.territory));
 export const territoryIncome = (s: GameState, tid: string) => {
   const g = guardOf(s, tid);
   return Math.round(TERRITORIES[tid].income * (g ? WARRIORS[g.defId].income / 100 : 1));
@@ -228,8 +242,9 @@ const playerLost = (s: GameState) => s.owner[FACTIONS[s.player].capital!] !== s.
 
 // ---------- player attack / defence ----------
 export function startAttack(s: GameState, tid: string, partyIds: string[]): BattleEvent[] | null {
+  if (isVacant(s, tid)) return occupy(s, tid) ? [] : null;
   if (!canAttack(s, tid)) return null;
-  if (!guardOf(s, tid)) { // undefended territory falls without a battle
+  if (!guardOf(s, tid)) { // another nation's undefended territory falls without a battle, but marching in is this turn's attack
     s.attacked = true;
     const r = conquer(s, tid, s.player);
     if (r.eliminated || r.bonus) {
@@ -239,11 +254,29 @@ export function startAttack(s: GameState, tid: string, partyIds: string[]): Batt
     }
     return [];
   }
-  const free = reserves(s, s.player);
-  const party = [...new Set(partyIds)].map((id) => free.find((w) => w.id === id));
-  if (party.some((w) => !w) || party.length !== Math.min(CONFIRMED.partySize, free.length)) return null;
+  const pool = sortiePool(s, tid), least = Math.min(CONFIRMED.partySize, reserves(s, s.player).length);
+  if (new Set(partyIds).size !== partyIds.length || partyIds.length < least || partyIds.length > CONFIRMED.partySize) return null;
+  const party = partyIds.map((id) => pool.find((w) => w.id === id));
+  if (party.some((w) => !w)) return null;
   s.attacked = true;
-  return begin(s, 'offense', tid, s.player, fillParty(s, s.player, party as WarriorState[]), defenseParty(s, tid));
+  const foes = defenseParty(s, tid);
+  for (const w of party as WarriorState[]) if (w.territory) { s.posts[w.id] = w.territory; w.territory = null; } // they leave the post they held
+  return begin(s, 'offense', tid, s.player, fillParty(s, s.player, party as WarriorState[]), foes);
+}
+/** Survivors of a sortie go back to the posts they left, unless someone else holds them by now. */
+function comeHome(s: GameState, res: BattleResult) {
+  for (const [id, post] of Object.entries(s.posts)) {
+    const w = s.warriors[id];
+    if (w && usable(w) && w.faction === s.player && !w.territory && s.owner[post] === s.player && !guardOf(s, post)) { w.territory = post; res.returned.push(id); }
+    else if (s.owner[post] === s.player && !guardOf(s, post)) res.vacated.push(post);
+  }
+  s.posts = {};
+}
+/** Takes vacant land beside one's own. Free: it can be done any number of times, before or after the turn's attack. */
+export function occupy(s: GameState, tid: string): boolean {
+  if (!canOccupy(s, tid)) return false;
+  conquer(s, tid, s.player);
+  return true;
 }
 export function startDefense(s: GameState, helperIds: string[]): BattleEvent[] | null {
   const p = s.pending;
@@ -291,7 +324,7 @@ function begin(s: GameState, kind: 'offense' | 'defense' | 'event', tid: string,
 }
 const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: FactionId | null; bonus: boolean }): BattleResult => ({
   fought: false, won: true, kind: 'offense', territory: tid, ownerChanged: true, attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-  eliminated: r.eliminated, capitalBonus: r.bonus, cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
+  eliminated: r.eliminated, capitalBonus: r.bonus, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
 });
 
 /** Experience raises maximum HP and abilities. `s` is given for the player's side, whose rises are kept to be shown. */
@@ -385,7 +418,7 @@ export function finishBattle(s: GameState): BattleResult | null {
   const won = b.phase === 'won';
   const res: BattleResult = {
     fought: true, won, kind: b.kind, territory: b.territory, ownerChanged: false, attacker: b.attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-    eliminated: null, capitalBonus: false, cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
+    eliminated: null, capitalBonus: false, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
   };
   const avg = (side: 'ally' | 'enemy') => { const u = b.units.filter((x) => x.side === side); return u.reduce((n, x) => n + x.level, 0) / u.length; };
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
@@ -439,6 +472,7 @@ export function finishBattle(s: GameState): BattleResult | null {
     res.curses = [...b.afflicted];
     for (const id of b.afflicted) gainCurse(s, id);
   }
+  comeHome(s, res);
   s.omens = s.omens.map((o) => ({ ...o, battles: o.battles - 1 })).filter((o) => o.battles > 0);
   tidyRaiders(s);
   s.pending = null;
@@ -703,6 +737,11 @@ export function deserialize(text: string): GameState | null {
       for (const x of s.event?.todo ?? []) if (x.t === 'omen') x.mods = modernMods(x.mods as Record<string, number>);
       for (const e of s.result?.exp ?? []) e.catchUp = 0;
       if (s.battle) reviseBattle(s, s.battle);
+      s.version = 8;
+    }
+    if ((s.version as number) === 8) {
+      s.posts = {};
+      if (s.result) Object.assign(s.result, { returned: [], vacated: [] });
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

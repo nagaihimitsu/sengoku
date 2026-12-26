@@ -3,6 +3,7 @@ import { CONFIRMED, PROVISIONAL as P } from '../../data/config';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { mustChoose } from '../../data/growth';
 import { TERRITORIES } from '../../data/territories';
+import { WARRIORS } from '../../data/warriors';
 import { availableSites, siteStatus } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState } from '../../engine/types';
@@ -10,9 +11,12 @@ import { DeckView, Glossary } from '../cards';
 import { Btn, Count, Crest, fmt, Head, Icon, Modal } from '../kit';
 import type { IconName } from '../icons';
 import { MapView } from '../map';
+import { DUTY } from '../muster';
+import { sortWarriors } from '../order';
 import { RelicBar, RelicList } from '../relics';
 import { sfx } from '../sfx';
 import { beginBattle, commit } from '../store';
+import { Face, HpBar } from '../warriors';
 import { Codex } from './codex';
 import { Realm, Chronicle } from './realm';
 import { Help } from './help';
@@ -32,6 +36,7 @@ export function Strategy({ g }: { g: GameState }) {
   const [sel, setSel] = useState<string | null>(null), [page, setPage] = useState<Page | null>(null), [extra, setExtra] = useState<null | 'help' | 'codex' | 'endwarn'>(null);
   const [assignFor, setAssignFor] = useState<string | null>(null), [attack, setAttack] = useState<string | null>(null);
   const [report, setReport] = useState<G.AiReport | null>(null), [toast, setToast] = useState('');
+  const [who, setWho] = useState<string | null>(null);
   const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null);
   const rising = !!nextMilestone(g);
 
@@ -59,24 +64,26 @@ export function Strategy({ g }: { g: GameState }) {
   const go = (t: string) => {
     if (G.guardOf(g, t)) return setAttack(t);
     const name = TERRITORIES[t].name;
+    if (G.canOccupy(g, t)) { G.occupy(g, t); commit(); sfx('stamp'); return setToast(`空き地の${name}を自国に加えた（手番は使わない）`); }
     if (beginBattle(G.startAttack(g, t, []))) { sfx('win'); setToast(`守りのない${name}を無血で占領した`); }
   };
-  const turnTo = (p: Page) => { sfx(page === p ? 'close' : 'open'); setSel(null); setPage(page === p ? null : p); };
+  const turnTo = (p: Page, id: string | null = null) => { sfx(page === p ? 'close' : 'open'); setSel(null); setWho(id); setPage(page === p ? null : p); };
   const close = () => setPage(null);
   const endTurn = () => { setPage(null); setExtra(null); setSel(null); setReport(null); sfx('drum'); G.endPlayerTurn(g); commit(); };
   const askEnd = () => (G.guardOf(g, FACTIONS[g.player].capital!) ? endTurn() : setExtra('endwarn'));
-  const forks = G.roster(g, g.player).filter(mustChoose).length;
+  const forks = G.roster(g, g.player).filter(mustChoose).length, idle = G.reserves(g, g.player).length;
   return (
     <main class="strategy" style={{ '--c': FACTIONS[g.player].color, '--d': FACTIONS[g.player].dark }}>
       <TopBar g={g} open={page === 'realm'} onRealm={() => turnTo('realm')} />
       <div class="field">
         <MapView g={g} selected={sel} focus={mine ? look : report?.territory ?? null} onSelect={select} />
         <RelicBar g={g} />
+        {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} />}
         {stories.length > 0 && !sel && <button type="button" class="storypill" onClick={nextStory}><b>！</b>逸話の気配 {stories.length}</button>}
         {sel && <TerritoryPanel g={g} t={sel} onClose={() => setSel(null)} onAssign={() => setAssignFor(sel)} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={setSel} />}
         {report?.text && !toast && <div class="report" role="status" key={report.text} style={{ '--c': report.faction ? FACTIONS[report.faction].color : '#8d7fa8' }}>{report.faction && <Crest f={report.faction} size={26} />}{report.text}</div>}
         {toast && <div class="report" role="status" style={{ '--c': FACTIONS[g.player].color }}>{toast}</div>}
-        {page === 'roster' && <Roster g={g} onClose={close} />}
+        {page === 'roster' && <Roster g={g} first={who} onClose={close} />}
         {page === 'recruit' && <Recruit g={g} page onClose={close} />}
         {page === 'deck' && <Deck g={g} onClose={close} />}
         {page === 'realm' && <Realm g={g} onClose={close} />}
@@ -85,7 +92,7 @@ export function Strategy({ g }: { g: GameState }) {
       </div>
       <nav class="cmd" aria-label="国の仕事">
         {NAV.map(([k, icon, label]) => (
-          <button type="button" key={k} class={`tab ${page === k ? 'on' : ''}`} aria-pressed={page === k} onClick={() => turnTo(k)}><Icon n={icon} /><span>{label}</span>{k === 'deck' && <small>{g.deck.length}</small>}{k === 'roster' && forks > 0 && <i class="dot" title="道を選べる者がいる">{forks}</i>}</button>
+          <button type="button" key={k} class={`tab ${page === k ? 'on' : ''}`} aria-pressed={page === k} onClick={() => turnTo(k)}><Icon n={icon} /><span>{label}</span>{k === 'deck' && <small>{g.deck.length}</small>}{k === 'roster' && forks > 0 && <i class="dot" title="道を選べる者がいる">{forks}</i>}{k === 'roster' && !forks && idle > 0 && <small class="idle" title="待機中の人数">待{idle}</small>}</button>
         ))}
         <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? 'ターン終了' : <><span class="spin" />他国の番</>}</Btn>
       </nav>
@@ -93,10 +100,10 @@ export function Strategy({ g }: { g: GameState }) {
       {extra === 'codex' && <Codex onClose={() => setExtra(null)} />}
       {extra === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
       {assignFor && <AssignModal g={g} t={assignFor} onClose={() => setAssignFor(null)} />}
-      {attack && mine && <PartyModal key={attack} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.reserves(g, g.player)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
-        note="配置中の武将は出陣できない。" size={CONFIRMED.partySize} onClose={() => setAttack(null)} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
+      {attack && mine && <PartyModal key={attack} g={g} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.sortiePool(g, attack)} least={Math.max(Math.min(CONFIRMED.partySize, idle), Math.min(1, G.sortiePool(g, attack).length))} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
+        note={`待機中の者と、${TERRITORIES[attack].name}の隣を守る者から選ぶ。${idle < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
-      {g.phase === 'bossSelect' && !rising && <PartyModal title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss note={`傷は戦のあとも残る。休めば、全員のHPが最大の${P.recoveryPct}%ずつ回復する。`} onRest={() => { G.restBeforeBoss(g); commit(); }} onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
+      {g.phase === 'bossSelect' && !rising && <PartyModal g={g} title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss note={`傷は戦のあとも残る。休めば、全員のHPが最大の${P.recoveryPct}%ずつ回復する。`} onRest={() => { G.restBeforeBoss(g); commit(); }} onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
       {g.phase === 'result' && <Result g={g} />}
       {g.phase === 'event' && (g.event!.stage === 'party' ? <SiteFight g={g} /> : <SiteModal g={g} />)}
       {g.phase === 'shop' && !rising && <ShopScreen g={g} />}
@@ -105,6 +112,17 @@ export function Strategy({ g }: { g: GameState }) {
   );
 }
 
+/** Whose hands are free, always in sight on the map: nobody has to look through the lands to find out. */
+function IdleBar({ g, onOpen, onHire }: { g: GameState; onOpen: (id: string | null) => void; onHire: () => void }) {
+  const free = sortWarriors(g, G.reserves(g, g.player), 'duty'), count = (k: G.Duty) => free.filter((w) => G.dutyOf(g, w) === k).length, hurt = count('hurt');
+  return (
+    <div class={`idlebar ${free.length ? '' : 'none'}`} role="group" aria-label="手の空いている武将">
+      <button type="button" class="idlehead" onClick={() => onOpen(null)}><span class="duty d-ready"><Icon n={DUTY.ready.icon} />待機<b>{count('ready')}</b></span>{hurt > 0 && <span class="duty d-hurt"><Icon n={DUTY.hurt.icon} />療養<b>{hurt}</b></span>}</button>
+      {free.length ? <div class="idlers">{free.map((w) => <button type="button" key={w.id} class={G.dutyOf(g, w)} aria-label={`${WARRIORS[w.defId].name} Lv${w.level} HP${w.hp}/${G.maxHpOf(w)} ${DUTY[G.dutyOf(g, w)].name}`} onClick={() => onOpen(w.id)}><Face id={w.defId} f={w.faction} size={40} /><HpBar w={w} />{G.dutyOf(g, w) === 'hurt' && <Icon n="heart" />}</button>)}</div>
+        : <button type="button" class="idlenone" onClick={onHire}>全員が持ち場に着いている。人を増やすなら募兵へ</button>}
+    </div>
+  );
+}
 function TopBar({ g, open, onRealm }: { g: GameState; open: boolean; onRealm: () => void }) {
   const { income, salary } = G.forecast(g), net = income - salary;
   return (

@@ -13,7 +13,7 @@ import { Sprite } from '../warriors';
 import { Codex } from './codex';
 import { Help } from './help';
 import { Settings } from './settings';
-import { strongest } from './party';
+import { strongest } from '../order';
 
 const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], blue: ['shizuku', 'kaidou', 'isogai'], yellow: ['kohaku', 'kinjou', 'raizan'] };
 const nation = (f: MajorId) => ({ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark });
