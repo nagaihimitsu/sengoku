@@ -1,4 +1,5 @@
 import { FACTIONS, MAJORS } from '../../data/factions';
+import { Spoils } from './stage';
 import { TERRITORIES } from '../../data/territories';
 import { describeLeader } from '../../data/text';
 import { WARRIORS } from '../../data/warriors';
@@ -17,7 +18,8 @@ export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
       {net < 0 && <p class="bad alarm"><Icon n="gold" /><span>このままだと、あと{Math.max(0, Math.floor(g.money / -net))}ターンで金が尽きる。収入の倍率が高い者を領地に置くか、領地を増やそう。</span></p>}
       <Head icon="land">天下の形勢</Head>
       <div class="balance">{([g.player, ...MAJORS.filter((f) => f !== g.player), 'neutral'] as FactionId[]).map((f) => { const n = G.territoriesOf(g, f).length; return <div key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} class={g.eliminated.includes(f) ? 'gone' : ''}><Crest f={f} size={26} /><b>{FACTIONS[f].name}</b><i style={{ width: `${(n / all) * 100}%` }} /><span>{g.eliminated.includes(f) ? '滅亡' : `領地${n}・武将${G.roster(g, f).length}`}</span></div>; })}</div>
-      <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/2。2つとも落とすと、最後の戦いになる。</p>
+      <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/{MAJORS.length - 1}。すべて落とすと、最後の戦いになる。</p>
+      <Head icon="flame">本拠を落とした恩恵</Head><Spoils g={g} />
       {boons.length > 0 && <><Head icon="shrine">名所の加護</Head><ul class="effects">{boons.map((t) => <li key={t}><b>{TERRITORIES[t].name}</b>{describeLeader({ mods: TERRITORIES[t].bonus! })}</li>)}</ul></>}
       <Head icon="gold" note="領地の収入 × 守将の倍率">領地の収入</Head>
       <div class="ledger">{lands.map((t) => { const q = G.guardOf(g, t), v = G.territoryIncome(g, t); return <div key={t}>{q ? <Face id={q.defId} f={g.player} size={36} /> : <span class="face vacant" style={{ '--s': '36px' }}><Icon n="person" /></span>}<p><b>{TERRITORIES[t].name}</b><small>{q ? WARRIORS[q.defId].name : '守将なし'}　{TERRITORIES[t].income}×{Math.round((v / TERRITORIES[t].income) * 100)}%</small></p><strong>{fmt(v)}</strong></div>; })}</div>

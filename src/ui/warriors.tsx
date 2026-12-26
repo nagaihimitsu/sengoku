@@ -85,6 +85,7 @@ export function Fork({ w, onDone }: { w: WarriorState; onDone?: () => void }) {
 export function statusText(w: WarriorState): string {
   if (w.status === 'dead') return '討死';
   if (w.status === 'ronin') return '主のない流浪の身';
+  if (w.status === 'away') return 'まだ戦場に出ていない';
   const post = w.territory ? `${TERRITORIES[w.territory].name}に配置中` : '待機中';
   return w.status === 'captured' ? `${post}（元・${FACTIONS[w.homeFaction].name}）` : post;
 }
@@ -116,7 +117,7 @@ export function Hero({ id, f, level, dead, children }: { id: string; f: FactionI
 /** What a warrior is worth at a post, and what they cost. */
 export function Post({ id }: { id: string }) {
   const d = WARRIORS[id];
-  return <p class="post"><span title="配置した領地の収入にかかる倍率"><Icon n="gold" />領地の収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
+  return <p class="post"><span title="配置した領地の収入にかかる倍率"><Icon n="gold" />領地の収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン{personKind(d) === 'yokai' && !d.mob && <small>妖は銭を求めない</small>}</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
 }
 /** Compact selectable row used for parties, assignments and the roster. */
 export function WarriorRow({ w, on, badge, onClick, disabled, income }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean; /** show what they are worth at a post */ income?: boolean }) {

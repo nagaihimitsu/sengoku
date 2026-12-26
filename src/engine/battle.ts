@@ -258,7 +258,7 @@ class Runner {
   constructor(public b: BattleState, public rng: HasRng) {}
 
   emit(e: Omit<BattleEvent, 'snap'>) {
-    this.events.push({ ...e, snap: this.b.units.map((u) => ({ hp: u.hp, block: u.block, state: u.state, status: { ...u.status } })) });
+    this.events.push({ ...e, snap: this.b.units.map((u) => ({ defId: u.defId, maxHp: u.maxHp, hp: u.hp, block: u.block, state: u.state, status: { ...u.status } })) });
   }
   mod(m: LeaderMod) { return leaderMod(this.b, 'ally', m); }
   blockAll(n: number) { if (n) for (const u of alive(this.b, 'ally')) this.block(u, n); }
@@ -271,9 +271,9 @@ class Runner {
     this.checkDown(u);
   }
   /** A blast: nobody aims it, so it cannot be dodged, but a wall stands in its way like in that of any blow. */
-  blast(from: Unit | null, side: Side, n: number, spared?: Unit) {
+  blast(from: Unit | null, side: Side, n: number, why: string, spared?: Unit) {
     if (n <= 0 || this.b.phase !== 'player') return;
-    this.emit({ type: 'explode', ...(from ? { from: from.index } : {}) });
+    this.emit({ type: 'explode', text: why, ...(from ? { from: from.index } : {}) });
     for (const u of alive(this.b, side)) {
       if (this.b.phase !== 'player') return;
       if (u === spared) continue;
@@ -301,7 +301,7 @@ class Runner {
     const b = this.b, before = b.count.shots;
     b.ammo -= n; b.count.shots += n;
     for (let i = 0; i < n && b.phase === 'player'; i++) this.strayHit(this.mod('shotStrike'));
-    for (let i = Math.floor(b.count.shots / 3) - Math.floor(before / 3); i > 0; i--) this.blast(null, 'enemy', this.mod('volley'));
+    for (let i = Math.floor(b.count.shots / 3) - Math.floor(before / 3); i > 0; i--) this.blast(null, 'enemy', this.mod('volley'), '一斉射');
   }
   addPowder(n: number) { if (n > 0) { this.b.powder += n; this.emit({ type: 'load', amount: n, text: 'powder' }); } }
   /** A cannon is aimed now and goes off later. There is room for a few; the oldest makes way by firing. */
@@ -313,7 +313,7 @@ class Runner {
   }
   fireCannon(i: number, boost = 0) {
     const [c] = this.b.cannons.splice(i, 1);
-    if (c) this.blast(null, 'enemy', c.value + boost + this.mod('cannonBonus'));
+    if (c) this.blast(null, 'enemy', c.value + boost + this.mod('cannonBonus'), '大筒');
   }
   /** Another form: what weakened it falls off, and it shows at once what it will do. */
   enterPhase(u: Unit, p: PhaseDef) {
@@ -454,7 +454,7 @@ class Runner {
         const h = this.mod('killHeal');
         if (h) for (const a of alive(b, 'ally')) this.heal(a, h);
         this.checkEnd();
-        if (b.phase === 'player') { this.draw(this.mod('killDraw')); if (boom) this.blast(u, 'ally', boom); }
+        if (b.phase === 'player') { this.draw(this.mod('killDraw')); if (boom) this.blast(u, 'ally', boom, '自爆'); }
       }
     }
     this.checkEnd();
@@ -542,7 +542,7 @@ class Runner {
             const n = e.per && OF_TARGET.includes(e.per) ? e.value * countPer(b, e.per, t) : e.per === 'block' && src.side === 'enemy' ? e.value * self.block : e.value * (e.flurry ? 1 : times);
             const twice = (e.versus && t.status[e.versus] > 0) || (e.first && b.count.attacks === 0) || (e.when && holds(b, e.when, t));
             this.strike(src, t, n * (twice ? 2 : 1), { pierce: e.pierce, drain: e.drain, spare: e.spare });
-            if (e.splash) this.blast(null, t.side, e.splash + (src.side === 'ally' ? this.mod('splashBonus') : 0), t);
+            if (e.splash) this.blast(null, t.side, e.splash + (src.side === 'ally' ? this.mod('splashBonus') : 0), '爆発', t);
             if (e.killEnergy && t.state === 'down' && b.phase === 'player') { b.energy += e.killEnergy; this.emit({ type: 'resource' }); }
           }
         }
@@ -775,7 +775,7 @@ class Runner {
     if (b.turn === 3) this.blockAll(this.mod('thirdBlock'));
     this.upkeep('ally');
     // Guns that were set up earlier speak before anyone acts.
-    this.blast(null, 'enemy', this.mod('barrage'));
+    this.blast(null, 'enemy', this.mod('barrage'), '砲撃');
     for (const c of b.cannons) c.turns--;
     while (b.phase === 'player' && b.cannons.some((c) => c.turns <= 0)) this.fireCannon(b.cannons.findIndex((c) => c.turns <= 0));
     if (b.phase !== 'player') return;
@@ -817,7 +817,7 @@ class Runner {
       if (strikes && type !== 'capture' && u.status.confuse > 0) u.status.confuse--;
       u.intent = null;
     }
-    for (const u of alive(b, 'enemy')) this.blast(u, 'ally', passive(u, 'battery'));
+    for (const u of alive(b, 'enemy')) this.blast(u, 'ally', passive(u, 'battery'), '砲列');
     if (b.phase !== 'player') return;
     // Last, so that the blow the player saw announced is the blow that lands.
     for (const u of alive(b, 'enemy')) {

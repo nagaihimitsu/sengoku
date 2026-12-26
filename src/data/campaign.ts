@@ -45,11 +45,11 @@ export const stageAt = (progress: number): StageDef => [...STAGES].reverse().fin
 export const nextStage = (progress: number): StageDef | null => STAGES.find((x) => x.from > progress) ?? null;
 
 /** A nation that is stronger than its fellows wherever it is not the player's own. The guns of the great castle count for about one step. */
-export interface Edge { level: number; levy: number; generals: number; bulk: number }
-export const EDGE: Partial<Record<MajorId, Edge>> = { black: { level: 2, levy: 1, generals: 1, bulk: 1.1 } };
+export interface Edge { /** the bodyguards of its lord are those of this many stages later */ guard: number; level: number; levy: number; generals: number; bulk: number }
+export const EDGE: Partial<Record<MajorId, Edge>> = { black: { guard: 1, level: 2, levy: 1, generals: 1, bulk: 1.1 } };
 /** Whoever leads that nation meets rivals who are a little stronger in turn, so that the campaign stays a contest. */
-export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = { black: { level: 1, levy: 0, generals: 0, bulk: 1.05 } };
-export const NO_EDGE: Edge = { level: 0, levy: 0, generals: 0, bulk: 1 };
+export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = { black: { guard: 0, level: 1, levy: 0, generals: 0, bulk: 1.05 } };
+export const NO_EDGE: Edge = { guard: 0, level: 0, levy: 0, generals: 0, bulk: 1 };
 
 /** A rival's named warriors in the order they take the field. The lord comes first and never leaves the seat of the nation. */
 export const ARRIVALS: Record<MajorId, string[]> = {

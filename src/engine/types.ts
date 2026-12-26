@@ -303,7 +303,7 @@ export interface BattleState {
   count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number; tax: number };
 }
-export interface UnitSnap { hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
+export interface UnitSnap { /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'

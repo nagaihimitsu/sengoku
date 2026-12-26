@@ -7,7 +7,7 @@ import { CAPITAL_BONUS, FACTIONS, MAJORS } from '../data/factions';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { BOSS_PARTY, RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../data/warriors';
-import { advance, arrive, campaignLevel, edgeOf, garrison, rivals, settleBands, spawn, stageOf, tidyRaiders } from './ai';
+import { advance, arrive, bodyguards, campaignLevel, edgeOf, garrison, rivals, settleBands, spawn, stageOf, tidyRaiders } from './ai';
 import { createBattle, freshArts, hpAfterBattle, leaderMod, maxHpAt, sumMods, upgradeBattle, type UnitSeed } from './battle';
 import { modernMods, oldMaxHp } from './legacy';
 import { chance, pick, rand, shuffle } from './rng';
@@ -163,7 +163,7 @@ export function defenseParty(s: GameState, tid: string): UnitSeed[] {
   const f = s.owner[tid];
   const g = guardOf(s, tid);
   if (g && f !== 'neutral' && f !== s.player && TERRITORIES[tid].capital && g.defId === ARRIVALS[f][0]) { // the lord at the seat of the nation, between the bodyguards of the stage
-    return [{ ...seedOf(g), bulk: stageOf(s).bulk * edgeOf(s, f).bulk }, ...fillParty(s, f, [g]).slice(1)];
+    return [{ ...seedOf(g), bulk: stageOf(s).bulk * edgeOf(s, f).bulk }, ...bodyguards(s, f).map((defId) => ({ warriorId: null, defId, level: g.level }))];
   }
   const helpers = f === 'neutral' ? [] : reserves(s, f).sort(byStrength).slice(0, 2);
   if (f !== 'neutral' && helpers.length < 2) {

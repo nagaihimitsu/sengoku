@@ -235,7 +235,71 @@ async function places(name, viewport, touch) {
   assert(!errors.length, `${name}: no runtime errors in stories and shop ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** The black nation's guns, the stages of the campaign and a lord who changes his form, from prepared saves. */
+async function nations(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const btn = (t) => page.getByRole('button', { name: t }), hit = (l) => (touch ? l.tap() : l.click());
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
+  const idle = () => page.locator('.res .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
+  /** Uses a card from the hand on the enemy of that name, if it needs one. */
+  const play = async (id, foe) => {
+    await hit(page.locator(`.hc[data-card=${id}]`).first());
+    const go = page.locator('.peek .primary'), aim = page.locator('.unit.aim');
+    if (await aim.count()) await hit((foe ? aim.filter({ hasText: foe }) : aim).first().locator('.plate2')); else if (touch && await go.count()) await go.tap();
+    await idle();
+  };
+  const hand = (b, ids) => { b.hand = ids.map((id, i) => ({ uid: 800 + i, id })); };
+
+  await page.goto(url); await page.waitForTimeout(300);
+  assert(await page.locator('.flag').count() === 4 && await page.locator('.flag').evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().width))).size) === 1, `${name}: four nations to choose from, side by side`);
+  await page.locator('[data-faction=black]').click(); await btn('黒ノ国で始める').click(); await page.waitForTimeout(600);
+  assert((await page.locator('.me').textContent()).includes('黒ノ国') && await btn(/^天元城/).count() === 1, `${name}: the black nation starts from its castle in the middle`);
+  await page.reload();
+
+  const s = G.newGame('black', 7), t = G.targetsOf(s, 'black').find((x) => G.guardOf(s, x));
+  G.startAttack(s, t, G.reserves(s, 'black').slice(0, 3).map((w) => w.id));
+  hand(s.battle, ['tanegashima', 'kayakudutsu', 'kizutsu', 'tanegashima', 'taketaba']); Object.assign(s.battle, { ammo: 1, powder: 0, cannons: [], energy: 9 });
+  await open(s);
+  assert(await page.locator('.ammo .in').count() === 1 && await page.locator('.hc .cost-a').count() === 2, `${name}: rounds at hand and the rounds a card needs are shown`);
+  await play('kayakudutsu'); assert(await page.locator('.gchip.powder').count() === 1, `${name}: loose powder is shown`);
+  await play('tanegashima'); assert(await page.locator('.ammo .in').count() === 0 && await page.locator('.gchip.powder').count() === 0, `${name}: a shot spends the round and the powder`);
+  assert(await page.locator('.hc[data-card=tanegashima] .poor').count() === 1 && await page.locator('.cost-a.out').count() >= 1, `${name}: without ammunition the gun card cannot be used, and says why`);
+  await play('taketaba'); assert(await page.locator('.ammo .in').count() === 2, `${name}: loading fills the pouch`);
+  await play('kizutsu'); assert(await page.locator('.cannons .soon').count() === 1, `${name}: a cannon stands ready and tells when it fires`); await wide('a battle of the black nation'); await shot('30-guns');
+  await btn(/^効果/).click(); assert((await page.locator('.modal .effects').first().textContent()).includes('大筒'), `${name}: the effects explain rounds and cannons`); await btn('閉じる').last().click();
+  await btn('番を終える').click(); await idle();
+  assert(await page.locator('.cannons i').count() === 0 && await page.locator('.ammo .in').count() === 3, `${name}: the cannon has fired and a round was loaded with the new turn`);
+
+  const n = G.newGame('blue', 7); n.progress = 9; n.turn = 9;
+  await open(n);
+  assert((await page.locator('.modal h2').textContent()) === '戦局が動いた' && (await page.locator('.stagehead').textContent()).includes('戦火拡大'), `${name}: a new stage of the campaign is announced`); await wide('the announcement'); await shot('31-stage');
+  await btn('心得た').click(); assert(await page.locator('.modal h2').count() === 0, `${name}: the announcement comes once`);
+  await page.locator('.stagebtn').click(); assert((await page.locator('.until').textContent()).includes('妖魔跳梁') && await page.locator('.road4 li').count() === 4, `${name}: the window about the campaign tells what comes next`); await wide('the campaign window'); await shot('32-campaign'); await btn('閉じる').last().click();
+  await page.locator('.purse-btn').click(); assert(await page.locator('.spoils4 li').count() === 3, `${name}: the gains of all three rival capitals are listed`); await btn('閉じる').last().click();
+
+  const l = G.newGame('red', 7); Object.assign(l, { progress: 20, turn: 18, stageSeen: 3 }); l.owner[TERRITORIES.tengen.adjacent[0]] = 'red';
+  G.startAttack(l, 'tengen', G.reserves(l, 'red').slice(0, 3).map((w) => w.id));
+  const b = l.battle; hand(b, ['nukiuchi', 'naguru_red', 'mamoru_red']); b.kenki = 400;
+  for (const u of b.units) if (u.side === 'enemy' && !u.leader) { u.hp = 0; u.state = 'down'; u.intent = null; }
+  await open(l);
+  const lord = page.locator('.unit.enemy', { hasText: '玄堂' });
+  assert(await lord.locator('.hp q').count() === 1, `${name}: the point at which a lord changes is marked on his HP`);
+  await hit(lord.locator('.figure')); assert((await page.locator('.tip.form').textContent()).includes('三段の備え'), `${name}: his details tell what comes`); await btn('閉じる').last().click();
+  await play('naguru_red', '玄堂');
+  const hp = (await lord.locator('.hp>span').textContent()).split('/').map(Number);
+  assert(hp[0] === Math.ceil(hp[1] * 0.75), `${name}: no blow, however heavy, skips the change (${hp.join('/')})`);
+  assert(await page.locator('.unit.enemy.up', { hasText: '砲手' }).count() === 2, `${name}: his gunners take the places of the fallen`); await wide('the battle with a lord'); await shot('33-lord');
+  await hit(lord.locator('.figure')); assert((await page.locator('.foeinfo').textContent()).includes('一斉射'), `${name}: he now fights in the new form`);
+  assert(!errors.length, `${name}: no runtime errors with guns, stages and lords ${errors.join(' | ')}`);
+  await ctx.close();
+}
 try {
-  await Promise.all([places('desktop', { width: 1280, height: 800 }, false), places('phone', { width: 390, height: 844 }, true), run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
+  await Promise.all([nations('desktop', { width: 1280, height: 800 }, false), nations('phone', { width: 390, height: 664 }, true), places('desktop', { width: 1280, height: 800 }, false), places('phone', { width: 390, height: 844 }, true), run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

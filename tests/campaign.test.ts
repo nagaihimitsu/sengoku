@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bookOf, CARDS, FREE_POOL, SCHOOL_OF, startingDeck } from '../src/data/cards';
-import { ARRIVALS, CONSOLIDATION, LEVEL_CAP, LINEAGES, MUSTER, nextStage, stageAt, STAGES } from '../src/data/campaign';
+import { ARRIVALS, CONSOLIDATION, EDGE, LEVEL_CAP, LINEAGES, MUSTER, nextStage, stageAt, STAGES } from '../src/data/campaign';
 import { capitalParams } from '../src/data/config';
 import { ENCOUNTER, ENCOUNTERS } from '../src/data/encounters';
 import { CAPITAL_BONUS, FACTIONS, MAJORS } from '../src/data/factions';
@@ -163,6 +163,8 @@ describe('the black nation', () => {
     expect(level(s, 'black')).toBe(level(s, 'red') + 2); expect(edgeOf(s, 'black').bulk).toBeGreaterThan(edgeOf(s, 'red').bulk);
     expect(level(b, 'red')).toBe(level(s, 'red') + 1); expect(edgeOf(b, 'black')).toMatchObject({ level: 0, levy: 0 });
     const power = (g: GameState, f: MajorId) => G.defenseParty(g, FACTIONS[f].capital!).reduce((n, u) => n + G.unitPower(u) * (u.bulk ?? 1), 0);
+    expect(G.defenseParty(s, FACTIONS.black.capital!).slice(1).map((u) => u.defId)).toEqual(MUSTER.black[2].guard); // its lord stands among the elite of the next stage
+    expect(G.defenseParty(b, FACTIONS.red.capital!).slice(1).map((u) => u.defId)).toEqual(MUSTER.red[1].guard);
     expect(power(s, 'black')).toBeGreaterThan(power(s, 'red') * 1.1); expect(power(s, 'black')).toBeLessThan(power(s, 'red') * 2);
   });
 });
@@ -249,7 +251,7 @@ describe('the four stages of a campaign', () => {
       const s = G.newGame(player, 2); s.progress = STAGES[id - 1].from; s.turn = 20; arrive(s, f, 9);
       const seat = FACTIONS[f].capital!, door = TERRITORIES[seat].adjacent[0]; s.owner[door] = player;
       G.startAttack(s, seat, G.reserves(s, player).slice(0, 3).map((w) => w.id));
-      const b = s.battle!, boss = b.units[3]; expect(boss.defId).toBe(lord); expect(b.units.slice(4).map((u) => u.defId)).toEqual(MUSTER[f][id].guard);
+      const b = s.battle!, boss = b.units[3]; expect(boss.defId).toBe(lord); expect(b.units.slice(4).map((u) => u.defId)).toEqual(MUSTER[f][Math.min(4, id + (EDGE[f]?.guard ?? 0)) as Stage].guard);
       const seen = new Set<string>(); b.units.slice(0, 3).forEach((u) => { u.maxHp = u.hp = 9999; });
       for (const pct of [100, 70, 45, 20]) { boss.hp = Math.min(boss.hp, Math.ceil((boss.maxHp * pct) / 100)); give(b, 'inazuma'); b.energy = 3; boss.block = 0; boss.status.evade = 0; playCard(b, 900, 3, s); seen.add(habits(boss).moves.map((m) => m.name).join()); }
       expect(seen.size, `${f} stage ${id}`).toBe(id); names.push([...seen]);

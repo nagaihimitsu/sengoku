@@ -28,9 +28,10 @@ import { Roster } from './roster';
 import { Settings } from './settings';
 import { ShopScreen } from './shop';
 import { SiteModal, VisitModal } from './story';
+import { StageButton, StageNews, StageWindow } from './stage';
 import { TerritoryPanel } from './territory';
 
-type Page = 'roster' | 'recruit' | 'deck' | 'log' | 'menu' | 'realm';
+type Page = 'roster' | 'recruit' | 'deck' | 'log' | 'menu' | 'realm' | 'stage';
 const NAV: Array<[Page, IconName, string]> = [['roster', 'warriors', '武将'], ['recruit', 'hire', '募兵'], ['deck', 'deck', '札'], ['log', 'log', '戦記'], ['menu', 'gear', '設定']];
 export function Strategy({ g }: { g: GameState }) {
   const [sel, setSel] = useState<string | null>(null), [page, setPage] = useState<Page | null>(null), [extra, setExtra] = useState<null | 'help' | 'codex' | 'endwarn'>(null);
@@ -55,9 +56,10 @@ export function Strategy({ g }: { g: GameState }) {
     const t = setTimeout(() => setReport(null), 1200);
     return () => clearTimeout(t);
   }, [g.phase, report]);
+  useEffect(() => { if (G.stageNews(g) && g.phase === 'player' && !rising) sfx('drum'); }, [g.phase, rising]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
 
-  const mine = g.phase === 'player', stories = mine ? availableSites(g) : [];
+  const mine = g.phase === 'player', news = mine && !rising && !!G.stageNews(g), stories = mine ? availableSites(g) : [];
   // A signalling warrior is tapped to hear them out; every other space opens its details.
   const select = (t: string | null) => { if (t) sfx('click'); if (t && mine && siteStatus(g, t) === 'available') { setSel(null); setVisit(t); } else setSel(t); };
   const nextStory = () => { const t = stories[(stories.indexOf(look ?? '') + 1) % stories.length]; sfx('click'); setLook(null); setTimeout(() => setLook(t)); };
@@ -74,7 +76,7 @@ export function Strategy({ g }: { g: GameState }) {
   const forks = G.roster(g, g.player).filter(mustChoose).length, idle = G.reserves(g, g.player).length;
   return (
     <main class="strategy" style={{ '--c': FACTIONS[g.player].color, '--d': FACTIONS[g.player].dark }}>
-      <TopBar g={g} open={page === 'realm'} onRealm={() => turnTo('realm')} />
+      <TopBar g={g} open={page} onRealm={() => turnTo('realm')} onStage={() => turnTo('stage')} />
       <div class="field">
         <MapView g={g} selected={sel} focus={mine ? look : report?.territory ?? null} onSelect={select} />
         <RelicBar g={g} />
@@ -87,6 +89,7 @@ export function Strategy({ g }: { g: GameState }) {
         {page === 'recruit' && <Recruit g={g} page onClose={close} />}
         {page === 'deck' && <Deck g={g} onClose={close} />}
         {page === 'realm' && <Realm g={g} onClose={close} />}
+        {page === 'stage' && <StageWindow g={g} onClose={close} />}
         {page === 'log' && <Chronicle g={g} onClose={close} />}
         {page === 'menu' && <Settings g={g} page onClose={close} onHelp={() => setExtra('help')} onCodex={() => setExtra('codex')} say={(t) => { setPage(null); setToast(t); }} />}
       </div>
@@ -96,6 +99,7 @@ export function Strategy({ g }: { g: GameState }) {
         ))}
         <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? 'ターン終了' : <><span class="spin" />他国の番</>}</Btn>
       </nav>
+      {news && <StageNews g={g} />}
       {extra === 'help' && <Help onClose={() => setExtra(null)} />}
       {extra === 'codex' && <Codex onClose={() => setExtra(null)} />}
       {extra === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
@@ -123,12 +127,13 @@ function IdleBar({ g, onOpen, onHire }: { g: GameState; onOpen: (id: string | nu
     </div>
   );
 }
-function TopBar({ g, open, onRealm }: { g: GameState; open: boolean; onRealm: () => void }) {
+function TopBar({ g, open, onRealm, onStage }: { g: GameState; open: Page | null; onRealm: () => void; onStage: () => void }) {
   const { income, salary } = G.forecast(g), net = income - salary;
   return (
     <header class="top">
       <div class="me"><Crest f={g.player} size={36} /><p><b>{FACTIONS[g.player].name}</b><span>第{g.turn}ターン</span></p></div>
-      <button type="button" class={`purse-btn ${open ? 'on' : ''}`} aria-pressed={open} aria-label={`国の様子　金${fmt(g.money)}`} onClick={onRealm}><Icon n="gold" /><p><b class={g.money < 0 ? 'neg' : ''}><Count n={g.money} /></b><small class={net < 0 ? 'neg' : 'pos'}>{net >= 0 ? '+' : ''}{fmt(net)}／ターン</small></p><i class="more" /></button>
+      <button type="button" class={`purse-btn ${open === 'realm' ? 'on' : ''}`} aria-pressed={open === 'realm'} aria-label={`国の様子　金${fmt(g.money)}`} onClick={onRealm}><Icon n="gold" /><p><b class={g.money < 0 ? 'neg' : ''}><Count n={g.money} /></b><small class={net < 0 ? 'neg' : 'pos'}>{net >= 0 ? '+' : ''}{fmt(net)}／ターン</small></p><i class="more" /></button>
+      <StageButton g={g} on={open === 'stage'} onOpen={onStage} />
       <div class="powers" role="img" aria-label="各国の領地の数">
         {([g.player, ...MAJORS.filter((f) => f !== g.player), 'neutral'] as FactionId[]).map((f) => {
           const gone = g.eliminated.includes(f);

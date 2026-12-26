@@ -75,4 +75,5 @@
 @media(max-height:560px) and (min-width:561px){ /* held sideways: spend the little height on the content */
   .veil:not(.page){padding:0;place-items:stretch center}.veil:not(.page) .modal,.veil:not(.page) .modal.wide{width:min(920px,100%);height:100%;max-height:none;border-radius:0;border-block:0}.modal>header{min-height:44px;padding-block:0;padding-left:calc(16px + var(--safe-l))}.modal>footer{padding-block:5px calc(5px + var(--safe-b))}.modal>footer .btn{min-height:44px}.modal>.body{padding-block:10px}
 }
+@media(max-width:560px){.tabs button:has(.crest){flex:1 1 0;flex-direction:column;gap:1px;padding:4px 2px;font-size:12.5px}}
 @media(max-width:350px){.tabs button{padding:0 5px;font-size:13px;gap:4px}.modal>footer .btn .icon{display:none}}

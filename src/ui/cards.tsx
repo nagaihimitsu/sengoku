@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { CARDS } from '../data/cards';
 import { briefCard, CARD_RARITY, cardKind, cardTags, describeCard, KIND, PLAIN, SCHOOL, termsOf, type CardKind, type Real } from '../data/text';
-import { cardDamage, costOf, goldCost, livePreview, realBlock, realHeal, realStatus } from '../engine/battle';
+import { ammoNeed, cardDamage, costOf, goldCost, livePreview, realBlock, realHeal, realStatus } from '../engine/battle';
 import type { BattleState, CardDef, HandCard } from '../engine/types';
 import { cardArtUrl } from './art';
 import type { IconName } from './icons';
@@ -24,7 +24,8 @@ export function Words({ plain, now }: { plain: string; now: string }) {
 export function Costs({ card, battle, held }: { card: CardDef; battle?: BattleState; held?: HandCard }) {
   const per = 'per' in card.effect ? card.effect.per : undefined, now = battle && held ? costOf(battle, held) : card.energy;
   if (card.unplayable) return null;
-  return <div class="costs"><b class={`cost-e ${now < card.energy ? 'cheap' : ''}`} title="気力">{per === 'energy' || (card.effect.type === 'damage' && card.effect.flurry) ? '全' : now}</b>{card.mana > 0 ? <b class="cost-m" title="霊力">霊{card.mana}</b> : per === 'mana' && <b class="cost-m" title="霊力">霊全</b>}</div>;
+  const short = battle && battle.ammo < ammoNeed(card);
+  return <div class="costs"><b class={`cost-e ${now < card.energy ? 'cheap' : ''}`} title="気力">{per === 'energy' || (card.effect.type === 'damage' && card.effect.flurry) ? '全' : now}</b>{card.mana > 0 ? <b class="cost-m" title="霊力">霊{card.mana}</b> : per === 'mana' && <b class="cost-m" title="霊力">霊全</b>}{card.ammo && <b class={`cost-a ${short ? 'out' : ''}`} title="弾">弾{card.ammo === 'all' ? '全' : card.ammo}</b>}</div>;
 }
 export function KindMark({ card }: { card: CardDef }) {
   const k = cardKind(card);
@@ -33,7 +34,7 @@ export function KindMark({ card }: { card: CardDef }) {
 /** `battle` and `held` turn the printed numbers into what the card would do right now. */
 export function CardFace({ card, battle, held, poor, count }: { card: CardDef; battle?: BattleState; held?: HandCard; poor?: boolean; count?: number }) {
   const now = battle && held ? livePreview(battle, held) : null;
-  const tags = cardTags(card).map(([t, why]) => [battle && card.gold && t.startsWith('金') ? `金${goldCost(battle, card)}` : t, why]);
+  const tags = cardTags(card).filter(([t]) => !/^(全弾|弾\d+)$/.test(t)).map(([t, why]) => [battle && card.gold && t.startsWith('金') ? `金${goldCost(battle, card)}` : t, why]);
   const text = describeCard(card, worth(card, battle), held?.bonus), gems = GEMS[card.rarity] ?? 0;
   return (
     <div class={`card ${card.school} ${card.rarity} ${poor ? 'poor' : ''} ${text.length > 27 ? 'wordy' : ''}`}>

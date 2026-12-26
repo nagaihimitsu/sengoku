@@ -1,4 +1,4 @@
-import { FACTIONS } from '../../data/factions';
+import { CAPITAL_BONUS, FACTIONS } from '../../data/factions';
 import { foeOf } from '../../data/foes';
 import { SITES } from '../../data/sites';
 import { TERRITORIES } from '../../data/territories';
@@ -28,6 +28,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
         {!own && guard && <Lineup ids={G.defenseParty(g, t).map((u) => u.defId)} name={G.bandOf(guard)?.name} tip={G.bandOf(guard)?.tip ?? foeOf(guard.defId).tip} lead={describeLeader(WARRIORS[guard.defId].leaderSkill, 'enemy')} />}
         <SiteNote g={g} t={t} onVisit={onVisit} />
         {d.bonus && <p class="boon"><b><Icon n="shrine" />名所の加護</b>{describeLeader({ mods: d.bonus })}<small>{own ? '自国の戦すべてで働いている' : '領有すると、自国の戦すべてで働く'}</small></p>}
+        {d.capital && !own && f !== 'neutral' && !G.taken(g).includes(f) && <p class="boon"><b><Icon n="flame" />{CAPITAL_BONUS[f].name}</b>{CAPITAL_BONUS[f].text}<small>この本拠を落とすと、ずっと働く。{FACTIONS[f].name}の全領地も手に入る</small></p>}
         <Facts items={[['基本収入', fmt(d.income)], [own ? '今の収入' : '持ち主の収入', fmt(G.territoryIncome(g, t)), own && !guard ? 'neg' : '']]} />
         <div class="adj"><small>隣の地</small>{d.adjacent.map((a) => <button type="button" key={a} onClick={() => onLook(a)}><Crest f={g.owner[a]} size={18} />{TERRITORIES[a].name}</button>)}</div>
       </div>

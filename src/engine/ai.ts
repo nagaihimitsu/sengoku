@@ -1,4 +1,4 @@
-import { ARRIVALS, CONSOLIDATION, EDGE, EDGE_AGAINST, LEVEL_CAP, LEVEL_EVERY, MUSTER, NO_EDGE, stageAt, type Edge, type StageDef } from '../data/campaign';
+import { ARRIVALS, CONSOLIDATION, EDGE, EDGE_AGAINST, LEVEL_CAP, LEVEL_EVERY, MUSTER, NO_EDGE, stageAt, STAGES, type Edge, type StageDef } from '../data/campaign';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { ENCOUNTER, ENCOUNTERS } from '../data/encounters';
 import { FACTIONS, MAJORS } from '../data/factions';
@@ -21,6 +21,8 @@ import type { EncounterDef, FactionId, GameState, MajorId, Stage, WarriorState }
 export const stageOf = (s: GameState): StageDef => stageAt(s.progress);
 export const campaignLevel = (s: GameState) => Math.min(LEVEL_CAP, 1 + Math.floor(s.progress / LEVEL_EVERY));
 export const edgeOf = (s: GameState, f: FactionId): Edge => (f === s.player || f === 'neutral' ? NO_EDGE : EDGE[f] ?? EDGE_AGAINST[s.player] ?? NO_EDGE);
+/** The two beside the lord at the seat of a nation. */
+export const bodyguards = (s: GameState, f: MajorId) => MUSTER[f][Math.min(STAGES.length, stageOf(s).id + edgeOf(s, f).guard) as Stage].guard;
 const HELD = TERRITORY_IDS.filter((t) => TERRITORIES[t].owner !== 'neutral').length;
 /** Rounds that have passed, and how much of the open country the nations have divided among themselves at its highest. */
 export function advance(s: GameState) {
@@ -112,12 +114,12 @@ export function scatter(s: GameState, w: WarriorState, from: string) {
 const frontier = (s: GameState, t: string) => TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.owner[t]);
 /** Raises soldiers without asking what they cost: enough for the frontier and a field army. A nation that has hardly anyone left calls up everybody. */
 export function muster(s: GameState, f: MajorId) {
-  const st = stageOf(s), pool = MUSTER[f][st.id].soldiers, mine = territoriesOf(s, f), all = roster(s, f);
+  const st = stageOf(s), { soldiers: pool, guard } = MUSTER[f][st.id], mine = territoriesOf(s, f), all = roster(s, f);
   const want = mine.filter((t) => frontier(s, t)).length + P.fieldArmy, short = want - all.length;
   const n = Math.min(short, st.levy + edgeOf(s, f).levy + (all.length <= P.fieldArmy ? P.emergencyLevy : 0));
   for (let i = 0; i < n; i++) spawn(s, pick(s, pool), f);
   // Old hands of a lower stage are taught or relieved, a few each round.
-  const known = new Set([...pool, ...MUSTER[f][st.id].guard]);
+  const known = new Set([...pool, ...guard]);
   for (const w of shuffle(s, all.filter((x) => !isNamed(x.defId) && !known.has(x.defId))).slice(0, P.renewPerTurn)) {
     const share = hpShare(w);
     w.defId = pick(s, pool); w.hp = Math.max(1, Math.round(maxHpOf(w) * share));

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CARDS } from '../../data/cards';
 import { expToNext } from '../../data/config';
-import { FACTIONS } from '../../data/factions';
+import { CAPITAL_BONUS, FACTIONS } from '../../data/factions';
 import { growthHp, maxLevel } from '../../data/growth';
 import { TERRITORIES } from '../../data/territories';
 import { WARRIORS } from '../../data/warriors';
@@ -53,7 +53,7 @@ export function Result({ g }: { g: GameState }) {
         {r.exp.map((e) => <Sprite key={e.warriorId} id={g.warriors[e.warriorId].defId} size={96} />)}<span class="stamp">{seal}</span>
       </div>
       {r.eliminated && r.won && <p class="fanfare" style={{ '--c': FACTIONS[r.eliminated].color, '--d': FACTIONS[r.eliminated].dark }}><b>{FACTIONS[r.eliminated].name}、滅亡！</b>その全領地が我が国のものとなった。</p>}
-      {r.capitalBonus && <p class="fanfare bonus"><b>敵本拠を落とした恩恵</b><span><Icon n="flame" />気力 {p.energy}／合</span><span><Icon n="deck" />初期手札 {p.draw}枚</span><span><Icon n="mana" />霊力回復 {p.manaRegen}／合</span></p>}
+      {r.capitalBonus && r.eliminated && r.eliminated !== 'neutral' && <p class="fanfare bonus"><b>{CAPITAL_BONUS[r.eliminated].name}</b><strong>{CAPITAL_BONUS[r.eliminated].text}</strong><small>いまの自国</small><span><Icon n="flame" />気力 {p.energy}／合</span><span><Icon n="deck" />引く札 {p.draw}枚</span><span><Icon n="mana" />霊力回復 {p.manaRegen}／合</span></p>}
       {r.exp.length > 0 && <div class="exps">{r.exp.map((e, i) => <Learned key={e.warriorId} g={g} e={e} i={i} />)}</div>}
       <ul class="notes">
         {r.captured.length > 0 && <li class="good"><Icon n="seal" /><span>捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></span></li>}
