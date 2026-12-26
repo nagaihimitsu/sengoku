@@ -875,7 +875,7 @@ class Runner {
       if (strikes && type !== 'capture' && u.status.confuse > 0) u.status.confuse--;
       u.intent = null;
     }
-    for (const u of alive(b, 'enemy')) this.blast(u, 'ally', passive(u, 'battery'), '砲列');
+    for (const u of alive(b, 'enemy')) this.blast(u, 'ally', passive(u, 'battery'), habits(u).calls?.battery ?? '砲列');
     if (b.phase !== 'player') return;
     // Last, so that the blow the player saw announced is the blow that lands.
     for (const u of alive(b, 'enemy')) {
@@ -992,6 +992,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
       r.status(u, 'evade', leaderMod(battle, side, 'startEvade') + passive(u, 'evade') + own(u, 'selfEvade'));
       r.status(u, 'thorns', passive(u, 'thorns'));
       r.status(u, 'taunt', own(u, 'selfTaunt'));
+      for (const [mod, id] of [['startPoison', 'poison'], ['startWeak', 'weak'], ['startVuln', 'vuln'], ['startBleed', 'bleed']] as const) r.status(u, id, leaderMod(battle, side, mod));
       if (side === 'ally' && u.leader) r.status(u, 'focus', leaderMod(battle, side, 'startFocus'));
     }
     for (const u of alive(battle, other(side))) {
@@ -1134,8 +1135,10 @@ export function endTurn(b: BattleState, rng: HasRng): BattleEvent[] | null {
   return r.events;
 }
 
+/** Giving up counts as a defeat. In a labyrinth there is nowhere to run. */
+export const canRetreat = (b: BattleState) => b.kind !== 'dungeon';
 export function retreat(b: BattleState): void {
-  if (b.phase === 'player') b.phase = 'lost';
+  if (b.phase === 'player' && canRetreat(b)) b.phase = 'lost';
 }
 
 /** What a card, technique or item would do to one enemy, worked out on a copy of the battle. Null when chance decides. */

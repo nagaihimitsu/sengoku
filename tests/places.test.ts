@@ -93,25 +93,26 @@ describe('stories of places: rules', () => {
     expect(Sites.siteStatus(s, 'yu')).toBe('available');
     const w = G.guardOf(s, 'yu')!; G.assign(s, w.id, null);
     expect([Sites.siteStatus(s, 'yu'), Sites.visitSite(s, 'yu')]).toEqual(['dormant', false]);
-    G.assign(s, w.id, 'yu'); s.attacked = true;
+    G.assign(s, w.id, 'yu'); s.actions = 0;
     expect(Sites.visitSite(s, 'yu')).toBe(false);
-    s.attacked = false; s.owner.yu = 'red';
+    s.actions = 2; s.owner.yu = 'red';
     expect(Sites.visitSite(s, 'yu')).toBe(false);
     expect(Sites.siteStatus(s, 'n4')).toBe('none');
   });
-  it('spend the turn, happen once, and stay finished through saving, losing and retaking the land', () => {
+  it('cost one action, happen once, and stay finished through saving, losing and retaking the land', () => {
     let s = ready(game(), 'yu');
     expect(Sites.visitSite(s, 'yu')).toBe(true);
-    expect(G.canAttack(s, 'n19')).toBe(false);
+    expect([s.actions, G.canAttack(s, 'n19')]).toEqual([1, false]); // nothing else while the story is being told
     s = G.deserialize(G.serialize(s))!; // a reload in the middle of the story continues it
     expect([s.phase, Sites.siteStatus(s, 'yu')]).toEqual(['event', 'done']);
     expect(Sites.visitSite(s, 'yu')).toBe(false);
     expect(Sites.chooseOption(s, 0)).toBe(true);
     expect(Sites.chooseOption(s, 0)).toBe(false);
     expect(Sites.leaveSite(s)).toBe(true);
-    expect([s.phase, s.event, s.queue]).toEqual(['ai', null, ['red', 'yellow', 'black', 'neutral']]);
+    expect([s.phase, s.event, s.queue]).toEqual(['player', null, []]);
+    expect([s.actions, G.canAttack(s, 'n19')]).toEqual([1, true]); // and then the turn goes on
     s = G.deserialize(G.serialize(s))!;
-    G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.attacked = false;
+    G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.actions = 2;
     G.assign(s, G.reserves(s, 'blue')[0].id, 'yu');
     for (let i = 0; i < 30; i++) Sites.rollNotices(s);
     expect(Sites.siteStatus(s, 'yu')).toBe('done');
@@ -122,7 +123,7 @@ describe('stories of places: rules', () => {
       const s = ready(game(seed * 31), e.site), deck = s.deck.length;
       s.merchant.wins = -9; // keep the merchant away
       expect(Sites.visitSite(s, e.site)).toBe(true);
-      for (let i = 0; s.phase !== 'ai'; i++) {
+      for (let i = 0; s.phase !== 'player'; i++) {
         expect(i, `${e.site} ${choice}`).toBeLessThan(20);
         const st = s.phase === 'event' ? s.event!.stage : '';
         if (st === 'choose') expect(Sites.chooseOption(s, Math.min(choice, Sites.currentOptions(s).length - 1))).toBe(true);
@@ -176,7 +177,7 @@ describe('travelling merchant', () => {
   it('returns to the rivals’ turn after a defence, and to the story after a fight in one', () => {
     const s = game(); s.merchant.wins = 99;
     s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
-    G.startDefense(s, party(s, 'aomine')); settle(s, true); G.closeResult(s, null);
+    G.startDefense(s, G.reinforcements(s, 'aomine').slice(0, 2).map((w) => w.id)); settle(s, true); G.closeResult(s, null);
     expect(s.phase).toBe('shop'); Shop.leaveShop(s); expect(s.phase).toBe('ai');
     const t = ready(game(), 'yu'); t.merchant.wins = 99;
     Sites.visitSite(t, 'yu'); Sites.chooseOption(t, 2); Sites.startSiteFight(t, party(t, 'yu')); settle(t, true); G.closeResult(t, null);

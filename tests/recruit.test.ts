@@ -64,7 +64,7 @@ describe('recruiting', () => {
     const party = ['c_rounin', 'c_ao', 'c_kiba'].map((id) => G.recruit(s, id)!.id);
     let died: string | undefined;
     for (let i = 0; i < 80 && !died; i++) { // lose battles until one of them falls for good
-      s.phase = 'player'; s.attacked = false;
+      s.phase = 'player'; s.actions = 2;
       expect(G.startAttack(s, 'n19', party)).not.toBeNull();
       s.battle!.units.filter((u) => u.side === 'ally').forEach((u) => { u.state = 'down'; u.hp = 0; });
       s.battle!.phase = 'lost';

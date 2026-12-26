@@ -167,7 +167,7 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
   const click = (t: string | null) => (e: MouseEvent) => { e.stopPropagation(); if (!drag.current.moved && performance.now() - drag.current.ended > 350) onSelect((e.detail ? closest(e) : null) ?? t); };
 
   const reach = g.phase === 'player' ? G.targetsOf(g, g.player) : [], vacant = new Set(reach.filter((t) => G.isVacant(g, t)));
-  const targets = new Set(reach.filter((t) => vacant.has(t) || !g.attacked));
+  const targets = new Set(reach.filter((t) => vacant.has(t) || G.canAct(g)));
   const near = selected ? TERRITORIES[selected].adjacent : [], v = view.current;
   const attack = !!selected && targets.has(selected);
   return (
@@ -199,7 +199,7 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
           const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), story = siteStatus(g, t) === 'available', target = targets.has(t), own = f === g.player;
           return (
             <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${f} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${target ? 'target' : ''} ${taken.includes(t) ? 'taken' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
-              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${vacant.has(t) ? ' 手番なしで占領可能' : target ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}`}>
+              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${vacant.has(t) ? ' 行動なしで占領可能' : target ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}${siteStatus(g, t) === 'open' ? ' 迷宮あり' : ''}`}>
               {guard ? <span class="medal"><Face id={guard.defId} f={f} size={d.kind === 'castle' ? 46 : d.kind === 'landmark' ? 42 : 36} flip={!own} />{f !== 'neutral' && <Crest f={f} size={15} />}{target && <span class="sword"><Icon n="swords" /></span>}{G.hpShare(guard) < 1 && <HpBar w={guard} />}{story && <span class="emote">！</span>}</span>
                 : <span class={`medal empty ${own ? 'own' : ''} ${f === 'neutral' ? 'vacant' : ''}`}>{vacant.has(t) ? <Icon n="land" /> : target ? <Icon n="swords" /> : own ? '空' : ''}</span>}
             </button>
@@ -207,7 +207,7 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
         })}
         {TERRITORY_IDS.map((t) => { // names sit above every figure so that none is covered
           const d = TERRITORIES[t], f = g.owner[t], st = siteStatus(g, t);
-          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) || targets.has(t) ? 'near' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <Icon n="crown" />}{d.kind === 'landmark' && <Icon n="shrine" />}{d.name}{st !== 'none' && <u class={st}>{st === 'done' ? '✓' : st === 'available' ? '！' : '？'}</u>}</span></span>;
+          return <span key={t} aria-hidden="true" class={`label ${d.kind} ${selected === t ? 'on' : ''} ${near.includes(t) || targets.has(t) ? 'near' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}><span class="plate">{d.capital && <Icon n="crown" />}{d.kind === 'landmark' && <Icon n="shrine" />}{d.name}{st !== 'none' && <u class={st}>{st === 'done' ? '✓' : st === 'available' ? '！' : st === 'open' ? '迷' : '？'}</u>}</span></span>;
         })}
       </div>
       <div class="zoom" onClick={(e) => e.stopPropagation()}>

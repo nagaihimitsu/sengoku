@@ -401,6 +401,33 @@ f3('waboku', '和睦', 2, st('stun', 'all', 1), 'treaty', { plus: next('energy',
 f3('gekokujou', '下剋上', 2, { type: 'gouge', target: 'one', value: 40 }, 'usurper');
 f3('hisaku', '秘策', 1, { type: 'gamble', value: 2 }, 'secretplan', once);
 
+// =================================================================== 極: given up by the lords of the labyrinths alone. About twice what a rare card does, still one thing each
+const signature = c('free', 'legend'), l1 = c('sword', 'legend'), l2 = c('ninja', 'legend'), l3 = c('magic', 'legend'), l4 = c('gun', 'legend');
+signature('l_ootsunami', '沈み宮の大津波', 2, all(30), 'l_tsunami', { plus: st('weak', 'all', 2) });
+signature('l_tokiwatari', '潮時渡り', 1, { type: 'echo', what: 'any', value: 3 }, 'l_tide', once);
+signature('l_shintetsu', '神鉄の大槌', 2, one(48, { pierce: true }), 'l_hammer');
+signature('l_meifu', '冥府の門', 2, st('doom', 'all', 38), 'l_hellgate');
+
+l1('l_ichinotachi', '一の太刀', 2, one(28, { first: true }), 'l_onecut');
+l1('l_shura', '修羅道', 1, stance('kenkiTurn', 5), 'l_shura', once);
+l1('l_chizakura', '血桜', 1, stance('attackHeal', 3), 'l_bloodcherry', once);
+l1('l_gorin', '五輪の太刀', 2, one(9, { hits: 5 }), 'l_fiverings');
+
+l2('l_senbon', '千手観音の構え', 1, stance('turnStar', 3), 'l_thousandhands', once);
+l2('l_oboro', '朧月夜', 2, st('evade', 'allies', 2), 'l_hazymoon', once);
+l2('l_yamata', '蛇毒・八岐', 2, st('poison', 'all', 9), 'l_eightvenom');
+l2('l_kagemai', '影の舞', 1, one(6, { per: 'cards' }), 'l_shadowdance');
+
+l3('l_kaibyaku', '天地開闢', 1, all(52), 'l_genesis', { mana: 100 });
+l3('l_yomotsu', '黄泉比良坂', 1, { type: 'amplify', target: 'all', status: 'doom', times: 2 }, 'l_yomotsu', once);
+l3('l_amaterasu', '天照の加護', 1, stance('manaRegen', 50), 'l_sunblessing', once);
+l3('l_shikigami_ou', '式神王', 2, stance('shikiBonus', 5), 'l_shikiking', once);
+
+l4('l_ikazuchi', '神鳴りの巨砲', 3, cannon(58), 'l_thundergun');
+l4('l_mugen', '尽きぬ弾倉', 1, stance('loadTurn', 4), 'l_endlessammo', once);
+l4('l_ryuugan', '龍眼の一弾', 1, one(38, { pierce: true }), 'l_dragoneye', fires(3));
+l4('l_hyappatsu', '百発百中', 2, stance('gunBonus', 5), 'l_bullseye', once);
+
 // =================================================================== made by other cards: gone after use
 c('ninja', 'token')('t_shuriken', '手裏剣', 0, one(5), 'star');
 
@@ -432,9 +459,11 @@ const RARITIES = ['common', 'uncommon', 'rare'];
 export const POOL = list.filter((d) => RARITIES.includes(d.rarity));
 export const FREE_POOL = POOL.filter((d) => d.school === 'free');
 export const poolOf = (school: School) => POOL.filter((d) => d.school === school);
+/** 極: in nobody's pool and no nation's book. */
+export const LEGENDS = list.filter((d) => d.rarity === 'legend');
 export const CURSES = list.filter((d) => d.school === 'curse');
 /** The nations' whole books of about 75 cards each, starting cards included. */
-export const bookOf = (f: MajorId) => list.filter((d) => d.school === SCHOOL_OF[f] && d.rarity !== 'token');
+export const bookOf = (f: MajorId) => list.filter((d) => d.school === SCHOOL_OF[f] && d.rarity !== 'token' && d.rarity !== 'legend');
 export const isX = (d: CardDef) => ('per' in d.effect && ['energy', 'mana', 'kenki'].includes(d.effect.per!)) || (d.effect.type === 'damage' && d.effect.flurry === true);
 /** Cards that get in the way: states and curses. */
 export const isJunk = (d: CardDef) => d.school === 'status' || d.school === 'curse';

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CARDS } from '../../data/cards';
 import { expToNext } from '../../data/config';
+import { DUNGEONS } from '../../data/dungeons';
 import { CAPITAL_BONUS, FACTIONS } from '../../data/factions';
 import { growthHp, maxLevel } from '../../data/growth';
 import { TERRITORIES } from '../../data/territories';
@@ -37,8 +38,8 @@ function Learned({ g, e, i }: { g: GameState; e: BattleResult['exp'][number]; i:
 export function Result({ g }: { g: GameState }) {
   const r = g.result!, [card, setCard] = useState<string | null>(null), [relic, setRelic] = useState<string | null>(null);
   const choice = r.capitalBonus && r.relics.length > 0, offers = r.cards.length > 0 || choice;
-  const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name, place = r.territory ? TERRITORIES[r.territory].name : '';
-  const title = r.kind === 'event' ? (r.won ? `${place}で勝利！` : `${place}で敗れた…`) : r.kind === 'boss' ? (r.won ? '天魔、討伐！' : '敗北…') : r.won ? (r.kind === 'offense' ? `${place}を制圧！` : `${place}を守り抜いた！`) : r.kind === 'offense' ? '攻略失敗…' : `${place}を失った…`;
+  const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name, place = r.territory ? TERRITORIES[r.territory].name : '', deep = g.dungeon ? DUNGEONS[g.dungeon.site] : null, lord = g.dungeon?.stage === 'boss';
+  const title = deep ? (r.won ? (lord ? `「${deep.name}」の主を討った！` : '道は開けた！') : '力尽きた…') : r.kind === 'event' ? (r.won ? `${place}で勝利！` : `${place}で敗れた…`) : r.kind === 'boss' ? (r.won ? '天魔、討伐！' : '敗北…') : r.won ? (r.kind === 'offense' ? `${place}を制圧！` : `${place}を守り抜いた！`) : r.kind === 'offense' ? '攻略失敗…' : `${place}を失った…`;
   const p = G.params(g), bag = useBelongings(g);
   useEffect(() => { if (r.exp.some((e) => e.levels)) { const t = setTimeout(() => sfx('level'), 500); return () => clearTimeout(t); } }, []);
   const done = (c: string | null, x: string | null = null) => {
@@ -51,12 +52,13 @@ export function Result({ g }: { g: GameState }) {
   const seal = r.kind === 'defense' ? (r.won ? '守' : '落') : r.won ? (r.kind === 'offense' ? '制圧' : '勝利') : '敗北';
   return (<>
     <Modal title={title} wide kind={`spoils ${r.won ? 'won' : 'lost'}`} foot={offers ? <><Btn onClick={() => done(null)}>{choice ? '何も取らずに進む' : '札を取らずに進む'}</Btn><Btn kind="primary" snd="stamp" disabled={!card && !relic} onClick={() => done(card, relic)}>{card && relic ? '札と宝を得る' : relic ? 'この宝を得る' : 'この札を得る'}</Btn></> : <Btn kind="primary" onClick={() => done(null)}>進む</Btn>}>
-      <div class={`verdict ${r.won ? 'won' : 'lost'}`} aria-hidden="true" style={{ '--scene': `url("${sceneUrl(r.territory ? TERRITORIES[r.territory].terrain : 'heaven')}")` }}>
+      <div class={`verdict ${r.won ? 'won' : 'lost'}`} aria-hidden="true" style={{ '--scene': `url("${sceneUrl(deep?.terrain ?? (r.territory ? TERRITORIES[r.territory].terrain : 'heaven'))}")` }}>
         {r.exp.map((e) => <Sprite key={e.warriorId} id={g.warriors[e.warriorId].defId} size={96} />)}<span class="stamp">{seal}</span>
       </div>
       {r.eliminated && r.won && <p class="fanfare" style={{ '--c': FACTIONS[r.eliminated].color, '--d': FACTIONS[r.eliminated].dark }}><b>{FACTIONS[r.eliminated].name}、滅亡！</b>その全領地が我が国のものとなった。</p>}
       {r.capitalBonus && r.eliminated && r.eliminated !== 'neutral' && <p class="fanfare bonus"><b>{CAPITAL_BONUS[r.eliminated].name}</b><strong>{CAPITAL_BONUS[r.eliminated].text}</strong><small>いまの自国</small><span><Icon n="flame" />気力 {p.energy}／合</span><span><Icon n="deck" />引く札 {p.draw}枚</span><span><Icon n="mana" />霊力回復 {p.manaRegen}／合</span></p>}
       {r.exp.length > 0 && <div class="exps">{r.exp.map((e, i) => <Learned key={e.warriorId} g={g} e={e} i={i} />)}</div>}
+      {deep && !r.won && <p class="note">三人は地上へ担ぎ出された。見つけた階段も、得た宝も、そのまま残る。</p>}
       <ul class="notes">
         {r.captured.length > 0 && <li class="good"><Icon n="seal" /><span>捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></span></li>}
         {r.gold !== 0 && <li class={r.gold > 0 ? 'good' : 'bad'}><Icon n="gold" /><span>{r.gold > 0 ? `金${fmt(r.gold)}を得た` : `金${fmt(-r.gold)}を盗まれた`}</span></li>}

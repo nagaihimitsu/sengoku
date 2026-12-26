@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARDS } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { traitsAt } from '../data/growth';
+import { DUNGEONS } from '../data/dungeons';
 import { ITEMS } from '../data/items';
 import { SHIKI } from '../data/shiki';
 import { TERRITORIES } from '../data/territories';
-import { cardTags, describeEffects, describeLeader, PASSIVE_TEXT, STATUS_INFO, type Real } from '../data/text';
+import { cardTags, describeEffects, describeLeader, PASSIVE_TEXT, STATUS_INFO, traitName, type Real } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import * as B from '../engine/battle';
 import { finishBattle, itemSlots } from '../engine/strategy';
@@ -260,7 +261,7 @@ export function BattleScreen({ g }: { g: GameState }) {
   const unitView = (u: Unit) => {
     const s = snap?.[u.index] ?? u, enemy = u.side === 'enemy', big = isBig(WARRIORS[s.defId].sprite), form = enemy && !busy ? B.nextPhase(b, u) : null;
     const targetable = !!aim && (aim === 'enemy') === enemy && u.state === 'up' && !busy, t = B.techniqueOf(u), ready = !enemy && !busy && B.canUseTechnique(b, u);
-    const it = u.intent, move = B.moveOf(u), trait = enemy ? B.habits(u).passive ?? {} : {}, blow = move?.effects.find((x) => x.type === 'damage'), aimAt = B.preyOf(b, u);
+    const it = u.intent, move = B.moveOf(u), form0 = enemy ? B.habits(u) : null, trait = form0?.passive ?? {}, blow = move?.effects.find((x) => x.type === 'damage'), aimAt = B.preyOf(b, u);
     const f = enemy && plan && u.state === 'up' ? B.foresee(b, plan, u.index) : null, fore = f && (f.loss || f.blocked || f.down) ? f : null, share = s.hp / s.maxHp;
     return (
       <div key={u.index} data-u={u.index} class={`unit ${u.side} s${u.index % 3} ${s.state} ${targetable ? 'aim' : ''} ${hover === u.index ? 'hot' : ''} ${ready && !sel ? 'ready' : ''} ${sel?.kind === 'tech' && sel.index === u.index ? 'casting' : ''} ${big ? 'big' : ''} ${u.fled ? 'fled' : ''} ${s.block > 0 ? 'walled' : ''}`}
@@ -276,7 +277,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           <div class="nm">{u.leader && <i>将</i>}<span>{shortName(WARRIORS[s.defId].name)}</span><small>Lv{u.level}</small>{!enemy && <button type="button" class="q" aria-label={`${u.name}の詳細`} onClick={() => { sfx('open'); setInfo(u.index); }}>？</button>}</div>
           <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share <= 0.25 ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、構えを変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
           <div class="sts">{STATUS_IDS.filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
-            {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{PASSIVE_TEXT[k].name}</span>)}</div>
+            {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{traitName(form0!, k)}</span>)}</div>
           {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>霊{B.techniqueCost(b, u)}</b></button>}
           {enemy && !busy && B.canCapture(b, u) && <button type="button" class="capbtn" onClick={() => act(() => B.attemptCapture(b, u.index, g))}><Icon n="seal" />捕縛 {B.captureChance(u.hp)}%</button>}
         </div>
@@ -292,12 +293,12 @@ export function BattleScreen({ g }: { g: GameState }) {
   return (
     <main class={`battle ${phone ? 'phone' : ''} ${busy ? 'busy' : ''} ${b.kind}`} ref={field}>
       <div class="bhead">
-        <p class="where"><b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : '最終決戦'}</b><span class="round">第{hud.turn}合</span></p>
+        <p class="where"><b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : b.kind === 'dungeon' ? `${DUNGEONS[b.territory!].name}　${g.dungeon!.stage === 'boss' ? '主の間' : `地下${g.dungeons[b.territory!].floor}階`}` : '最終決戦'}</b><span class="round">第{hud.turn}合</span></p>
         {phone && belt}
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
         <RecruitButton />
         <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
-        <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn>
+        {B.canRetreat(b) ? <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn> : <span class="noway" title="迷宮の戦からは退けない">退路なし</span>}
       </div>
       <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
         {b.units.map(unitView)}
@@ -357,7 +358,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           <p>撤退は敗北として扱われます。{b.kind === 'defense' && `${place}は敵の手に落ちます。`}</p>
         </Modal>
       )}
-      <div class="doors" aria-hidden="true"><i /><i /><b>{b.kind === 'defense' ? '守' : b.kind === 'boss' ? '天' : '出陣'}</b></div>
+      <div class="doors" aria-hidden="true"><i /><i /><b>{b.kind === 'defense' ? '守' : b.kind === 'boss' ? '天' : b.kind === 'dungeon' ? '迷宮' : '出陣'}</b></div>
     </main>
   );
 }

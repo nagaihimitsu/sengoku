@@ -13,7 +13,7 @@ npm run dev        # development server (open the printed URL)
 npm run build      # type-check and build to dist/
 npm run preview    # serve the build
 npm test           # rule tests, including whole automated campaigns
-npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH)
+npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=depths,items runs only those parts)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
 npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck style is worth (append a nation to measure only that one)
 ```
@@ -23,17 +23,19 @@ npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fi
 ## How to play
 
 1. Choose the red, blue, yellow or black nation. Losing your capital (marked 本拠) ends the game.
-2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing vermilion ring and crossed swords can be attacked, **once per turn**. Land that belongs to nobody and has no guard can be occupied from next door **without using the turn**; the rival nations do the same.
-3. Station one warrior per territory. They change its income and lead its defence, and may join an attack on a place next door; whoever returns takes up the post again. A territory without a warrior standing on it falls without a battle. The bar at the lower edge of the map shows who has no post.
+2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing vermilion ring and crossed swords can be attacked. Land that belongs to nobody and has no guard can be occupied from next door for free; the rival nations do the same.
+   A turn has **two actions** (行動, shown at the top of the map), and one more for every rival capital you have taken. An attack, a story or a descent into a labyrinth, and developing a territory (開発: more income and a stronger start in defence, three steps) cost one each, in any order. Everything else is free. Unspent actions are lost; they are refilled when your next turn begins.
+3. Station one warrior per territory. They change its income and lead its defence. When a place is attacked, **two of those stationed right beside it** come to help and nobody else, so it matters who stands next to whom; foot soldiers fill the gaps. Rivals defend by another rule: every place of theirs has three defenders of its own, whom an attack next door neither weakens nor calls. The stationed may join an attack on a place next door; whoever returns takes up the post again. A territory without a warrior standing on it falls without a battle. The bar at the lower edge of the map shows who has no post.
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
    On a phone or tablet, touching a card or a warrior first shows what it does in large type. Then press 「使う」, touch the card again, or push it up and let go; cards with a target go on the glowing enemy or friend. Slide sideways to leaf through the hand.
    The round medallions are **consumable items** (道具), kept apart from the deck, three at most. Use one at any moment of your turn: it costs neither energy nor mana, does not count as a card, and is gone afterwards.
    HP carries over between battles, won or lost. Everyone regains 20% of their maximum when a full turn ends, so rotate your warriors.
 5. An enemy at 10 HP or lower can be captured (one attempt per battle turn). Captives join you if you win.
-6. The territory panel shows who you will face and how to deal with them. Winning offers one card and some gold. The first capture of a castle or landmark also yields a relic, and a rival capital a choice of three treasures, each strong but with a drawback. Battles and stories together give at most one new card per full turn; cards bought from the merchant are separate.
+6. The territory panel shows who you will face and how to deal with them. Winning offers one card and some gold. The first capture of a castle or landmark also yields a relic, and a rival capital a choice of three treasures, each strong but with a drawback. Battles and stories together give at most one new card per full turn; cards bought from the merchant or carried out of a labyrinth are separate.
 7. Taking a rival capital gives you all of that nation's land and something of its art for good: red +1 energy, blue +2 cards drawn, yellow +40 mana, each per battle turn, and black a bombardment of 8 on all enemies at the start of every battle turn.
    The world grows more dangerous in four stages, whichever nation you attack first and whether you attack or wait. The button above the map shows the present stage and how far off the next one is.
-8. A 「！」 over one of your stationed warriors means their castle, landmark or pagoda has a story to tell. Tap the warrior to visit: this uses the turn, and each place tells its story once.
+8. A 「！」 over one of your stationed warriors means their castle, landmark or pagoda has a story to tell. Tap the warrior to visit: this uses one action, and each place tells its story once.
+   Four castles hide more than one story. Leave someone stationed there after the first, and one day they may notice a way down: see [Labyrinths](#labyrinths).
 9. After a won battle and its rewards, a travelling merchant may appear with cards of your nation, a separate shelf of colourless cards, consumable items, relics and a paid card removal. Items also turn up after won battles, in stories and in vacant land you occupy. With more than fit on the belt, you choose what to leave behind.
 10. 募兵 (recruiting) is open from every screen. It offers people of your own nation and people without a lord for gold, one of each kind at a time. Nobody who belongs to a rival nation can be hired. Named warriors are never for hire; capture them.
 11. 図鑑 (title screen and 設定) lists every card, relic, item, enemy and term.
@@ -51,6 +53,8 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `src/engine/strategy.ts` | Turns, conquest, economy, progression, rewards, saves |
 | `src/engine/ai.ts` | The world without the player: progress of the campaign, rival nations, independent groups |
 | `src/engine/sites.ts` | Stories of places: noticing, visiting, choices, consequences |
+| `src/engine/dungeon.ts` | Labyrinths: discovery, the party, steps, chests, stairs, lords, what is remembered |
+| `src/data/dungeons/` | The four labyrinths, one file each: floors, groups, traps, events, lord. `tale-kit.ts` has the words their stories are written with |
 | `src/engine/shop.ts` | The travelling merchant: arrival, stock, prices, card removal |
 | `src/engine/legacy.ts` | The formulas of older saves, used only to upgrade them |
 | `src/data/growth.ts` | What each warrior gains with their level: traits, paths, technique, last ability |
@@ -83,9 +87,10 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 | 参 妖魔跳梁 | 20 | Elites who disrupt cards, six generals | 白狐, 黒河童, 獄卒鬼, 千疋狼, ... | A third form at 50% |
 | 肆 天下争乱 | 32 | Legends of the nation, all generals, two sieges a turn | 天狐, 地獄河童, 大嶽丸, 八岐ノ大蛇, ... | A fourth form at 25% |
 
+- **Early raids**: a lord is two levels ahead of the usual in the first stage and one in the second (`lead`), because a captured seat is worth one more action a turn for good.
 - **No jumps**: generals arrive one a turn, two soldiers a turn are replaced, and the groups of the open country grow up one by one. Levels rise by one for four points of progress, up to 12 for people without a name.
 - **Lords** (`phases` in `foes.ts`): red cuts back after every third attack card, blue calls shadow clones and spoils the hand, yellow summons, curses and hides behind a barrier, black fires on everyone every turn and calls gunners. A blow never goes past the point at which a form begins, so a form cannot be skipped. A lord always holds the seat of the nation, with the best two guards of the stage beside him.
-- **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. Early in a campaign the bot takes its castle in 4 to 50% of the attempts, those of the others in 63 to 100%. Whoever plays it meets rivals one level higher (`EDGE_AGAINST`).
+- **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. Early in a campaign a fresh party of the bot takes its castle in 50 to 85% of the attempts; red and yellow do better at the seats of the others, and only the black party fails at the red one. `EDGE_AGAINST` evens out the four nations: rivals are a level higher for whoever leads blue, and a level lower for red.
 
 ## The other nations
 
@@ -94,6 +99,26 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 - **Mercy**: the guarded places of the player are attacked at most once a turn by all rivals together (twice in the last stage), and in the first two stages the next turn is quiet.
 - **War among the others** decides who holds the land and nothing else. Nobody is wounded, killed or captured, so waiting does not wear a rival down.
 - **Independent groups** share one action a turn. They go for the player's places in reach first, the unguarded and weakly held before the strong, and turn on a rival only when none is in reach. A group driven out settles on vacant land later.
+
+## Labyrinths
+
+Under four of the neutral castles lies a labyrinth of five floors. They are optional: nothing in the campaign needs them. `dungeon.ts` holds the rules, everything else is data. Battles, stories, wounds, cards, relics and items are those of the rest of the game.
+
+| Castle | Labyrinth | What it is | Traps and dangers | Lord |
+| --- | --- | --- | --- | --- |
+| 蒼海城 | 沈み宮 | A drowned palace whose guards never left their posts | Water, poison, songs that steal energy and mana | 海若, a crowned octopus. While its arms last, wounds are halved; after the ebb comes a double wave |
+| 汐見城 | 潮待ちの岩戸 | Sea caves of a storm cult, where the tide decides the way | Tides, thunder, masks and omens | 凪, the priestess of the storm. Thunder strikes every turn, and in the end she dodges whatever comes after the fifth card |
+| 黒鉄山城 | 封じ炉 | A sealed forge in which machines work on without a master | Fire, pistons, clockwork that winds up for a double blow | 大鑪, a smith god. No blow bites deep into his armour, until it melts and the bare furnace burns everyone |
+| 骸城 | 黄泉下り | A stair to the dead below a fallen castle | Doom, curses that go home with you, the dead who rise again | 無明, who tolls doom, calls the dead back from their graves, buries cards and gets up once more |
+
+- **Finding one**: the castle's first story must have been told and someone must be stationed there. At the start of each turn the chance is 30%, and 15 points more for every turn they stay. The 「！」 then leads to a second story, which costs one action like any other and opens the way for good. A first descent in the same turn is free.
+- **The party**: exactly three, from those without a post, in the castle or right beside it. They are the warriors themselves, with their wounds. Whoever walks ahead leads the fights. Between two steps medicine can be used.
+- **A step** brings stairs 40%, enemies 30%, a chest, a trap or an event 10% each. After two other things on a floor the next step is always the stairs; the count starts anew on the next floor. These odds are fixed (`CONFIRMED`).
+- **Fights** have no retreat. A won one leaves something that heals in 45% of the cases (above ground about 4%). After a defeat the party is back on the map with the usual consequences, and the enemy waits where it was.
+- **Chests**: every second one is a monster that has to be beaten first. One thing can be taken: an item, a common relic, or one of three rare cards.
+- **Traps and events**: five traps and ten events in each, forty events in all, told by `sites.ts` like the stories above ground. The hint tells what a choice is like, not how it ends. No event comes twice in a campaign.
+- **Stairs**: go on, or go home with everything found. The next visit starts at the last staircase. Floors, chests and events are never played again, because all of it is written into `GameState.dungeons` the moment it happens.
+- **The lord** waits behind the fifth staircase and can be challenged again after a defeat. The hoard is taken once: a relic that exists nowhere else, or one of three cards of the rarity 極.
 
 ## Interface
 
@@ -120,15 +145,16 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | 砲術 (black) | 75 | Ammunition that is fired and loaded, powder for one heavy shot, piercing balls, bursts, volleys, cannons that go off on a later turn |
 | 無色 (colourless) | 37 | For every nation: borrowed cards, bribery, dice, delayed energy, a new commander, ... |
 | 状態札 / 呪い札 | 7 / 9 | States last for one battle; curses stay in the deck |
-| Relics | 96 | 22 of them feed the cards of one nation and turn up only for it. 25 common, 27 uncommon, 17 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories |
+| Relics | 100 | 22 of them feed the cards of one nation and turn up only for it. 25 common, 27 uncommon, 17 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories, 4 from the lords of the labyrinths |
 | Consumable items | 50 | 38 for every nation and 3 for each nation alone, in seven kinds: medicine, fire and poison, tools of the ninja, charms, things of war, books and letters, energy and mana |
-| Stories | 40 | Each happens once per campaign |
+| 極 cards | 20 | Four for each nation and four colourless ones, outside the 75 and 37; only from the lords of the labyrinths |
+| Stories | 40 + 44 | 40 at the places of the map; four second stories and forty events in the labyrinths, with twenty traps. Each story and event happens once per campaign |
 | Recruits | 37 | Ordinary people, modest but each with a technique of their own: 25 without a nation, 5 of them spirits, and 3 of each nation. Spirits ask for a fraction of the salary (`yokaiSalaryPct`) |
 | Named warriors | 58 | 7 of red, blue and yellow each, 9 of black, 28 without a nation. Only by capture, apart from those you start with |
 | Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
-Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
+Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn, developing and both ways of defending; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
 
 ## Cards
 
@@ -150,7 +176,7 @@ Some cards stop to ask for cards (`BattleState.choice`); nothing else can be don
 
 Stories, merchant and recruiting are separate systems that share only gold, cards, relics and items.
 
-- **Stories** (`sites.ts`): 40 in all, at the castles, landmarks and other notable spaces. A place is marked done the moment it is visited, and this is saved, so reloading, losing or retaking it never repeats the story. Name plates show ？ untold, ！ available, ✓ done. Consequences are applied one at a time from a saved queue; the visit ends the player's turn.
+- **Stories** (`sites.ts`): 40 in all, at the castles, landmarks and other notable spaces. A place is marked done the moment it is visited, and this is saved, so reloading, losing or retaking it never repeats the story. Name plates show ？ untold, ！ available, ✓ done. Consequences are applied one at a time from a saved queue; a visit costs one action.
 - **Merchant** (`shop.ts`): rolled once in `closeResult`, after a fought and won battle's card reward, never after a defeat, a bloodless capture or the final battle. The saved `shop.next` phase says where play resumes.
 - **Consumable items** (`items.ts`, `GameState.items`): a list of their own, never part of the deck and outside the limit of one new card a turn. A battle works on a copy (`BattleState.items`), and what was used is gone whoever wins. Item damage is exactly the number written: no bonus, no 会心, nobody dodges it, only block stands in its way. An item that would do nothing is refused and stays on the belt (`itemRefusal`). Effects are the same kind of data as those of cards; `Runner.consume` works through them and waits when the player has to choose a card.
 - **Recruiting** (`strategy.ts`): people marked `recruit` in `warriors.ts`; `home` ties them to a nation, and `recruitsOf` leaves out those of the rivals. The price is computed from the abilities they join with. Whether a kind is available is derived from the current roster, so a death or other loss reopens it without extra bookkeeping. They cannot be captured. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
@@ -175,10 +201,13 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Recovery | 20% of maximum HP per full turn for every warrior of every nation, stationed or not (`recoveryPct`) |
 | Beaten down but alive | 1 HP |
 | Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
-| Enemies in player battles | 2.2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: it wins 9 to 13 of 16 campaigns, depending on the nation |
+| Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
+| Developing | Three steps, each +200 basic income and +4 block for the defenders. Costs no gold. Losing the place costs one step |
+| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 11 with red, 16 with black and 23 with blue and yellow, mostly between turns 20 and 60 |
+| Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
-| Defence helpers | May come from other territories (only offence is restricted) |
+| Defence | Whoever defends a place of the player starts with 6 block (`homeBlock`), more if it is developed. A neighbour with deep wounds is not forced to come. The two beside a rival's guard are two levels below them (`garrisonLag`) |
 | Landmarks | Which places count, their bonuses and guardians; auto-resolved AI battles ignore the bonuses |
 | Rival nations | Do not attack on turn 1. All amounts of the four stages (`campaign.ts`), chances and thresholds of the AI (`config.ts`) |
 | Capital bonuses | `CAPITAL_BONUS` in `factions.ts` |

@@ -9,6 +9,7 @@ import { WARRIORS } from '../../data/warriors';
 import { startSiteFight } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState, WarriorState } from '../../engine/types';
+import { Neighbours } from '../acts';
 import { Btn, Chip, Icon, Modal } from '../kit';
 import { useMuster } from '../muster';
 import { strongest } from '../order';
@@ -29,18 +30,18 @@ export function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClos
 }
 interface PartyProps {
   g: GameState; title: string; pool: WarriorState[]; size: number; /** fewer than `size` will do from this many on */ least?: number; fixed?: WarriorState; note?: string; boss?: boolean;
-  foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; onGo: (ids: string[]) => void; onClose?: () => void; onRest?: () => void;
+  foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; /** what the button says once enough have been chosen */ go?: preact.ComponentChildren; /** laid between the chosen and the list */ extra?: preact.ComponentChildren; onGo: (ids: string[]) => void; onClose?: () => void; onRest?: () => void;
 }
 /** Who goes to battle. The enemy above, the own three below, everybody available underneath. */
-export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss, intro, foes, onGo, onClose, onRest }: PartyProps) {
+export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss, intro, foes, go, extra, onGo, onClose, onRest }: PartyProps) {
   const need = Math.min(size, pool.length), enough = Math.min(need, least ?? need), { shown, bar } = useMuster(g, pool);
-  const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (least === undefined ? 0 : Number(!!a.territory) - Number(!!b.territory)) || strongest(a, b)).slice(0, enough).map((w) => w.id));
+  const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (fixed ? Number(G.hpShare(a) < P.deepWound) - Number(G.hpShare(b) < P.deepWound) : least === undefined ? 0 : Number(!!a.territory) - Number(!!b.territory)) || strongest(a, b)).slice(0, enough).map((w) => w.id));
   const picked = ids.map((id) => pool.find((w) => w.id === id)!).filter(Boolean), party = fixed ? [fixed, ...picked] : picked;
-  const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < P.deepWound), leaving = least === undefined ? [] : picked.filter((w) => w.territory);
+  const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < P.deepWound), leaving = least === undefined || fixed ? [] : picked.filter((w) => w.territory);
   const toggle = (id: string) => setIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length < need ? [...o, id] : [...o.slice(0, -1), id]));
   const band = foe?.guard ? G.bandOf(foe.guard) : null;
   return (
-    <Modal title={title} wide kind="muster" onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}{onRest && <Btn icon="rest" onClick={onRest}>1ターン休む</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
+    <Modal title={title} wide kind="muster" onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}{onRest && <Btn icon="rest" onClick={onRest}>1ターン休む</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
       {boss && <div class="omen"><Sprite id="tenma" size={144} /><p>諸国を平らげ、天下は統一された。<br />その時、天が裂け、異形の神が舞い降りる。<br /><b>天魔アマツカミを討て。</b></p></div>}
       {intro && <p class="story">{intro}</p>}
       <div class="ranks">
@@ -60,17 +61,19 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss
           </div>
           {hurt.length > 0 && <p class="bad alarm"><Icon n="skull" /><span>深手を負っている：{hurt.map((w) => WARRIORS[w.defId].name).join('、')}。このまま戦うと、力尽きて討死するおそれがある。</span></p>}
           {leaving.length > 0 && <p class="alarm leaving"><Icon n="castle" /><span>持ち場を離れて出陣：{leaving.map((w) => `${WARRIORS[w.defId].name}（${TERRITORIES[w.territory!].name}）`).join('、')}。無事に戻れば、また持ち場に着く。</span></p>}
-          {note && <p class="note">{note}</p>}{bar}
+          {extra}{note && <p class="note">{note}</p>}{pool.length > 0 && bar}
           <div class="wlist">{shown.map((w) => <WarriorRow key={w.id} w={w} on={ids.includes(w.id)} badge={!fixed && ids[0] === w.id ? '大将' : ids.includes(w.id) ? '選択' : ''} onClick={() => toggle(w.id)} />)}</div>
         </div>
       </div>
     </Modal>
   );
 }
+/** Only those stationed right beside a place can reach it in time; the guard of the place leads. */
 export function Defense({ g }: { g: GameState }) {
-  const p = g.pending!, guard = G.guardOf(g, p.territory)!;
-  return <PartyModal g={g} title={`${TERRITORIES[p.territory].name}を守れ！`} fixed={guard} size={CONFIRMED.partySize - 1} foe={{ f: p.attacker, guard: g.warriors[p.party[0]] }} note={`${FACTIONS[p.attacker].name}が攻めてきた。守将が大将となる。加勢する2人を選べ。他の領地の守将も駆けつけられる。`}
-    pool={G.roster(g, g.player).filter((w) => w.id !== guard.id)} onGo={(ids) => beginBattle(G.startDefense(g, ids))} />;
+  const p = g.pending!, t = p.territory, guard = G.guardOf(g, t)!, help = G.reinforcements(g, t), due = G.reinforcementsDue(g, t), walls = G.wallsOf(g, t);
+  return <PartyModal g={g} title={`${TERRITORIES[t].name}を守れ！`} fixed={guard} size={CONFIRMED.partySize - 1} least={due} pool={help} foe={{ f: p.attacker, guard: g.warriors[p.party[0]] }} go="守りの戦を始める" onGo={(ids) => beginBattle(G.startDefense(g, ids))}
+    extra={<div class="adj"><small>{TERRITORIES[t].name}の隣　加勢できるのは、ここに守将として詰めている者だけ</small><Neighbours g={g} t={t} /></div>}
+    note={`${FACTIONS[p.attacker].name}が攻めてきた。守将${WARRIORS[guard.defId].name}が大将となる。${help.length ? `隣から駆けつける者を${CONFIRMED.partySize - 1}人まで選べ。` : '隣に守将がいないため、誰も駆けつけられない。'}${help.length < CONFIRMED.partySize - 1 || due < Math.min(help.length, CONFIRMED.partySize - 1) ? '足りない分は足軽が補う。' : ''}地の利${G.builtUp(g, t) ? 'と開発の備え' : ''}で、三人とも防壁${walls}で始まる。`} />;
 }
 export function SiteFight({ g }: { g: GameState }) {
   const e = g.event!, x = e.todo[0], guard = G.guardOf(g, e.site)!;

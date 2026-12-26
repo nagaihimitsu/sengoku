@@ -75,36 +75,41 @@ describe('assignment and attack', () => {
     expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull();
     expect(s.battle!.units.length).toBe(6);
   });
-  it('allows only adjacent targets, once per turn', () => {
+  it('allows only adjacent targets, and as many sorties as there are actions', () => {
     const s = game();
     expect(G.startAttack(s, 'kinrei', ids(s))).toBeNull();
     G.startAttack(s, 'n19', ids(s));
     settle(s, false); G.closeResult(s, null);
-    expect(s.phase).toBe('player');
+    expect([s.phase, s.actions]).toEqual(['player', 1]);
+    expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull();
+    settle(s, false); G.closeResult(s, null);
+    expect(s.actions).toBe(0);
     expect(G.startAttack(s, 'n19', ids(s))).toBeNull();
   });
   it('winning transfers the territory; an undefended one falls without battle', () => {
     const s = game();
     G.startAttack(s, 'n19', ids(s)); settle(s, true);
     expect(s.owner.n19).toBe('blue');
-    const u = game(); // land of another nation: no battle either, but marching in is the turn's attack
+    const u = game(); // land of another nation: no battle either, but marching in is an action
     G.guardOf(u, 'n19')!.territory = null; u.owner.n19 = 'red';
     G.startAttack(u, 'n19', []);
-    expect([u.owner.n19, u.battle, u.attacked]).toEqual(['blue', null, true]);
+    expect([u.owner.n19, u.battle, u.actions]).toEqual(['blue', null, 1]);
   });
 });
 
 describe('defence', () => {
+  const near = (s: GameState, n = 2) => G.reinforcements(s, 'aomine').slice(0, n).map((w) => w.id);
   const invade = (s: GameState) => { s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane', 'tsubame', 'rasetsu'] }; };
   it('makes the stationed warrior the leader and needs two helpers', () => {
     const s = game(); invade(s);
-    expect(G.startDefense(s, ids(s, 1))).toBeNull();
-    G.startDefense(s, ids(s, 2));
+    expect(G.startDefense(s, near(s, 1))).toBeNull();
+    expect(G.startDefense(s, ids(s, 2))).toBeNull(); // nobody comes from the reserve
+    G.startDefense(s, near(s));
     expect(s.battle!.units[0]).toMatchObject({ warriorId: 'kaidou', leader: true });
     expect(s.battle!.units.filter((u) => u.side === 'ally' && u.leader).length).toBe(1);
   });
   it('losing the player capital ends the game', () => {
-    const s = game(); invade(s); G.startDefense(s, ids(s, 2)); settle(s, false); G.closeResult(s, null);
+    const s = game(); invade(s); G.startDefense(s, near(s)); settle(s, false); G.closeResult(s, null);
     expect(s.phase).toBe('gameover');
   });
 });
@@ -112,7 +117,7 @@ describe('defence', () => {
 describe('capital conquest', () => {
   it('transfers every territory, eliminates the faction, gives its own bonus each time, and leads to the boss only when all three have fallen', () => {
     const s = game(); s.merchant.wins = -9; // no merchant in this test
-    const fall = (seat: string, door: string) => { s.owner[door] = 'blue'; s.attacked = false; s.merchant.wins = -9; for (const w of G.roster(s, 'blue')) w.hp = G.maxHpOf(w); G.startAttack(s, seat, ids(s)); return settle(s, true); };
+    const fall = (seat: string, door: string) => { s.owner[door] = 'blue'; s.actions = 2; s.merchant.wins = -9; for (const w of G.roster(s, 'blue')) w.hp = G.maxHpOf(w); G.startAttack(s, seat, ids(s)); return settle(s, true); };
     G.conquer(s, 'n35', 'red');
     const red = G.territoriesOf(s, 'red').filter((t) => t !== 'n45');
     expect(fall('hinomiya', 'n45')).toMatchObject({ eliminated: 'red', capitalBonus: true });
@@ -202,7 +207,7 @@ describe('economy, progression and rewards', () => {
     G.closeResult(s, r.cards[0]);
     expect(s.deck.length).toBe(12);
     s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
-    G.startDefense(s, ids(s, 2));
+    G.startDefense(s, G.reinforcements(s, 'aomine').slice(0, 2).map((w) => w.id));
     expect(settle(s, true)).toMatchObject({ cards: [], cardBlocked: true });
     G.closeResult(s, 'naguru_red');
     expect(G.gainCard(s, 'kiai')).toBe(false); // the same gate serves the stories of places

@@ -19,7 +19,7 @@ describe('stationed warriors and sorties', () => {
     expect(G.sortiePool(s, t).map((w) => w.id)).toContain(guard.id);
     const far = G.roster(s, 'blue').filter((w) => w.territory && !TERRITORIES[t].adjacent.includes(w.territory));
     for (const w of far) { expect(G.sortiePool(s, t)).not.toContain(w); expect(G.startAttack(s, t, [w.id, ...free(s, 2)])).toBeNull(); }
-    expect(s.attacked).toBe(false);
+    expect(s.actions).toBe(2);
   });
   it('nobody is in two places: they leave the post for the battle and take it up again afterwards', () => {
     const s = game(), { t, guard } = front(s), post = guard.territory!;
@@ -60,14 +60,14 @@ describe('what everybody is doing', () => {
 });
 describe('empty land', () => {
   const vacant = (s: GameState) => { const t = G.targetsOf(s, 'blue').filter((x) => TERRITORIES[x].kind === 'circle' && s.owner[x] === 'neutral'); for (const x of t) { const g = G.guardOf(s, x); if (g) delete s.warriors[g.id]; } return t; };
-  it('is taken without a battle and without the turn\'s attack, as often as there is some beside the own land', () => {
+  it('is taken without a battle and without an action, as often as there is some beside the own land', () => {
     const s = game(), t = vacant(s);
     expect(t.length).toBeGreaterThan(1);
-    for (const x of t) { expect([G.canOccupy(s, x), G.canAttack(s, x)]).toEqual([true, false]); expect(G.occupy(s, x)).toBe(true); expect([s.owner[x], s.attacked, s.battle, s.phase]).toEqual(['blue', false, null, 'player']); }
+    for (const x of t) { expect([G.canOccupy(s, x), G.canAttack(s, x)]).toEqual([true, false]); expect(G.occupy(s, x)).toBe(true); expect([s.owner[x], s.actions, s.battle, s.phase]).toEqual(['blue', 2, null, 'player']); }
     const next = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x))!;
     expect(G.startAttack(s, next, free(s, 3))).not.toBeNull();
     over(s, false);
-    expect(s.attacked).toBe(true); // the attack is spent, empty land is still free
+    expect(s.actions).toBe(1); s.actions = 0; // with every action spent, empty land is still free
     const more = vacant(s); if (more.length) { expect(G.occupy(s, more[0])).toBe(true); }
   });
   it('has to lie beside the own land, belong to nobody and stand unguarded; nothing works out of turn', () => {

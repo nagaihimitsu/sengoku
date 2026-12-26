@@ -24,7 +24,7 @@ const BROKEN = /undefined|NaN|効果なし|null/;
 
 describe('amount and variety of content', () => {
   it('meets the targets of the design', () => {
-    for (const f of MAJORS) within(relics.filter((r) => relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 40); within(ENCOUNTERS.length, 40, 70);
+    for (const f of MAJORS) within(relics.filter((r) => r.rarity !== 'depth' && relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 40); within(ENCOUNTERS.length, 40, 70);
     expect(Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && w.capturable).length).toBeGreaterThanOrEqual(15);
   });
   it('has no two cards, relics or encounters that are the same thing under another name', () => {

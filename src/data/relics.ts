@@ -7,6 +7,7 @@ import type { LeaderMod, MajorId, RelicDef, RelicIcon, RelicPerk, RelicRarity } 
  *   shop                      the merchant only
  *   treasure                  one of three may be taken for a rival capital: strong, with a price to pay
  *   unique                    the story of one place only
+ *   depth                     the lord of a labyrinth
  * Those that name a nation at the end feed its own cards and are found by that nation alone.
  */
 type Mods = Partial<Record<LeaderMod, number>>;
@@ -125,4 +126,11 @@ q('tomuraigane', '葬列の鐘', 'bell', '#6a5a80', { openingDoom: 12 });
 q('mari', '座敷童の手毬', 'wheel', '#e85a7a', {}, { incomePct: 12, winGold: 80 });
 q('biwagami', '付喪神の琵琶', 'flute', '#a8683a', { techDraw: 1 });
 q('kakashi', '一本足の案山子', 'statue', '#c8a050', { thirdBlock: 10, startEvade: 1 });
+
+// --- the hoards of the four labyrinths: as strong as a treasure, without its price ---
+const d = of('depth');
+d('shiomitsu', '潮満珠', 'jewel', '#3a8ae0', { manaRegen: 25, turnDraw: 1 });
+d('arashisuzu', '嵐封じの鈴', 'bell', '#4ac0b0', { startEvade: 1, startEnergy: 2, killEnergy: 1 });
+d('shintetsu', '神鉄の心臓', 'stone', '#f08a3a', { turnEnergy: 1 });
+d('honemen', '無明の面', 'mask', '#8a6ac8', { secondWind: 1, killHeal: 5, openingDoom: 8 });
 export const RELICS: Record<string, RelicDef> = Object.fromEntries(list.map((x) => [x.id, x]));

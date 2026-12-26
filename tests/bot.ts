@@ -1,14 +1,17 @@
 import { CARDS, isJunk } from '../src/data/cards';
+import { PROVISIONAL as P } from '../src/data/config';
 import { foeOf } from '../src/data/foes';
 import { mustChoose } from '../src/data/growth';
+import { DUNGEONS, DUNGEON_SITES } from '../src/data/dungeons';
 import { ITEMS } from '../src/data/items';
 import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique } from '../src/engine/battle';
+import * as D from '../src/engine/dungeon';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
 import { TERRITORIES } from '../src/data/territories';
 import { FACTIONS, MAJORS } from '../src/data/factions';
-import type { BattleState, GameState, LeaderMod, Unit } from '../src/engine/types';
+import type { BattleState, GameState, LeaderMod, Unit, WarriorState } from '../src/engine/types';
 import type { HasRng } from '../src/engine/rng';
 
 /** Road steps from every space to the nearest rival capital still standing. */
@@ -84,7 +87,7 @@ const KEEP = { common: 7, uncommon: 9, rare: 11 };
 const foeSpecial = (u: Unit) => foeOf(u.defId).moves.some((m) => m.special);
 const copy = (b: BattleState): BattleState => JSON.parse(JSON.stringify(b));
 /** Which cards to give up, keep or fetch when a card asks. */
-const appeal = (id: string) => { const d = CARDS[id]; return isJunk(d) ? -5 : { starter: 0, token: 1, common: 2, uncommon: 3, rare: 4, curse: -5, status: -5 }[d.rarity] + d.energy * 0.3; };
+const appeal = (id: string) => { const d = CARDS[id]; return isJunk(d) ? -5 : { starter: 0, token: 1, common: 2, uncommon: 3, rare: 4, legend: 6, curse: -5, status: -5 }[d.rarity] + d.energy * 0.3; };
 export function answer(b: BattleState): number[] {
   const c = b.choice!, pile = c.from === 'offer' ? c.offer : b[c.from], cards = c.uids.map((u) => pile.find((x) => x.uid === u)!).sort((x, y) => appeal(y.id) - appeal(x.id));
   if (c.act === 'scry') return cards.filter((x) => appeal(x.id) < 0.5).map((x) => x.uid).slice(0, c.max);
@@ -127,7 +130,7 @@ export function botBattle(b: BattleState, rng: HasRng, limit = 60, favour?: stri
   if (b.phase === 'player') b.phase = 'lost';
   return played;
 }
-const RANK = { rare: 3, uncommon: 2, common: 1, starter: 0, token: 0, curse: -9, status: -9 };
+const RANK = { legend: 5, rare: 3, uncommon: 2, common: 1, starter: 0, token: 0, curse: -9, status: -9 };
 /** Prefers cards of the kind the deck already leans to, as a person building a deck would. */
 const themes = (id: string): string[] => [...new Set(JSON.stringify([CARDS[id].effect, CARDS[id].plus, CARDS[id].onDiscard]).match(/poison|bleed|doom|kenki|summon|release|shiki|trap|toss|discard|burn|exhaust|combo|attacks|riposte|evade|t_shuriken|zero|mana/gi) ?? [])].map((x) => x.toLowerCase());
 export function favourite(s: GameState, ids: string[]): string | null {
@@ -144,7 +147,8 @@ export function botSite(s: GameState): boolean {
     if (!Sites.chooseOption(s, ok[(s.turn + s.sites.done.length) % ok.length].i)) throw new Error('choice refused');
   } else if (e.stage === 'pick') Sites.pickSiteCard(s, favourite(s, e.cards));
   else if (e.stage === 'remove' || e.stage === 'swap') Sites.giveUpCard(s, weakest());
-  else if (e.stage === 'party') {
+  else if (e.stage === 'offer') Sites.giveUpItem(s, 0);
+  else if (e.stage === 'party' && s.dungeon) { if (!D.fightInDungeon(s)) throw new Error('labyrinth fight refused'); return true; } else if (e.stage === 'party') {
     const g = G.guardOf(s, e.site)!;
     const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
     if (!Sites.startSiteFight(s, G.roster(s, s.player).filter((w) => w.id !== g.id).sort(strong).slice(0, 2).map((w) => w.id))) throw new Error('site fight refused');
@@ -167,62 +171,93 @@ export function botShop(s: GameState): number {
   return before - s.money;
 }
 
+const seedsOf = (l: WarriorState[]) => l.map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: w.hp }));
+/** How the three would do against what waits further down, cards and relics included. */
+const depthOdds = (s: GameState, site: string, party: WarriorState[]): number => {
+  const d = s.dungeons[site], def = DUNGEONS[site], lord = D.nearLord(d), floor = lord ? 5 : D.restingFloor(d) + 1, level = D.dungeonLevel(s, floor) + (lord ? P.dungeonLordLevel : 0);
+  const foes = lord ? def.boss.foes : def.packs.find((p) => p.floors[0] <= floor && floor <= p.floors[1])!.foes;
+  return G.winChance(seedsOf(party), foes.map((defId, i) => ({ warriorId: null, defId, level: level + (i ? 0 : 1) }))) + 0.012 * (s.deck.length - 11 + 2 * s.relics.length);
+};
+/** One step in a labyrinth: on while the three are well, home when they are not. True when it leads to a fight. */
+export function botDungeon(s: GameState): boolean {
+  const r = s.dungeon!, d = s.dungeons[r.site], up = D.partyOf(s), worst = [...up].sort((a, b) => G.hpShare(a) - G.hpShare(b))[0], pill = s.items.findIndex((id) => D.healOf(id));
+  if (r.stage !== 'out' && worst && G.hpShare(worst) < 0.5 && pill >= 0 && D.mend(s, pill, worst.id)) return false;
+  if (r.stage === 'out') D.leaveDungeon(s);
+  else if (r.stage === 'gate') { if (up.reduce((n, w) => n + G.hpShare(w), 0) / 3 < (D.nearLord(d) ? 0.85 : 0.6) || depthOdds(s, r.site, up) < 0.42) D.goHome(s); else D.descend(s); }
+  else if (r.stage === 'walk') D.explore(s);
+  else if (r.stage === 'loot' || r.stage === 'spoils') { const l = D.lootNow(s)!, card = favourite(s, l.cards); if (!(l.relic && (s.turn % 2 || !card) ? D.takeLoot(s, 'relic', l.relic) : card ? D.takeLoot(s, 'card', card) : D.takeLoot(s, 'item', l.item!))) throw new Error('loot refused'); }
+  else if (r.stage === 'chest' && D.openChest(s) !== 'mimic') return false;
+  else { if (!D.fightInDungeon(s)) throw new Error('labyrinth fight refused'); return true; }
+  return false;
+}
+
 type ByStrength = (a: { defId: string; level: number; hp: number }, b: { defId: string; level: number; hp: number }) => number;
 /** The three to march on a place: anyone free or stationed next door, but not the guard of the capital, and nobody close to falling. */
 const marchers = (s: GameState, t: string, strong: ByStrength) => {
-  const pool = G.sortiePool(s, t).filter((w) => w.territory !== FACTIONS[s.player].capital).sort(strong), fit = pool.filter((w) => G.hpShare(w) > 0.45);
+  const pool = G.sortiePool(s, t).filter((w) => w.territory !== FACTIONS[s.player].capital).sort(strong), fit = pool.filter((w) => G.hpShare(w) > 0.6);
   return (fit.length >= 3 ? fit : pool).slice(0, 3);
 };
-/** Worn guards change places with someone rested. */
-function relieve(s: GameState, strong: ByStrength) {
-  for (const t of G.territoriesOf(s, s.player)) {
-    const g = G.guardOf(s, t), fresh = G.reserves(s, s.player).filter((w) => G.hpShare(w) > 0.7).sort(strong);
-    if (g && G.hpShare(g) < 0.4 && fresh.length > 2) G.assign(s, fresh[TERRITORIES[t].capital ? 0 : fresh.length - 1].id, t);
-  }
+/** Before the rivals move: only neighbours come to help, so the best stand where the front is, side by side, and the worn rest behind it. */
+function station(s: GameState, strong: ByStrength) {
+  const far = distances(s), front = (t: string) => TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.player), foe = (t: string) => TERRITORIES[t].adjacent.filter((a) => s.owner[a] !== s.player && s.owner[a] !== 'neutral').length;
+  const seat = FACTIONS[s.player].capital!, rank = (t: string) => (t === seat ? 2 : TERRITORIES[seat].adjacent.includes(t) ? 1 : 0); // the seat is the one place that must not fall
+  const posts = G.territoriesOf(s, s.player).filter((t) => front(t) || rank(t)).sort((a, b) => rank(b) - rank(a) || foe(b) * 2 - far[b] - (foe(a) * 2 - far[a]));
+  const lord = G.guardOf(s, seat), stays = !!lord && G.hpShare(lord) > 0.5; // whoever holds the seat stays there and does not march
+  const fit = G.roster(s, s.player).filter((w) => G.hpShare(w) > 0.35 && !(stays && w === lord)).sort(strong);
+  if (stays) fit.unshift(lord);
+  for (const w of G.roster(s, s.player)) if (w.territory && G.hpShare(w) <= 0.35 && fit.length > posts.length) G.assign(s, w.id, null);
+  posts.slice(0, fit.length).forEach((t, i) => { if (G.guardOf(s, t)?.id !== fit[i].id) G.assign(s, fit[i].id, t); });
 }
 
 export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}, ignoreWounds = false) {
-  const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0 };
+  const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0, built: 0, descents: 0, deepFights: 0, deepWins: 0, lords: 0, lordWins: 0 };
   const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b, ...(ignoreWounds ? { hp: undefined } : {}) }) - G.unitPower({ warriorId: null, ...a, ...(ignoreWounds ? { hp: undefined } : {}) });
+  let marched = s.turn; // the longer it has sat still, the more it dares
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
     while (G.overladen(s)) { const r = s.items.map((id) => KEEP[ITEMS[id].rarity]); G.dropItem(s, r.indexOf(Math.min(...r))); }
     if (s.phase === 'player') {
       for (const w of G.roster(s, s.player)) if (mustChoose(w)) G.choosePath(s, w.id, (w.defId.length % 2) as 0 | 1);
       s.promotions = [];
       const story = Sites.availableSites(s)[0];
-      if (story && s.turn % 2 && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
+      if (story && (s.turn % 2 || s.actions > 1) && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
       const { income, salary } = G.forecast(s);
       const hire = G.recruitsOf(s.player).filter((id) => G.canRecruit(s, id) && G.recruitPrice(s, id) + 1000 < s.money).sort((a, b) => G.recruitPrice(s, b) - G.recruitPrice(s, a))[0];
-      if (hire && income - salary > 300 && G.roster(s, s.player).length < 14) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }
+      if (hire && income - salary > 300 && G.roster(s, s.player).length < 16) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }
       for (let free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t)); free; free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t))) if (!G.occupy(s, free)) throw new Error('occupation refused');
-      relieve(s, strong);
-      const cap = G.territoriesOf(s, s.player).filter((t) => !G.guardOf(s, t) && TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.player));
-      const far = distances(s), edge = 0.012 * (s.deck.length - 11 + 2 * s.relics.length); // cards and relics count too
+      const far = distances(s), edge = Math.min(0.25, 0.012 * (s.deck.length - 11 + 2 * s.relics.length)); // cards and relics count too
       const target = G.targetsOf(s, s.player)
         .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(marchers(s, t, strong).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + edge + (TERRITORIES[t].capital ? 0.1 : 0) : 1 }))
-        .filter((x) => x.p > 0.42)
+        .filter((x) => x.p > 0.42 - 0.02 * Math.max(0, s.turn - marched - 2))
         .sort((x, y) => y.p - far[y.t] * 0.25 - (x.p - far[x.t] * 0.25))[0]; // march on the nearest rival capital
-      if (!s.attacked && target) {
+      const deep = DUNGEON_SITES.find((t) => !D.entryRefusal(s, t));
+      if (deep) {
+        const three = D.dungeonPool(s, deep).filter((w) => w.territory !== FACTIONS[s.player].capital && G.hpShare(w) > 0.8).sort(strong).slice(0, 3);
+        if (three.length === 3 && depthOdds(s, deep, three) > 0.5 && D.enterDungeon(s, deep, three.map((w) => w.id))) { stats.descents++; check(s); continue; }
+      }
+      if (G.canAct(s) && target) {
         const party = marchers(s, target.t, strong).map((w) => w.id);
+        marched = s.turn;
         if (!G.startAttack(s, target.t, party)) throw new Error('attack refused');
       } else {
-        cap.sort((a, b) => Number(TERRITORIES[b].capital) - Number(TERRITORIES[a].capital));
-        for (const t of cap) { const free = G.reserves(s, s.player).sort(strong); if (free.length > 2 || (TERRITORIES[t].capital && free.length)) G.assign(s, free[free.length - 1].id, t); }
+        const plot = G.territoriesOf(s, s.player).filter((t) => G.canBuild(s, t)).sort((a, b) => Number(TERRITORIES[b].capital) - Number(TERRITORIES[a].capital) || Number(!!G.guardOf(s, b)) - Number(!!G.guardOf(s, a)))[0];
+        if (plot && G.build(s, plot)) { stats.built++; check(s); continue; }
+        station(s, strong);
         G.endPlayerTurn(s);
       }
     } else if (s.phase === 'ai') G.stepAi(s);
     else if (s.phase === 'defenseSelect') {
-      const g = G.guardOf(s, s.pending!.territory)!;
-      G.startDefense(s, G.roster(s, s.player).filter((w) => w.id !== g.id).sort(strong).slice(0, 2).map((w) => w.id));
+      if (!G.startDefense(s, G.reinforcements(s, s.pending!.territory).sort(strong).slice(0, 2).map((w) => w.id))) throw new Error('defence refused');
     } else if (s.phase === 'bossSelect') { if (G.roster(s, s.player).sort(strong).slice(0, 3).some((w) => G.hpShare(w) < 0.9)) { G.restBeforeBoss(s); check(s); continue; } stats.bossTries++; if (stats.bossTries > 30) break; G.startBoss(s, G.roster(s, s.player).sort(strong).slice(0, 3).map((w) => w.id)); }
     else if (s.phase === 'battle') {
-      const kind = s.battle!.kind;
+      const kind = s.battle!.kind, lord = s.dungeon?.stage === 'boss';
       botBattle(s.battle!, s);
       stats.battles++; stats.battleTurns += s.battle!.turn; if (s.battle!.phase === 'won') stats.wins++;
       if (kind === 'defense') { stats.defenses++; if (s.battle!.phase === 'won') stats.defWins++; }
+      if (s.dungeon) { stats.deepFights++; stats.deepWins += Number(s.battle!.phase === 'won'); if (lord) { stats.lords++; stats.lordWins += Number(s.battle!.phase === 'won'); } }
       G.finishBattle(s);
     } else if (s.phase === 'result') G.closeResult(s, s.deck.length < 24 ? favourite(s, s.result!.cards) : null, s.result!.relics[0] ?? null);
     else if (s.phase === 'event') { if (botSite(s)) stats.siteFights++; }
+    else if (s.phase === 'dungeon') botDungeon(s);
     else if (s.phase === 'shop') { stats.shops++; stats.spent += botShop(s); }
     check(s);
   }

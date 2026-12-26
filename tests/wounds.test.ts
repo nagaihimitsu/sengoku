@@ -30,7 +30,7 @@ describe('lasting wounds', () => {
       G.closeResult(s, null);
       expect(party.map((id) => s.warriors[id].hp)).toEqual([30, 21, 17]);
       const t = G.deserialize(G.serialize(s))!; // and it survives saving
-      t.attacked = false; t.phase = 'player';
+      t.actions = 2; t.phase = 'player';
       const target = G.targetsOf(t, 'blue').find((x) => G.guardOf(t, x))!;
       expect(G.startAttack(t, target, party)).not.toBeNull();
       expect(t.battle!.units.slice(0, 3).map((u) => u.hp)).toEqual([30, 21, 17]);
@@ -40,7 +40,7 @@ describe('lasting wounds', () => {
   it('covers defenders: the stationed leader, the helpers and the attackers', () => {
     const s = game(), guard = G.guardOf(s, 'aomine')!; guard.hp = 40;
     s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
-    const help = ids(s).slice(0, 2);
+    const help = G.reinforcements(s, 'aomine').slice(0, 2).map((w) => w.id);
     G.startDefense(s, help);
     expect(s.battle!.units[0].hp).toBe(40);
     const foe = s.battle!.units.find((u) => u.warriorId === 'akane')!;
@@ -54,7 +54,7 @@ describe('lasting wounds', () => {
     const max = s.battle!.units[3].maxHp;
     settle(s, false, [10, 10, 10], [max * 0.25, 5, 5]);
     expect(guard.hp).toBe(Math.round(G.maxHpOf(guard) * 0.25));
-    G.closeResult(s, null); s.phase = 'player'; s.attacked = false;
+    G.closeResult(s, null); s.phase = 'player'; s.actions = 2;
     G.startAttack(s, 'n19', ids(s));
     expect(s.battle!.units[3].hp).toBeLessThan(max * 0.27);
   });
@@ -81,7 +81,7 @@ describe('lasting wounds', () => {
     s.relics = ['hyourou']; w.hp = 37;
     const lack = G.maxHpOf(w) - w.hp; // a level gained on the way adds to both
     for (const mods of [{ maxHpPct: 7 }, { maxHpPct: -18 }]) {
-      s.omens = [{ name: 'x', battles: 1, mods }]; s.phase = 'player'; s.attacked = false;
+      s.omens = [{ name: 'x', battles: 1, mods }]; s.phase = 'player'; s.actions = 2;
       G.startAttack(s, G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x))!, party);
       const u = s.battle!.units[0];
       expect(u.hp / u.maxHp).toBeCloseTo(w.hp / G.maxHpOf(w), 1);

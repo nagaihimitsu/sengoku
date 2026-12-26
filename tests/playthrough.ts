@@ -6,6 +6,7 @@ import { ITEMS, itemsFor } from '../src/data/items';
 import { RELICS } from '../src/data/relics';
 import { SITE_EVENTS } from '../src/data/sites';
 import { WARRIORS } from '../src/data/warriors';
+import { DUNGEONS } from '../src/data/dungeons';
 import { MAJORS } from '../src/data/factions';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import * as G from '../src/engine/strategy';
@@ -26,19 +27,30 @@ function invariants(s: GameState) {
   for (const id of s.items) expect(itemsFor(s.player)).toContain(ITEMS[id]);
   // Only cards of the own nation, colourless ones and curses; states never outlive a battle.
   for (const id of s.deck) expect([SCHOOL_OF[s.player], 'free', 'curse']).toContain(CARDS[id].school);
-  expect(!!s.event).toBe(s.phase === 'event' || s.battle?.kind === 'event' || s.result?.kind === 'event' || (s.phase === 'shop' && s.shop!.next === 'event'));
+  expect(!!s.event).toBe(s.phase === 'event' || s.battle?.kind === 'event' || s.result?.kind === 'event' || (s.phase === 'shop' && s.shop!.next === 'event') || !!(s.dungeon && s.event));
+  expect(s.actions).toBeGreaterThanOrEqual(0); expect(s.actions).toBeLessThanOrEqual(G.maxActions(s));
+  for (const t of Object.keys(s.built)) { expect(s.built[t]).toBeGreaterThan(0); expect(s.built[t]).toBeLessThanOrEqual(3); }
+  // A labyrinth: a party of three only while somebody is inside, two encounters a floor at most, no event twice, one hoard.
+  if (s.phase === 'dungeon') expect(s.dungeon).not.toBeNull();
+  if (['player', 'ai', 'defenseSelect'].includes(s.phase)) expect(s.dungeon).toBeNull();
+  if (s.dungeon) { expect(new Set(s.dungeon.party).size).toBe(3); expect(s.dungeons[s.dungeon.site].found).toBe(true); }
+  for (const d of Object.values(s.dungeons)) {
+    expect(d.steps).toBeLessThanOrEqual(2); expect(d.floor).toBeLessThanOrEqual(5); expect(new Set(d.events).size).toBe(d.events.length);
+    for (let f = 1; f <= 5; f++) { const met = d.trail.filter((x) => x.floor === f).map((x) => x.kind); expect(met.length).toBeLessThanOrEqual(3); expect(met.indexOf('stairs')).toBe(met.includes('stairs') ? met.length - 1 : -1); }
+    if (d.rewarded) expect(d.bossDown).toBe(true);
+  }
   if (s.battle) { expect(s.battle.units.length).toBe(6); expect(s.battle.mana).toBeLessThanOrEqual(100); }
   if (s.phase === 'victory' || s.phase === 'bossSelect') expect(s.conqueredCapitals.length).toBe(MAJORS.length - 1);
 }
 // Rules and content are shared by every game in a session: nothing may change them while playing.
 const freeze = (o: unknown) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } };
-[CARDS, WARRIORS, RELICS, ITEMS, SITE_EVENTS, ENCOUNTERS, TERRITORIES, TERRITORY_IDS].forEach(freeze);
+[CARDS, WARRIORS, RELICS, DUNGEONS, ITEMS, SITE_EVENTS, ENCOUNTERS, TERRITORIES, TERRITORY_IDS].forEach(freeze);
 export const campaign = (f: MajorId) => describe('whole campaign', () => {
   it(`${f} can be played to an ending without breaking any rule`, () => {
     const ends = [1, 2, 3, 4].map((seed) => {
       const own = (g: GameState) => g.deck.filter((id) => CARDS[id].school !== 'curse').length; // curses are a burden, not a gain
       const s = G.newGame(f, seed * 101); let turn = 1, deck = own(s), size = deck, shop = false;
-      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards are outside the limit */ shop = g.phase === 'shop'; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); });
+      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards and what a labyrinth holds are outside the limit */ shop = g.phase === 'shop' || !!g.dungeon; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); });
       return s.phase;
     });
     expect(ends.every((e) => e === 'victory' || e === 'gameover')).toBe(true);

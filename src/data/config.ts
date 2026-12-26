@@ -11,7 +11,12 @@ export const CONFIRMED = {
   energy: 3, draw: 5,
   manaStart: 100, manaMax: 100, manaRegen: 50,
   captureHp: 10,
-  cardsPerTurn: 1, attacksPerTurn: 1,
+  cardsPerTurn: 1,
+  /** What can be done on the map in one turn (marching out, a place's story or labyrinth, building up a territory), and what every rival capital taken adds. */
+  actions: 2, actionsPerCapital: 1,
+
+  /** Labyrinths: five floors, a party of exactly three, what a step brings (in percent), how much else can come before the stairs, and how many chests bite. */
+  dungeonFloors: 5, dungeonParty: 3, stepOdds: { stairs: 40, enemy: 30, chest: 10, trap: 10, event: 10 }, stepsBeforeStairs: 2, mimicChance: 0.5,
 } as const;
 
 export const PROVISIONAL = {
@@ -31,7 +36,7 @@ export const PROVISIONAL = {
   foeBlowPerLevel: 0.05,      // enemies strike this much harder per level above the first; the announced number includes it
   foeHpPerLevel: 2,           // maximum HP gained per level by those who are nobody's warrior
   furyFrom: 9, furyStep: 2,   // from this round on every enemy blow gains this much each round, so battles end
-  enemyHpMultiplier: 2.2,     // enemy side only, on top of the warrior's own HP
+  enemyHpMultiplier: 2,       // enemy side only, on top of the warrior's own HP
   salaryScale: 1.5,
   yokaiSalaryPct: 15,         // spirits ask for this share of what a human of the same standing is paid
   enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
@@ -52,10 +57,9 @@ export const PROVISIONAL = {
 
   // --- the other nations and the independent groups (engine/ai.ts); what depends on the stage of the campaign is in data/campaign.ts ---
   graceTurns: 1,              // nobody marches during the first N rounds
-  fieldArmy: 4,               // people a rival wants beyond those who guard its frontier
-  emergencyLevy: 2,           // extra soldiers a round for a rival that has no more than its field army left
+  fieldArmy: 4,               // people a rival wants for marching, apart from the garrisons, which every place raises for itself
+  emergencyLevy: 2,           // extra soldiers a round for a rival that has hardly anyone left to march
   renewPerTurn: 2,            // soldiers of a lower stage replaced per round
-  reservesWanted: 2,          // staffing stops when this few are left to march
   fitToMarch: 0.5,            // share of HP needed to be sent out
   aiMinWinChance: 0.5, aiMinWinFloor: 0.25, idleDares: 0.08, // a rival marches at this chance to win, and at less the longer it has sat still
   idleMax: 3,                 // after this many quiet rounds a rival marches whatever its mood
@@ -66,6 +70,17 @@ export const PROVISIONAL = {
   remoteFrom: 5,              // road steps from every great castle: groups there are one stage ahead from the second stage on
   autoBattleExponent: 4,      // higher = fewer upsets when nations fight each other
   oldSaveProgress: 18,        // campaigns from before the stages existed start no further than this
+
+  garrisonLag: 2,             // the two beside the guard of a place that is not the player's are this many levels below them; not at the seat of a nation
+  homeBlock: 6,               // block for each of the player's defenders at the start: they know the ground
+
+  // --- building up a territory: one action for each step, nothing else ---
+  buildMax: 3, buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
+
+  // --- labyrinths ---
+  signChance: 0.3, signStep: 0.15, // chance a turn that the way down is noticed after the first story, and what every further turn adds
+  dungeonFoeLevel: 4, dungeonFoeDepth: 1.4, dungeonFoeLevelPer: 6, dungeonLordLevel: 0, // level = first + second x floor + progress of the campaign / third
+  dungeonHealChance: 0.45, dungeonItemChance: 0.2, // after a victory: something that heals, or else anything (above ground: see itemChance)
 
   // --- gold: prices and rewards grow with every rival capital taken, as income does ---
   priceGrowthPerCapital: 1.25,

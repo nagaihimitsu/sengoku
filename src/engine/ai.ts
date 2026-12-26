@@ -43,10 +43,10 @@ export function arrive(s: GameState, f: MajorId, most: number) {
   }
 }
 /** Rivals and independent warriors keep pace with the campaign, not with the battles they happen to have fought. */
-function drill(s: GameState, f: FactionId) {
-  const extra = campaignLevel(s) - 1 + edgeOf(s, f).level;
+export function drill(s: GameState, f: FactionId) {
+  const extra = Math.max(0, campaignLevel(s) - 1 + edgeOf(s, f).level);
   for (const w of roster(s, f)) {
-    const to = isNamed(w.defId) ? Math.min(maxLevel(w.defId), WARRIORS[w.defId].startLevel + Math.floor(extra * (f === 'neutral' ? 0.75 : 1))) : 1 + extra;
+    const to = isNamed(w.defId) ? Math.min(maxLevel(w.defId), WARRIORS[w.defId].startLevel + Math.floor(extra * (f === 'neutral' ? 0.75 : 1)) + (f !== 'neutral' && w.defId === lordOf(f) ? stageOf(s).lead : 0)) : 1 + extra;
     if (to <= w.level) continue;
     const share = hpShare(w);
     w.level = to; w.exp = 0; w.hp = Math.max(1, Math.round(maxHpOf(w) * share));
@@ -64,7 +64,7 @@ export const REMOTENESS: Record<string, number> = (() => {
 /** Which kind of group a place can harbour now: that of the stage, and one higher far from every castle once the first stage is over. */
 export const tierOf = (s: GameState, tid: string): Stage => { const n = stageOf(s).id; return (n > 1 && REMOTENESS[tid] >= P.remoteFrom ? Math.min(4, n + 1) : n) as Stage; };
 export function spawn(s: GameState, defId: string, f: FactionId): WarriorState {
-  const level = campaignLevel(s) + edgeOf(s, f).level;
+  const level = Math.max(1, campaignLevel(s) + edgeOf(s, f).level);
   const w: WarriorState = { id: `${defId}#${s.nextId++}`, defId, faction: f, homeFaction: f, level, exp: 0, hp: maxHpAt(defId, level), status: 'alive', territory: null };
   s.warriors[w.id] = w;
   return w;
@@ -111,12 +111,10 @@ export function scatter(s: GameState, w: WarriorState, from: string) {
 }
 
 // ---------- rivals: soldiers and posts ----------
-const frontier = (s: GameState, t: string) => TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.owner[t]);
-/** Raises soldiers without asking what they cost: enough for the frontier and a field army. A nation that has hardly anyone left calls up everybody. */
+/** Raises soldiers for the field army without asking what they cost. A nation that has hardly anyone left calls up everybody. */
 export function muster(s: GameState, f: MajorId) {
-  const st = stageOf(s), { soldiers: pool, guard } = MUSTER[f][st.id], mine = territoriesOf(s, f), all = roster(s, f);
-  const want = mine.filter((t) => frontier(s, t)).length + P.fieldArmy, short = want - all.length;
-  const n = Math.min(short, st.levy + edgeOf(s, f).levy + (all.length <= P.fieldArmy ? P.emergencyLevy : 0));
+  const st = stageOf(s), { soldiers: pool, guard } = MUSTER[f][st.id], all = roster(s, f), field = reserves(s, f).length;
+  const n = Math.min(P.fieldArmy - field, st.levy + edgeOf(s, f).levy + (field < CONFIRMED.partySize ? P.emergencyLevy : 0));
   for (let i = 0; i < n; i++) spawn(s, pick(s, pool), f);
   // Old hands of a lower stage are taught or relieved, a few each round.
   const known = new Set([...pool, ...guard]);
@@ -130,19 +128,26 @@ function weight(s: GameState, f: MajorId, t: string): number {
   const home = FACTIONS[f].capital!;
   return (TERRITORIES[t].adjacent.includes(home) ? 3 : 0) + (TERRITORIES[t].adjacent.some((a) => s.owner[a] === s.player) ? 2 : 0) + (TERRITORIES[t].kind === 'circle' ? 0 : 1.5) + TERRITORIES[t].income / 1000;
 }
-/** The lord holds the seat. Interior guards are called back, then the frontier is manned from the most important place on while a field army remains. */
+/**
+ * Every place has a guard of its own, who stays there and is replaced on the spot, so neither the war elsewhere nor an attack next door strips it.
+ * The lord holds the seat of the nation, every second general one of its most important places, where they can be met; the others march.
+ */
 export function staff(s: GameState, f: MajorId) {
   const home = FACTIONS[f].capital!, lord = s.warriors[lordOf(f)], mine = territoriesOf(s, f);
   if (mine.includes(home)) {
     if (lord?.faction === f && lord.status === 'alive') { if (lord.territory !== home) place(s, lord, home); }
     else if (!guardOf(s, home)) { const best = roster(s, f).filter((w) => !w.territory).sort(byStrength)[0]; if (best) place(s, best, home); }
   }
-  for (const t of mine) if (t !== home && !frontier(s, t)) { const g = guardOf(s, t); if (g) g.territory = null; }
-  const empty = mine.filter((t) => !guardOf(s, t) && frontier(s, t)).sort((a, b) => weight(s, f, b) - weight(s, f, a));
-  for (const t of empty) {
-    const free = reserves(s, f).sort(byStrength), soldiers = free.filter((w) => !isNamed(w.defId));
-    if (!free.length || (free.length <= P.reservesWanted && t !== home)) return;
-    place(s, soldiers[0] ?? free[free.length - 1], t); // generals march, soldiers stand guard
+  const byWeight = mine.filter((t) => t !== home).sort((a, b) => weight(s, f, b) - weight(s, f, a)), captain = (t: string) => { const g = guardOf(s, t); return !!g && isNamed(g.defId); };
+  ARRIVALS[f].slice(1).forEach((id, i) => {
+    const w = s.warriors[id];
+    if (!w || w.faction !== f || w.status !== 'alive') return;
+    if (i % 2 === 0) { if (w.territory && w.territory !== home) w.territory = null; } // marches
+    else if (!w.territory) { const t = byWeight.find((x) => !captain(x)); if (t) place(s, w, t); }
+  });
+  for (const t of byWeight) if (!guardOf(s, t)) {
+    const spare = reserves(s, f).filter((w) => !isNamed(w.defId)).sort(byStrength);
+    place(s, spare.length > P.fieldArmy ? spare[0] : spawn(s, pick(s, MUSTER[f][stageOf(s).id].soldiers), f), t);
   }
 }
 
@@ -173,8 +178,6 @@ export function planMajor(s: GameState, f: MajorId): Plan | null {
   }
   return best && { target: best.target, party };
 }
-/** Who meets a raid: the player calls up two helpers as always, while the armies of a rival are too far away to help its guard. */
-const raided = (s: GameState, t: string) => (s.owner[t] === s.player ? defenseParty(s, t) : fillParty(s, s.owner[t], [guardOf(s, t)!]));
 /**
  * All independent groups together get one action a round: a group leaves its own space for the one beside it. They hate whoever is about to
  * unite the country, which is the player: first the player's places in their reach, the unguarded and weakly held before the strong, those
@@ -189,7 +192,7 @@ export function planNeutral(s: GameState): (Plan & { from: string }) | null {
     for (const target of TERRITORIES[from].adjacent) {
       const owner = s.owner[target], t = TERRITORIES[target];
       if (owner === 'neutral' || (t.capital && owner !== s.player)) continue;
-      const g = guardOf(s, target), p = g ? winChance(fillParty(s, 'neutral', [w]), raided(s, target)) : 1;
+      const g = guardOf(s, target), p = g ? winChance(fillParty(s, 'neutral', [w]), defenseParty(s, target)) : 1;
       if (g && p < P.raidMinWinChance && owner !== s.player) continue;
       raids.push({ target, from, score: (owner === s.player ? 10 : 0) + (g ? p * 2 : 4) + t.income / 1500 + (t.capital ? -0.5 : 0) + rand(s) * 0.5 });
     }
@@ -203,7 +206,7 @@ export function planNeutral(s: GameState): (Plan & { from: string }) | null {
  * elsewhere never wears a nation down. The losing side marches home.
  */
 export function autoBattle(s: GameState, f: FactionId, target: string, party: WarriorState[]): boolean {
-  const defender = s.owner[target], g = guardOf(s, target), won = chance(s, winChance(fillParty(s, f, party), f === 'neutral' ? raided(s, target) : defenseParty(s, target)));
+  const defender = s.owner[target], g = guardOf(s, target), won = chance(s, winChance(fillParty(s, f, party), defenseParty(s, target)));
   if (won) {
     conquer(s, target, f);
     if (defender === 'neutral' && g) scatter(s, g, target);

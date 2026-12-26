@@ -242,7 +242,7 @@ describe('relics in battle', () => {
 describe('spoils and saves', () => {
   const win = (s: GameState) => { s.battle!.units.filter((x) => x.side === 'enemy').forEach((x) => { x.state = 'down'; x.hp = 0; }); s.battle!.phase = 'won'; return G.finishBattle(s)!; };
   function assault(s: GameState, tid: string) {
-    s.phase = 'player'; s.attacked = false; const near = TERRITORIES[tid].adjacent.find((a) => !TERRITORIES[a].capital || s.owner[a] === 'blue')!; if (s.owner[near] !== 'blue') G.conquer(s, near, 'blue');
+    s.phase = 'player'; s.actions = 2; const near = TERRITORIES[tid].adjacent.find((a) => !TERRITORIES[a].capital || s.owner[a] === 'blue')!; if (s.owner[near] !== 'blue') G.conquer(s, near, 'blue');
     s.phase = 'player'; for (const w of G.roster(s, 'blue').slice(0, 3)) if (w.territory) G.assign(s, w.id, null);
     expect(G.startAttack(s, tid, G.reserves(s, 'blue').slice(0, 3).map((w) => w.id))).not.toBeNull(); return win(s);
   }

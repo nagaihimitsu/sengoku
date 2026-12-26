@@ -11,7 +11,7 @@ import { sfx } from './sfx';
 export const KIND_ICON: Record<CardKind, IconName> = { attack: 'attack', guard: 'shield', art: 'art', stance: 'stance', junk: 'skull' };
 /** One character stands for the school, beside its colour and pattern. */
 const MARK: Record<CardDef['school'], string> = { sword: '剣', ninja: '忍', magic: '呪', gun: '砲', free: '無', status: '乱', curse: '呪' };
-const GEMS: Partial<Record<CardDef['rarity'], number>> = { common: 1, uncommon: 2, rare: 3 };
+const GEMS: Partial<Record<CardDef['rarity'], number>> = { common: 1, uncommon: 2, rare: 3, legend: 4 };
 
 /** What the printed numbers of a card are worth in this battle. */
 export const worth = (card: CardDef, b?: BattleState): Real => (b ? { dmg: (n) => cardDamage(b, n, card), st: (k, n) => realStatus(b, k, n, card), blk: (n) => realBlock(b, n), heal: (n) => realHeal(b, n) } : PLAIN);
@@ -67,7 +67,7 @@ export function Glossary({ ids, open }: { ids: string[]; open?: boolean }) {
   if (!words.length) return null;
   return <details class="terms" open={open}><summary>言葉の意味</summary><dl>{words.map(([t, why]) => <div key={t}><dt>{t}</dt><dd>{why}</dd></div>)}</dl></details>;
 }
-const RANK: Record<CardDef['rarity'], number> = { curse: 0, status: 1, rare: 2, uncommon: 3, common: 4, token: 5, starter: 6 };
+const RANK: Record<CardDef['rarity'], number> = { curse: 0, status: 1, legend: 2, rare: 3, uncommon: 4, common: 5, token: 6, starter: 7 };
 /** Burdens first, then from rare to plain. */
 export const byKind = (a: string, z: string) => RANK[CARDS[a].rarity] - RANK[CARDS[z].rarity] || CARDS[a].school.localeCompare(CARDS[z].school) || a.localeCompare(z);
 /** Every card of a pile once, with how often it is there. */

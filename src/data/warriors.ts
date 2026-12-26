@@ -8,7 +8,8 @@ import type { Effect, FactionId, LeaderMod, MajorId, SpriteSpec, StatusId, Warri
 type S = [hp: number, income: number, governance: number];
 interface Extra { lv?: number; capturable?: boolean; mob?: WarriorDef['mob']; recruit?: boolean; home?: MajorId; yokai?: boolean }
 /** Bodies that no human has. Those among the spirits who look like people are marked one by one. */
-export const YOKAI_BODIES = new Set(['oni', 'kappa', 'fox', 'skeleton', 'tengu', 'flame', 'golem', 'dragon', 'spider', 'wall', 'umbrella', 'wheel', 'wave', 'centipede', 'beast', 'serpent', 'lantern']);
+export const YOKAI_BODIES = new Set(['oni', 'kappa', 'fox', 'skeleton', 'tengu', 'flame', 'golem', 'dragon', 'spider', 'wall', 'umbrella', 'wheel', 'wave', 'centipede', 'beast', 'serpent', 'lantern',
+  'crab', 'jelly', 'octopus', 'shellfish', 'fish', 'boat', 'chest', 'bell', 'doll', 'cart', 'furnace', 'hand', 'coffin', 'moth', 'rat', 'mermaid', 'colossus', 'pillar']);
 
 const w = (
   id: string, name: string, title: string, faction: FactionId, s: S, salary: number,
@@ -245,6 +246,41 @@ const list: WarriorDef[] = [
   foe('kuro_oozutsu', '大筒組', '砲を担いで山を越える者', 58, { body: 'samurai', main: '#2f3038', sub: '#e08a3a', head: 'spike', hair: '#1c1a1c', weapon: 'gun', beard: true }, 'human'),
   foe('kuro_jinrai', '神雷組', '天元の精鋭鉄砲隊', 70, { body: 'samurai', main: '#1c1e26', sub: '#f0c04a', head: 'crescent', weapon: 'gun', aura: '#ffb84a' }, 'human'),
   foe('houshu', '砲手', '砲門に付く若い兵', 28, { body: 'ninja', main: '#4a4e5a', sub: '#e0a04a', head: 'topknot', hair: '#2a2424', weapon: 'gun' }, 'human'),
+  // ----- 地下迷宮 -----
+  foe('d_funayurei', '船幽霊', '柄杓を求めて漂う水夫', 40, { body: 'boat', main: '#5a7a9a', sub: '#d8ecf4', weapon: 'none' }),
+  foe('d_suishi', '水底武者', '沈んだ都の番を続ける者', 58, { body: 'samurai', main: '#2f5a6a', sub: '#8ab8a0', skin: '#a8c8c0', head: 'antlers', weapon: 'katana', aura: '#4aa8c0' }),
+  foe('d_kurage', '海月火', '毒の光をともす海月', 34, { body: 'jelly', main: '#8a8af0', sub: '#d8f4ff', weapon: 'none' }),
+  foe('d_same', '鮫武者', '血の匂いで目を覚ます', 56, { body: 'fish', main: '#4a6a86', sub: '#e4eef4', weapon: 'spear' }),
+  foe('d_shin', '蜃', '楼閣の夢を吐く大蛤', 60, { body: 'shellfish', main: '#c8a8d8', sub: '#fff4e4', weapon: 'none' }),
+  foe('d_ningyo', '沈み宮の人魚', '帰り道を忘れさせる歌い手', 48, { body: 'mermaid', main: '#3aa8a8', sub: '#ffd8e4', skin: '#e4f0f0', hair: '#2a5a8a', weapon: 'none' }),
+  foe('d_hako_umi', '宝喰い貝', '宝匣に化けて待つ貝', 66, { body: 'chest', main: '#4a86b0', sub: '#fff0f8', weapon: 'none' }),
+  foe('d_ude', '海若の腕', '船を折る大蛸の腕', 36, { body: 'octopus', main: '#a83a5a', sub: '#ffc8d0', weapon: 'none' }),
+  foe('d_watatsumi', '海若', '都を抱いて眠る蒼淵の主', 112, { body: 'octopus', main: '#5a2f7a', sub: '#ffb0c8', weapon: 'none', aura: '#4a8af0', crown: true }),
+  foe('d_nukeni', '抜け荷衆', '潮の裏道を知り尽くした男', 44, { body: 'ninja', main: '#3a5a5a', sub: '#e0b060', head: 'cowl', weapon: 'dual' }, 'human'),
+  foe('d_kani', '平家蟹', '甲羅に怒りの面を負う蟹', 46, { body: 'crab', main: '#c84a3a', sub: '#ffd8a8', weapon: 'none' }),
+  foe('d_amefuri', '雨降り小僧', '雨雲の子守をする童', 36, { body: 'umbrella', main: '#4a7a9a', sub: '#c8e8f4', weapon: 'none', aura: '#7ab8e0' }),
+  foe('d_isonade', '磯撫', '波を立てずに人をさらう怪魚', 58, { body: 'fish', main: '#2f6a5a', sub: '#f0d8a0', weapon: 'none', tails: 3 }),
+  foe('d_nureonna', '濡女', '濡れ髪を梳く蛇体の女', 54, { body: 'mermaid', main: '#5a8a4a', sub: '#e8f0c0', skin: '#eaf0ec', hair: '#1c2a30', weapon: 'none', tails: 2 }),
+  foe('d_raiju', '雷獣', '雲から落ちてきた獣', 52, { body: 'beast', kin: 'wolf', main: '#e8c23a', sub: '#fffbe0', weapon: 'none', aura: '#8ad8ff' }),
+  foe('d_hako_fune', '化け箪笥', '船乗りを喰った船箪笥', 64, { body: 'chest', main: '#9a5a30', sub: '#f0c870', weapon: 'none', tails: 2 }),
+  foe('d_shiomiko', '嵐の巫女・凪', '嵐を身に封じた娘', 96, { body: 'robe', main: '#f4f8ff', sub: '#d8433c', skin: '#f0f4f8', head: 'long', hair: '#7ad8d0', weapon: 'staff', aura: '#5ac8e0', crown: true }),
+  foe('d_karakuri', 'からくり番卒', '止まれと言われたことのない人形', 44, { body: 'doll', main: '#b87a3a', sub: '#f4e4c0', weapon: 'spear' }),
+  foe('d_tesso', '鉄鼠', '経も鉄も食い破る鼠', 36, { body: 'rat', main: '#7a8290', sub: '#f0b0a0', weapon: 'none' }),
+  foe('d_daisha', '暴れ台車', '乗り手を探して走り続ける', 46, { body: 'cart', main: '#6a5040', sub: '#f0a040', weapon: 'none' }),
+  foe('d_kajishi', '槌音の亡霊', '打ち残した一振りを探す鍛冶', 48, { body: 'skeleton', main: '#7a4a2a', sub: '#f0dcc0', head: 'topknot', weapon: 'club', aura: '#ff8a3c' }),
+  foe('d_hodo', '歩き火床', '鎖を切って歩き出した炉', 60, { body: 'furnace', main: '#5a4a4a', sub: '#ff8a3c', weapon: 'none' }),
+  foe('d_tetsujin', '鉄人', '神代に打たれた番人', 72, { body: 'golem', main: '#6a7484', sub: '#ff9a4a', weapon: 'none' }),
+  foe('d_hako_tetsu', '噛み鉄櫃', '盗人の指で育った金櫃', 70, { body: 'chest', main: '#5a6474', sub: '#ffb45a', weapon: 'none', tails: 3 }),
+  foe('d_tatara', '大鑪', '封じ炉に立つ一つ目の鍛冶神', 116, { body: 'colossus', main: '#8a4a30', sub: '#ffc04a', weapon: 'club', aura: '#ff7a2c', crown: true }),
+  foe('d_hakate', '墓の手', '土の下から伸びる幾つもの手', 38, { body: 'hand', main: '#8a9a80', sub: '#4a3a34', weapon: 'none' }),
+  foe('d_yomiga', '黄泉蛾', '髑髏の紋を負う蛾', 34, { body: 'moth', main: '#7a5aa0', sub: '#f0e0b0', weapon: 'none' }),
+  foe('d_kanoke', '棺負い', '自分の棺を背負って歩く', 50, { body: 'coffin', main: '#b89a6a', sub: '#5a4a7a', weapon: 'none' }),
+  foe('d_onryo', '名を呼ぶ怨霊', '呼ばれた者は振り返ってはならない', 46, { body: 'robe', main: '#e4e0ee', sub: '#7a5ac0', skin: '#dcdcec', head: 'long', hair: '#14121c', weapon: 'none', aura: '#8a6ae0', faceless: true }),
+  foe('d_junsou', '殉葬兵', '主と共に埋められた槍足軽', 46, { body: 'skeleton', main: '#6a5a44', sub: '#dcd0b0', head: 'jingasa', weapon: 'spear' }),
+  foe('d_dokurotou', '髑髏塔', '戦のたびに一段ずつ高くなる', 62, { body: 'pillar', main: '#e4dcc8', sub: '#7a4ac0', weapon: 'none' }),
+  foe('d_gozu', '牛頭', '玄室へ続く道の門番', 70, { body: 'oni', main: '#6a4a5a', sub: '#c8a050', weapon: 'naginata', aura: '#a050c0' }),
+  foe('d_hako_hone', '骨櫃', '供え物の顔をした骨の箱', 66, { body: 'chest', main: '#e0d8c4', sub: '#9a5ac8', weapon: 'none', tails: 4 }),
+  foe('d_meiou', '冥主・無明', '死者を葬り続けて名を失った者', 104, { body: 'bell', main: '#2f2a44', sub: '#d8c890', weapon: 'staff', aura: '#8a5ae0', crown: true, faceless: true }),
   // ===== 募兵で雇える普通の人々（固有名のない者だけ。末尾に国の名がある者は、その国でだけ雇える。同じ者は1人まで。捕縛の対象にはならない）=====
   hire('c_chounin', '町人', '腕に覚えのある商家の若衆', [34, 125, 60], 70, ['石つぶて', 30, flurry(4, 3)], ['町の寄り合い', { turnHeal: 1 }],
     { body: 'robe', main: '#5a7a8a', sub: '#e8e0c8', head: 'topknot', hair: '#2a2a30', weapon: 'club' }),

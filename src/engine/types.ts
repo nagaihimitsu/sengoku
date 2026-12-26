@@ -1,6 +1,7 @@
 export type MajorId = 'red' | 'blue' | 'yellow' | 'black';
 export type FactionId = MajorId | 'neutral';
-export type Terrain = 'castle' | 'plain' | 'forest' | 'mountain' | 'cave' | 'waste' | 'sea' | 'heaven';
+export type Terrain = 'castle' | 'plain' | 'forest' | 'mountain' | 'cave' | 'waste' | 'sea' | 'heaven'
+  /** deep under the four castles */ | 'abyss' | 'grotto' | 'mine' | 'crypt';
 
 
 // ---------- effects (shared by cards and unique techniques) ----------
@@ -131,7 +132,7 @@ export interface Technique { name: string; mana: number; effects: Effect[] }
 export type LeaderMod =
   // --- both sides ---
   | 'might' | 'armor' | 'desperate' | 'techBonus' | 'leaderTechBonus' | 'maxHpPct' | 'startBlock' | 'turnBlock' | 'turnHeal' | 'keepBlockPct'
-  | 'thorns' | 'startEvade' | 'openingPower' | 'openingWeak' | 'openingVuln' | 'openingPoison' | 'openingBleed' | 'openingDoom' | 'openingSeal' | 'techCost' | 'expPct'
+  | 'thorns' | 'startEvade' | 'openingPower' /** on the own side: what the labyrinths leave behind */ | 'startPoison' | 'startWeak' | 'startVuln' | 'startBleed' | 'openingWeak' | 'openingVuln' | 'openingPoison' | 'openingBleed' | 'openingDoom' | 'openingSeal' | 'techCost' | 'expPct'
   // --- the following act through cards and turns, so they only matter on the player's side ---
   | 'blockBonus' | 'swordBonus' | 'ninjaBonus' | 'magicBonus' | 'freeBonus' | 'zeroBonus' | 'bigBonus' | 'firstAttack' | 'fullManaBonus' | 'illBonus' | 'vulnBonus' | 'woundedMight' | 'critGauge'
   | 'poisonBonus' | 'bleedBonus' | 'doomBonus' | 'trapBonus' | 'healBonus' | 'attackBleed' | 'attackPoison' | 'attackBlock' | 'attackHeal' | 'openerWeak' | 'openerVuln'
@@ -162,7 +163,9 @@ export interface GrowthDef {
 // ---------- static definitions ----------
 export interface SpriteSpec {
   body: 'samurai' | 'robe' | 'ninja' | 'oni' | 'kappa' | 'fox' | 'skeleton' | 'tengu' | 'flame' | 'golem' | 'dragon' | 'tenma'
-    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern';
+    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern'
+    /** those who live in the labyrinths; drawn in ui/deep-art.ts */
+    | 'crab' | 'jelly' | 'octopus' | 'shellfish' | 'fish' | 'boat' | 'chest' | 'bell' | 'doll' | 'cart' | 'furnace' | 'hand' | 'coffin' | 'moth' | 'rat' | 'mermaid' | 'colossus' | 'pillar';
   main: string; sub: string; hair?: string; skin?: string;
   head?: 'crescent' | 'horns' | 'antlers' | 'sun' | 'plain' | 'jingasa' | 'topknot' | 'long' | 'pony' | 'cowl' | 'hood' | 'straw' | 'spike';
   weapon?: 'katana' | 'spear' | 'bow' | 'fan' | 'staff' | 'gun' | 'club' | 'naginata' | 'dual' | 'none';
@@ -186,7 +189,7 @@ export interface WarriorDef {
 }
 export interface CardDef {
   id: string; name: string; energy: number; mana: number; effect: Effect;
-  rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'curse' | 'status' | 'token';
+  /** legend: only the lord of a labyrinth gives one up. */ rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'legend' | 'curse' | 'status' | 'token';
   school: School; art: string;
   /** Rounds of ammunition it fires; 'all' = everything left, at least one. */ ammo?: number | 'all';
   /** A rider on the main effect, with the same target. */
@@ -228,6 +231,8 @@ export type PassiveId =
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
+  /** What a trait is called when the usual name does not suit its bearer. */
+  calls?: Partial<Record<PassiveId, string>>;
   /** Later forms of a great foe, in order. Which of them are known depends on the stage of the campaign. */ phases?: PhaseDef[] }
 /** From `at` percent of its HP on it fights another way. The blow that brings it there stops at that point. */
 export interface PhaseDef { at: number; /** known from this stage on */ stage: Stage; name: string; tip: string; enter: Effect[]; moves: Move[]; pattern: number[]; passive?: FoeDef['passive'] }
@@ -236,8 +241,8 @@ export type Stage = 1 | 2 | 3 | 4;
 export interface EncounterDef { id: string; name: string; foes: [string, string, string]; tier: Stage; terrain: Terrain[]; tip: string; /** what this group becomes as the campaign goes on */ grows?: string }
 /** Campaign-long treasures. */
 export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice' | 'restPct' | 'winGold' | 'recruitPct' | 'deathPct' | 'removalFlat' | 'itemSlots';
-/** common/uncommon/rare: found and sold. shop: sold only. treasure: offered for a rival capital, each with a price. unique: one story each. */
-export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'shop' | 'treasure' | 'unique';
+/** common/uncommon/rare: found and sold. shop: sold only. treasure: offered for a rival capital, each with a price. unique: one story each. depth: the hoard of a labyrinth's lord. */
+export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'shop' | 'treasure' | 'unique' | 'depth';
 export type RelicIcon = 'charm' | 'box' | 'mask' | 'sword' | 'armor' | 'bag' | 'jewel' | 'feather' | 'fan' | 'mirror' | 'banner' | 'scroll' | 'drum' | 'cup' | 'scale'
   | 'bell' | 'lantern' | 'coin' | 'statue' | 'gourd' | 'beads' | 'dice' | 'comb' | 'helmet' | 'wheel' | 'arrow' | 'stone' | 'flute';
 export interface RelicDef {
@@ -262,14 +267,60 @@ export type SiteFx =
   | { t: 'remove' } | { t: 'swap'; pool: 'any' | 'rare' }
   | { t: 'relic'; id: string }                 // a relic id or a rarity
   | { t: 'item'; id: string }                  // an item id or a rarity; 'any' = whatever turns up
-  | { t: 'heal'; pct: number; all: boolean } | { t: 'hurt'; pct: number; all: boolean } // the stationed warrior, or everyone
+  /** The stationed warrior, or everyone. In a labyrinth: whoever walks ahead, the whole party (`all`), or anyone of it (`any`). */
+  | { t: 'heal'; pct: number; all: boolean; any?: boolean } | { t: 'hurt'; pct: number; all: boolean; any?: boolean }
+  | { t: 'offer' }                             // an item of the player's choice is given away
+  | { t: 'lose'; n: number }                   // items lost at random
+  | { t: 'dungeon' }                           // the way down lies open
   | { t: 'join'; id: string }                  // an ordinary person joins for free
   | { t: 'exp'; n: number; all: boolean }      // the stationed warrior, or everyone
   | { t: 'omen'; name: string; battles: number; mods: Mods }
   | { t: 'fight'; foes: [string, string, string]; tier: number; win: SiteFx[]; lose: SiteFx[] };
 export interface SiteOutcome { weight?: number; text: string; fx: SiteFx[]; goto?: string }
-export interface SiteOption { label: string; cost?: number; outcomes: SiteOutcome[] }
-export interface SiteEventDef { site: string; title: string; who: string; nodes: Record<string, { text: string; options: SiteOption[] }> & { start: { text: string; options: SiteOption[] } } }
+export interface SiteOption { label: string; cost?: number; outcomes: SiteOutcome[];
+  /** In a labyrinth nobody knows how things will end: only this is told beforehand. */ hint?: string; /** cannot be chosen without */ needs?: 'item' }
+/** A story: who tells it, and where each choice leads. */
+export interface TaleDef { title: string; who: string; nodes: Record<string, { text: string; options: SiteOption[] }> & { start: { text: string; options: SiteOption[] } } }
+export interface SiteEventDef extends TaleDef { site: string }
+
+// ---------- labyrinths ----------
+/** What one step into the dark may bring. */
+export type StepKind = 'stairs' | 'enemy' | 'chest' | 'trap' | 'event';
+export interface DungeonPack { name: string; foes: [string, string, string]; /** first and last floor */ floors: [number, number]; tip: string }
+export interface DungeonDef {
+  site: string; name: string; /** one line under the name */ motto: string; terrain: Terrain; tint: string;
+  /** What each of the five floors is called and looks like. */ floors: Array<{ name: string; text: string }>;
+  /** The second story of the castle, which reveals the way down. */ door: TaleDef;
+  /** Said while walking on. */ steps: string[]; /** what the stairs look like here */ stairs: string;
+  packs: DungeonPack[]; /** what hides in the chests; the chest itself comes first */ mimic: { foes: [string, string, string]; text: string }; chest: string;
+  traps: Record<string, TaleDef>; events: Record<string, TaleDef>;
+  boss: { foes: [string, string, string]; title: string; gate: string; intro: string; fall: string };
+  /** The two halves of the hoard: one relic, or one of three cards. */ relic: string; card: string;
+}
+/** An encounter that is not settled yet. It waits, also when the party was beaten back. */
+export type DungeonOpen =
+  | { kind: 'enemy'; pack: number }
+  /** mimic: decided when the lid is touched. loot: decided when it is open. */ | { kind: 'chest'; mimic?: boolean; beaten?: boolean; loot?: DungeonLoot }
+  | { kind: 'trap' | 'event'; id: string };
+export interface DungeonLoot { item: string | null; relic: string | null; cards: string[] }
+/** Everything a labyrinth remembers for the rest of the campaign. */
+export interface DungeonState {
+  /** chance that the next turn betrays the way down; it grows while someone is stationed there */ hunch: number;
+  /** the stationed warrior has noticed something */ noticed: boolean; found: boolean; /** the turn in which it was found: going down is then part of that story */ door: number;
+  /** The floor being explored; 0 = the entrance. stairs: its staircase has been found. steps: what else has been met on it, two at most. */ floor: number; stairs: boolean; steps: number;
+  /** The unsettled encounter of this floor. */ open: DungeonOpen | null;
+  /** What has been met, in order. */ trail: Array<{ floor: number; kind: StepKind }>;
+  packs: number[]; events: string[]; traps: string[]; chests: number; wins: number; falls: number;
+  bossDown: boolean; /** the hoard has been taken: nothing is left here */ rewarded: boolean;
+}
+/** A party on its way through a labyrinth. */
+export interface DungeonRun {
+  site: string; party: string[];
+  /** gate: at a staircase or the entrance. walk: on a floor. foe, chest, loot, boss, spoils: something wants an answer. out: back above ground. (Traps and events use GameState.event.) */
+  stage: 'gate' | 'walk' | 'foe' | 'chest' | 'loot' | 'boss' | 'spoils' | 'out';
+  /** what the last step brought */ last: StepKind | null; beaten: boolean; spoils: DungeonLoot | null;
+  /** taken home on this visit */ haul: Array<{ kind: 'card' | 'relic' | 'item'; id: string }>; from: number;
+}
 
 export interface FactionDef { id: FactionId; name: string; short: string; color: string; dark: string; capital: string | null; intro: string }
 export interface TerritoryDef {
@@ -308,7 +359,7 @@ export interface BattleState {
   /** So many of the next cards that cost energy cost none. */ freeCards: number;
   /** Summed landmark bonuses of each side. */
   land: Record<Side, Mods>;
-  kind: 'offense' | 'defense' | 'event' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
+  kind: 'offense' | 'defense' | 'event' | 'dungeon' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
   territory: string | null; terrain: Terrain; turn: number; phase: 'player' | 'won' | 'lost';
   energy: number; energyPerTurn: number; mana: number; manaRegen: number; drawPerTurn: number;
   draw: HandCard[]; hand: HandCard[]; discard: HandCard[]; exhausted: HandCard[]; units: Unit[]; captureUsed: boolean;
@@ -352,7 +403,7 @@ export interface WarriorState {
   /** Marked by the player: always at the head of every list. */ star?: boolean;
 }
 export type Phase =
-  | 'player' | 'event' | 'shop' | 'ai' | 'defenseSelect' | 'battle' | 'result' | 'bossSelect' | 'victory' | 'gameover';
+  | 'player' | 'event' | 'dungeon' | 'shop' | 'ai' | 'defenseSelect' | 'battle' | 'result' | 'bossSelect' | 'victory' | 'gameover';
 export interface BattleResult {
   /** False when land changed hands without a battle. */
   fought: boolean;
@@ -369,7 +420,8 @@ export interface BattleResult {
 }
 /** A place's story in progress. `todo` holds consequences that still have to be applied, in order. */
 export interface SiteVisit {
-  site: string; node: string; stage: 'choose' | 'pick' | 'remove' | 'swap' | 'party' | 'end';
+  /** tale: a story of a labyrinth, or the one that reveals it (data/dungeons.ts); without it, the first story of the place. */
+  site: string; tale?: string; node: string; stage: 'choose' | 'pick' | 'remove' | 'swap' | 'offer' | 'party' | 'end';
   text: string; notes: Array<{ text: string; good: boolean }>; todo: SiteFx[]; cards: string[];
 }
 export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
@@ -380,7 +432,8 @@ export interface GameState {
   version: number; rng: number; turn: number; phase: Phase; player: MajorId; money: number;
   owner: Record<string, FactionId>; governance: Record<string, number>;
   eliminated: FactionId[]; warriors: Record<string, WarriorState>; nextId: number;
-  deck: string[]; cardGained: boolean; attacked: boolean; conqueredCapitals: string[];
+  deck: string[]; cardGained: boolean; /** what can still be done on the map this turn; see maxActions */ actions: number; conqueredCapitals: string[];
+  /** How far the player has built up a territory; whoever takes it from them destroys one step. */ built: Record<string, number>;
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];
@@ -398,6 +451,8 @@ export interface GameState {
   looted: string[];
   /** noticed = a stationed warrior is signalling; done = the story has happened and never returns. */
   sites: { noticed: string[]; done: string[] };
+  /** The labyrinths under four castles, and the party that is inside one right now. */
+  dungeons: Record<string, DungeonState>; dungeon: DungeonRun | null;
   /** wins since the merchant last came, and how many cards they have removed (each removal costs more). */
   merchant: { wins: number; removals: number }; economy: { income: number; salary: number } | null; log: LogEntry[];
 }

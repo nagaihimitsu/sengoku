@@ -29,6 +29,7 @@ export function useBelongings(g: GameState) {
   const [open, setOpen] = useState<Tab | null>(null), show = (t: Tab) => () => setOpen(t);
   return {
     buttons: <div class="bagbar"><span>持ち物を見る</span><Btn kind="sm" icon="deck" snd="open" onClick={show('deck')}>札<b>{g.deck.length}</b></Btn><Btn kind="sm" icon="star" snd="open" onClick={show('relics')}>家宝<b>{g.relics.length}</b></Btn><Btn kind="sm" icon="bag" snd="open" onClick={show('items')}>道具<b>{g.items.length}</b></Btn><Btn kind="sm" icon="warriors" snd="open" onClick={show('people')}>武将<b>{G.roster(g, g.player).length}</b></Btn></div>,
+    open: show('items'),
     sheet: open && <Belongings g={g} tab={open} onClose={() => setOpen(null)} />,
   };
 }

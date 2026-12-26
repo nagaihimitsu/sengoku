@@ -49,7 +49,7 @@ async function run(name, viewport, touch) {
   await page.locator('.modal .wrow.on').first().click(); await guard.click();
   assert(await page.locator('.leaving').count() === 1, `${name}: choosing a guard tells which post they leave`);
   await noOverflow('party'); await shot('4-party');
-  await btn('戦を始める').click();
+  await btn(/^(出陣する|戦を始める)/).click();
   await page.locator('.hc').first().waitFor();
   const idle = () => page.locator('.res .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
   await idle();
@@ -181,7 +181,7 @@ async function places(name, viewport, touch) {
   await btn('この札を手放す').click(); await shot('15-end');
   await btn('この地を後にする').click();
   await page.locator('.cmd .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
-  assert(!(await page.locator('.me').textContent()).includes('第1ターン') || await page.locator('.modal h2').count() === 1, `${name}: the visit spent the turn`);
+  assert((await page.locator('.acts').getAttribute('aria-label')) === '行動 残り1／2' && (await page.locator('.me').textContent()).includes('第1ターン'), `${name}: the visit spent one action, and the turn goes on`);
   assert(await page.locator('.label.castle u.done').count() === 1, `${name}: the story is marked as finished`);
   const h = G.newGame('blue', 7);
   for (const [id, hp] of [['isogai', 12], ['shizuku', 30], ['kaidou', 41]]) h.warriors[id].hp = hp;
@@ -192,7 +192,7 @@ async function places(name, viewport, touch) {
   await wide('roster'); await shot('21-wounded'); await btn('閉じる').last().click();
   await page.locator('.pin.target').first().click(); await btn('攻め込む').click();
   assert(await page.locator('.modal .bad', { hasText: '磯貝' }).count() === 1, `${name}: the party screen warns about deep wounds`);
-  await wide('party'); await shot('22-party'); await btn('戦を始める').click();
+  await wide('party'); await shot('22-party'); await btn(/^(出陣する|戦を始める)/).click();
   await page.locator('.unit.ally').first().waitFor();
   assert(/1\d\/82/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
@@ -359,7 +359,72 @@ async function items(name, viewport, touch) {
   assert(!errors.length, `${name}: no runtime errors with items ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** Actions on the map, developing, the second story of a castle, a walk below ground, and who comes to a defence. */
+async function depths(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), D = await server.ssrLoadModule('/src/engine/dungeon.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const btn = (t) => page.getByRole('button', { name: t });
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
+  const left = () => page.locator('.acts').getAttribute('aria-label'), stored = async () => G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto')));
+  const pin = async (t) => { await page.locator(`.pin[data-t=${t}]`).dispatchEvent('click'); await page.waitForTimeout(120); }; // it may lie under an open panel
+  /** 骸城 is held, its first story told; `more` prepares the rest. */
+  const held = (more = () => {}) => { const s = G.newGame('blue', 7); s.stageSeen = 1; G.conquer(s, 'mukuro', 'blue'); s.phase = 'player'; G.assign(s, G.reserves(s, 'blue')[0].id, 'mukuro'); s.sites.done.push('mukuro'); more(s, s.dungeons.mukuro); return s; };
+  const below = (more) => held((s, d) => { Object.assign(d, { found: true, floor: 2, stairs: true }); D.enterDungeon(s, 'mukuro', D.dungeonPool(s, 'mukuro').slice(0, 3).map((w) => w.id)); more(s, d, s.dungeon); });
+
+  await open(held((s, d) => { d.noticed = true; }));
+  assert(await left() === '行動 残り2／2', `${name}: the map shows two actions`);
+  await page.locator('.acts').click(); assert((await page.locator('.actsrc').textContent()).includes('本拠') && await page.locator('.actsrc p').count() === 4, `${name}: touching them tells what costs one and what adds one`); await wide('the actions'); await shot('50-actions'); await btn('閉じる').last().click();
+  await pin('aomine'); await btn(/^開発する/).click();
+  assert(await left() === '行動 残り1／2' && (await page.locator('.works').textContent()).includes('基本収入+200'), `${name}: developing a place spends one at once and shows what it brought`); await shot('51-build');
+  await pin('mukuro'); assert((await page.locator('.modal h2:not(.sr)').textContent()).includes('もう一つの'), `${name}: a second story waits in the castle`); await btn(/^訪れる/).click();
+  await wide('the second story'); await page.locator('.option').first().click();
+  for (let i = 0; i < 4 && await page.locator('.option').count(); i++) await page.locator('.option').first().click();
+  await shot('52-door'); await btn('この地を後にする').click();
+  assert(await left() === '行動 残り0／2' && (await stored()).dungeons.mukuro.found, `${name}: it costs an action and opens the way down`);
+  await page.locator('.pin.target').first().waitFor({ state: 'detached' }); await pin('aomine');
+  assert(await btn('行動が残っていない').isDisabled(), `${name}: without actions the button is off and says why`);
+  await pin('mukuro'); assert((await page.locator('.deepsite').textContent()).includes('黄泉下り'), `${name}: the castle shows the labyrinth`); await page.locator('.deepsite .btn').click();
+  const go = page.locator('.modal footer .btn.primary, .modal footer .btn').last();
+  assert(await page.locator('.modal .wrow.on').count() === 3 && await page.locator('.modal .wrow .whp').count() >= 3, `${name}: three are proposed, with the HP they have`); await wide('the party for the labyrinth'); await shot('53-party');
+  await page.locator('.modal .wrow.on').first().click(); assert(await go.isDisabled(), `${name}: with two nobody goes down`); await page.locator('.modal .wrow:not(.on)').first().click(); await go.click(); await page.locator('.deep').waitFor();
+  assert(await page.locator('.deep').count() === 1 && await page.locator('.pstrip>button:not(.btn), .pstrip>p').count() === 3 && await page.locator('.shaft li').count() === 7, `${name}: the party stands at the entrance, with five floors and the lord ahead`);
+  await btn('地下1階へ降りる').click(); assert(!await btn('地上へ戻る').count(), `${name}: in the middle of a floor there is no way back`); await wide('the labyrinth'); await shot('54-walk');
+  await page.locator('.deephead .q').click(); assert(/階段40%敵30%宝箱10%罠10%異変10%/.test((await page.locator('.odds5').textContent()).replace(/\s/g, '')), `${name}: the chances of a step can be read`); await btn('迷宮へ戻る').click();
+  await btn('奥へ進む').click(); await page.waitForTimeout(250); assert((await stored()).dungeons.mukuro.trail.length === 1, `${name}: a step is written down the moment it is made`); await shot('55-step');
+
+  await open(below((s, d, r) => { d.floor = 3; d.stairs = false; d.steps = 2; d.trail = [{ floor: 3, kind: 'enemy' }, { floor: 3, kind: 'trap' }]; r.stage = 'walk'; }));
+  assert((await page.locator('.steps').textContent()).includes('必ず階段'), `${name}: after two encounters the stairs are announced`); await btn('奥へ進む').click(); await page.locator('.found.stairs').waitFor();
+  assert(await btn('地下4階へ降りる').count() === 1 && await btn('地上へ戻る').count() === 1, `${name}: the stairs offer the way down and the way home`); await shot('56-stairs');
+  await btn('地上へ戻る').click(); await wide('the return'); await btn('地図へ戻る').click(); assert(await left() === '行動 残り1／2' && (await stored()).dungeons.mukuro.floor === 3, `${name}: home again, and the staircase is remembered`);
+  await pin('mukuro'); await page.locator('.deepsite .btn').click(); await go.click(); assert(await btn('地下4階へ降りる').count() === 1, `${name}: the next visit starts there`);
+
+  await open(below((s, d, r) => { Object.assign(d, { floor: 3, stairs: false, steps: 1, open: { kind: 'enemy', pack: 0 } }); r.stage = 'foe'; }));
+  assert(await page.locator('.horde button').count() === 3 && !await btn('地上へ戻る').count(), `${name}: the enemies are shown, and there is nothing but the fight`); await btn('迎え撃つ').click(); await page.locator('.hc').first().waitFor();
+  assert(await page.locator('.noway').count() === 1 && !await btn('撤退').count(), `${name}: a battle below ground has no retreat`); await wide('a battle below ground'); await shot('57-fight');
+
+  await open(below((s, d, r) => { Object.assign(d, { floor: 3, stairs: false, steps: 1, open: { kind: 'chest', mimic: false } }); r.stage = 'chest'; })); await btn('蓋を開ける').click();
+  assert(await page.locator('.spoils .ware').count() === 2 && await page.locator('.spoils .pick').count() === 3, `${name}: a chest offers an item, a relic and three cards`); await wide('the chest'); await shot('58-chest');
+  await page.locator('.spoils .pick').first().click(); await btn(/を持ち帰る$/).click(); await page.waitForTimeout(200); assert((await stored()).dungeon.haul.length === 1 && await btn('奥へ進む').count() === 1, `${name}: one thing is taken, and the walk goes on`);
+
+  await open(below((s, d, r) => { Object.assign(d, { floor: 5, stairs: true, bossDown: true }); r.stage = 'boss'; D.fightInDungeon(s); s.battle.units.slice(3).forEach((u) => { u.state = 'down'; u.hp = 0; }); s.battle.phase = 'won'; d.bossDown = false; G.finishBattle(s); G.closeResult(s, null); s.promotions = []; }));
+  assert(await page.locator('.hoard .card.legend').count() === 3 && await page.locator('.hoard .ware').count() === 1, `${name}: the lord leaves one relic or one of three legendary cards`); await wide('the hoard'); await shot('59-hoard');
+  await page.locator('.hoard .ware').click(); await btn(/を持ち帰る$/).click(); await btn('地図へ戻る').click(); await pin('mukuro'); assert(!await page.locator('.deepsite .btn:not([disabled])').count(), `${name}: a finished labyrinth cannot be entered again`);
+
+  const w = G.newGame('blue', 7); w.stageSeen = 1; Object.assign(w, { phase: 'defenseSelect', built: { aomine: 1 }, pending: { attacker: 'red', territory: 'aomine', party: G.roster(w, 'red').slice(0, 3).map((x) => x.id) } });
+  await open(w); const helpers = await page.locator('.modal .wrow').count(), near = G.reinforcements(w, 'aomine').length;
+  assert(helpers === near && await page.locator('.neighbours .help').count() === near && (await page.locator('.modal>.body').textContent()).includes('防壁10'), `${name}: only the neighbours can come to a defence, and it shows where they stand`); await wide('a defence'); await shot('60-defence');
+  await btn('守りの戦を始める').click(); await page.locator('.hc').first().waitFor(); assert((await page.locator('.unit.ally.leader, .unit.ally').first().textContent()).includes('海堂'), `${name}: whoever is stationed there leads`);
+  assert(!errors.length, `${name}: no runtime errors below ground ${errors.join(' | ')}`);
+  await ctx.close();
+}
 try {
-  await Promise.all([items('desktop', { width: 1280, height: 800 }, false), items('phone', { width: 390, height: 664 }, true), nations('desktop', { width: 1280, height: 800 }, false), nations('phone', { width: 390, height: 664 }, true), places('desktop', { width: 1280, height: 800 }, false), places('phone', { width: 390, height: 844 }, true), run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
+  const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
+  await Promise.all([depths, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

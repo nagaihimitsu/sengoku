@@ -1,5 +1,6 @@
 import type { CardDef, RelicDef, SpriteSpec, Terrain } from '../engine/types';
 import { e, f, GOLD, INK, l, o, p, STEEL, tone, WOOD } from './draw';
+import { chestArt, deepMonster, HALLS, hallDecor, stairsArt, type Hall } from './deep-art';
 import { PICTURES } from './pictures';
 
 /**
@@ -145,7 +146,7 @@ function monster(s: SpriteSpec): string {
           + neck('M52 196Q60 128 22 126', 20) + `<g transform="translate(22 122) scale(-1 1) translate(-22 -122)">${head(22, 122, 0.62, 6)}</g>` + neck('M148 196Q150 136 168 122', 20) + head(166, 112, 0.62, 4) + neck('M100 200Q74 128 104 96', 30) + head(108, 86, 0.95, 0, true) + p('M10 208Q12 176 56 182Q100 166 144 182Q190 176 192 208Z', main) + l('M34 198Q100 180 168 198', sub, 8);
       }
       return neck('M178 196Q196 176 170 168Q120 158 60 176', 22) + neck('M40 196Q110 214 160 194', 34) + neck('M40 192Q8 160 60 146Q132 134 122 106Q112 86 84 82', 32) + p('M38 98L22 84L46 84L40 64L62 72Z', sub, 3) + head(96, 78, 1.02, 0, true); }
-    default: return '';
+    default: return deepMonster(s);
   }
 }
 /** Four-legged and climbing creatures: wolf, boar, bear, ape and tanuki. */
@@ -192,6 +193,11 @@ export const figureUrl = (id: string, s: SpriteSpec) => uri(id, () => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${isBig(s) ? '-48 -22 296 244' : '-6 -10 212 224'}" width="424" height="448"><g stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
 });
 
+/** What a party finds in a labyrinth, drawn in the same box as the figures it stands beside. */
+const prop = (art: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 212 224" width="424" height="448"><g stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
+export const chestUrl = (s: SpriteSpec, open: boolean) => uri(`chest:${s.main}${open}`, () => prop(chestArt(s.main, s.sub, open)));
+export const stairsUrl = (tint: string) => uri(`stairs:${tint}`, () => prop(stairsArt(tint)));
+
 // ---------- battle scenes ----------
 const SCENES: Record<Terrain, { sky: [string, string]; far: string; mid: string; near: string; ground: [string, string]; glow: string }> = {
   plain: { sky: ['#4f9fe0', '#dff2fb'], far: '#9dbfdd', mid: '#7fb884', near: '#4f9a5c', ground: ['#a5cf74', '#6fa24c'], glow: '#fff7d8' },
@@ -202,9 +208,10 @@ const SCENES: Record<Terrain, { sky: [string, string]; far: string; mid: string;
   waste: { sky: ['#a8607c', '#fbd8a4'], far: '#cd9a90', mid: '#a87870', near: '#86605c', ground: ['#e6c78e', '#ba965e'], glow: '#fff0c0' },
   sea: { sky: ['#3490ea', '#d8f3ff'], far: '#7ab8ea', mid: '#3f8edb', near: '#2a72c0', ground: ['#f3e5b4', '#d2b67a'], glow: '#ffffff' },
   heaven: { sky: ['#1d1048', '#d67cc8'], far: '#a868cc', mid: '#e2a4dc', near: '#f8d4ee', ground: ['#fff6fd', '#dcbfe8'], glow: '#ffe9a0' },
+  ...HALLS,
 };
 export const sceneUrl = (t: Terrain) => uri(`scene:${t}`, () => {
-  const c = SCENES[t], G = 500;
+  const c = SCENES[t], G = 500, hall = t in HALLS;
   let seed = 11 + t.length * 97;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const ridge = (base: number, amp: number, step: number, sharp: boolean) => {
@@ -220,8 +227,8 @@ export const sceneUrl = (t: Terrain) => uri(`scene:${t}`, () => {
   const stars = t === 'heaven' || t === 'cave' ? Array.from({ length: 70 }, () => `<circle cx="${r() * 1600}" cy="${r() * 330}" r="${1 + r() * 2.4}" fill="${c.glow}" opacity="${0.3 + r() * 0.6}"/>`).join('') : '';
   const tufts = t === 'heaven' ? Array.from({ length: 12 }, (_, i) => cloud(i * 150, 520 + r() * 40, 0.9, 0.75)).join('') : Array.from({ length: 80 }, () => { const y = G + 20 + r() * 380, k = 0.6 + (y - G) / 260, x = r() * 1600; return `<path d="M${x} ${y}q${6 * k} ${-16 * k} ${10 * k} 0q${7 * k} ${-12 * k} ${12 * k} 0Z" fill="${r() > 0.5 ? c.near : tone(c.ground[1], -0.15)}" opacity=".28"/>`; }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c.ground[0]}"/><stop offset="1" stop-color="${c.ground[1]}"/></linearGradient><radialGradient id="q"><stop stop-color="${c.glow}"/><stop offset=".3" stop-color="${c.glow}" stop-opacity=".55"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient></defs>
-<path d="M0 0h1600v520H0Z" fill="url(#s)"/><circle cx="1010" cy="190" r="${t === 'heaven' ? 300 : 210}" fill="url(#q)"/>${stars}${t === 'cave' ? `<path d="M0 0${Array.from({ length: 22 }, (_, i) => `L${i * 76 + 38} ${70 + r() * 170}L${i * 76 + 76} ${20 + r() * 20}`).join('')}L1660 0Z" fill="${c.near}"/>` : cloud(260, 150, 1.1, 0.75) + cloud(760, 90, 0.7, 0.55) + cloud(1330, 210, 1, 0.7)}
-<path d="${ridge(470, sharp ? 270 : 170, 250, sharp)}" fill="${c.far}"/><path d="${ridge(500, sharp ? 150 : 100, 190, sharp)}" fill="${c.mid}"/>${keep}${trees}${waves}<path d="M0 ${G}Q420 ${G - 18} 800 ${G}T1600 ${G}V900H0Z" fill="url(#g)"/><path d="M0 ${G}Q420 ${G - 18} 800 ${G}T1600 ${G}v26Q1200 ${G + 48} 800 ${G + 28}T0 ${G + 28}Z" fill="#fff" opacity=".16"/>${tufts}</svg>`;
+<path d="M0 0h1600v520H0Z" fill="url(#s)"/><circle cx="1010" cy="190" r="${t === 'heaven' ? 300 : 210}" fill="url(#q)"/>${stars}${t === 'cave' ? `<path d="M0 0${Array.from({ length: 22 }, (_, i) => `L${i * 76 + 38} ${70 + r() * 170}L${i * 76 + 76} ${20 + r() * 20}`).join('')}L1660 0Z" fill="${c.near}"/>` : hall ? '' : cloud(260, 150, 1.1, 0.75) + cloud(760, 90, 0.7, 0.55) + cloud(1330, 210, 1, 0.7)}
+<path d="${ridge(470, sharp ? 270 : 170, 250, sharp)}" fill="${c.far}"/><path d="${ridge(500, sharp ? 150 : 100, 190, sharp)}" fill="${c.mid}"/>${keep}${trees}${waves}${hall ? hallDecor(t as Hall, r) : ''}<path d="M0 ${G}Q420 ${G - 18} 800 ${G}T1600 ${G}V900H0Z" fill="url(#g)"/><path d="M0 ${G}Q420 ${G - 18} 800 ${G}T1600 ${G}v26Q1200 ${G + 48} 800 ${G + 28}T0 ${G + 28}Z" fill="#fff" opacity=".16"/>${tufts}</svg>`;
 });
 
 // ---------- card art ----------
@@ -270,7 +277,7 @@ export function relicArtUrl(r: RelicDef): string {
       stone: () => p('M12 72L22 40L46 22L74 28L90 58L78 82L34 88Z', c) + f('M26 44L46 28L52 48L30 66Z', lt, 0.8) + l('M46 24L54 50L32 84M54 50L88 58', dk, 3) + p('M72 12L78 22L90 20L82 30L86 40L74 34L64 38L68 28L60 20L70 21Z', GOLD, 2.5),
       flute: () => o('M14 82L84 18', c, 14) + l('M20 74L80 19', lt, 3, 0.8) + [[36, 62], [48, 51], [60, 40], [70, 31]].map(([x, y]) => e(x, y, 3.5, 3.5, INK, 0)).join('') + l('M22 66L32 78M74 18L84 30', GOLD, 5) + l('M20 82Q14 92 22 96', '#d8433c', 4),
     };
-    const bg = { uncommon: ['#e4f4ff', '#6fb0de'], shop: ['#e8fbe4', '#7cc08a'], treasure: ['#ffe4dc', '#e0604a'], common: ['#f4f6fb', '#c6cede'], rare: ['#fff6d4', '#eabf4e'], unique: ['#f8e4ff', '#b684dc'] }[r.rarity];
+    const bg = { uncommon: ['#e4f4ff', '#6fb0de'], shop: ['#e8fbe4', '#7cc08a'], treasure: ['#ffe4dc', '#e0604a'], common: ['#f4f6fb', '#c6cede'], rare: ['#fff6d4', '#eabf4e'], unique: ['#f8e4ff', '#b684dc'], depth: ['#4a4470', '#14101f'] }[r.rarity];
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><radialGradient id="b"><stop stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient></defs><rect x="3" y="3" width="114" height="114" rx="26" fill="url(#b)" stroke="${INK}" stroke-width="4"/><g transform="translate(14 12) scale(.92)" stroke-linejoin="round" stroke-linecap="round">${shapes[r.icon]()}</g></svg>`;
   });
 }

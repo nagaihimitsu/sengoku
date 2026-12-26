@@ -1,28 +1,14 @@
-import type { SiteEventDef, SiteFx } from '../engine/types';
+import type { SiteEventDef } from '../engine/types';
+import { curse, exp, fight, gain, gold, heal, hurt, item, join, omen, pick, relic, remove, swap } from './tale-kit';
 
 /**
- * One-off stories tied to castles, landmarks and other storied spaces. Each happens once per campaign, costs the
- * player's turn, and is told by a warrior stationed there. The hint under every choice is generated from its outcomes.
+ * One-off stories tied to castles, landmarks and other storied spaces. Each happens once per campaign, costs an
+ * action, and is told by a warrior stationed there. The hint under every choice is generated from its outcomes.
  * Gold amounts are for the opening of a campaign and grow with it (see priceScale). All numbers are PROVISIONAL.
  *
  * To add one: append an entry whose `site` is a territory id. An outcome may add at most one card, and a battle
  * already offers a card, so its `win` must not add another (checked by a test).
  */
-const gold = (n: number): SiteFx => ({ t: 'gold', n });
-const pick = (pool: 'any' | 'rare' | 'free'): SiteFx => ({ t: 'pick', pool });
-const curse: SiteFx = { t: 'gain', id: 'curse' }; // any of them, except those that can never be shaken off
-const remove: SiteFx = { t: 'remove' };
-const swap = (pool: 'any' | 'rare'): SiteFx => ({ t: 'swap', pool });
-const relic = (id: string): SiteFx => ({ t: 'relic', id }); // a relic id, 'common' or 'rare'
-const item = (id: string): SiteFx => ({ t: 'item', id }); // an item id, a rarity or 'any'
-const exp = (n: number, all = false): SiteFx => ({ t: 'exp', n, all });
-const omen = (name: string, battles: number, mods: Extract<SiteFx, { t: 'omen' }>['mods']): SiteFx => ({ t: 'omen', name, battles, mods });
-const heal = (pct: number, all = true): SiteFx => ({ t: 'heal', pct, all });
-const hurt = (pct: number, all = false): SiteFx => ({ t: 'hurt', pct, all });
-const join = (id: string): SiteFx => ({ t: 'join', id }); // an ordinary person, never a named warrior
-const gain = (id: string): SiteFx => ({ t: 'gain', id });
-const fight = (foes: [string, string, string], tier: number, win: SiteFx[], lose: SiteFx[] = []): SiteFx => ({ t: 'fight', foes, tier, win, lose });
-
 export const SITE_EVENTS: SiteEventDef[] = [
   { site: 'aomine', title: '氷室の古い扉', who: 'rikka', nodes: { start: {
     text: '雪解け水が、蒼嶺城の地下に眠る氷室の扉を押し上げた。\n先々代が封じたと伝わる扉だ。隙間から、冷気と、かすかな囁きが漏れてくる。',

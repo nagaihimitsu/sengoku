@@ -86,6 +86,53 @@ const MOBS: Record<string, FoeDef> = {
   kasha: foe('走るほど熱くなり、倒れても大きく爆ぜる。', [atk('業火の轍', sweep(12), litter('t_hinoko', 2)), atk('亡骸さらい', hit(27)), hex('死出の誘い', st('doom', 'all', 10))], [0, 1, 2], { ritual: 3, explode: 18 }),
   jorou: foe('糸で手札をふさぎ、子蜘蛛を放つ。', [hex('糸の舞', litter('t_ito', 2), { type: 'snare', value: 1 }), atk('毒針', hit(10, { hits: 3 })), hex('蠱惑', st('weak', 'all', 2), st('seal', 'one', 2)), buff('子蜘蛛を放つ', { type: 'call', id: 'tsuchigumo', value: 1 }, guard(12))], [0, 1, 2, 3], { venom: 3 }),
   gedou: foe('攻撃札を重ねると斬り返し、仲間が倒れると狂う。戦の後まで残る呪いも撒く。', [atk('外道三連', hit(12, { hits: 3 })), hex('嘲笑', { type: 'afflict' }, st('vuln', 'all', 2)), atk('首狩り', hit(35)), def('血に酔う', st('power', 'self', 2), guard(12))], [0, 1, 2, 3], { counter: 12, avenge: 6 }),
+  // --- the labyrinths: nothing down there is met anywhere else. Each family lives off what its place is (dungeons/) ---
+  // under 蒼海城: the drowned. They draw off mana and energy, poison, and heal in the water
+  d_funayurei: foe('柄杓で霊力を汲み出す。霊力が尽きる前に、先に沈めよ。', [hex('柄杓を貸せ', { type: 'drainMana', value: 25 }, litter('t_doro', 1)), atk('濡れた手', hit(16))], [1, 0, 1]),
+  d_suishi: foe('水を吸った具足が、ひとりでに塞がる。小出しにせず、一人ずつ仕留めよ。', [atk('錆びた太刀', hit(20)), def('水底の構え', guard(11)), hex('海へ誘う', { type: 'chill', value: 1 }, st('weak', 'one', 1))], [0, 1, 0, 2], { regrow: 5 }),
+  d_kurage: foe('触手に毒。漂いながら仲間を癒やす。長引かせるな。', [atk('触手', sweep(6)), buff('青い燐光', heal(7))], [0, 0, 1], { venom: 2 }),
+  d_same: foe('血の匂いを追い、最も弱った者に食らいつく。弱った者に防壁を。', [hunt('食い千切る', hit(22), st('bleed', 'one', 3)), buff('血に酔う', grow(4)), atk('尾で薙ぐ', sweep(11))], [1, 0, 2]),
+  d_shin: foe('殻の防壁は積もり続け、幻が手札を奪う。貫くか、剥がせ。', [hex('楼閣の幻', { type: 'snare', value: 1 }, litter('t_memai', 1)), atk('殻で挟む', hit(24)), def('口を閉ざす', guard(14))], [0, 1, 2], { shell: 6 }),
+  d_ningyo: foe('歌を聴くと、次の番の気力が減る。封印で喉を塞げ。', [hex('引き潮の歌', { type: 'chill', value: 1 }, st('vuln', 'all', 1)), atk('爪', hit(10, { hits: 2 })), buff('鎮めの歌', heal(9), grow(2, 'allies'))], [0, 1, 2, 1], { evade: 1 }),
+  d_hako_umi: foe('宝を呑んだ大貝。閉じている間は手を出さず、開いた番に叩け。', [atk('噛みつく', hit(25)), def('閉じる', guard(18), st('thorns', 'self', 3)), hex('泥を吐く', litter('t_doro', 2), st('poison', 'all', 2))], [0, 1, 2]),
+  d_ude: foe('腕が立っている限り、主の傷は半分になる。先に断て。', [atk('絡みつく', hit(9, { hits: 2 })), hex('締め上げる', { type: 'snare', value: 1 }, st('weak', 'one', 1))], [0, 0, 1], { guardian: 1 }),
+  d_watatsumi: { ...foe('潮が引いた次の番、倍の高波が全員を襲う。腕が残る間は傷が半分になる。', [def('引き潮', guard(12), st('focus', 'self', 1)), atk('満ち潮の高波', sweep(11), { type: 'chill', value: 1 }), atk('八つの腕', { type: 'damage', target: 'random', value: 7, hits: 5 }), hex('墨の闇', { type: 'tax', value: 2 }, litter('t_memai', 1))], [3, 0, 1, 2], { regrow: 4 }), phases: [
+    { at: 66, stage: 1, name: '渦潮', tip: '断たれた腕が生え替わる。傷を負うたび霊力も呑まれる。', enter: [{ type: 'call', id: 'd_ude', value: 2 }], moves: [hex('渦に呑む', { type: 'snare', value: 1 }, { type: 'drainMana', value: 25 }), atk('圧し潰す', hit(31)), buff('腕が生え替わる', { type: 'call', id: 'd_ude', value: 2 }, guard(10, 'allies'))], pattern: [1, 0, 1, 2], passive: { manabite: 10 } },
+    { at: 33, stage: 1, name: '光なき淵', tip: '山札が海に沈み、水圧は合を追うごとに増す。短く決めよ。', enter: [guard(24), st('vuln', 'all', 1)], moves: [atk('深淵の高波', sweep(16)), hex('札を沈める', { type: 'scorch', value: 4 }, { type: 'tax', value: 1 }), atk('千年の腕', { type: 'damage', target: 'random', value: 7, hits: 8 })], pattern: [1, 0, 2], passive: { ritual: 2 } }] },
+  // under 汐見城: smugglers and what the storm brings. They tie up cards, make them dear and slip away
+  d_nukeni: foe('縄で手札を縛る。よろけたところを、鉤で裂きにくる。', [hex('縄を打つ', { type: 'snare', value: 1 }, st('vuln', 'one', 1)), atk('鉤鎌', hit(14), st('bleed', 'one', 2)), def('荷の陰', guard(9))], [0, 1, 2, 1]),
+  d_kani: foe('甲羅に触れると手を切る。手数を減らし、重い一撃で割れ。', [atk('鋏', hit(17)), def('甲羅に籠もる', guard(12))], [0, 1, 0], { thorns: 4 }),
+  d_amefuri: foe('雨が札を重くする。封じるか、早めに帰してやれ。', [hex('雨を呼ぶ', { type: 'tax', value: 1 }, st('weak', 'one', 1)), atk('番傘で打つ', hit(12)), buff('水たまり', heal(6), guard(5, 'allies'))], [0, 1, 1, 2]),
+  d_isonade: foe('波に紛れて二度かわす。軽い札で剥がしてから、大技を。', [hunt('針の尾', hit(24)), def('波に潜る', st('evade', 'self', 1), guard(6)), atk('波を撫でる', sweep(12))], [2, 1, 0], { evade: 2 }),
+  d_nureonna: foe('抱かれると次の番の札が減り、血を吸われる。', [hex('濡れ髪', { type: 'snare', value: 1 }, litter('t_ito', 1)), atk('抱擁', hit(18, { drain: 60 })), hex('子を抱かせる', st('weak', 'one', 2), { type: 'chill', value: 1 })], [1, 0, 1, 2]),
+  d_raiju: foe('動くたびに速さと力を増す。傷は痺れとなって霊力を奪う。', [atk('雷の爪', hit(7, { hits: 3 })), big(atk('落雷', hit(28))), def('雲に駆け上がる', st('evade', 'self', 1))], [0, 2, 1], { ritual: 3, manabite: 5 }),
+  d_hako_fune: foe('抽斗が次々に噛みつく。閉じた番に備え直せ。', [atk('百の抽斗', hit(6, { hits: 4 })), def('錠を下ろす', guard(16), grow(4)), hex('からの抽斗', { type: 'scorch', value: 2 }, st('vuln', 'one', 2))], [0, 1, 2]),
+  d_shiomiko: { ...foe('雨で札を重くし、稲光を重ねる。風の衣は軽い札で剥がせ。', [hex('雨乞い', { type: 'tax', value: 1 }, litter('t_doro', 1)), atk('稲光', hit(9, { hits: 3 })), def('風の衣', guard(9, 'allies'), st('evade', 'self', 1)), atk('逆巻く風', sweep(11))], [0, 1, 2, 3], { evade: 1 }), phases: [
+    { at: 66, stage: 1, name: '嵐の目', tip: '毎合、雷雨が全員を打つ。風が凪いだ次の番、倍の雷霆が落ちる。', enter: [st('evade', 'self', 1)], moves: [def('束の間の凪', guard(14), st('focus', 'self', 1)), big(atk('雷霆', sweep(12))), hex('潮の縄', { type: 'snare', value: 1 }, st('weak', 'all', 1))], pattern: [2, 0, 1], passive: { battery: 4 } },
+    { at: 33, stage: 1, name: '大満潮', tip: '6枚目の札から見切られ、潮が札をさらう。少ない札で決めよ。', enter: [guard(20), { type: 'drainMana', value: 30 }], moves: [atk('大満潮', sweep(17)), hex('潮にさらう', { type: 'scorch', value: 3 }, { type: 'tax', value: 1 }), atk('千の雨', { type: 'damage', target: 'random', value: 5, hits: 10 })], pattern: [2, 1, 0], passive: { battery: 5, tempo: 2 } }], calls: { battery: '雷雨' } },
+  // under 黒鉄山城: machines and fire. They wind themselves up, harden, and burst
+  d_karakuri: foe('ばねを巻いた次の番、倍の一撃が来る。巻いている間に壊せ。', [buff('ばねを巻く', st('focus', 'self', 1), guard(7)), atk('からくり突き', hit(15)), atk('回し蹴り', sweep(7))], [2, 0, 1]),
+  d_tesso: foe('鉄の歯で山札をかじり取る。群れるほど強い。', [atk('齧りつく', hit(7, { hits: 2 })), hex('札をかじる', { type: 'scorch', value: 2 })], [0, 1, 0], { pack: 2 }),
+  d_daisha: foe('走るほど勢いを増し、壊れると積荷が爆ぜる。防壁を張って止めよ。', [atk('轢き飛ばす', hit(17)), atk('石を撒く', sweep(8), litter('t_kizu', 1))], [0, 0, 1], { ritual: 3, explode: 12 }),
+  d_kajishi: foe('槌を打つたびに、仲間の一撃が重くなる。真っ先に鎮めよ。', [buff('相槌', grow(4, 'allies'), guard(5, 'allies')), atk('焼けた鏨', hit(16), litter('t_hinoko', 1))], [0, 1, 0]),
+  d_hodo: { ...foe('立っているだけで、毎合、熱が全員を焼く。早く冷やせ。', [hex('火を噴く', litter('t_hinoko', 2), st('vuln', 'one', 1)), atk('灼けた足', hit(21)), def('蓋を閉じる', guard(12), grow(2))], [1, 0, 2], { battery: 4 }), calls: { battery: '炉の熱' } },
+  d_tetsujin: foe('継ぎ目のない鉄の体が、一撃の傷を抑える。手数で押すこと。', [atk('鉄拳', hit(28)), def('仁王立ち', guard(10, 'allies')), atk('地を踏む', sweep(12), { type: 'chill', value: 1 })], [0, 1, 2], { cap: 20 }),
+  d_hako_tetsu: foe('盗人の指を狙う鉄の顎。一撃の傷は抑えられる。', [atk('鉄の顎', hit(29)), def('錠を締める', guard(15)), hex('鍵穴の罠', st('bleed', 'one', 5), st('seal', 'one', 2))], [2, 0, 1], { cap: 24 }),
+  d_tatara: { ...foe('鉄を打つたび、配下もろとも重くなる。一撃の傷は抑えられる。手数で攻めよ。', [buff('鉄を打つ', grow(3, 'allies'), guard(8, 'allies')), atk('大槌', hit(29)), atk('飛び散る火花', sweep(9), litter('t_hinoko', 1))], [2, 0, 1], { cap: 28 }), calls: { battery: '炉の熱' }, phases: [
+    { at: 66, stage: 1, name: '灼けた鉄', tip: '鎧が溶け、障壁は消えた。触れれば焼かれる。今度は重い一撃で攻めよ。', enter: [guard(12)], moves: [atk('灼熱の槌', hit(24), st('vuln', 'one', 2)), hex('鞴を踏む', litter('t_hinoko', 2), grow(3)), atk('溶けた鉄', sweep(12))], pattern: [1, 0, 2], passive: { cap: 0, thorns: 5 } },
+    { at: 33, stage: 1, name: '剥き出しの炉心', tip: '炉の熱が毎合、全員を焼く。風を送った次の番、倍の槌が落ちる。', enter: [{ type: 'call', id: 'd_karakuri', value: 1 }, guard(16)], moves: [buff('炉に風を送る', st('focus', 'self', 1), guard(12)), big(atk('天地鍛造', sweep(13))), atk('槌の雨', { type: 'damage', target: 'random', value: 8, hits: 5 })], pattern: [2, 0, 1], passive: { battery: 5 } }] },
+  // under 骸城: the dead. They get up again, count down to death, and leave curses that go home with you
+  d_hakate: foe('土の中から足を掴み、札を引きずり込む。', [hex('足を掴む', { type: 'snare', value: 1 }), atk('掻きむしる', hit(8, { hits: 2 }))], [1, 0, 1], { cutting: 1 }),
+  d_yomiga: foe('鱗粉が死相を刻む。残りHPに届く前に落とせ。', [hex('死の鱗粉', st('doom', 'all', 5)), atk('羽ばたき', sweep(5)), hex('眠りの粉', st('weak', 'one', 2), st('doom', 'one', 5))], [0, 1, 2], { evade: 1 }),
+  d_kanoke: foe('倒しても、棺の中身が一度だけ起き上がる。大技は二度目に。', [atk('棺を振り下ろす', hit(23)), def('棺に隠れる', guard(14)), hex('蓋を開ける', litter('t_tatari', 1), st('vuln', 'all', 1))], [0, 1, 2], { revive: 45 }),
+  d_onryo: foe('戦の後まで残る呪いを、三合目に置いていく。その前に祓え。', [atk('恨みの爪', hit(15), st('doom', 'one', 5)), hex('名を呼ぶ', { type: 'drainMana', value: 20 }, st('weak', 'all', 1)), hex('末代までの呪い', { type: 'afflict' })], [0, 1, 2, 0, 1, 0]),
+  d_junsou: foe('主のために何度でも立つ。仲間が倒れるほど怒る。', [atk('朽ちた槍', hit(18)), def('隊列', guard(8, 'allies'))], [0, 1, 0], { revive: 30, avenge: 3 }),
+  d_dokurotou: foe('積み上がった髑髏が、倒れた者の代わりを呼ぶ。塔から崩せ。', [buff('骸を起こす', { type: 'call', id: 'gaikotsu', value: 1 }, guard(9, 'allies')), atk('髑髏の雨', { type: 'damage', target: 'random', value: 7, hits: 3 }), hex('千の呻き', st('vuln', 'all', 1), litter('t_memai', 1))], [1, 0, 2], { shell: 4 }),
+  d_gozu: foe('鉞を担いだ次の番、倍の一撃が来る。罪を数えた者から狙う。', [def('鉞を担ぐ', guard(12), st('focus', 'self', 1)), atk('断罪', hit(23)), atk('地獄の薙ぎ', sweep(13))], [2, 0, 1], { resist: 1 }),
+  d_hako_hone: foe('蓋の下の手が、傷を与えて癒える。', [atk('百の手', hit(5, { hits: 4, drain: 50 })), hex('引きずり込む', { type: 'chill', value: 1 }, st('doom', 'one', 10)), def('蓋を閉じる', guard(15))], [0, 1, 0, 2], { revive: 25 }),
+  d_meiou: { ...foe('鐘が鳴るたび死相が積もる。倒した殉葬兵は、墓穴から呼び戻される。', [hex('弔いの鐘', st('doom', 'all', 6)), atk('葬りの鍬', hit(25, { drain: 40 })), buff('墓穴を掘る', { type: 'call', id: 'd_junsou', value: 1 }, guard(9, 'allies'))], [1, 0, 1, 2], { avenge: 3 }), phases: [
+    { at: 66, stage: 1, name: '百の棺', tip: '固有技を封じられ、棺から手が伸びる。土に埋もれる前に崩せ。', enter: [{ type: 'call', id: 'd_hakate', value: 2 }], moves: [hex('棺に納める', st('seal', 'one', 2), { type: 'snare', value: 1 }), atk('土をかける', sweep(11), litter('t_doro', 1)), atk('冥い鐘', hit(12, { hits: 2 }), st('doom', 'one', 6))], pattern: [2, 0, 1], passive: { cutting: 1 } },
+    { at: 33, stage: 1, name: '無明長夜', tip: '倒れても、一度だけ起き上がる。名を消された札は、この戦に戻らない。', enter: [guard(18), st('doom', 'all', 5)], moves: [hex('名を消す', { type: 'scorch', value: 3 }, st('weak', 'all', 1)), atk('長い夜', sweep(16)), hunt('最後の一礼', hit(34))], pattern: [1, 0, 2], passive: { revive: 20 } }] },
   // --- the four nations' soldiers: recruits first, then specialists, elites, and those of legend ---
   c_monjin: foe('若い門人。素振りの後は少し重くなる。', [atk('打ち込み', hit(15)), buff('素振り', grow(2))], [0, 1, 0]),
   c_aka: foe('手堅い赤ノ国の武士。', [atk('赤備えの突き', hit(18)), def('構え', guard(8))], [0, 0, 1]),
@@ -192,7 +239,7 @@ export function foeIn(defId: string, phase: number): FoeDef {
   const f = foeOf(defId), p = phase ? f.phases?.[phase - 1] : undefined;
   if (!p) return f;
   const key = `${defId}/${phase}`;
-  if (!forms.has(key)) forms.set(key, { ...f, tip: p.tip, moves: p.moves, pattern: p.pattern, passive: { ...foeIn(defId, phase - 1).passive, ...p.passive } });
+  if (!forms.has(key)) forms.set(key, { ...f, tip: p.tip, moves: p.moves, pattern: p.pattern, passive: Object.fromEntries(Object.entries({ ...foeIn(defId, phase - 1).passive, ...p.passive }).filter(([, n]) => n)) }); // 0 takes a trait away
   return forms.get(key)!;
 }
 export const NAMED_FOES = Object.keys(NAMED), MOB_FOES = Object.keys(MOBS);

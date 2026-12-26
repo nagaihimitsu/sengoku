@@ -6,6 +6,7 @@ import './ui/styles/map.css';
 import './ui/styles/cards.css';
 import './ui/styles/battle.css';
 import './ui/styles/screens.css';
+import './ui/styles/deep.css';
 import './ui/styles/motion.css';
 import { App } from './ui/app';
 

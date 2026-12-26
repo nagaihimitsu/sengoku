@@ -120,7 +120,7 @@ if (mode === 'lords') { // the seats of the nations at every stage, met by a par
       for (let i = 0; i < N; i++) {
         const rng = { rng: i * 7717 + 13 }, boss = WARRIORS[ARRIVALS[lord][0]];
         const { battle: b } = createBattle({ kind: 'offense', attacker: f, defender: lord, territory: null, terrain: 'plain', deck: d, school: SCHOOL_OF[f], purse: 5000, params: capitalParams(MAJORS.filter((x) => x !== f && x !== lord).slice(0, Math.max(0, st.id - 2))), allies: OWN[f].map((x) => seed(x, mine)),
-          enemies: [{ ...seed(boss.id, Math.min(maxLevel(boss.id), boss.startLevel + level - 1)), bulk: st.bulk * (edge?.bulk ?? 1) }, ...MUSTER[lord][Math.min(4, st.id + (edge?.guard ?? 0)) as 1].guard.map((x) => seed(x, level))], stage: st.id }, rng);
+          enemies: [{ ...seed(boss.id, Math.min(maxLevel(boss.id), boss.startLevel + level - 1 + st.lead)), bulk: st.bulk * (edge?.bulk ?? 1) }, ...MUSTER[lord][Math.min(4, st.id + (edge?.guard ?? 0)) as 1].guard.map((x) => seed(x, level))], stage: st.id }, rng);
         botBattle(b, rng); win += +(b.phase === 'won'); turns += b.turn; hp += b.units.slice(0, 3).reduce((q, u) => q + (u.state === 'up' ? u.hp / u.maxHp : 0), 0) / 3;
       }
       return `${f} ${String(Math.round(100 * win / N)).padStart(3)}% hp${String(Math.round(100 * hp / N)).padStart(3)} t${(turns / N).toFixed(1)}`;
