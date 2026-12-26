@@ -1,7 +1,8 @@
-import type { CardDef, Cond, Effect, LeaderMod, LeaderSkill, PassiveId, Per, RelicDef, RelicPerk, RelicRarity, School, SiteFx, StatusId, WarriorDef } from '../engine/types';
+import type { CardDef, Cond, Effect, ItemDef, ItemKind, LeaderMod, LeaderSkill, PassiveId, Per, RelicDef, RelicPerk, RelicRarity, School, SiteFx, StatusId, WarriorDef } from '../engine/types';
 import type { Part } from '../engine/battle';
 import { CARDS } from './cards';
 import { PROVISIONAL as P } from './config';
+import { ITEMS } from './items';
 import { RELICS } from './relics';
 import { SHIKI } from './shiki';
 import { WARRIORS } from './warriors';
@@ -70,7 +71,7 @@ const PER: Record<Per, string> = {
 };
 const COND: Record<Cond, string> = {
   hurt: '大将のHPが半分以下なら', lowHand: 'ほかの手札が2枚以下なら', idle: '攻撃の構えでない敵には', evading: '味方に身かわしがあれば', fullMana: '霊力が満ちていれば',
-  halfHp: 'HPが半分以下の敵には', noAmmo: '弾が残っていなければ', guarded: '防壁のある敵には', wounded: '直前の敵の番に傷を負っていれば',
+  halfHp: 'HPが半分以下の敵には', noAmmo: '弾が残っていなければ', guarded: '防壁のある敵には', wounded: '直前の敵の番に傷を負っていれば', spirit: '妖や天の者には',
 };
 const num = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -130,8 +131,8 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'echo': return `次に使う${{ any: '札', attack: '攻撃札', skill: '攻撃でない札' }[e.what]}が、2回働く`;
     case 'toss': return e.what === 'all' ? `手札をすべて捨て、同じ数の「${CARDS[e.turnInto!].name}」を得る` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚捨てる`;
     case 'burn': return e.what === 'all' ? `手札をすべて放棄し、1枚につきランダムな敵に${e.sting}ダメージ` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚放棄する`;
-    case 'fetch': return e.from === 'draw' ? `山札から${e.attack ? '攻撃札' : '札'}を${e.value}枚選び、手札に加える` : `${e.from === 'discard' ? '捨札' : '放棄した札'}から${e.value}枚選び、手札に戻す${e.free ? '。この番は気力0で使える' : ''}`;
-    case 'discover': return `${e.pool === 'own' ? '自国' : '他国'}の札3枚から1枚選ぶ。この番は気力0で使える`;
+    case 'fetch': return e.top ? `山札の上${e.top}枚を見て、${e.value}枚を手札に加える${e.free ? '。この番は気力0で使える' : ''}` : e.from === 'draw' ? `山札から${e.attack ? '攻撃札' : '札'}を${e.value}枚選び、手札に加える${e.free ? '。この番は気力0で使える' : ''}` : `${e.from === 'discard' ? '捨札' : '放棄した札'}から${e.value}枚選び、手札に戻す${e.free ? '。この番は気力0で使える' : ''}`;
+    case 'discover': return `${e.pool === 'own' ? '自国' : '他国'}の${e.only === 'attack' ? '攻撃札' : e.only === 'rare' ? '稀な札' : '札'}3枚から1枚選ぶ。この番は気力0で使える`;
     case 'gamble': return `札を${e.value}枚引く。引いた札は、この番だけ気力0で使える`;
     case 'copy': return `「鏡写し」以外の手札を1枚選び、写しを${e.value}枚作る`;
     case 'scry': return `山札の上${e.value}枚を見て、好きなだけ捨てる`;
@@ -144,7 +145,13 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'spread': return '敵1体の毒を、ほかの敵全体にも移す';
     case 'cheapen': return `この番、手札の${e.attack ? '攻撃札' : '札すべて'}の気力-${e.value}`;
     case 'reshuffle': return '捨札をすべて山札に戻す';
-    case 'freeTech': return '次に使う固有技の霊力が0になる';
+    case 'freeTech': return e.uses ? `次に使う固有技${e.uses}回分の霊力が0になる` : '次に使う固有技の霊力が0になる';
+    case 'vigor': return `この戦の間、${who(e.target)}の最大HP+${e.value}。HPも${e.value}増える`;
+    case 'wane': return `この戦の間、${who(e.target)}の一撃のダメージ-${e.value}`;
+    case 'freeCards': return e.value > 1 ? `気力のかかる札を、次の${e.value}枚まで気力0で使える` : '気力のかかる次の札を、気力0で使える';
+    case 'hone': return `手札のダメージか防壁の札を1枚選び、この戦の間+${e.value}`;
+    case 'awaken': return '手札を1枚選び、この戦の間、気力0で使えるようにする';
+    case 'crit': return e.value >= P.critFull ? '会心の気を満たす。次の攻撃札のダメージが2倍になる' : `会心の気を${e.value}ためる`;
     case 'recapture': return 'この番の捕縛を、もう一度試せる';
     case 'swapLeader': return '味方1人を新しい大将にする';
     case 'gold': return `金${e.value}を得る`;
@@ -230,6 +237,7 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
       case 'cheapen': return `気力-${e.value}`;
       case 'reshuffle': return '山に戻す';
       case 'freeTech': return '固有技霊0';
+      case 'freeCards': return '次が気力0';
       case 'recapture': return '再捕縛';
       case 'swapLeader': return '大将交代';
       case 'gold': return `金+${e.value}`;
@@ -273,6 +281,7 @@ export const WORDS: Array<[string, string]> = [
   ['解き放つ', '式神を帰し、その場で一度だけ強く働かせる'],
   ['捨てる', '札の効果で手札を捨札に送ること。番の終わりに捨札になる札は数えない'],
   ['放棄', 'この戦の間は山札に戻らない'],
+  ['道具', '札とは別に持ち歩き、自分の番のいつでも使える。気力も霊力も要らず、札を使った数にも入らない。使うとなくなる。道具のダメージは書かれた数のままで、かわされることもないが、防壁には防がれる'],
   ['大将のHP', '大将が倒れている間は、代わりの味方が払う'],
   ['状態札', '敵が投げ込む邪魔な札。戦が終われば消える'],
   ['呪い札', '戦が終わっても束に残る邪魔な札'],
@@ -425,6 +434,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   secondWind: (n) => `戦ごとに${n}回、倒れる味方がHP1で踏みとどまる`,
   startCurse: (n) => `開戦時、山札に「怨念」が${n}枚混ざる`,
   winHealPct: (n) => `戦に勝つと、出陣した味方のHPが${n}%回復`,
+  itemDraw: (n) => `道具を使うたび、札を${n}枚引く`,
 };
 /** Names for the parts of a sum; see `blow` in the engine. */
 export const PART_NAME: Record<Part['key'] & string, string> = {
@@ -449,11 +459,33 @@ const PERK_TEXT: Record<RelicPerk, (n: number) => string> = {
   recruitPct: (n) => `募兵の費用-${n}%`,
   deathPct: (n) => (n >= 100 ? '倒れた武将が討死しなくなる' : `倒れた武将が討死する確率-${n}%`),
   removalFlat: () => '札の引き取り料が上がらなくなる',
+  itemSlots: (n) => `持ち歩ける道具${sg(n)}つ`,
 };
 export function describeRelic(r: RelicDef): string {
   return [...(r.mods ? [describeLeader({ mods: r.mods })] : []), ...Object.entries(r.perks ?? {}).map(([k, v]) => PERK_TEXT[k as RelicPerk](v as number))].join('。');
 }
 export const RELIC_RARITY: Record<RelicRarity, string> = { common: '並', uncommon: '良', rare: '稀', shop: '商人の品', treasure: '天下の宝', unique: '秘宝' };
+/** Consumable items: what kind of thing they are, how rare, and what they do. Built from the effects like the text of a card. */
+export const ITEM_KIND: Record<ItemKind, string> = { mend: '薬', fire: '火器', ninja: '忍具', charm: '護符', war: '軍具', book: '書物', spirit: '霊薬' };
+export function describeItem(x: ItemDef, real: Real = PLAIN): string {
+  const out: string[] = [];
+  let last = '';
+  for (const e of x.effects) {
+    const t = describeEffect(e, real, 'ally', '大将'), who = 'target' in e && ['damage', 'block', 'heal', 'status'].includes(e.type) ? `${WHO[e.target as keyof typeof WHO]}に` : '';
+    // Two effects on the same target read as one sentence: 敵1体に14ダメージと裂傷6
+    if (who && who === last && t.startsWith(who) && !out[out.length - 1].includes('。')) out[out.length - 1] += `と${t.slice(who.length)}`; else out.push(t);
+    last = t.startsWith(who) ? who : '';
+  }
+  return out.join('。');
+}
+/** The words in an item's text that may need explaining. */
+export function itemTerms(x: ItemDef): Array<[string, string]> {
+  const text = describeItem(x), out: Array<[string, string]> = [];
+  for (const k of Object.keys(STATUS_INFO) as StatusId[]) if (text.includes(STATUS_INFO[k].name)) out.push([STATUS_INFO[k].name, STATUS_INFO[k].desc]);
+  for (const e of x.effects) if (e.type === 'create') out.push([CARDS[e.id].name, describeCard(CARDS[e.id])]);
+  for (const [t, why] of WORDS) if (!['防壁', '大将のHP', '一撃'].includes(t) && !out.some(([k]) => k === t) && text.includes(t)) out.push([t, why]);
+  return out;
+}
 const POOL = { any: '', rare: '稀な', free: '無色の' };
 /** What a consequence means, in words. `money` turns a listed gold amount into the current one. */
 export function describeFx(x: SiteFx, money: (n: number) => number): { text: string; good: boolean } {
@@ -464,6 +496,7 @@ export function describeFx(x: SiteFx, money: (n: number) => number): { text: str
     case 'remove': return { text: '札を1枚取り除く', good: true };
     case 'swap': return { text: `札1枚を${POOL[x.pool]}別の札に変える`, good: true };
     case 'relic': return { text: RELICS[x.id] ? `家宝「${RELICS[x.id].name}」（${describeRelic(RELICS[x.id])}）` : `${x.id === 'rare' ? '稀な' : x.id === 'uncommon' ? '良い' : ''}家宝を1つ得る`, good: true };
+    case 'item': return { text: ITEMS[x.id] ? `道具「${ITEMS[x.id].name}」（${describeItem(ITEMS[x.id])}）` : `${x.id === 'rare' ? '稀な' : x.id === 'uncommon' ? '良い' : ''}道具を1つ得る`, good: true };
     case 'exp': return { text: `${x.all ? '武将全員' : '守将'}に経験${x.n}`, good: true };
     case 'heal': return { text: `${x.all ? '武将全員' : '守将'}のHPが${x.pct}%回復`, good: true };
     case 'hurt': return { text: `${x.all ? '武将全員' : '守将'}のHPが${x.pct}%減る`, good: false };

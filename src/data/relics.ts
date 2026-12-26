@@ -70,6 +70,7 @@ u('tessen', '鉄扇', 'fan', '#5a6a80', { blockBonus: 1 });
 u('chaki', '青磁の茶器', 'cup', '#5ab8a8', {}, { salaryPct: 15 });
 u('jindaiko', '陣太鼓', 'drum', '#d8433c', { expPct: 25 });
 u('hyoutan', '千成瓢箪', 'gourd', '#e2a820', {}, { winGold: 150 });
+u('dounran', '忍びの胴乱', 'bag', '#5a6a8a', {}, { itemSlots: 1 });
 
 const r = of('rare');
 r('meitou', '名刀・暁', 'sword', '#f0a03a', { openingPower: 2 });
@@ -88,6 +89,7 @@ r('ryakuzu', '十二式の略図', 'scroll', '#d8a83a', { shikiSlots: 1, shikiBo
 r('kuji', '九字の護符', 'scroll', '#d8433c', { openingSeal: 1 });
 r('oomon', '城門の閂', 'box', '#8a5a38', { keepBlockPct: 30 });
 r('heihousho', '兵法の秘伝書', 'scroll', '#7c48b4', {}, { extraChoice: 1 });
+r('nanatsudougu', '七つ道具の箱', 'box', '#3a3a52', { itemDraw: 1 });
 
 const s = of('shop');
 s('toishi', '古い砥石', 'stone', '#8a94a0', {}, { removalFlat: 1 });

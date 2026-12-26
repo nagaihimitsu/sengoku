@@ -4,6 +4,7 @@ import { bossLevel, capitalParams, CONFIRMED, expToNext, PROVISIONAL as P } from
 import { maxLevel, mustChoose, traitsAt } from '../data/growth';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../data/encounters';
 import { CAPITAL_BONUS, FACTIONS, MAJORS } from '../data/factions';
+import { ITEMS, itemsFor } from '../data/items';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { BOSS_PARTY, RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../data/warriors';
@@ -13,11 +14,11 @@ import { modernMods, oldMaxHp } from './legacy';
 import { chance, pick, rand, shuffle } from './rng';
 import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
-import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, HandCard, Mods, RelicDef, RelicPerk, MajorId, Stage, WarriorState } from './types';
+import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, HandCard, ItemDef, Mods, RelicDef, RelicPerk, MajorId, Stage, WarriorState } from './types';
 
 export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
-export const SAVE_VERSION = 9; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 10; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. Saves from version 3 on are upgraded
 
 /** Named warriors a nation starts with when the player leads it. */
 const FOUNDERS = 7;
@@ -55,7 +56,8 @@ export function newGame(player: MajorId, seed: number): GameState {
   return s;
 }
 
-const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'posts' | 'progress' | 'stageSeen' | 'idle' | 'sieges' | 'respite' | 'settled'> => ({
+const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'posts' | 'progress' | 'stageSeen' | 'idle' | 'sieges' | 'respite' | 'settled' | 'items' | 'itemLuck'> => ({
+  items: [...P.startItems], itemLuck: P.itemChance,
   promotions: [], posts: {}, progress: 0, stageSeen: 1, idle: {}, sieges: 0, respite: 0, settled: null, shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
 });
 
@@ -111,6 +113,24 @@ export function gainRelic(s: GameState, id: string): boolean {
   if (!RELICS[id] || s.relics.includes(id)) return false;
   s.relics.push(id);
   log(s, `家宝「${RELICS[id].name}」を得た`, s.player, true);
+  return true;
+}
+// ---------- consumable items ----------
+/** How many fit on the belt. */
+export const itemSlots = (s: GameState) => P.itemSlots + perk(s, 'itemSlots');
+export const beltFull = (s: GameState) => s.items.length >= itemSlots(s);
+/** More than fit: the player has to leave something behind before anything else (see ui/items.tsx). */
+export const overladen = (s: GameState) => s.phase !== 'battle' && s.items.length > itemSlots(s);
+/** `want` is an item id, a rarity or 'any'. */
+export function randomItem(s: GameState, want: string): ItemDef {
+  if (ITEMS[want]) return ITEMS[want];
+  const rarity = want === 'any' ? rollRarity(s, P.itemOdds) : want;
+  return pick(s, itemsFor(s.player).filter((x) => x.rarity === rarity));
+}
+export function gainItem(s: GameState, id: string): void { s.items.push(id); }
+export function dropItem(s: GameState, index: number): boolean {
+  if (s.phase === 'battle' || !s.items[index]) return false;
+  s.items.splice(index, 1);
   return true;
 }
 /** Relics that feed one nation's cards never turn up for another. */
@@ -259,6 +279,11 @@ function comeHome(s: GameState, res: BattleResult) {
 export function occupy(s: GameState, tid: string): boolean {
   if (!canOccupy(s, tid)) return false;
   conquer(s, tid, s.player);
+  if (chance(s, P.scavengeChance)) { // left behind by those who lived there
+    const x = randomItem(s, 'any');
+    gainItem(s, x.id);
+    log(s, `${TERRITORIES[tid].name}で道具「${x.name}」を見つけた`, s.player);
+  }
   return true;
 }
 export function startDefense(s: GameState, helperIds: string[]): BattleEvent[] | null {
@@ -271,7 +296,7 @@ export function startDefense(s: GameState, helperIds: string[]): BattleEvent[] |
   const enemies = fillParty(s, p.attacker, p.party.map((id) => s.warriors[id]));
   return begin(s, 'defense', p.territory, p.attacker, fillParty(s, s.player, [guard, ...(helpers as WarriorState[])]), enemies);
 }
-const arts = (s: GameState) => ({ school: SCHOOL_OF[s.player], purse: s.money, goldScale: priceScale(s) });
+const arts = (s: GameState) => ({ items: s.items, school: SCHOOL_OF[s.player], purse: s.money, goldScale: priceScale(s) });
 export function startBoss(s: GameState, partyIds: string[]): BattleEvent[] | null {
   if (s.phase !== 'bossSelect') return null;
   const pool = roster(s, s.player);
@@ -307,7 +332,7 @@ function begin(s: GameState, kind: 'offense' | 'defense' | 'event', tid: string,
 }
 const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: FactionId | null; bonus: boolean }): BattleResult => ({
   fought: false, won: true, kind: 'offense', territory: tid, ownerChanged: true, attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-  eliminated: r.eliminated, capitalBonus: r.bonus, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
+  eliminated: r.eliminated, capitalBonus: r.bonus, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0, items: [],
 });
 
 /** Experience raises maximum HP and abilities. `s` is given for the player's side, whose rises are kept to be shown. */
@@ -361,7 +386,7 @@ export function rollCards(s: GameState, source: 'battle' | 'event', kind: 'any' 
   }
   return out;
 }
-function rollRarity(s: GameState, odds: { rare: number; uncommon: number }): 'common' | 'uncommon' | 'rare' {
+export function rollRarity(s: GameState, odds: { rare: number; uncommon: number }): 'common' | 'uncommon' | 'rare' {
   const r = rand(s);
   return r < odds.rare ? 'rare' : r < odds.rare + odds.uncommon ? 'uncommon' : 'common';
 }
@@ -401,8 +426,9 @@ export function finishBattle(s: GameState): BattleResult | null {
   const won = b.phase === 'won';
   const res: BattleResult = {
     fought: true, won, kind: b.kind, territory: b.territory, ownerChanged: false, attacker: b.attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-    eliminated: null, capitalBonus: false, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0,
+    eliminated: null, capitalBonus: false, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0, items: [],
   };
+  s.items = [...b.items]; // what was used is gone, whoever won
   const all = [...b.units, ...b.fallen]; // also those whose place was taken by someone called in
   const avg = (side: 'ally' | 'enemy') => { const u = all.filter((x) => x.side === side); return u.reduce((n, x) => n + x.level, 0) / u.length; };
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
@@ -451,6 +477,11 @@ export function finishBattle(s: GameState): BattleResult | null {
     if (s.cardGained) res.cardBlocked = true;
     else res.cards = [...rollCards(s, 'battle'), ...(opened ? rollCards(s, 'event', 'free').slice(0, 1) : [])]; // storehouses also hold something colourless
   }
+  if (won && b.kind !== 'boss') { // an item now and then: the longer none has turned up, the likelier
+    const found = chance(s, s.itemLuck);
+    if (found) res.items.push(randomItem(s, 'any').id);
+    s.itemLuck = Math.min(1, Math.max(0, s.itemLuck + (found ? -P.itemChanceStep : P.itemChanceStep)));
+  }
   if (b.kind !== 'boss') {
     const tithe = Math.min(Math.max(0, s.money), Math.round((s.deck.reduce((n, id) => n + (CARDS[id].tithe ?? 0), 0) * priceScale(s)) / 10) * 10);
     s.money += b.gold - tithe; res.gold += b.gold - tithe;
@@ -472,6 +503,7 @@ export function closeResult(s: GameState, card: string | null, treasure: string 
   if (s.phase !== 'result' || !r) return;
   if (card && r.cards.includes(card)) gainCard(s, card);
   if (treasure && r.capitalBonus && r.relics.includes(treasure)) gainRelic(s, treasure);
+  for (const id of r.items) gainItem(s, id);
   s.result = null;
   if (r.kind === 'boss') s.phase = r.won ? 'victory' : 'bossSelect'; // provisional: the boss can be challenged again
   else if (playerLost(s)) s.phase = 'gameover';
@@ -675,11 +707,18 @@ export function deserialize(text: string): GameState | null {
       s.posts = {};
       if (s.result) Object.assign(s.result, { returned: [], vacated: [] });
       foundBlack(s);
+      s.version = 9;
+    }
+    if ((s.version as number) === 9) { // consumable items
+      Object.assign(s, { items: [...P.startItems], itemLuck: P.itemChance });
+      if (s.shop) s.shop.items = [];
+      if (s.result) s.result.items = [];
+      if (s.battle) s.battle = { ...freshArts(), ...s.battle, items: [...s.items] };
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     // Reject saves that refer to content which no longer exists.
-    const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]) && Object.values(s.warriors).every((w) => !w.band || ENCOUNTER[w.band]);
+    const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]) && s.items.every((x) => ITEMS[x]) && Object.values(s.warriors).every((w) => !w.band || ENCOUNTER[w.band]);
     return ok ? s : null;
   } catch { return null; }
 }

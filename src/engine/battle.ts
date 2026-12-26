@@ -1,9 +1,10 @@
 import { CARDS, CURSES, isJunk, isX, POOL } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P, type CapitalParams } from '../data/config';
 import { foeIn, foeOf } from '../data/foes';
+import { ITEMS } from '../data/items';
 import { growthHp, techniqueAt, traitsAt } from '../data/growth';
 import { SHIKI } from '../data/shiki';
-import { WARRIORS } from '../data/warriors';
+import { isSpirit, WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle, type HasRng } from './rng';
 import type {
   BattleEvent, BattleState, CardDef, Choice, Cond, Effect, HandCard, LeaderMod, Mods, Move, PassiveId, Per, PhaseDef, School, Shiki, Side, Stage, StatusId, Technique, Terrain, Unit,
@@ -16,6 +17,7 @@ export interface BattleSetup {
   land?: BattleState['land'];
   /** The nation whose arts can be called on in battle, and the gold at hand. */
   school?: School; purse?: number; goldScale?: number;
+  /** Consumable items on the belt. */ items?: string[];
   /** Stage of the campaign: which later forms great foes know. */ stage?: Stage;
 }
 export const STATUSES: StatusId[] = ['power', 'focus', 'evade', 'taunt', 'riposte', 'mist', 'regen', 'thorns', 'weak', 'vuln', 'bleed', 'poison', 'doom', 'trap', 'confuse', 'seal', 'stun'];
@@ -81,10 +83,12 @@ export const payer = (b: BattleState) => b.units.find((u) => u.side === 'ally' &
 /** Everything a card does, in order. */
 export const effectsOf = (c: CardDef): Effect[] => (c.plus ? [c.effect, c.plus] : [c.effect]);
 /** Energy needed to use a card right now. */
-export function costOf(b: BattleState, h: HandCard): number {
+export const costOf = (b: BattleState, h: HandCard): number => (b.freeCards > 0 ? 0 : fullCost(b, h));
+/** The same, before an item pays for it. */
+function fullCost(b: BattleState, h: HandCard): number {
   const c = CARDS[h.id];
   const less = (isAttack(c) || b.count.skills ? 0 : leaderMod(b, 'ally', 'skillCheap')) + (c.energy < 2 || b.count.bigs ? 0 : leaderMod(b, 'ally', 'bigCheap'));
-  return Math.max(0, Math.min(c.energy, h.cost ?? c.energy) - (c.cheaper ? b.count[c.cheaper] : 0) - less) + (h.tax ?? 0);
+  return Math.max(0, Math.min(c.energy, h.cost ?? c.energy, h.price ?? c.energy) - (c.cheaper ? b.count[c.cheaper] : 0) - less) + (h.tax ?? 0);
 }
 export const goldCost = (b: BattleState, c: CardDef) => Math.round(((c.gold ?? 0) * b.goldScale) / 10) * 10;
 export const ammoMax = (b: BattleState) => P.ammoMax + leaderMod(b, 'ally', 'ammoMax');
@@ -93,7 +97,7 @@ export const ammoNeed = (c: CardDef): number => (c.ammo === 'all' ? 1 : c.ammo ?
 /** Why a card in hand cannot be used now, in the player's words; null when it can. */
 export function refusal(b: BattleState, h: HandCard): string | null {
   const c = CARDS[h.id];
-  if (b.phase !== 'player' || b.choice) return 'いまは使えない';
+  if (!free(b)) return 'いまは使えない';
   if (c.unplayable) return 'この札は使えない';
   const limit = Math.min(...b.hand.map((x) => CARDS[x.id].limit ?? Infinity));
   if (b.count.turnCards >= limit) return `呪縛のため、この番はもう札を使えない（${limit}枚まで）`;
@@ -105,15 +109,46 @@ export function refusal(b: BattleState, h: HandCard): string | null {
   return null;
 }
 export const canPlay = (b: BattleState, h: HandCard): boolean => refusal(b, h) === null;
+/** The player may act: it is their turn and no question is open. */
+const free = (b: BattleState) => b.phase === 'player' && !b.choice;
+/** Cards in hand an item could improve: those with a fixed amount of damage or block, or those that cost energy. */
+export const honeable = (b: BattleState) => b.hand.filter((h) => { const e = CARDS[h.id].effect; return e.type === 'drawDamage' || ((e.type === 'damage' || e.type === 'block') && !e.per); });
+export const awakenable = (b: BattleState) => b.hand.filter((h) => !CARDS[h.id].unplayable && fullCost(b, h) > 0);
+/** Why one effect of an item would do nothing right now; null when it would do something. */
+function idle(b: BattleState, e: Effect): string | null {
+  const us = alive(b, 'ally');
+  switch (e.type) {
+    case 'heal': return us.some((u) => u.hp < u.maxHp) ? null : '傷ついた味方がいない';
+    case 'cleanse': return us.some(ill) ? null : '消す悪い状態がない';
+    case 'mana': return b.mana < CONFIRMED.manaMax ? null : '霊力はもう満ちている';
+    case 'fetch': return (e.from === 'draw' ? b.draw.length + b.discard.length : b[e.from].length) ? null : e.from === 'draw' ? '山札がない' : '捨札がない';
+    case 'cycle': return b.hand.length ? null : '手札がない';
+    case 'hone': return honeable(b).length ? null : 'ダメージか防壁の札が手札にない';
+    case 'awaken': return awakenable(b).length ? null : '気力のかかる札が手札にない';
+    case 'cheapen': return awakenable(b).some((h) => !e.attack || isAttack(CARDS[h.id])) ? null : `気力のかかる${e.attack ? '攻撃札' : '札'}が手札にない`;
+    case 'crit': return b.crit < P.critFull ? null : '会心の気はもう満ちている';
+    case 'load': return b.ammo < ammoMax(b) ? null : '弾はもう満ちている';
+    case 'draw': return b.hand.length < P.handLimit && b.draw.length + b.discard.length ? null : 'もう札を引けない';
+    default: return null;
+  }
+}
+/** Why an item cannot be used now, in the player's words; null when it can. */
+export function itemRefusal(b: BattleState, id: string): string | null {
+  if (!free(b)) return 'いまは使えない';
+  const { effects } = ITEMS[id];
+  if (effects.some((e) => e.type === 'loseHp' && (payer(b)?.hp ?? 0) <= e.value)) return '大将のHPが足りない';
+  const why = effects.filter((e) => e.type !== 'loseHp').map((e) => idle(b, e));
+  return why.every(Boolean) ? why[0] : null;
+}
 export function canUseTechnique(b: BattleState, u: Unit): boolean {
-  return b.phase === 'player' && !b.choice && u.side === 'ally' && u.state === 'up' && u.status.stun === 0 && b.mana >= techniqueCost(b, u);
+  return free(b) && u.side === 'ally' && u.state === 'up' && u.status.stun === 0 && b.mana >= techniqueCost(b, u);
 }
 export function canCapture(b: BattleState, u: Unit): boolean {
-  return b.phase === 'player' && !b.choice && u.side === 'enemy' && u.state === 'up' && u.capturable && !b.captureUsed && captureChance(u.hp) > 0;
+  return free(b) && u.side === 'enemy' && u.state === 'up' && u.capturable && !b.captureUsed && captureChance(u.hp) > 0;
 }
 
 /** Whoever acts: `unit` is the leader for cards. */
-interface Source { side: Side; unit: number; technique?: Unit; card?: CardDef; /** the gauge was full when the card was played */ crit?: boolean }
+interface Source { side: Side; unit: number; technique?: Unit; card?: CardDef; /** the gauge was full when the card was played */ crit?: boolean; /** thrown or used by hand: the written numbers are final */ item?: boolean }
 const SCHOOL_MOD = { sword: 'swordBonus', ninja: 'ninjaBonus', magic: 'magicBonus', gun: 'gunBonus', free: 'freeBonus', status: null, curse: null } as const;
 /** How much harder enemies strike once a battle drags on; keeps anyone from healing up behind the last weak foe. */
 export const fury = (b: BattleState) => Math.max(0, b.turn - P.furyFrom + 1) * P.furyStep;
@@ -225,6 +260,7 @@ export function holds(b: BattleState, w: Cond, t?: Unit | null): boolean {
     case 'wounded': return b.count.wounded;
     case 'noAmmo': return b.ammo === 0;
     case 'guarded': return !!t && t.block > 0;
+    case 'spirit': return !!t && isSpirit(t.defId);
   }
 }
 /** What a scaling or conditional card in hand would be worth if played now; null when it does not scale or depends on the target. */
@@ -263,11 +299,11 @@ class Runner {
   mod(m: LeaderMod) { return leaderMod(this.b, 'ally', m); }
   blockAll(n: number) { if (n) for (const u of alive(this.b, 'ally')) this.block(u, n); }
   /** Harm that ignores defence, evasion and block. */
-  prick(u: Unit, n: number, type: BattleEvent['type'] = 'attack') {
+  prick(u: Unit, n: number, type: BattleEvent['type'] = 'attack', text?: string) {
     if (this.b.phase !== 'player' || u.state !== 'up' || n <= 0) return;
     const lost = Math.min(u.hp, n);
     this.loseHp(u, lost);
-    this.emit({ type, to: u.index, amount: lost, blocked: 0 });
+    this.emit({ type, to: u.index, amount: lost, blocked: 0, ...(text ? { text } : {}) });
     this.checkDown(u);
   }
   /** A blast: nobody aims it, so it cannot be dodged, but a wall stands in its way like in that of any blow. */
@@ -277,14 +313,17 @@ class Runner {
     for (const u of alive(this.b, side)) {
       if (this.b.phase !== 'player') return;
       if (u === spared) continue;
-      const cap = passive(u, 'cap');
-      const hurt = cap ? Math.min(n, cap) : n;
-      const blocked = Math.min(u.block, hurt), lost = Math.min(u.hp, hurt - blocked);
-      u.block -= blocked;
-      this.loseHp(u, lost);
-      this.emit({ type: 'attack', to: u.index, amount: lost, blocked });
-      this.checkDown(u);
+      this.hurl(u, n);
     }
+  }
+  /** Damage nobody aims: exactly this much, never dodged, but block stands in its way. */
+  hurl(u: Unit, n: number, spare = false) {
+    const cap = passive(u, 'cap'), hurt = cap ? Math.min(n, cap) : n;
+    const blocked = Math.min(u.block, hurt), lost = Math.min(spare ? u.hp - 1 : u.hp, hurt - blocked);
+    u.block -= blocked;
+    this.loseHp(u, lost);
+    this.emit({ type: 'attack', to: u.index, amount: lost, blocked });
+    this.checkDown(u);
   }
   sting(side: Side, n: number) { if (n) for (const u of alive(this.b, side)) this.prick(u, n); }
   strayHit(n: number) { const f = alive(this.b, 'enemy'); if (n && f.length) this.prick(pick(this.rng, f), n); }
@@ -541,6 +580,7 @@ class Runner {
             if (!t) continue;
             const n = e.per && OF_TARGET.includes(e.per) ? e.value * countPer(b, e.per, t) : e.per === 'block' && src.side === 'enemy' ? e.value * self.block : e.value * (e.flurry ? 1 : times);
             const twice = (e.versus && t.status[e.versus] > 0) || (e.first && b.count.attacks === 0) || (e.when && holds(b, e.when, t));
+            if (src.item) { this.hurl(t, n * (twice ? 2 : 1), e.spare); continue; }
             this.strike(src, t, n * (twice ? 2 : 1), { pierce: e.pierce, drain: e.drain, spare: e.spare });
             if (e.splash) this.blast(null, t.side, e.splash + (src.side === 'ally' ? this.mod('splashBonus') : 0), '爆発', t);
             if (e.killEnergy && t.state === 'down' && b.phase === 'player') { b.energy += e.killEnergy; this.emit({ type: 'resource' }); }
@@ -560,7 +600,7 @@ class Runner {
             : e.target === 'random' ? (foes().length ? [pick(this.rng, foes())] : []) : [foe()];
           for (const t of ts) {
             if (!t) continue;
-            if (e.type === 'block') { const n = Math.round(e.value * times); this.block(t, src.side === 'ally' ? realBlock(b, n) : Math.round(n * (1 + P.foeBlowPerLevel * (self.level - 1)))); }
+            if (e.type === 'block') { const n = Math.round(e.value * times); this.block(t, src.item ? n : src.side === 'ally' ? realBlock(b, n) : Math.round(n * (1 + P.foeBlowPerLevel * (self.level - 1)))); }
             else if (e.type === 'heal') this.heal(t, e.value);
             else this.inflict(src, t, e.status, e.value * (e.stack && t.status[e.status] > 0 ? 2 : 1));
           }
@@ -626,12 +666,17 @@ class Runner {
         break;
       }
       case 'reshuffle': this.shuffleIn(); this.emit({ type: 'resource' }); break;
-      case 'freeTech': b.freeTech++; this.emit({ type: 'stance' }); break;
+      case 'freeTech': b.freeTech += e.uses ?? 1; this.emit({ type: 'stance' }); break;
+      case 'freeCards': b.freeCards += e.value; this.emit({ type: 'stance' }); break;
+      case 'vigor': { const t = friend(); t.maxHp += e.value; t.hp += e.value; this.emit({ type: 'heal', to: t.index, amount: e.value, text: 'max' }); break; }
+      case 'wane': { const t = foe(); if (t) { t.grow -= e.value; this.emit({ type: 'grow', to: t.index, amount: -e.value }); } break; }
+      case 'crit': b.crit = Math.min(P.critFull, b.crit + e.value); this.emit({ type: 'crit', amount: b.crit }); break;
+      case 'hone': case 'awaken': this.ask({ act: e.type, from: 'hand', uids: (e.type === 'hone' ? honeable(b) : awakenable(b)).map((c) => c.uid), offer: [], min: 1, max: 1, value: e.type === 'hone' ? e.value : 1 }); break;
       case 'recapture': b.captureUsed = false; this.emit({ type: 'stance' }); break;
       case 'swapLeader': { const t = friend(); for (const u of b.units) if (u.side === src.side) u.leader = u === t; this.emit({ type: 'stance' }); break; }
       case 'gold': { const n = Math.round((e.value * b.goldScale) / 10) * 10; b.gold += n; this.emit({ type: 'gold', amount: n }); break; }
       case 'loseEnergy': b.energy = Math.max(0, b.energy - e.value); this.emit({ type: 'resource' }); break;
-      case 'loseHp': { const n = e.value * (e.per ? countPer(b, e.per) : 1); for (const u of e.target === 'leader' ? [payer(b)] : mine()) if (u) this.prick(u, n, 'curse'); break; }
+      case 'loseHp': { const n = e.value * (e.per ? countPer(b, e.per) : 1); for (const u of e.target === 'leader' ? [payer(b)] : mine()) if (u) this.prick(u, n, 'curse', src.item ? 'blood' : undefined); break; }
       case 'cheapen': for (const c of b.hand) if (!e.attack || isAttack(CARDS[c.id])) c.cost = Math.max(0, Math.min(c.cost ?? Infinity, CARDS[c.id].energy) - e.value); this.emit({ type: 'resource' }); break;
       case 'gamble': for (const c of this.draw(e.value)) c.cost = 0; this.emit({ type: 'resource' }); break;
       // Cards that make the player pick cards.
@@ -642,11 +687,14 @@ class Runner {
         for (let i = 0; i < cards.length; i++) { if (e.sting) this.strayHit(e.sting); if (e.turnInto) this.add(e.turnInto, 'hand'); }
         break;
       }
-      case 'fetch': this.ask({ act: 'fetch', from: e.from, uids: b[e.from].filter((c) => !e.attack || isAttack(CARDS[c.id])).map((c) => c.uid), offer: [], min: e.value, max: e.value, value: e.value, free: e.free }); break;
+      case 'fetch':
+        if (e.from === 'draw' && !b.draw.length && b.discard.length) this.shuffleIn();
+        this.ask({ act: 'fetch', from: e.from, uids: b[e.from].slice(e.top ? -e.top : 0).filter((c) => !e.attack || isAttack(CARDS[c.id])).map((c) => c.uid), offer: [], min: e.value, max: e.value, value: e.value, free: e.free, top: !!e.top });
+        break;
       case 'copy': this.ask({ act: 'copy', from: 'hand', uids: b.hand.filter((c) => CARDS[c.id].effect.type !== 'copy').map((c) => c.uid), offer: [], min: 1, max: 1, value: e.value }); break; // copying the copier would never end
       case 'scry': if (!b.draw.length && b.discard.length) this.shuffleIn(); this.ask({ act: 'scry', from: 'draw', uids: b.draw.slice(-e.value).map((c) => c.uid), offer: [], min: 0, max: e.value, value: e.value }); break;
       case 'discover': {
-        const pool = shuffle(this.rng, POOL.filter((c) => (e.pool === 'own' ? c.school === b.school : c.school !== b.school && c.school !== 'free'))).slice(0, 3);
+        const pool = shuffle(this.rng, POOL.filter((c) => (e.pool === 'own' ? c.school === b.school : c.school !== b.school && c.school !== 'free') && (!e.only || (e.only === 'attack' ? isAttack(c) : c.rarity === e.only)))).slice(0, 3);
         const offer = pool.map((c): HandCard => ({ uid: b.uid++, id: c.id, cost: 0 }));
         this.ask({ act: 'discover', from: 'offer', uids: offer.map((c) => c.uid), offer, min: 1, max: 1, value: 1 });
         break;
@@ -670,10 +718,12 @@ class Runner {
       case 'scry': for (const h of take(b.draw)) { b.draw.splice(b.draw.indexOf(h), 1); b.discard.push(h); } this.emit({ type: 'resource' }); break;
       case 'copy': for (const h of take(b.hand)) for (let i = 0; i < c.value; i++) hold({ ...h, uid: b.uid++ }); this.emit({ type: 'draw', amount: c.value }); break;
       case 'discover': for (const h of take(c.offer)) hold(h); this.emit({ type: 'draw', amount: 1 }); break;
+      case 'hone': for (const h of take(b.hand)) h.bonus = (h.bonus ?? 0) + c.value; this.emit({ type: 'stance' }); break;
+      case 'awaken': for (const h of take(b.hand)) h.price = 0; this.emit({ type: 'stance' }); break;
       case 'fetch': {
         const pile = b[c.from as 'draw' | 'discard' | 'exhausted'];
         for (const h of take(pile)) { pile.splice(pile.indexOf(h), 1); if (c.free) h.cost = 0; hold(h); }
-        if (c.from === 'draw') b.draw = shuffle(this.rng, b.draw);
+        if (c.from === 'draw' && !c.top) b.draw = shuffle(this.rng, b.draw);
         this.emit({ type: 'draw', amount: uids.length });
       }
     }
@@ -693,6 +743,14 @@ class Runner {
     if (card.onKill && card.onKill !== 'back' && p.felled && b.phase === 'player') for (let i = 0; i < p.felled; i++) this.apply(card.onKill, src, null);
     b.playing = null;
     this.afterCard(card, !!card.once);
+  }
+  /** Works through the item being used, like resume() for cards. */
+  consume() {
+    const b = this.b, u = b.using!;
+    while (u.queue.length && free(b)) this.apply(u.queue.shift()!, { side: 'ally', unit: payer(b).index, item: true }, u.target === null ? null : b.units[u.target]);
+    if (b.choice && b.phase === 'player') return;
+    b.using = null;
+    if (b.phase === 'player') this.draw(this.mod('itemDraw'));
   }
   technique(u: Unit, target: Unit | null) {
     const t = techniqueOf(u);
@@ -896,7 +954,8 @@ class Runner {
 const KINDS = Object.keys(SHIKI) as Shiki[];
 
 // ---------- public API ----------
-export const freshArts = (): Pick<BattleState, 'crit' | 'kenki' | 'shiki' | 'echo' | 'freeTech' | 'choice' | 'playing' | 'gold' | 'afflicted' | 'next' | 'count' | 'ammo' | 'powder' | 'cannons' | 'stage' | 'fallen'> => ({
+export const freshArts = (): Pick<BattleState, 'crit' | 'kenki' | 'shiki' | 'echo' | 'freeTech' | 'choice' | 'playing' | 'gold' | 'afflicted' | 'next' | 'count' | 'ammo' | 'powder' | 'cannons' | 'stage' | 'fallen' | 'items' | 'using' | 'freeCards'> => ({
+  items: [], using: null, freeCards: 0,
   crit: 0, kenki: 0, shiki: [], ammo: 0, powder: 0, cannons: [], stage: 1, fallen: [], echo: { any: 0, attack: 0, skill: 0 }, freeTech: 0, choice: null, playing: null, gold: 0, afflicted: [], next: { energy: 0, draw: 0, block: 0, mana: 0, tax: 0 },
   count: { attacks: 0, skills: 0, bigs: 0, cards: 0, turnCards: 0, discarded: 0, shots: 0, reloaded: false, wounded: false, firstAttack: false, emptied: false, tech: false, shuffled: false, tenth: false, secondWind: 0 },
 });
@@ -918,7 +977,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
     turn: 0, phase: 'player', energy: 0, energyPerTurn: s.params.energy, mana: CONFIRMED.manaStart,
     manaRegen: s.params.manaRegen, drawPerTurn: s.params.draw, draw: [...shuffled.filter((c) => !opening(c)), ...shuffled.filter(opening)], hand: [], discard: [], exhausted: [],
     units: [...s.allies.map((a, i) => makeUnit(a, 'ally', i, i === 0)), ...s.enemies.map((e, i) => makeUnit(e, 'enemy', i + s.allies.length, i === 0))],
-    captureUsed: false, uid, stances: {}, school: s.school ?? 'free', purse: Math.max(0, s.purse ?? 0), goldScale: s.goldScale ?? 1, ...freshArts(), stage: s.stage ?? 1,
+    captureUsed: false, uid, stances: {}, school: s.school ?? 'free', purse: Math.max(0, s.purse ?? 0), goldScale: s.goldScale ?? 1, ...freshArts(), stage: s.stage ?? 1, items: [...(s.items ?? [])],
   };
   const r = new Runner(battle, rng);
   for (const side of ['ally', 'enemy'] as Side[]) {
@@ -961,13 +1020,14 @@ function resolveTarget(b: BattleState, effects: Effect[], target: number | null)
 export function playCard(b: BattleState, uid: number, target: number | null, rng: HasRng): BattleEvent[] | null {
   const i = b.hand.findIndex((c) => c.uid === uid);
   if (i < 0 || !canPlay(b, b.hand[i])) return null;
-  const card = CARDS[b.hand[i].id], effects = effectsOf(card), cost = costOf(b, b.hand[i]), crit = isAttack(card) && critReady(b);
+  const card = CARDS[b.hand[i].id], effects = effectsOf(card), cost = costOf(b, b.hand[i]), paid = fullCost(b, b.hand[i]) > 0, crit = isAttack(card) && critReady(b);
   const t = resolveTarget(b, effects, target);
   if (t === false) return null;
   const r = new Runner(b, rng), from = payer(b).index;
   const [used] = b.hand.splice(i, 1);
   b.playing = { used, from, target: t?.index ?? null, queue: [], felled: 0, crit };
   if (crit) b.crit = 0;
+  if (b.freeCards > 0 && paid) b.freeCards--;
   r.emit({ type: 'card', from, text: card.name });
   b.energy -= cost;
   if (card.gold) { b.gold -= goldCost(b, card); r.emit({ type: 'gold', amount: -goldCost(b, card) }); }
@@ -1009,7 +1069,20 @@ export function choose(b: BattleState, uids: number[], rng: HasRng): BattleEvent
   if (!c || b.phase !== 'player' || uids.length < c.min || uids.length > c.max || new Set(uids).size !== uids.length || uids.some((u) => !c.uids.includes(u))) return null;
   const r = new Runner(b, rng);
   r.choose(uids);
-  if (b.playing) r.resume();
+  if (b.playing) r.resume(); else if (b.using) r.consume();
+  return r.events;
+}
+/** Uses an item from the belt. It costs nothing, counts as no card, and is gone; at any moment of the own turn, as often as there are items. */
+export function useItem(b: BattleState, index: number, target: number | null, rng: HasRng): BattleEvent[] | null {
+  const id = b.items[index];
+  if (!id || itemRefusal(b, id)) return null;
+  const t = resolveTarget(b, ITEMS[id].effects, target);
+  if (t === false) return null;
+  const r = new Runner(b, rng);
+  b.items.splice(index, 1);
+  b.using = { id, target: t?.index ?? null, queue: [...ITEMS[id].effects] };
+  r.emit({ type: 'item', from: payer(b).index, text: ITEMS[id].name });
+  r.consume();
   return r.events;
 }
 
@@ -1065,14 +1138,14 @@ export function retreat(b: BattleState): void {
   if (b.phase === 'player') b.phase = 'lost';
 }
 
-/** What a card or technique would do to one enemy, worked out on a copy of the battle. Null when chance decides. */
-export function foresee(b: BattleState, act: { uid: number } | { unit: number }, target: number): { loss: number; blocked: number; down: boolean } | null {
+/** What a card, technique or item would do to one enemy, worked out on a copy of the battle. Null when chance decides. */
+export function foresee(b: BattleState, act: { uid: number } | { unit: number } | { item: number }, target: number): { loss: number; blocked: number; down: boolean } | null {
   const h = 'uid' in act ? b.hand.find((c) => c.uid === act.uid) : null;
-  const effects = 'uid' in act ? (h ? effectsOf(CARDS[h.id]) : []) : techniqueOf(b.units[act.unit]).effects;
+  const effects = 'uid' in act ? (h ? effectsOf(CARDS[h.id]) : []) : 'item' in act ? ITEMS[b.items[act.item]]?.effects ?? [] : techniqueOf(b.units[act.unit]).effects;
   if (!effects.some((e) => ['damage', 'drawDamage', 'execute', 'gouge'].includes(e.type)) || effects.some((e) => ('target' in e && e.target === 'random') || ('per' in e && e.per === 'dice'))) return null;
   const x: BattleState = JSON.parse(JSON.stringify(b)), rng = { rng: 1 };
-  const ev = 'uid' in act ? playCard(x, act.uid, target, rng) : useTechnique(x, act.unit, target, rng);
-  const mine = ev?.filter((e) => e.type === 'attack' && e.to === target && (e.from === undefined ? effects.some((q) => q.type === 'execute' || q.type === 'gouge') : b.units[e.from].side === 'ally')) ?? [];
+  const ev = 'uid' in act ? playCard(x, act.uid, target, rng) : 'item' in act ? useItem(x, act.item, target, rng) : useTechnique(x, act.unit, target, rng);
+  const mine = ev?.filter((e) => e.type === 'attack' && e.to === target && (e.from === undefined ? 'item' in act || effects.some((q) => q.type === 'execute' || q.type === 'gouge') : b.units[e.from].side === 'ally')) ?? [];
   return ev ? { loss: mine.reduce((n, e) => n + (e.amount ?? 0), 0), blocked: mine.reduce((n, e) => n + (e.blocked ?? 0), 0), down: x.units[target].state !== 'up' } : null;
 }
 

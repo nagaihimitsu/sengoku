@@ -14,6 +14,7 @@ const curse: SiteFx = { t: 'gain', id: 'curse' }; // any of them, except those t
 const remove: SiteFx = { t: 'remove' };
 const swap = (pool: 'any' | 'rare'): SiteFx => ({ t: 'swap', pool });
 const relic = (id: string): SiteFx => ({ t: 'relic', id }); // a relic id, 'common' or 'rare'
+const item = (id: string): SiteFx => ({ t: 'item', id }); // an item id, a rarity or 'any'
 const exp = (n: number, all = false): SiteFx => ({ t: 'exp', n, all });
 const omen = (name: string, battles: number, mods: Extract<SiteFx, { t: 'omen' }>['mods']): SiteFx => ({ t: 'omen', name, battles, mods });
 const heal = (pct: number, all = true): SiteFx => ({ t: 'heal', pct, all });
@@ -64,7 +65,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '総出で坑夫を助ける', outcomes: [{ text: '全員が生きて戻った。頭領は、代々の守り札を差し出した。兵はみな疲れ果てている。', fx: [relic('mamorifuda'), omen('疲労', 2, { might: -1 })] }] },
       { label: '鉱脈を掘る', outcomes: [{ text: '山のような鉄が採れた。壁を叩く音は、夜半に止んだ。', fx: [gold(2200), curse] }] },
-      { label: '坑道ごと封じ、弔いに札を納める', cost: 300, outcomes: [{ text: '山は静かになった。胸のつかえも、少しだけ軽くなった。', fx: [remove] }] },
+      { label: '坑道ごと封じ、弔いに札を納める', cost: 300, outcomes: [{ text: '山は静かになった。胸のつかえも、少しだけ軽くなった。余った発破がひとつ、手元に残った。', fx: [remove, item('sakuretsudan')] }] },
     ] } } },
   { site: 'shiomi', title: '河童の相撲', who: 'kawataro', nodes: { start: {
     text: '汐見城の堀で、河童たちが相撲を取っている。\n「人の大将よ、一番どうだ。勝てば宝、負ければ尻子玉だ」\n頭の皿の水が、たぷんと揺れた。',
@@ -96,7 +97,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '祠の青い光に手を伸ばす', outcomes: [
         { weight: 50, text: '指先に、熱い鱗が一枚触れた。', fx: [relic('gekirin')] },
         { weight: 50, text: '滝壺が割れ、眷属たちが躍り出た！', fx: [fight(['umibouzu', 'kogappa', 'kogappa'], 2, [relic('gekirin')])] }] },
-      { label: '霊水を汲んで里に配る', outcomes: [{ text: '里の者は喜び、礼の銭を置いていった。', fx: [gold(700)] }] },
+      { label: '霊水を汲んで里に配る', outcomes: [{ text: '里の者は喜び、礼の銭を置いていった。霊水も、ひと瓢だけ手元に残した。', fx: [gold(700), item('inochinomizu')] }] },
     ] } } },
   { site: 'koto', title: '水鏡の問い', who: 'kogetsu', nodes: { start: {
     text: '湖心ノ塔の最上階に、水を張った大鏡がある。\n映った自分が、先に口を開いた。\n「選ばなかった道を、見せてやろうか」',
@@ -138,7 +139,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '火のそばへ招く', outcomes: [
         { weight: 55, text: '女は驚き、それから笑った。朝、雪の上に札が残っていた。', fx: [pick('rare')] },
         { weight: 45, text: '女は溶けて消えた。悲鳴だけが、耳に残った。', fx: [curse] }] },
-      { label: '山を下りる', outcomes: [{ text: '振り返らずに歩いた。雪の下で、傷に効く薬草を見つけた。', fx: [{ t: 'heal', pct: 20, all: true }] }] },
+      { label: '山を下りる', outcomes: [{ text: '振り返らずに歩いた。雪の下で、傷に効く薬草を見つけた。', fx: [heal(20), item('kizugusuri')] }] },
     ] } } },
   { site: 'rai', title: '雷に裂かれた神木', who: 'raiga', nodes: { start: {
     text: '雷岳の頂で、神木が真っ二つに裂けていた。裂け目はまだ青白く光っている。\n空がもう一度、低く唸った。次は近い。',
@@ -147,7 +148,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 55, text: '芯木は、雷神の撥の形をしていた。', fx: [relic('bachi')] },
         { weight: 45, text: '閃光。気づけば麓まで転がり落ちていた。', fx: [omen('しびれ', 3, { might: -1 })] }] },
       { label: '木の下で次の雷を待つ', outcomes: [{ text: '雷は札に落ちた。焦げた紙面に、新しい文字が浮かぶ。', fx: [swap('rare'), omen('耳鳴り', 1, { firstDraw: -2 })] }] },
-      { label: '倒木を材木として売る', outcomes: [{ text: '「雷除けになる」と、飛ぶように売れた。', fx: [gold(800)] }] },
+      { label: '倒木を材木として売る', outcomes: [{ text: '「雷除けになる」と、飛ぶように売れた。残った芯は、一本の矢に削らせた。', fx: [gold(800), item('hamaya')] }] },
     ] } } },
   { site: 'yu', title: '湯けむりの密談', who: 'yubana', nodes: { start: {
     text: '湯煙ノ里の露天風呂。湯気の向こうで、他国の者らしき二人が声をひそめている。\n湯守が目配せをした。「お湯加減は、いかがなさいます？」',
@@ -162,7 +163,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '飲み比べを受ける', outcomes: [
         { weight: 50, text: '大鬼がいびきをかき始めた。盃は、勝者のものだ。', fx: [relic('onihai')] },
         { weight: 50, text: '目が覚めると、身ぐるみ剥がされていた。', fx: [gold(-1000), exp(60)] }] },
-      { label: '良い酒を樽で差し入れる', cost: 700, outcomes: [{ text: '「気に入った！」鬼は喧嘩の奥義を身振りで教えてくれた。', fx: [pick('free'), exp(60)] }] },
+      { label: '良い酒を樽で差し入れる', cost: 700, outcomes: [{ text: '「気に入った！」鬼は喧嘩の奥義を身振りで教え、飲み残しの樽まで担がせてくれた。', fx: [pick('free'), exp(60), item('sakadaru')] }] },
       { label: '酔ったところを襲い、宝を奪う', outcomes: [{ text: '「酒の席で刀を抜くか！」鬼たちが目を吊り上げた！', fx: [fight(['kooni', 'hihi', 'kooni'], 3, [gold(3000)], [gold(-600)])] }] },
     ] } } },
   { site: 'inari', title: '狐の嫁入り', who: 'kuzunoha', nodes: { start: {
@@ -228,14 +229,14 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '川は涸れているのに、夜になると水車が回る。\n石臼は米ではなく、紙を挽いていた。落ちてくる粉が、かすかに光る。',
     options: [
       { label: '札を臼にかける', outcomes: [{ text: '粉は風に舞い、別の札の形に固まった。', fx: [swap('any'), swap('any')] }] },
-      { label: '光る粉を売る', outcomes: [{ text: '「妙薬」として飛ぶように売れた。飲んだ者がどうなったかは、聞いていない。', fx: [gold(1600), curse] }] },
+      { label: '光る粉を売る', outcomes: [{ text: '「妙薬」として飛ぶように売れた。飲んだ者がどうなったかは、聞いていない。売れ残りは、目潰しにはなりそうだ。', fx: [gold(1600), item('metsubushi'), curse] }] },
       { label: '歯車を止め、中を調べる', outcomes: [{ text: '挟まっていたのは、手のひらほどの古い賽だった。指を少し痛めた。', fx: [relic('sugoroku'), hurt(20)] }] },
     ] } } },
   { site: 'n40', title: '一本足の案山子', who: 'inaho_m', nodes: { start: {
     text: '千枚田の案山子が、昨日より屋敷に近い。\n村人は言う。「刈り入れまで倒しちゃなんねえ。あれは、よそから来るものを見張ってる」',
     options: [
       { label: '新しい蓑を着せてやる', cost: 700, outcomes: [{ text: '翌朝、案山子は消えていた。小さな写し身だけが、枕元に立っている。', fx: [relic('kakashi')] }] },
-      { label: '村の刈り入れを手伝う', outcomes: [{ text: '日暮れまで鎌を振るった。握り飯がうまい。', fx: [heal(30), gold(500)] }] },
+      { label: '村の刈り入れを手伝う', outcomes: [{ text: '日暮れまで鎌を振るった。握り飯がうまい。残りは腰に下げて帰った。', fx: [heal(30), gold(500), item('koshibyoro')] }] },
       { label: '案山子の見張る先へ踏み込む', outcomes: [{ text: '稲の向こうから、案山子が恐れていたものが這い出してきた！', fx: [fight(['oomukade', 'kooni', 'kooni'], 2, [gold(1700), exp(60, true)])] }] },
     ] } } },
   { site: 'n39', title: '鞠の音', who: 'kohaku', nodes: { start: {
@@ -270,7 +271,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 60, text: 'ただの猪鍋だった。疑ったことを、少し恥じた。', fx: [heal(50)] },
         { weight: 40, text: '夜中、包丁を研ぐ音で目が覚めた。', fx: [fight(['yamauba', 'yukinko', 'yukinko'], 2, [gold(1500), heal(20)])] }] },
       { label: '薪を割り、代わりに話を聞く', outcomes: [{ text: '老婆は若いころ、名のある剣客だったという。', fx: [exp(140)] }] },
-      { label: '金を払って、朝まで見張りを立てる', cost: 600, outcomes: [{ text: '何も起こらなかった。土産に、精のつく弁当を持たされた。', fx: [gain('jintou'), heal(20)] }] },
+      { label: '金を払って、朝まで見張りを立てる', cost: 600, outcomes: [{ text: '何も起こらなかった。土産に、精のつく弁当を持たされた。', fx: [gain('jintou'), heal(20), item('koshibyoro')] }] },
     ] } } },
   { site: 'n14', title: '浜の人魚', who: 'c_ryoushi', nodes: { start: {
     text: '引き潮の浜に、人魚が打ち上げられていた。\n漁師たちが遠巻きに囲んでいる。\n「肉を食えば八百年生きるそうだ」「馬鹿、祟られるぞ」',
@@ -285,7 +286,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '壺を担ぐ', outcomes: [
         { weight: 60, text: '無事に村境へ。壺は、担いだ者のものになった。', fx: [relic('dokutsubo')] },
         { weight: 40, text: '蓋がずれた。腕から肩まで、真っ赤に腫れ上がった。', fx: [hurt(40), gold(600)] }] },
-      { label: '虫を矢に塗って分ける', outcomes: [{ text: '村の狩人が、獣を狩る知恵を手ほどきしてくれた。', fx: [pick('free')] }] },
+      { label: '虫を矢に塗って分ける', outcomes: [{ text: '村の狩人が、獣を狩る知恵を手ほどきし、毒の小瓶をひとつ分けてくれた。', fx: [pick('free'), item('dokuyaku')] }] },
       { label: '松明を寄進する', cost: 400, outcomes: [{ text: '火の列は夜明けまで続き、迷いまで焼いていった。', fx: [remove] }] },
     ] } } },
   { site: 'n45', title: '流し雛', who: 'benimaru', nodes: { start: {
@@ -351,7 +352,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '稲荷の下の道端で、首のない地蔵が泣いている。\n涙の跡をたどると、藪の中に首が転がっていた。\n誰かが、わざと落としたのだ。',
     options: [
       { label: '首を戻し、前掛けを縫う', cost: 600, outcomes: [{ text: '地蔵は泣きやんだ。古い前掛けは、持っていけということらしい。', fx: [relic('maekake')] }] },
-      { label: '首を落とした者を待ち伏せる', outcomes: [{ text: '夜更けに現れたのは、賽銭泥棒の一味だった！', fx: [fight(['nusubito', 'nukenin', 'nusubito'], 2, [gold(1900)], [gold(-600)])] }] },
+      { label: '首を落とした者を待ち伏せる', outcomes: [{ text: '夜更けに現れたのは、賽銭泥棒の一味だった！', fx: [fight(['nusubito', 'nukenin', 'nusubito'], 2, [gold(1900), item('any')], [gold(-600)])] }] },
       { label: '賽銭だけ拾って立ち去る', outcomes: [{ text: '泣き声が、ずっとついてくる。', fx: [gold(1000), omen('泣き声', 3, { armor: -1 })] }] },
     ] } } },
   { site: 'n12', title: '鳴る琵琶', who: 'c_biwa', nodes: { start: {

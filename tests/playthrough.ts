@@ -1,13 +1,15 @@
+/** Whole campaigns played by the bot. Each nation has a test file of its own, so that they run side by side. */
 import { describe, expect, it } from 'vitest';
 import { CARDS, SCHOOL_OF } from '../src/data/cards';
 import { ENCOUNTERS } from '../src/data/encounters';
+import { ITEMS, itemsFor } from '../src/data/items';
 import { RELICS } from '../src/data/relics';
 import { SITE_EVENTS } from '../src/data/sites';
 import { WARRIORS } from '../src/data/warriors';
 import { MAJORS } from '../src/data/factions';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import * as G from '../src/engine/strategy';
-import type { GameState } from '../src/engine/types';
+import type { GameState, MajorId } from '../src/engine/types';
 import { botGame } from './bot';
 
 /** Rules that must hold after every single step of a whole campaign. */
@@ -21,6 +23,7 @@ function invariants(s: GameState) {
   expect(new Set(s.sites.done).size).toBe(s.sites.done.length);
   expect(new Set(s.relics).size).toBe(s.relics.length);
   expect(s.deck.length).toBeGreaterThanOrEqual(5);
+  for (const id of s.items) expect(itemsFor(s.player)).toContain(ITEMS[id]);
   // Only cards of the own nation, colourless ones and curses; states never outlive a battle.
   for (const id of s.deck) expect([SCHOOL_OF[s.player], 'free', 'curse']).toContain(CARDS[id].school);
   expect(!!s.event).toBe(s.phase === 'event' || s.battle?.kind === 'event' || s.result?.kind === 'event' || (s.phase === 'shop' && s.shop!.next === 'event'));
@@ -29,9 +32,9 @@ function invariants(s: GameState) {
 }
 // Rules and content are shared by every game in a session: nothing may change them while playing.
 const freeze = (o: unknown) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } };
-[CARDS, WARRIORS, RELICS, SITE_EVENTS, ENCOUNTERS, TERRITORIES, TERRITORY_IDS].forEach(freeze);
-describe('whole campaign', () => {
-  it.each(MAJORS)('%s can be played to an ending without breaking any rule', (f) => {
+[CARDS, WARRIORS, RELICS, ITEMS, SITE_EVENTS, ENCOUNTERS, TERRITORIES, TERRITORY_IDS].forEach(freeze);
+export const campaign = (f: MajorId) => describe('whole campaign', () => {
+  it(`${f} can be played to an ending without breaking any rule`, () => {
     const ends = [1, 2, 3, 4].map((seed) => {
       const own = (g: GameState) => g.deck.filter((id) => CARDS[id].school !== 'curse').length; // curses are a burden, not a gain
       const s = G.newGame(f, seed * 101); let turn = 1, deck = own(s), size = deck, shop = false;

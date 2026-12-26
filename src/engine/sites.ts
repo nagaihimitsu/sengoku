@@ -6,7 +6,7 @@ import { describeFx } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle } from './rng';
 import {
-  endPlayerTurn, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainRelic, guardOf, log, maxHpOf, ownsKind, priceScale, randomRelic, rollCards, roster,
+  endPlayerTurn, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, guardOf, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster,
 } from './strategy';
 import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome } from './types';
 
@@ -104,6 +104,7 @@ function apply(s: GameState, x: SiteFx): void {
       if (r) { gainRelic(s, r.id); note(s, `家宝「${r.name}」を得た`); } else { s.money += money(s, 1500); note(s, `金+${money(s, 1500).toLocaleString('ja-JP')}（家宝はもう残っていない）`); }
       break;
     }
+    case 'item': { const d = randomItem(s, x.id); gainItem(s, d.id); note(s, `道具「${d.name}」を得た`); break; }
     case 'exp': {
       const g = guardOf(s, s.event!.site);
       for (const w of x.all ? roster(s, s.player) : g ? [g] : []) {

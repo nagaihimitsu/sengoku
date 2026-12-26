@@ -48,13 +48,15 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
   const drag = useRef({ pts: new Map<number, { x: number; y: number }>(), moved: false, /** when the last drag ended */ ended: 0, track: [] as Array<{ t: number; x: number; y: number }>, frame: 0 });
   /** What a panel hides at the lower edge; the map can be pushed up by as much. */
   const hidden = useRef(0);
+  /** What the relics and items hide at the upper edge; the map can be pulled down by as much, so that no place stays underneath. */
+  const covered = useRef(0);
   const ownerKey = TERRITORY_IDS.map((t) => g.owner[t]).join();
 
   const clamp = (n: View): View => {
     const { clientWidth: w, clientHeight: h } = box.current!;
     const k = Math.min(1.8, Math.max(Math.min(w / W, h / H), n.k)); // fully zoomed out shows the whole map
-    const fit = (p: number, size: number, room: number, under = 0) => (size <= room - under ? (room - under - size) / 2 : Math.min(0, Math.max(room - under - size, p)));
-    return { k, x: fit(n.x, W * k, w), y: fit(n.y, H * k, h, hidden.current) };
+    const fit = (p: number, size: number, room: number, under = 0, over = 0) => { const spare = room - under - size, rest = Math.max(0, spare / 2); return spare >= 0 ? Math.min(Math.max(rest, over), Math.max(rest, p)) : Math.min(over, Math.max(spare, p)); };
+    return { k, x: fit(n.x, W * k, w), y: fit(n.y, H * k, h, hidden.current, covered.current) };
   };
   const show = () => { const { x, y, k } = view.current, s = world.current!.style; s.transform = `translate3d(${x}px,${y}px,0) scale(${k})`; s.setProperty('--inv', String(invOf(k))); };
   const move = (n: View) => { view.current = clamp(n); show(); setFar(isFar(view.current.k)); };
@@ -64,12 +66,15 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
   };
   const center = (t: string, k = view.current.k) => {
     const b = box.current!, d = TERRITORIES[t];
-    move({ k, x: b.clientWidth / 2 - d.x * k, y: (b.clientHeight - hidden.current) * (hidden.current ? 0.55 : 0.42) - d.y * k });
+    // The upper edge of the map stays at the edge of the screen, unless the place itself would lie under the relics.
+    const y = (b.clientHeight - hidden.current) * (hidden.current ? 0.55 : 0.42) - d.y * k;
+    move({ k, x: b.clientWidth / 2 - d.x * k, y: Math.min(y, Math.max(0, covered.current + 46 - d.y * k)) });
   };
   /** Like `center`, as a short movement the eye can follow. */
   const glideTo = (t: string) => { if (!calm()) setGlide(true); center(t); };
   const zoomMid = (f: number) => zoomAt(box.current!.clientWidth / 2, box.current!.clientHeight / 2, f);
 
+  useLayoutEffect(() => { const bar = box.current!.parentElement?.querySelector<HTMLElement>('.relicbar'); covered.current = bar ? bar.offsetTop + bar.offsetHeight : 0; });
   useLayoutEffect(() => {
     const b = box.current!;
     const cover = () => Math.max(b.clientWidth / W, b.clientHeight / H);

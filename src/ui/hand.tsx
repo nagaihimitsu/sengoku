@@ -119,7 +119,7 @@ export function CardPeek({ b, h, ...rest }: { b: BattleState; h: HandCard; aim: 
 
 const ASK: Record<Choice['act'], (c: Choice) => string> = {
   toss: (c) => `捨てる札を${c.min}枚選べ`, burn: (c) => `放棄する札を${c.min}枚選べ`, copy: () => '写しを作る札を選べ', discover: () => '手札に加える札を1枚選べ',
-  scry: () => '山札の上の札。いらない札を選んで捨てる', fetch: (c) => `${{ draw: '山札', discard: '捨札', exhausted: '放棄した札', hand: '手札', offer: '' }[c.from]}から${c.min}枚選べ`,
+  hone: (c) => `ダメージか防壁を+${c.value}する札を選べ`, awaken: () => '気力0にする札を選べ', scry: () => '山札の上の札。いらない札を選んで捨てる', fetch: (c) => `${{ draw: '山札', discard: '捨札', exhausted: '放棄した札', hand: '手札', offer: '' }[c.from]}から${c.min}枚選べ`,
 };
 /** A card asks for cards. The field can be looked at before deciding. */
 export function ChoiceSheet({ b, onDone }: { b: BattleState; onDone: (uids: number[]) => void }) {

@@ -1,7 +1,8 @@
 import { CARDS, isJunk } from '../src/data/cards';
 import { foeOf } from '../src/data/foes';
 import { mustChoose } from '../src/data/growth';
-import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, moveOf, needsTarget, passive, playCard, techniqueOf, useTechnique } from '../src/engine/battle';
+import { ITEMS } from '../src/data/items';
+import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique } from '../src/engine/battle';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
@@ -74,9 +75,12 @@ export function outlook(b: BattleState): number {
   for (const k of b.shiki) v += { fire: 5, water: 4.5, wind: 3, dark: 4.5 }[k] * Math.min(3, long) * 0.8 + 5;
   for (const [k, n] of Object.entries(b.stances)) v += (LASTING[k as LeaderMod] ?? 0) * n! * Math.max(0, long - 0.4) * 0.8;
   v -= [...b.draw, ...b.discard].filter((c) => isJunk(CARDS[c.id])).length * 2.5 * (b.stances.junkStrike ? 0 : 1);
-  v += b.exhausted.length * 0.2;
+  v += b.exhausted.length * 0.2 + b.freeCards * 4;
+  for (const c of b.hand) v += (c.bonus ?? 0) * 0.6 + (c.price === 0 ? CARDS[c.id].energy * 3 : 0);
+  v += b.items.reduce((n, id) => n + KEEP[ITEMS[id].rarity], 0); // an item in the bag is worth keeping for a harder fight
   return v;
 }
+const KEEP = { common: 7, uncommon: 9, rare: 11 };
 const foeSpecial = (u: Unit) => foeOf(u.defId).moves.some((m) => m.special);
 const copy = (b: BattleState): BattleState => JSON.parse(JSON.stringify(b));
 /** Which cards to give up, keep or fetch when a card asks. */
@@ -87,9 +91,9 @@ export function answer(b: BattleState): number[] {
   if (c.act === 'toss' || c.act === 'burn') return cards.sort((x, y) => Number(!!CARDS[x.id].onDiscard && c.act === 'toss') - Number(!!CARDS[y.id].onDiscard && c.act === 'toss')).slice(-c.min).map((x) => x.uid);
   return cards.slice(0, c.min).map((x) => x.uid);
 }
-type Act = { kind: 'card' | 'tech'; id: string; uid: number; target: number | null };
+type Act = { kind: 'card' | 'tech' | 'item'; id: string; uid: number; target: number | null };
 function perform(b: BattleState, a: Act, rng: HasRng): boolean {
-  const ev = a.kind === 'card' ? playCard(b, a.uid, a.target, rng) : useTechnique(b, a.uid, a.target, rng);
+  const ev = a.kind === 'card' ? playCard(b, a.uid, a.target, rng) : a.kind === 'item' ? useItem(b, a.uid, a.target, rng) : useTechnique(b, a.uid, a.target, rng);
   while (ev && b.choice && b.phase === 'player') choose(b, answer(b), rng);
   return !!ev;
 }
@@ -99,10 +103,11 @@ function bestAct(b: BattleState, rng: HasRng, favour?: string): Act | null {
   const add = (kind: Act['kind'], id: string, uid: number, need: 'enemy' | 'ally' | null) => { for (const t of need ? alive(b, need).map((u) => u.index) : [null]) acts.push({ kind, id, uid, target: t }); };
   for (const c of b.hand) { const key = `${c.id}/${c.bonus ?? 0}/${c.cost ?? ''}`; if (!canPlay(b, c) || seen.has(key)) continue; seen.add(key); add('card', c.id, c.uid, needsTarget(effectsOf(CARDS[c.id]))); }
   for (const u of alive(b, 'ally')) if (canUseTechnique(b, u)) add('tech', u.defId, u.index, needsTarget(techniqueOf(u).effects));
+  b.items.forEach((id, i) => { if (b.items.indexOf(id) === i && !itemRefusal(b, id)) add('item', id, i, needsTarget(ITEMS[id].effects)); });
   const now = outlook(b);
   let best: Act | null = null, gain = 0.4;
   for (const a of acts) {
-    const x = copy(b), g = perform(x, a, { rng: rng.rng ^ 0x5bd1e995 }) ? outlook(x) - now + (a.id === favour ? (CARDS[a.id].effect.type === 'stance' ? 1 : 5) : 0) : -1;
+    const x = copy(b), g = perform(x, a, { rng: rng.rng ^ 0x5bd1e995 }) ? outlook(x) - now + (a.id === favour ? (a.kind === 'item' ? 12 : CARDS[a.id].effect.type === 'stance' ? 1 : 5) : 0) : -1;
     if (g > gain) { gain = g; best = a; }
   }
   return best;
@@ -115,7 +120,7 @@ export function botBattle(b: BattleState, rng: HasRng, limit = 60, favour?: stri
       if (cap) { attemptCapture(b, cap.index, rng); continue; }
       const next = bestAct(b, rng, favour);
       if (!next || !perform(b, next, rng)) break;
-      if (next.kind === 'card') played.set(next.id, (played.get(next.id) ?? 0) + 1);
+      if (next.kind !== 'tech') played.set(next.id, (played.get(next.id) ?? 0) + 1);
     }
     endTurn(b, rng);
   }
@@ -157,6 +162,7 @@ export function botShop(s: GameState): number {
   if (c >= 0) Shop.buy(s, 'cards', c);
   const f = s.shop!.free.findIndex((x) => spare(Shop.itemPrice(s, x) + 600));
   if (f >= 0) Shop.buy(s, 'free', f);
+  s.shop!.items.forEach((x, i) => { if (spare(Shop.itemPrice(s, x))) Shop.buy(s, 'items', i); });
   Shop.leaveShop(s);
   return before - s.money;
 }
@@ -179,6 +185,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
   const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0 };
   const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b, ...(ignoreWounds ? { hp: undefined } : {}) }) - G.unitPower({ warriorId: null, ...a, ...(ignoreWounds ? { hp: undefined } : {}) });
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
+    while (G.overladen(s)) { const r = s.items.map((id) => KEEP[ITEMS[id].rarity]); G.dropItem(s, r.indexOf(Math.min(...r))); }
     if (s.phase === 'player') {
       for (const w of G.roster(s, s.player)) if (mustChoose(w)) G.choosePath(s, w.id, (w.defId.length % 2) as 0 | 1);
       s.promotions = [];

@@ -70,7 +70,7 @@
   .cmd{gap:2px;padding:5px 6px calc(5px + var(--safe-b))}.tab{flex:1 1 0;min-height:50px;font-size:11.5px}.tab .icon{font-size:21px}.cmd .end{flex:0 0 auto;padding:4px 11px;font-size:15px}.cmd .end:disabled{font-size:13px}
   .tpanel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(66%,520px);border-radius:16px 16px 0 0;border-width:1px 0 0;animation-name:risein}.tpanel header{min-height:66px}.tpanel h2{font-size:21px}.tpanel footer{padding:8px 12px}
   .idlebar{left:62px;right:10px;bottom:12px;max-width:none}.storypill{right:10px;bottom:76px}
-  .zoom{bottom:12px;left:10px}.relicbar{left:10px;top:10px;max-width:calc(100% - 20px)}.stagebtn{min-height:44px;gap:6px;padding:3px 8px 3px 4px;margin-left:auto}.stagebtn>b{width:31px;height:31px;font-size:20px;line-height:31px}.stagebtn span{font-size:13px}.run{min-width:0;gap:2px}.report{top:12px;font-size:15px;padding:8px 18px 8px 12px}
+  .zoom{bottom:12px;left:10px}.relicbar{left:10px;top:10px;max-width:calc(100% - 20px)}.carried{padding:3px}.carried .itemicon{--s:30px!important}.stagebtn{min-height:44px;gap:6px;padding:3px 8px 3px 4px;margin-left:auto}.stagebtn>b{width:31px;height:31px;font-size:20px;line-height:31px}.stagebtn span{font-size:13px}.run{min-width:0;gap:2px}.report{top:12px;font-size:15px;padding:8px 18px 8px 12px}
 }
 @keyframes risein{from{transform:translateY(40px);opacity:0}}
 @media(max-width:374px){.purse-btn .more{display:none}}

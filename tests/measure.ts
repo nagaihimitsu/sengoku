@@ -1,7 +1,8 @@
-/** Balance measurements: `npx vite-node tests/measure.ts foes|sites|cards|decks|lords [red|blue|yellow|black]`, N=battles per row. Prints win rate and the party's remaining HP. */
+/** Balance measurements: `npx vite-node tests/measure.ts foes|sites|cards|items|decks|lords [red|blue|yellow|black]`, N=battles per row. Prints win rate and the party's remaining HP. */
 import { CARDS, FREE_POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { capitalParams } from '../src/data/config';
 import { ENCOUNTERS, RETINUE } from '../src/data/encounters';
+import { itemsFor } from '../src/data/items';
 import { SITE_EVENTS } from '../src/data/sites';
 import { MAJORS } from '../src/data/factions';
 import { ARRIVALS, EDGE, LEVEL_EVERY, MUSTER, STAGES } from '../src/data/campaign';
@@ -15,12 +16,12 @@ const seed = (defId: string, level: number): UnitSeed => ({ warriorId: null, def
 // The same parties for every nation, so that the cards are compared and not the generals.
 const PARTIES = [['kaidou', 'isogai', 'shigure'], ['enjou', 'gondou', 'akane'], ['kinjou', 'raizan', 'kohaku']];
 const nationOf = (deck: string[]): MajorId => MAJORS.find((f) => deck.some((id) => CARDS[id].school === SCHOOL_OF[f])) ?? 'red';
-export function trial(deck: string[], foes: string[], level: number, foeLevel: number, n: number, capitals: MajorId[] = [], kind: 'offense' | 'boss' = 'offense', land = {}, favour?: string) {
+export function trial(deck: string[], foes: string[], level: number, foeLevel: number, n: number, capitals: MajorId[] = [], kind: 'offense' | 'boss' = 'offense', land = {}, favour?: string, items: string[] = []) {
   const f = nationOf(deck);
   let wins = 0, hp = 0, turns = 0, plays = 0;
   for (let i = 0; i < n; i++) {
     const rng = { rng: i * 7717 + 13 };
-    const { battle: b } = createBattle({ kind, attacker: 'blue', defender: kind === 'boss' ? 'heaven' : 'neutral', territory: null, terrain: 'plain', deck, params: capitalParams(capitals), school: SCHOOL_OF[f], purse: 5000, allies: PARTIES[i % 3].map((d) => seed(d, level)), enemies: foes.map((d) => seed(d, foeLevel)), land: { ally: land, enemy: {} } }, rng);
+    const { battle: b } = createBattle({ kind, attacker: 'blue', defender: kind === 'boss' ? 'heaven' : 'neutral', territory: null, terrain: 'plain', deck, params: capitalParams(capitals), school: SCHOOL_OF[f], purse: 5000, allies: PARTIES[i % 3].map((d) => seed(d, level)), enemies: foes.map((d) => seed(d, foeLevel)), items, land: { ally: land, enemy: {} } }, rng);
     plays += botBattle(b, rng, 60, favour).get(favour ?? '') ?? 0;
     wins += Number(b.phase === 'won'); turns += b.turn;
     const us = b.units.filter((u) => u.side === 'ally');
@@ -92,6 +93,13 @@ if (mode === 'cards') for (const f of nations) {
   console.log(f, 'base 殴る', base.hp.toFixed(1), 'plays', base.plays.toFixed(1));
   const out = [...poolOf(SCHOOL_OF[f]), ...(f === 'red' ? FREE_POOL : [])].filter((c) => !process.env.ONLY || process.env.ONLY.split(',').includes(c.id)).map((c) => ({ c, ...run(c.id) })).sort((a, b) => b.hp - a.hp);
   for (const { c, hp, plays } of out) console.log((hp - base.hp).toFixed(1).padStart(6), 'x' + plays.toFixed(1), c.rarity.slice(0, 4), c.school, c.name);
+}
+if (mode === 'items') for (const f of nations) { // one item on the belt, against the same battles without it
+  const foes = [['nobushi', 'nobushi', 'ashigaru'], ['taikouchi', 'teppoushu', 'tatemochi'], ['wanyudo', 'onibi', 'kooni']];
+  const run = (items: string[]) => { const r = foes.map((x) => trial(MID[f], x, 4, 5, N, [], 'offense', {}, items[0], items)); return { hp: r.reduce((n, x) => n + x.hp, 0) / 3, plays: r.reduce((n, x) => n + x.plays, 0) / 3 }; };
+  const base = run([]);
+  console.log(f, 'without', base.hp.toFixed(1));
+  for (const { x, hp, plays } of itemsFor(f).map((x) => ({ x, ...run([x.id]) })).sort((a, b) => b.hp - a.hp)) console.log((hp - base.hp).toFixed(1).padStart(6), 'x' + plays.toFixed(1), x.rarity.slice(0, 4), x.name);
 }
 if (mode === 'decks') {
   const foes: Array<[string, string[]]> = [['数', ['nobushi', 'nobushi', 'ashigaru']], ['精鋭', ['taikouchi', 'teppoushu', 'tatemochi']], ['壁', ['nurikabe', 'shinigami', 'gaikotsu']], ['大物', ['ushioni', 'umibouzu', 'kogappa']], ['火', ['wanyudo', 'onmyoji', 'wanyudo']]];

@@ -328,6 +328,8 @@ const list: WarriorDef[] = [
 
 export const WARRIORS: Record<string, WarriorDef> = Object.fromEntries(list.map((d) => [d.id, d]));
 export const BOSS_PARTY = ['tenma', 'tenhei_y', 'tenhei_i'];
+/** Creatures and those who come from the heavens: what charms against evil are made for. */
+export const isSpirit = (id: string): boolean => !!WARRIORS[id].yokai || WARRIORS[id].mob === 'yokai' || WARRIORS[id].mob === 'heaven' || BOSS_PARTY.includes(id);
 /** Named warriors, each existing once in the world. Mobs, hired hands and boss units are created on demand. */
 export const ROSTER_IDS = list.filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id)).map((d) => d.id);
 export const RECRUIT_IDS = list.filter((d) => d.recruit).map((d) => d.id);

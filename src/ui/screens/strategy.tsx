@@ -15,7 +15,7 @@ import { DUTY } from '../muster';
 import { sortWarriors } from '../order';
 import { RelicBar, RelicList } from '../relics';
 import { sfx } from '../sfx';
-import { beginBattle, commit } from '../store';
+import { beginBattle, commit, gained } from '../store';
 import { Face, HpBar } from '../warriors';
 import { Codex } from './codex';
 import { Realm, Chronicle } from './realm';
@@ -66,7 +66,7 @@ export function Strategy({ g }: { g: GameState }) {
   const go = (t: string) => {
     if (G.guardOf(g, t)) return setAttack(t);
     const name = TERRITORIES[t].name;
-    if (G.canOccupy(g, t)) { G.occupy(g, t); commit(); sfx('stamp'); return setToast(`空き地の${name}を自国に加えた（手番は使わない）`); }
+    if (G.canOccupy(g, t)) { const had = g.items.length; G.occupy(g, t); commit(); sfx('stamp'); if (g.items.length > had) gained('item', g.items[had]); return setToast(`空き地の${name}を自国に加えた（手番は使わない）`); }
     if (beginBattle(G.startAttack(g, t, []))) { sfx('win'); setToast(`守りのない${name}を無血で占領した`); }
   };
   const turnTo = (p: Page, id: string | null = null) => { sfx(page === p ? 'close' : 'open'); setSel(null); setWho(id); setPage(page === p ? null : p); };

@@ -96,6 +96,13 @@ export const PROVISIONAL = {
   // --- spoils ---
   relicChance: { rare: 0.15, uncommon: 0.35 },         // first conquest of a castle or landmark
   treasureChoices: 3,         // offered for each rival capital; one may be taken
+  // --- consumable items (their effects: items.ts) ---
+  itemSlots: 3,               // how many fit on the belt
+  startItems: ['kizugusuri'],
+  itemChance: 0.4, itemChanceStep: 0.1, // after a victory; less after a find, more after none
+  itemOdds: { rare: 0.1, uncommon: 0.32 }, // the rest is common
+  scavengeChance: 0.25,       // when vacant land is taken without a fight
+  shopItems: 3, itemPrice: { common: 300, uncommon: 450, rare: 700 },
   maxLog: 80,
 };
 export const bossLevel = 12; // PROVISIONAL

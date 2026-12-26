@@ -20,8 +20,8 @@ export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhaust
   | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom' | 'ammo' | 'cannons';
 /** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
  * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
- * last turn drew blood. noAmmo: none left. guarded: the target has block. */
-export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'fullMana' | 'halfHp' | 'wounded' | 'noAmmo' | 'guarded';
+ * last turn drew blood. noAmmo: none left. guarded: the target has block. spirit: the target is a creature or comes from the heavens. */
+export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'fullMana' | 'halfHp' | 'wounded' | 'noAmmo' | 'guarded' | 'spirit';
 /** Familiars called by the yellow nation; they act at the end of every turn and once more, strongly, when released. */
 export type Shiki = 'fire' | 'water' | 'wind' | 'dark';
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhausted';
@@ -52,9 +52,9 @@ export type Effect =
   /** toss: hand to discard pile. burn: hand to 放棄. `turnInto` gives a card for each one lost, `sting` damage to the target. */
   | { type: 'toss' | 'burn'; what: 'choose' | 'random' | 'all'; value: number; turnInto?: string; sting?: number }
   /** Choose cards from a pile and take them in hand. */
-  | { type: 'fetch'; from: 'draw' | 'discard' | 'exhausted'; value: number; attack?: boolean; free?: boolean }
+  | { type: 'fetch'; from: 'draw' | 'discard' | 'exhausted'; value: number; attack?: boolean; free?: boolean; /** only from this many cards at the top of the pile */ top?: number }
   /** Choose one of three cards that are not in the deck; it is free this turn and gone after the battle. */
-  | { type: 'discover'; pool: 'own' | 'other' }
+  | { type: 'discover'; pool: 'own' | 'other'; only?: 'attack' | 'rare' }
   /** Draws cards that are free this turn. */
   | { type: 'gamble'; value: number }
   /** Moves everything bad on the own side to one enemy. */
@@ -80,7 +80,7 @@ export type Effect =
   /** Every card of the kind in hand costs less this turn. */
   | { type: 'cheapen'; attack?: boolean; value: number }
   | { type: 'reshuffle' }
-  | { type: 'freeTech' }
+  | { type: 'freeTech'; /** how many of them */ uses?: number }
   | { type: 'recapture' }
   | { type: 'swapLeader'; target: 'ally' }
   | { type: 'gold'; value: number }
@@ -98,6 +98,18 @@ export type Effect =
   | { type: 'fortify'; target: 'ally' }
   | { type: 'cleanse' }
   | { type: 'strip'; target: 'one' | 'all' }
+  // --- what items do ---
+  /** More maximum HP for this battle, and as much HP. */
+  | { type: 'vigor'; target: 'ally'; value: number }
+  /** Every blow of an enemy is this much weaker for the rest of the battle. */
+  | { type: 'wane'; target: 'one'; value: number }
+  /** The next cards that cost energy cost none. */
+  | { type: 'freeCards'; value: number }
+  /** Choose a card in hand. hone: more damage or block. awaken: no energy. Both last for the battle. */
+  | { type: 'hone'; value: number }
+  | { type: 'awaken' }
+  /** Fills the gauge of 会心. */
+  | { type: 'crit'; value: number }
   // --- used by enemies only ---
   | { type: 'litter'; id: string; value: number } // puts cards into the player's discard pile
   | { type: 'drainMana'; value: number }
@@ -132,7 +144,7 @@ export type LeaderMod =
   // --- black nation: ammunition, cannons, bursts ---
   | 'gunBonus' | 'startAmmo' | 'ammoMax' | 'loadTurn' | 'loadBlock' | 'emptyLoad' | 'shotStrike' | 'volley' | 'cannonBonus' | 'splashBonus' | 'powderTurn' | 'gunPierce' | 'startCannon' | 'killAmmo'
   /** a bombardment of all enemies as every turn begins; block softens it */ | 'barrage'
-  | 'secondWind' | 'winHealPct' | 'winGold'
+  | 'secondWind' | 'winHealPct' | 'winGold' | 'itemDraw'
   // --- for the bearer of a trait alone ---
   | 'selfBlock' | 'selfArmor' | 'selfHeal' | 'selfThorns' | 'selfTaunt' | 'selfEvade' | 'selfEvade3';
 export type Mods = Partial<Record<LeaderMod, number>>;
@@ -223,7 +235,7 @@ export interface PhaseDef { at: number; /** known from this stage on */ stage: S
 export type Stage = 1 | 2 | 3 | 4;
 export interface EncounterDef { id: string; name: string; foes: [string, string, string]; tier: Stage; terrain: Terrain[]; tip: string; /** what this group becomes as the campaign goes on */ grows?: string }
 /** Campaign-long treasures. */
-export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice' | 'restPct' | 'winGold' | 'recruitPct' | 'deathPct' | 'removalFlat';
+export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice' | 'restPct' | 'winGold' | 'recruitPct' | 'deathPct' | 'removalFlat' | 'itemSlots';
 /** common/uncommon/rare: found and sold. shop: sold only. treasure: offered for a rival capital, each with a price. unique: one story each. */
 export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'shop' | 'treasure' | 'unique';
 export type RelicIcon = 'charm' | 'box' | 'mask' | 'sword' | 'armor' | 'bag' | 'jewel' | 'feather' | 'fan' | 'mirror' | 'banner' | 'scroll' | 'drum' | 'cup' | 'scale'
@@ -235,6 +247,13 @@ export interface RelicDef {
   home?: MajorId;
 }
 
+// ---------- consumable items; see data/items.ts ----------
+export type ItemKind = 'mend' | 'fire' | 'ninja' | 'charm' | 'war' | 'book' | 'spirit';
+export interface ItemDef {
+  id: string; name: string; kind: ItemKind; rarity: 'common' | 'uncommon' | 'rare'; effects: Effect[];
+  /** Only turns up for this nation, whose cards it works with. */ home?: MajorId;
+}
+
 // ---------- stories tied to one place ----------
 export type SiteFx =
   | { t: 'gold'; n: number }
@@ -242,6 +261,7 @@ export type SiteFx =
   | { t: 'gain'; id: string }                  // a specific card; 'curse' = any curse
   | { t: 'remove' } | { t: 'swap'; pool: 'any' | 'rare' }
   | { t: 'relic'; id: string }                 // a relic id or a rarity
+  | { t: 'item'; id: string }                  // an item id or a rarity; 'any' = whatever turns up
   | { t: 'heal'; pct: number; all: boolean } | { t: 'hurt'; pct: number; all: boolean } // the stationed warrior, or everyone
   | { t: 'join'; id: string }                  // an ordinary person joins for free
   | { t: 'exp'; n: number; all: boolean }      // the stationed warrior, or everyone
@@ -273,15 +293,19 @@ export interface Unit {
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean;
   /** Which later form it has taken; 0 = none. */ phase?: number;
 }
-export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** made dearer for this turn */ tax?: number }
+export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** price for the rest of the battle */ price?: number; /** made dearer for this turn */ tax?: number }
 /** A card waits for the player to pick cards. `rest` still has to happen afterwards. */
 export interface Choice {
-  act: 'toss' | 'burn' | 'fetch' | 'copy' | 'scry' | 'discover'; from: Pile | 'offer'; uids: number[]; offer: HandCard[];
-  min: number; max: number; /** copies taken */ value: number; free?: boolean; turnInto?: string;
+  act: 'toss' | 'burn' | 'fetch' | 'copy' | 'scry' | 'discover' | 'hone' | 'awaken'; from: Pile | 'offer'; uids: number[]; offer: HandCard[];
+  min: number; max: number; /** copies taken, or strength gained */ value: number; free?: boolean; turnInto?: string; /** the pile keeps its order */ top?: boolean;
 }
 /** The card being resolved: what of it is still to happen once a choice has been made. */
 export interface Playing { used: HandCard; from: number; target: number | null; queue: Array<{ effect: Effect; times: number }>; felled: number; /** counts double */ crit?: boolean }
+/** The item being used, like Playing for cards. */
+export interface Using { id: string; target: number | null; queue: Effect[] }
 export interface BattleState {
+  /** The belt: consumable items at hand, apart from all cards. */ items: string[]; using: Using | null;
+  /** So many of the next cards that cost energy cost none. */ freeCards: number;
   /** Summed landmark bonuses of each side. */
   land: Record<Side, Mods>;
   kind: 'offense' | 'defense' | 'event' | 'boss'; attacker: FactionId | 'heaven'; defender: FactionId | 'heaven';
@@ -309,7 +333,7 @@ export type BattleEventType =
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
   | 'load' | 'cannon' | 'phase' | 'call'
   | 'doom' | 'revive' | 'flee' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
-  | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'draw' | 'end' | 'resource';
+  | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'item' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
   type: BattleEventType; from?: number; to?: number; amount?: number; crit?: boolean; blocked?: number; text?: string;
   snap: UnitSnap[];
@@ -341,7 +365,7 @@ export interface BattleResult {
   /** Curses that will stay in the deck. */
   curses: string[];
   /** Relics offered: one is a gift, several are a choice. */
-  relics: string[]; gold: number;
+  relics: string[]; gold: number; /** consumable items found */ items: string[];
 }
 /** A place's story in progress. `todo` holds consequences that still have to be applied, in order. */
 export interface SiteVisit {
@@ -349,7 +373,7 @@ export interface SiteVisit {
   text: string; notes: Array<{ text: string; good: boolean }>; todo: SiteFx[]; cards: string[];
 }
 export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
-export interface ShopState { cards: ShopItem[]; /** colourless cards */ free: ShopItem[]; relics: ShopItem[]; removed: boolean; next: Phase }
+export interface ShopState { cards: ShopItem[]; /** colourless cards */ free: ShopItem[]; relics: ShopItem[]; /** consumables */ items: ShopItem[]; removed: boolean; next: Phase }
 export interface Omen { name: string; battles: number; mods: Mods }
 export interface LogEntry { turn: number; text: string; faction?: FactionId; important?: boolean }
 export interface GameState {
@@ -360,6 +384,8 @@ export interface GameState {
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];
+  /** Consumable items carried, apart from the deck. More than fit on the belt only until the player has chosen what to leave behind. */
+  items: string[]; /** chance to find one after the next victory */ itemLuck: number;
   /** How far the world has come, whoever has fallen: it only rises (data/campaign.ts). stageSeen: the last stage told to the player. */
   progress: number; stageSeen: Stage;
   /** Rivals: rounds since each last marched, and how often the player's land was attacked in this round. */

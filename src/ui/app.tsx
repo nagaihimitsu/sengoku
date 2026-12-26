@@ -1,5 +1,7 @@
 import { BattleScreen } from './battle';
 import { Gained } from './gained';
+import { overladen } from '../engine/strategy';
+import { Overladen } from './items';
 import { LevelUp, nextMilestone } from './screens/levelup';
 import { Recruit } from './screens/recruit';
 import { Strategy } from './screens/strategy';
@@ -16,6 +18,7 @@ export function App() {
       {g.phase === 'battle' ? <BattleScreen g={g} key="battle" /> : <Strategy g={g} key="map" />}
       {recruiting.open && <Recruit g={g} />}
       <Gained />
+      {!rise && overladen(g) && <Overladen key={g.items.length} g={g} />}
       {rise && <LevelUp key={`${rise.warriorId}${rise.to}`} g={g} m={rise} />}
     </>
   );

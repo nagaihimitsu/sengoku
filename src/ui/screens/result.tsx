@@ -8,6 +8,7 @@ import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
 import type { BattleResult, GameState } from '../../engine/types';
 import { CardChoice } from '../cards';
+import { ItemLine } from '../items';
 import { Bar, Btn, fmt, Head, Icon, Modal } from '../kit';
 import { RelicLine } from '../relics';
 import { calm } from '../settings';
@@ -44,6 +45,7 @@ export function Result({ g }: { g: GameState }) {
     const spoils = choice ? (x ? [x] : []) : r.relics;
     G.closeResult(g, c, x); commit();
     for (const id of spoils) gained('relic', id);
+    for (const id of r.items) gained('item', id);
     if (c) gained('card', c);
   };
   const seal = r.kind === 'defense' ? (r.won ? '守' : '落') : r.won ? (r.kind === 'offense' ? '制圧' : '勝利') : '敗北';
@@ -65,6 +67,7 @@ export function Result({ g }: { g: GameState }) {
         {r.curses.length > 0 && <li class="bad"><Icon n="curse" /><span>呪い札が束に加わった：{r.curses.map((id) => CARDS[id].name).join('、')}</span></li>}
       </ul>
       {!choice && r.relics.length > 0 && <><Head icon="star">戦利品</Head><div class="reliclist">{r.relics.map((id) => <RelicLine key={id} id={id} />)}</div></>}
+      {r.items.length > 0 && <><Head icon="bag" note={`持ち歩けるのは${G.itemSlots(g)}つまで・今${g.items.length}つ`}>道具を見つけた</Head><div class="reliclist">{r.items.map((id) => <ItemLine key={id} id={id} />)}</div></>}
       {choice && <><Head icon="star">天下の宝を1つ選べ</Head><div class="treasures">{r.relics.map((id) => <button type="button" key={id} class={`ware ${relic === id ? 'on' : ''}`} aria-pressed={relic === id} onClick={() => { sfx('click'); setRelic(relic === id ? null : id); }}><RelicLine id={id} /></button>)}</div></>}
       {r.cards.length > 0 && <><Head icon="deck">札を1枚選べ</Head>{bag.buttons}<CardChoice ids={r.cards} value={card} onPick={setCard} /></>}
       {r.cardBlocked && <p class="note">このターンはすでに札を得ているため、新たな札は得られない。</p>}

@@ -194,9 +194,9 @@ async function places(name, viewport, touch) {
   assert(await page.locator('.modal .bad', { hasText: '磯貝' }).count() === 1, `${name}: the party screen warns about deep wounds`);
   await wide('party'); await shot('22-party'); await btn('戦を始める').click();
   await page.locator('.unit.ally').first().waitFor();
-  assert(/12\/\d+/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
+  assert(/1\d\/82/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
-  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, returned: [], vacated: ['aomine'], cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120 } });
+  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, returned: [], vacated: ['aomine'], cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120, items: [] } });
   await open(t); await wide('spoils'); await page.locator('.treasures .ware').nth(1).click(); await page.locator('.pick').first().click(); await shot('27-treasure');
   await btn('札と宝を得る').click(); if (await btn('店を出る').count()) await btn('店を出る').click();
   assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the chosen treasure is kept`);
@@ -299,7 +299,67 @@ async function nations(name, viewport, touch) {
   assert(!errors.length, `${name}: no runtime errors with guns, stages and lords ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** Consumable items: used in battle, found, bought, thrown away and left behind, from prepared saves. */
+async function items(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), Shop = await server.ssrLoadModule('/src/engine/shop.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const btn = (t) => page.getByRole('button', { name: t }), hit = (l) => (touch ? l.tap() : l.click());
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
+  const idle = () => page.locator('.res .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
+  const belt = page.locator('.belt [data-item]'), carried = page.locator('.carried .itemicon:not(.none)');
+
+  const s = G.newGame('red', 7), t = G.targetsOf(s, 'red').find((x) => G.guardOf(s, x));
+  s.items = ['hiya', 'kayakudama', 'katashiro']; G.startAttack(s, t, G.reserves(s, 'red').slice(0, 3).map((w) => w.id));
+  for (const u of s.battle.units) { u.hp = u.maxHp = 200; u.block = 0; }
+  Object.assign(s.battle, { energy: 0, mana: 10, hand: ['inazuma', 'renzan', 'naguru_red'].map((id, i) => ({ uid: 800 + i, id })) });
+  await open(s);
+  const hp = async () => (await page.locator('.unit.enemy .hp>span').allTextContents()).map((x) => Number(x.split('/')[0]));
+  assert(await belt.count() === 3 && await page.evaluate(() => { const a = document.querySelector('.belt').getBoundingClientRect(); return [...document.querySelectorAll('.bhead .btn, .res .btn, .res .pilebtn')].every((e) => { const r = e.getBoundingClientRect(); return r.right <= a.left + 1 || r.left >= a.right - 1 || r.bottom <= a.top || r.top >= a.bottom; }); }), `${name}: the belt shows three items and covers no button`);
+  await hit(belt.first()); assert((await page.locator('.peek').textContent()).includes('敵1体に14ダメージと裂傷6') && await page.locator('.unit.enemy .fore').count() === 3, `${name}: a touched item is explained, with what it would do`); await wide('the battle with an item'); await shot('40-item');
+  await hit(belt.first()); assert(await page.locator('.peek').count() === 0 && await belt.count() === 3, `${name}: touching it again uses nothing`);
+  await hit(belt.first()); await hit(page.locator('.unit.enemy.aim').first().locator('.plate2')); await idle();
+  let now = await hp(); assert(now.filter((x) => x === 186).length === 1 && now.filter((x) => x === 200).length === 2, `${name}: the item strikes the one it is aimed at (${now})`);
+  assert(await belt.count() === 2 && await page.locator('.belt .none').count() === 1 && await page.locator('.hc').count() === 3 && (await page.locator('.energy').textContent()).includes('0/'), `${name}: it is gone, while cards and energy are untouched`);
+  await hit(belt.first()); await hit(page.locator('.peek .primary')); await idle();
+  now = await hp(); assert(now.filter((x) => x === 186).length === 2 && now.filter((x) => x === 166 || x === 172).length === 1, `${name}: a bomb strikes all enemies (${now})`);
+  await hit(belt.first()); await hit(page.locator('.peek .primary')); await page.locator('.pick').first().waitFor(); await hit(page.locator('.pick').first()); await hit(btn('決める')); await idle();
+  assert(await belt.count() === 0 && await page.locator('.hc').count() === 5, `${name}: an item can ask for a card and then goes on`);
+  await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); assert(await belt.count() === 0, `${name}: a used item stays used`);
+
+  const o = G.newGame('blue', 7); o.items = ['hiya', 'reiseki', 'maruta', 'gunki'];
+  await open(o); assert(await page.locator('.overladen .ware').count() === 4 && await page.locator('.overladen footer .btn').isDisabled(), `${name}: with too many items one has to be left behind`); await wide('the full belt'); await shot('41-full');
+  await page.locator('.overladen .ware').nth(1).click(); await btn('霊石を置いていく').click(); assert(await page.locator('.overladen').count() === 0 && await carried.count() === 3, `${name}: then the campaign goes on with three`);
+  if (!touch) { // what lies under the relics and items comes out when the map is pulled down
+    const top = () => page.locator('.world').evaluate((e) => e.getBoundingClientRect().top - e.parentElement.getBoundingClientRect().top), was = await top();
+    await page.mouse.move(700, 300); await page.mouse.down(); await page.mouse.move(700, 420, { steps: 6 }); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(400);
+    assert(was <= 0 && await top() > 30, `${name}: the map can be pulled out from under the relics and items`);
+  }
+  await page.locator('.relicbar').click(); assert(await page.locator('.itemrow').count() === 3, `${name}: the map tells what is carried`); await wide('the list of items'); await btn('閉じる').last().click();
+
+  const m = G.newGame('blue', 7); m.money = 9000; m.items = ['hiya', 'maruta']; Shop.openShop(m, 'player'); await open(m);
+  assert(await page.locator('.ware.items').count() === 3, `${name}: the merchant has a shelf of items`);
+  await page.locator('.ware.items').first().click(); await btn(/を買う$/).click(); await page.locator('.ware.items').nth(1).click(); await shot('42-shelf');
+  assert(await btn('道具が持ちきれない').isDisabled(), `${name}: nothing is sold that cannot be carried`);
+  await page.locator('.bagbar .btn', { hasText: '道具' }).click(); await btn('捨てる', { exact: true }).first().click(); await btn('本当に捨てる').click(); assert(await page.locator('.itemrow').count() === 2, `${name}: an item can be thrown away on the spot`); await wide('the bag of items');
+  await btn('元の画面へ').click(); await btn(/を買う$/).click(); assert(await page.locator('.ware.items .price.sold').count() === 2, `${name}: and the new one bought`);
+
+  let v, land;
+  for (let i = 1; i < 60 && !v; i++) { const x = G.newGame('blue', i); land = G.targetsOf(x, 'blue').find((q) => G.guardOf(x, q)); delete x.warriors[G.guardOf(x, land).id]; const y = G.deserialize(G.serialize(x)); G.occupy(y, land); if (y.items.length > x.items.length) v = x; }
+  await open(v); await page.getByRole('button', { name: new RegExp(`^${TERRITORIES[land].name}`) }).first().dispatchEvent('click'); await btn(/^占領する/).click(); await page.waitForTimeout(100);
+  assert(await page.locator('.gained.item').count() === 1 && await carried.count() === 2, `${name}: vacant land sometimes holds an item`);
+  const w = G.newGame('blue', 7), a = G.targetsOf(w, 'blue').find((x) => G.guardOf(w, x)); G.startAttack(w, a, G.reserves(w, 'blue').slice(0, 3).map((x) => x.id)); w.battle.units.slice(3).forEach((u) => { u.state = 'down'; u.hp = 0; }); w.battle.phase = 'won'; w.itemLuck = 1; G.finishBattle(w); w.merchant.wins = -9;
+  await open(w); assert(await page.locator('.modal h2:not(.sr)', { hasText: '制圧' }).count() === 1 && (await page.locator('.modal>.body').textContent()).includes('道具を見つけた'), `${name}: the spoils of a battle list the item found`); await wide('the spoils with an item'); await shot('43-found');
+  await btn('札を取らずに進む').click(); assert(await carried.count() === 2, `${name}: it goes onto the belt`);
+  await page.goto(url); await btn('図鑑').click(); await page.locator('.tabs button', { hasText: '道具' }).click(); assert(await page.locator('.codexrelics .relicline').count() === 50, `${name}: the book lists every item`); await wide('the book of items'); await shot('44-book');
+  assert(!errors.length, `${name}: no runtime errors with items ${errors.join(' | ')}`);
+  await ctx.close();
+}
 try {
-  await Promise.all([nations('desktop', { width: 1280, height: 800 }, false), nations('phone', { width: 390, height: 664 }, true), places('desktop', { width: 1280, height: 800 }, false), places('phone', { width: 390, height: 844 }, true), run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
+  await Promise.all([items('desktop', { width: 1280, height: 800 }, false), items('phone', { width: 390, height: 664 }, true), nations('desktop', { width: 1280, height: 800 }, false), nations('phone', { width: 390, height: 664 }, true), places('desktop', { width: 1280, height: 800 }, false), places('phone', { width: 390, height: 844 }, true), run('desktop', { width: 1280, height: 800 }, false), run('phone', { width: 390, height: 844 }, true)]);
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

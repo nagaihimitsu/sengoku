@@ -1,19 +1,21 @@
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
-import { CARDS } from '../../data/cards';
+import { CARDS, SCHOOL_OF } from '../../data/cards';
 import { PROVISIONAL as P } from '../../data/config';
 import { ARRIVALS, LINEAGES, MUSTER, STAGES } from '../../data/campaign';
 import { ENCOUNTERS } from '../../data/encounters';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { foeOf, MOB_FOES } from '../../data/foes';
 import { GROWTH, ladder, maxLevel } from '../../data/growth';
+import { ITEMS } from '../../data/items';
 import { RELICS } from '../../data/relics';
-import { CARD_RARITY, describeEffect, describeLeader, PASSIVE_TEXT, RELIC_RARITY, SCHOOL, SCHOOL_NOTE, STATUS_INFO, WORDS, type Real } from '../../data/text';
+import { CARD_RARITY, describeEffect, describeLeader, ITEM_KIND, PASSIVE_TEXT, RELIC_RARITY, SCHOOL, SCHOOL_NOTE, STATUS_INFO, WORDS, type Real } from '../../data/text';
 import { WARRIORS } from '../../data/warriors';
 import { foeDamage, nextPhase } from '../../engine/battle';
-import type { BattleState, CardDef, FactionId, FoeDef, Move, PassiveId, RelicRarity, School, Stage, StatusId, Unit } from '../../engine/types';
+import type { BattleState, CardDef, FactionId, FoeDef, ItemKind, Move, PassiveId, RelicRarity, School, Stage, StatusId, Unit } from '../../engine/types';
 import { CardFace, Glossary } from '../cards';
 import type { IconName } from '../icons';
+import { ItemLine } from '../items';
 import { Crest, Head, Icon, Modal, shortName, Tabs } from '../kit';
 import { RelicLine } from '../relics';
 import { sfx } from '../sfx';
@@ -61,8 +63,9 @@ const FOES: Record<FactionId, Array<[string, Stage]>> = (() => {
 })();
 const NATIONS: FactionId[] = ['red', 'blue', 'yellow', 'black', 'neutral'];
 
-type Tab = 'cards' | 'people' | 'relics' | 'foes' | 'words';
+type Tab = 'cards' | 'people' | 'relics' | 'items' | 'foes' | 'words';
 const RANKS: CardDef['rarity'][] = ['starter', 'common', 'uncommon', 'rare', 'token', 'status', 'curse'];
+const ofKind = (k: ItemKind) => Object.values(ITEMS).filter((x) => x.kind === k && !x.home);
 const PEOPLE = Object.keys(GROWTH);
 /** The line an enemy belongs to: what the same creature is at every stage of the campaign. */
 function Lineage({ id }: { id: string }) {
@@ -76,7 +79,7 @@ export function Codex({ onClose }: { onClose: () => void }) {
   const relics = Object.values(RELICS).filter((r) => r.rarity === rank), cards = Object.values(CARDS).filter((c) => c.school === school);
   return (
     <Modal title="図鑑" wide kind="codex" onClose={onClose}>
-      <Tabs items={[['cards', '札'], ['people', '武将'], ['relics', '家宝'], ['foes', '敵'], ['words', '言葉']]} value={tab} onPick={setTab} />
+      <Tabs items={[['cards', '札'], ['people', '武将'], ['relics', '家宝'], ['items', '道具'], ['foes', '敵'], ['words', '言葉']]} value={tab} onPick={setTab} />
       {tab === 'cards' && <><Tabs items={(Object.keys(SCHOOL) as School[]).map((s) => [s, SCHOOL[s]])} value={school} onPick={setSchool} />
         <p class="note">{SCHOOL_NOTE[school]}（{cards.length}種）</p>
         <div class="cardgrid">{RANKS.map((r) => { const list = cards.filter((c) => c.rarity === r); return list.length > 0 && <Fragment key={r}><Head note={`${list.length}種`}>{CARD_RARITY[r]}</Head>{list.map((c) => <CardFace key={c.id} card={c} />)}</Fragment>; })}</div><Glossary ids={cards.map((c) => c.id)} /></>}
@@ -87,6 +90,9 @@ export function Codex({ onClose }: { onClose: () => void }) {
       {tab === 'relics' && <><Tabs items={(Object.keys(RELIC_RARITY) as RelicRarity[]).map((r) => [r, RELIC_RARITY[r]])} value={rank} onPick={setRank} />
         <p class="note">{{ common: '戦利品、逸話、旅商人から手に入る。', uncommon: '戦利品、逸話、旅商人から手に入る。', rare: 'めったに手に入らない。', shop: '旅商人だけが扱う。', treasure: '敵国の本拠を落とすと、3つの中から1つ選べる。強い力には代償がある。', unique: '決まった土地の逸話でだけ手に入る。' }[rank]}</p>
         <div class="codexrelics">{relics.map((r) => <RelicLine key={r.id} id={r.id} />)}</div></>}
+      {tab === 'items' && <><p class="note">札とは別に持ち歩き、戦の最中に使う物。旅商人、戦の戦利品、逸話、空き地の占領で手に入る。国ごとの道具は、その国で始めた時だけ現れる。（{Object.keys(ITEMS).length}種）</p>
+        {(Object.keys(ITEM_KIND) as ItemKind[]).map((k) => <Fragment key={k}><Head note={`${ofKind(k).length}種`}>{ITEM_KIND[k]}</Head><div class="codexrelics">{ofKind(k).map((x) => <ItemLine key={x.id} id={x.id} />)}</div></Fragment>)}
+        {MAJORS.map((f) => <Fragment key={f}><Head note={FACTIONS[f].name}>{SCHOOL[SCHOOL_OF[f]]}の道具</Head><div class="codexrelics">{Object.values(ITEMS).filter((x) => x.home === f).map((x) => <ItemLine key={x.id} id={x.id} />)}</div></Fragment>)}</>}
       {tab === 'foes' && <><Tabs items={[...NATIONS].reverse().map((f) => [f, <><Crest f={f} size={20} />{f === 'neutral' ? '野の者' : FACTIONS[f].name}</>])} value={land} onPick={(f) => { setLand(f); setFoe(FOES[f][0][0]); }} />
         <p class="note">印の数字は、戦局のどの段階から多く現れるか。{STAGES.map((x) => `${NUMERAL[x.id]}は${x.name}`).join('、')}。</p><div class="split book">
         <div class="foegrid">{FOES[land].map(([id, st]) => <button type="button" key={id} class={id === foe ? 'on' : ''} aria-pressed={id === foe} onClick={() => { sfx('click'); setFoe(id); }}><Sprite id={id} size={56} /><i class={`num st${st}`}>{NUMERAL[st]}</i><small>{shortName(WARRIORS[id].name)}</small></button>)}</div>

@@ -6,7 +6,7 @@ type Slot = 'auto' | 'manual';
 const key = (s: Slot) => `sengoku.save.${s}`;
 export const store = { game: null as GameState | null, opening: [] as BattleEvent[] };
 /** Something just gained, shown for a moment on its way to the deck, the treasury or the roster. See gained.tsx. */
-export interface Gain { key: number; kind: 'card' | 'relic' | 'warrior'; id: string }
+export interface Gain { key: number; kind: 'card' | 'relic' | 'item' | 'warrior'; id: string }
 export const gains = { list: [] as Gain[], next: 1 };
 export function gained(kind: Gain['kind'], id: string) { gains.list = [...gains.list, { key: gains.next++, kind, id }]; redraw(); }
 export function forget(key: number) { gains.list = gains.list.filter((x) => x.key !== key); redraw(); }
