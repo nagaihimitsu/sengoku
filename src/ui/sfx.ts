@@ -20,7 +20,13 @@ export type Sfx = keyof typeof S;
 /** Milliseconds of vibration, for devices that offer it. */
 const BUZZ: Partial<Record<Sfx, number | number[]>> = { hit: 12, heavy: 28, crit: [18, 24, 34], tech: 16, down: 34, stamp: 18, level: [14, 40, 26], win: [16, 50, 16, 50, 40], lose: 60, capture: 20, deny: 8 };
 
-let ctx: AudioContext | null = null, out: GainNode | null = null, hiss: AudioBuffer | null = null;
+let ctx: AudioContext | null = null;
+/** The one audio context of the page, shared with the music. Made on first use, which has to be a touch or a key; `make` false only looks. */
+export function speaker(make = true): AudioContext | null {
+  if (!ctx && make) try { ctx = new AudioContext(); } catch { /* audio unavailable */ }
+  return ctx;
+}
+let out: GainNode | null = null, hiss: AudioBuffer | null = null;
 const last = new Map<Sfx, number>();
 export function sfx(name: Sfx) {
   const now = performance.now();
@@ -30,15 +36,16 @@ export function sfx(name: Sfx) {
   if (buzz !== undefined && canVibrate && settings.haptics) try { navigator.vibrate(buzz); } catch { /* refused */ }
   if (!settings.sound || !settings.volume) return;
   try {
-    if (!ctx) {
-      ctx = new AudioContext(); out = ctx.createGain(); out.connect(ctx.destination);
+    if (!speaker() || !ctx) return;
+    if (!out) {
+      out = ctx.createGain(); out.connect(ctx.destination);
       hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
-    out!.gain.value = (settings.volume / 70) ** 1.5;
+    out.gain.value = (settings.volume / 70) ** 1.5;
     for (const [type, f0, f1, len, vol, delay = 0] of S[name] as Layer[]) {
       const t = ctx.currentTime + delay, g = ctx.createGain();
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); g.connect(out!);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); g.connect(out);
       if (type === 'noise') {
         const n = ctx.createBufferSource(), band = ctx.createBiquadFilter();
         band.type = 'bandpass'; band.Q.value = 0.7; band.frequency.setValueAtTime(f0, t); band.frequency.exponentialRampToValueAtTime(f1, t + len);

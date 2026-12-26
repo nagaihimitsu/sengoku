@@ -423,8 +423,53 @@ async function depths(name, viewport, touch) {
   assert(!errors.length, `${name}: no runtime errors below ground ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** The music: silent before the first touch, then a piece for each scene, laid end to end. The sound itself is listened to. */
+async function tunes(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), D = await server.ssrLoadModule('/src/engine/dungeon.ts'), { PIECES } = await server.ssrLoadModule('/src/data/music.ts'), { secondsOf } = await server.ssrLoadModule('/src/ui/synth.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => {
+    const connect = AudioNode.prototype.connect, start = AudioBufferSourceNode.prototype.start; window.played = [];
+    AudioNode.prototype.connect = function (to, ...x) {
+      if (to instanceof AudioDestinationNode) { if (!window.ear) { window.ear = to.context.createAnalyser(); window.ear.fftSize = 32768; } connect.call(this, window.ear); }
+      return connect.call(this, to, ...x);
+    };
+    AudioBufferSourceNode.prototype.start = function (t, ...x) { if (this.buffer.numberOfChannels === 2) window.played.push([t, this.buffer.duration]); return start.call(this, t, ...x); };
+    window.loud = () => { if (!window.ear) return 0; const a = new Float32Array(32768); window.ear.getFloatTimeDomainData(a); return Math.sqrt(a.reduce((n, v) => n + v * v, 0) / a.length); };
+  });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(9000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
+  const btn = (t) => page.getByRole('button', { name: t }), loud = () => page.evaluate(() => window.loud()), piece = () => page.evaluate(() => document.documentElement.dataset.music ?? '');
+  const plays = async (id, what) => { await page.waitForFunction((x) => (document.documentElement.dataset.music ?? '') === x, id, { timeout: 25000 }); await page.waitForFunction(() => window.loud() > 0.004, null, { timeout: 12000 }); assert(true, `${name}: ${what}`); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); };
+  await page.goto(url); await page.waitForTimeout(600);
+  assert(await piece() === '' && await page.evaluate(() => !window.ear), `${name}: no sound before the first touch`);
+  await btn('設定').click(); await plays('title', 'the title has its music after a touch');
+  const bgm = page.getByRole('switch', { name: /^BGM/ });
+  assert((await bgm.textContent()).includes(PIECES.title.name), `${name}: the preferences name the piece`);
+  await page.getByLabel('BGMの音量').fill('20'); await page.waitForTimeout(1200); const soft = await loud(); await page.getByLabel('BGMの音量').fill('100'); await page.waitForTimeout(1200); const full = await loud();
+  assert(full > soft * 2 && full < 0.35, `${name}: the slider changes the loudness (${soft.toFixed(4)} -> ${full.toFixed(4)})`);
+  await bgm.click(); await page.waitForTimeout(2900); assert(await loud() < 1e-4 && await piece() === '', `${name}: switched off, it is silent`);
+  await page.reload(); await btn('設定').click(); await page.waitForTimeout(700); assert(await bgm.getAttribute('aria-checked') === 'false' && await piece() === '', `${name}: and stays so after a reload`);
+  await bgm.click(); await plays('title', 'switched on, it comes back');
+  // a map, then a labyrinth and a battle in it
+  const s = G.newGame('red', 7); s.stageSeen = 1; await open(s); await plays('map_red', 'the map has the music of the nation');
+  const d = G.newGame('blue', 7); d.stageSeen = 1; G.conquer(d, 'mukuro', 'blue'); d.phase = 'player'; G.assign(d, G.reserves(d, 'blue')[0].id, 'mukuro'); d.sites.done.push('mukuro'); Object.assign(d.dungeons.mukuro, { found: true, floor: 2, stairs: true });
+  D.enterDungeon(d, 'mukuro', D.dungeonPool(d, 'mukuro').slice(0, 3).map((w) => w.id)); Object.assign(d.dungeons.mukuro, { floor: 3, stairs: false, steps: 1, open: { kind: 'enemy', pack: 0 } }); d.dungeon.stage = 'foe';
+  await open(d); await plays('deep_mukuro', 'the labyrinth has its own');
+  await page.evaluate(() => { window.played.length = 0; }); await btn('迎え撃つ').click(); await plays('battle', 'a battle changes it');
+  const X = secondsOf(PIECES.battle, 'X'); await page.waitForFunction(() => window.played.length >= 2, null, { timeout: 12000 }); const [a, b] = await page.evaluate(() => window.played);
+  assert(Math.abs(b[0] - a[0] - X) < 1e-3 && a[1] > X, `${name}: the sections follow each other without a gap, the end of one ringing into the next`);
+  await btn(/^効果/).click(); assert((await bgm.textContent()).includes(PIECES.battle.name), `${name}: it can be switched off in the middle of a battle`);
+  const hide = (v) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v), state = () => page.evaluate(() => window.ear.context.state);
+  await hide(true); await page.waitForTimeout(300); assert(await state() === 'suspended', `${name}: out of sight it pauses`);
+  await hide(false); await page.waitForTimeout(300); assert(await state() === 'running' && await piece() === 'battle', `${name}: and goes on when the page is back`);
+  assert(!errors.length, `${name}: no errors or warnings with music ${errors.join(' | ')}`);
+  await ctx.close();
+}
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([depths, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([tunes, depths, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

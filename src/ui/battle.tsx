@@ -17,6 +17,7 @@ import { CardPeek, cardNeed, ChoiceSheet, Hand, Peek, Sum } from './hand';
 import { BattleBelt, ItemPeek } from './items';
 import { Btn, fmt, Head, Icon, Modal, PHONE, RecruitButton, shortName, Tabs, useMedia } from './kit';
 import { FoeInfo, MOVE_ICON } from './screens/codex';
+import { SoundSwitches } from './screens/settings';
 import { calm } from './settings';
 import { sfx, type Sfx } from './sfx';
 import { commit, store } from './store';
@@ -351,6 +352,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           <Head icon="shrine">家宝・名所・前触れ</Head>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
           {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
           <p class="note">{P.furyFrom}合目から、敵は激昂して合ごとに一撃が{P.furyStep}ずつ重くなる。</p>
+          <Head icon="music">音</Head><div class="switches"><SoundSwitches /></div>
         </Modal>
       )}
       {quit && (

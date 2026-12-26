@@ -18,6 +18,7 @@ import type { IconName } from '../icons';
 import { ItemIcon, ItemLine } from '../items';
 import { Btn, Head, Icon, Modal, RecruitButton, shortName } from '../kit';
 import { RelicIcon, RelicLine } from '../relics';
+import { SoundSwitches } from './settings';
 import { calm } from '../settings';
 import { sfx } from '../sfx';
 import { beginBattle, commit, gained } from '../store';
@@ -82,6 +83,7 @@ function HowTo({ onClose }: { onClose: () => void }) {
         <li><b>主</b>地下{CONFIRMED.dungeonFloors}階の階段の先にいる。倒した宝は一度きり</li>
       </ul>
       <p class="note">地上へ戻っても、見つけた階段、開けた宝箱、済んだ出来事はそのまま。次は最後に見つけた階段から始まる。同じものが二度手に入ることはない。敗れた時は、相手はその場で待っている。</p>
+      <Head icon="music">音</Head><div class="switches"><SoundSwitches /></div>
     </Modal>
   );
 }

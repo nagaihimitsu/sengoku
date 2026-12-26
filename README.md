@@ -13,7 +13,7 @@ npm run dev        # development server (open the printed URL)
 npm run build      # type-check and build to dist/
 npm run preview    # serve the build
 npm test           # rule tests, including whole automated campaigns
-npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=depths,items runs only those parts)
+npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=tunes,depths runs only those parts)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
 npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck style is worth (append a nation to measure only that one)
 ```
@@ -63,6 +63,8 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `src/ui/styles/` | The design system: `tokens.css` holds colours, type and speeds, the others follow the same split as the components |
 | `src/ui/art.ts`, `pictures.ts`, `item-art.ts` | Characters, scenes, card and item art drawn from data |
 | `src/ui/sfx.ts`, `settings.ts` | Synthesised sounds, vibration, and the player's preferences |
+| `src/data/music.ts` | The music as scores: fifteen pieces, and which one belongs to which scene |
+| `src/ui/synth.ts`, `bgm.ts`, `bgm-worker.ts` | The instruments that play the scores into memory (in a worker), and the player that lays the sections end to end and fades between scenes |
 | `tools/build_brush.py` | Cuts the brush typeface down to the characters it writes. Extend `TEXT` there when a banner needs a new one |
 | `tools/build_map.py` | Traces the painted roads and prepares the castle recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
 
@@ -124,7 +126,8 @@ Under four of the neutral castles lies a labyrinth of five floors. They are opti
 
 - Lacquer (dark indigo) carries the screens, washi (ivory) what is read closely, gold marks rank and confirmation, vermilion attack and the end of a turn. Kind, rarity and nation of a card are always written or drawn as well as coloured.
 - The main sections open between the resources above and the navigation below, both of which stay in reach. Held sideways, a phone gets a side rail and a battle with the hand beside the field.
-- 設定 has sound, volume, vibration (only where the browser offers it; iPhone browsers do not) and 動きを控えめに, which follows the system's reduced-motion setting and replaces movement by the plain result. They are stored in `sengoku.settings`, apart from the campaign.
+- 設定 has music and effects, each with a volume, vibration (only where the browser offers it; iPhone browsers do not) and 動きを控えめに, which follows the system's reduced-motion setting and replaces movement by the plain result. They are stored in `sengoku.settings`, apart from the campaign.
+- Music plays in the background: the title, the map (a piece for each of the four nations), battles, battles for a capital or against the lord of a labyrinth, the last battle, each of the four labyrinths, the travelling merchant, victory and defeat. There are no audio files; koto, shamisen, biwa, shakuhachi, fue, bells and drums are synthesised. A map or labyrinth goes on from the section where it was left. Browsers allow sound only after a touch or a key, so it begins with the first one; it pauses while the page is out of sight. In a battle the switches are under 効果, in a labyrinth under ？. iPhones play web audio only while silent mode is off.
 - The state never waits for an animation: the engine finishes first, then the events are shown.
 
 ## Map
@@ -154,7 +157,7 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
-Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn, developing and both ways of defending; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
+Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn, developing and both ways of defending; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
 
 ## Cards
 

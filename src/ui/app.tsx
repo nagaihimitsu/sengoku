@@ -1,4 +1,7 @@
+import { useEffect } from 'preact/hooks';
+import { pieceFor } from '../data/music';
 import { BattleScreen } from './battle';
+import { music } from './bgm';
 import { Gained } from './gained';
 import { overladen } from '../engine/strategy';
 import { Overladen } from './items';
@@ -10,7 +13,8 @@ import { Ending, Title } from './screens/title';
 import { recruiting, useGame } from './store';
 
 export function App() {
-  const g = useGame();
+  const g = useGame(), piece = pieceFor(g);
+  useEffect(() => music(piece), [piece]);
   if (!g) return <Title />;
   if (g.phase === 'gameover' || g.phase === 'victory') return <Ending g={g} />;
   const rise = nextMilestone(g);
