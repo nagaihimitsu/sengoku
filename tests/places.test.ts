@@ -109,7 +109,7 @@ describe('stories of places: rules', () => {
     expect(Sites.chooseOption(s, 0)).toBe(true);
     expect(Sites.chooseOption(s, 0)).toBe(false);
     expect(Sites.leaveSite(s)).toBe(true);
-    expect([s.phase, s.event, s.queue]).toEqual(['ai', null, ['red', 'yellow', 'neutral']]);
+    expect([s.phase, s.event, s.queue]).toEqual(['ai', null, ['red', 'yellow', 'black', 'neutral']]);
     s = G.deserialize(G.serialize(s))!;
     G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.attacked = false;
     G.assign(s, G.reserves(s, 'blue')[0].id, 'yu');

@@ -36,10 +36,11 @@ export function threat(b: BattleState): Map<number, number> {
 }
 /** Worth per remaining round of one unit of everything that lasts, in points of damage. */
 const LASTING: Partial<Record<LeaderMod, number>> = {
-  combo3Block: 1.2, attackBlock: 5, kenkiHurt: 5, bigBonus: 0.5, desperate: 0.5, combo3Strike: 1.2, attackBleed: 6, kenkiTurn: 6, comboEnergy: 6, bloodEnergy: 3, riposteTurn: 1.6,
+  combo3Block: 0.8, attackBlock: 5, kenkiHurt: 5, bigBonus: 0.5, desperate: 0.5, combo3Strike: 0.8, attackBleed: 6, kenkiTurn: 6, comboEnergy: 4, bloodEnergy: 3, riposteTurn: 1.6,
   zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, evadeStrike: 0.6, poisonSpread: 4, vulnBonus: 1.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
   exhaustBlock: 2, manaBlock: 9, junkStrike: 0.5, exhaustDraw: 4, techStrike: 1.6, turnDoom: 1.4, exhaustStrike: 1.5, manaRegen: 0.35, shikiSlots: 3, shikiBonus: 4, turnShiki: 9, doomSpread: 0.3,
   emptyDraw: 2, techBlock: 1.6, techDraw: 3, keepBlockPct: 0.12, might: 3, turnDraw: 6, turnEnergy: 11, secondWind: 3,
+  gunBonus: 2, loadTurn: 4, loadBlock: 2, emptyLoad: 7, shotStrike: 3.5, volley: 1.6, cannonBonus: 1.6, splashBonus: 1.1, powderTurn: 1, gunPierce: 4, barrage: 2.1,
 };
 /** How good a position is for the party, in points of damage. Knows statuses, resources and lasting effects, not single cards. */
 export function outlook(b: BattleState): number {
@@ -63,6 +64,11 @@ export function outlook(b: BattleState): number {
     v -= s.poison * 2 + s.bleed + s.weak * 2 + s.vuln * 3 + (s.doom >= u.hp ? 40 : s.doom * 0.6);
   }
   v += b.energy * 5 + b.mana * 0.1 + b.gold * 0.03 + b.kenki * (1.6 + attacks) * Math.min(1.6, long / 2) + b.freeTech * 5 + b.crit * 0.9 + b.echo.any * 9 + b.echo.attack * 9 + b.echo.skill * 8;
+  if (b.school === 'gun') { // rounds are worth a shot each, as long as there is time and room to fire them
+    const guns = [...b.hand, ...b.draw, ...b.discard].filter((c) => CARDS[c.id].ammo).length;
+    v += Math.min(b.ammo, guns ? 6 : 0) * 3.4 + Math.min(b.powder, 24) * (guns ? 0.75 : 0);
+    for (const c of b.cannons) v += foes.reduce((n, u) => n + Math.min(u.hp + u.block * 0.6, c.value + (b.stances.cannonBonus ?? 0)), 0) * (c.turns > 1 ? 0.7 : 0.82);
+  }
   v += b.next.energy * 8 + b.next.draw * 4 + b.next.block * us.length * 0.6 + b.next.mana * 0.1;
   for (const c of b.hand) { const d = CARDS[c.id]; v += isJunk(d) ? -1.5 : costOf(b, c) <= b.energy ? (c.cost === 0 && d.energy ? 9 : d.rarity === 'token' ? 4.5 : 3.2) : d.keep ? 2 : 0.8; }
   for (const k of b.shiki) v += { fire: 5, water: 4.5, wind: 3, dark: 4.5 }[k] * Math.min(3, long) * 0.8 + 5;
@@ -155,6 +161,20 @@ export function botShop(s: GameState): number {
   return before - s.money;
 }
 
+type ByStrength = (a: { defId: string; level: number; hp: number }, b: { defId: string; level: number; hp: number }) => number;
+/** The three to march on a place: anyone free or stationed next door, but not the guard of the capital, and nobody close to falling. */
+const marchers = (s: GameState, t: string, strong: ByStrength) => {
+  const pool = G.sortiePool(s, t).filter((w) => w.territory !== FACTIONS[s.player].capital).sort(strong), fit = pool.filter((w) => G.hpShare(w) > 0.45);
+  return (fit.length >= 3 ? fit : pool).slice(0, 3);
+};
+/** Worn guards change places with someone rested. */
+function relieve(s: GameState, strong: ByStrength) {
+  for (const t of G.territoriesOf(s, s.player)) {
+    const g = G.guardOf(s, t), fresh = G.reserves(s, s.player).filter((w) => G.hpShare(w) > 0.7).sort(strong);
+    if (g && G.hpShare(g) < 0.4 && fresh.length > 2) G.assign(s, fresh[TERRITORIES[t].capital ? 0 : fresh.length - 1].id, t);
+  }
+}
+
 export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}, ignoreWounds = false) {
   const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0 };
   const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b, ...(ignoreWounds ? { hp: undefined } : {}) }) - G.unitPower({ warriorId: null, ...a, ...(ignoreWounds ? { hp: undefined } : {}) });
@@ -167,18 +187,20 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       const { income, salary } = G.forecast(s);
       const hire = G.recruitsOf(s.player).filter((id) => G.canRecruit(s, id) && G.recruitPrice(s, id) + 1000 < s.money).sort((a, b) => G.recruitPrice(s, b) - G.recruitPrice(s, a))[0];
       if (hire && income - salary > 300 && G.roster(s, s.player).length < 14) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }
+      for (let free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t)); free; free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t))) if (!G.occupy(s, free)) throw new Error('occupation refused');
+      relieve(s, strong);
       const cap = G.territoriesOf(s, s.player).filter((t) => !G.guardOf(s, t) && TERRITORIES[t].adjacent.some((a) => s.owner[a] !== s.player));
-      const far = distances(s);
+      const far = distances(s), edge = 0.012 * (s.deck.length - 11 + 2 * s.relics.length); // cards and relics count too
       const target = G.targetsOf(s, s.player)
-        .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(G.reserves(s, s.player).sort(strong).slice(0, 3).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + (TERRITORIES[t].capital ? 0.25 : 0) : 1 }))
-        .filter((x) => x.p > 0.3)
+        .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(marchers(s, t, strong).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + edge + (TERRITORIES[t].capital ? 0.1 : 0) : 1 }))
+        .filter((x) => x.p > 0.42)
         .sort((x, y) => y.p - far[y.t] * 0.25 - (x.p - far[x.t] * 0.25))[0]; // march on the nearest rival capital
-      if (!s.attacked && target && target.p > 0.3) {
-        const party = G.reserves(s, s.player).sort(strong).slice(0, 3).map((w) => w.id);
+      if (!s.attacked && target) {
+        const party = marchers(s, target.t, strong).map((w) => w.id);
         if (!G.startAttack(s, target.t, party)) throw new Error('attack refused');
       } else {
         cap.sort((a, b) => Number(TERRITORIES[b].capital) - Number(TERRITORIES[a].capital));
-        for (const t of cap) { const free = G.reserves(s, s.player).sort(strong); if (free.length > 3 || (TERRITORIES[t].capital && free.length)) G.assign(s, free[free.length - 1].id, t); }
+        for (const t of cap) { const free = G.reserves(s, s.player).sort(strong); if (free.length > 2 || (TERRITORIES[t].capital && free.length)) G.assign(s, free[free.length - 1].id, t); }
         G.endPlayerTurn(s);
       }
     } else if (s.phase === 'ai') G.stepAi(s);

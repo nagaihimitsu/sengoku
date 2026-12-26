@@ -24,7 +24,7 @@ const BROKEN = /undefined|NaN|効果なし|null/;
 
 describe('amount and variety of content', () => {
   it('meets the targets of the design', () => {
-    for (const f of MAJORS) within(relics.filter((r) => relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 30); within(ENCOUNTERS.length, 30, 40);
+    for (const f of MAJORS) within(relics.filter((r) => relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 40); within(ENCOUNTERS.length, 40, 70);
     expect(Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && w.capturable).length).toBeGreaterThanOrEqual(15);
   });
   it('has no two cards, relics or encounters that are the same thing under another name', () => {
@@ -39,7 +39,7 @@ describe('amount and variety of content', () => {
       expect(book.filter((c) => c.rarity === 'starter').map((c) => c.id).sort()).toEqual([...start].sort());
       for (const [rarity, n] of [['common', 18], ['uncommon', 25], ['rare', 14]] as const) expect(book.filter((c) => c.rarity === rarity).length, `${f} ${rarity}`).toBeGreaterThanOrEqual(n);
     }
-    expect(new Set(MAJORS.map((f) => SCHOOL_OF[f])).size).toBe(3);
+    expect(new Set(MAJORS.map((f) => SCHOOL_OF[f])).size).toBe(4);
     expect(FREE_POOL.every((c) => c.rarity === 'uncommon' || c.rarity === 'rare')).toBe(true);
   });
   it('starts every nation with 11 cards: 殴る ×5, 守る ×4 and two cards of its own', () => {
@@ -73,7 +73,7 @@ describe('every card', () => {
     briefCard(c).forEach((t) => expect(t).not.toMatch(BROKEN)); expect(briefCard(c)[0]).not.toBe('');
     cardTags(c).forEach(([, why]) => expect(why).not.toMatch(BROKEN));
     const { b, r } = battle();
-    give(b, c.id, 'naguru_red', 'mamoru_red', 'inazuma'); b.energy = 6; b.mana = Math.max(60, c.mana); b.kenki = 3; b.shiki = ['fire']; b.purse = b.gold = 0; b.purse = 5000;
+    give(b, c.id, 'naguru_red', 'mamoru_red', 'inazuma'); b.energy = 6; b.ammo = 3; b.powder = 0; b.cannons = [{ value: 10, turns: 1 }]; b.mana = Math.max(60, c.mana); b.kenki = 3; b.shiki = ['fire']; b.purse = b.gold = 0; b.purse = 5000;
     b.discard = [{ uid: 1, id: 'inazuma' }, { uid: 2, id: 't_shuriken' }]; b.exhausted = [{ uid: 3, id: 'reifu' }]; b.count.attacks = b.count.discarded = b.count.turnCards = 2; b.captureUsed = true;
     for (const u of b.units) { u.hp = Math.round(u.maxHp * 0.45); u.block = 5; u.status.poison = 2; u.status.vuln = 1; u.status.doom = 3; u.status.trap = 2; u.status.bleed = 2; }
     if (c.unplayable) { // clutter: only its harm counts
@@ -115,7 +115,7 @@ describe('every relic', () => {
   });
   it.each(relics.map((x) => [x.name, x] as const))('%s works through a whole battle', (_, x) => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 3 }), rng = { rng: 11 };
-    const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'houroku', 'fukiya', 'juso', 'kirisaki', 'kabutowari', 'renzan'], params: capitalParams(0),
+    const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'houroku', 'tanegashima', 'fukiya', 'juso', 'kirisaki', 'kabutowari', 'renzan'], params: capitalParams(),
       allies: ['kaidou', 'isogai', 'shizuku'].map(u), enemies: ENCOUNTER.kooni3.foes.map(u), land: { ally: { ...x.mods }, enemy: {} } }, rng);
     botBattle(b, rng);
     expect(['won', 'lost']).toContain(b.phase);
@@ -137,13 +137,13 @@ describe('every enemy and encounter', () => {
   it('gives every named warrior outside the nations a retinue, and every kind of land its encounters', () => {
     for (const [id, two] of Object.entries(RETINUE)) [id, ...two].forEach((x) => expect(WARRIORS[x], x).toBeTruthy());
     const lands = new Set(Object.values(TERRITORIES).map((t) => t.terrain));
-    for (const l of lands) for (const tier of [1, 2, 3]) expect(ENCOUNTERS.filter((e) => e.tier === tier && e.terrain.includes(l)).length, `${l} ${tier}`).toBeGreaterThan(0);
+    for (const l of lands) for (const tier of [1, 2, 3, 4]) expect(ENCOUNTERS.filter((e) => e.tier === tier && e.terrain.includes(l)).length, `${l} ${tier}`).toBeGreaterThan(0);
     for (const e of ENCOUNTERS) { e.foes.forEach((x) => expect(MOB_FOES).toContain(x)); expect(e.tip.length).toBeGreaterThan(5); }
   });
   it.each([...ENCOUNTERS.map((e) => [e.name, e.foes] as const), ...Object.entries(RETINUE).map(([k, two]) => [WARRIORS[k].name, [k, ...two]] as const)])('%s can be fought to an end', (_, foes) => {
     const u = (defId: string, level: number) => ({ warriorId: null, defId, level });
     for (let seed = 1; seed <= 3; seed++) {
-      const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'renzan', 'shingari', 'houroku', 'reifu'], params: capitalParams(1), allies: ['kaidou', 'isogai', 'shizuku'].map((d) => u(d, 6)), enemies: foes.map((d) => u(d, 4)) }, { rng: seed });
+      const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'renzan', 'shingari', 'houroku', 'reifu'], params: capitalParams(["red"]), allies: ['kaidou', 'isogai', 'shizuku'].map((d) => u(d, 6)), enemies: foes.map((d) => u(d, 4)) }, { rng: seed });
       botBattle(b, { rng: seed });
       expect(['won', 'lost']).toContain(b.phase); expect(b.turn).toBeLessThan(60);
     }

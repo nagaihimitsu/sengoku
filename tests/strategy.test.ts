@@ -24,10 +24,11 @@ describe('map', () => {
     while (q.length) for (const a of TERRITORIES[q.pop()!].adjacent) if (!seen.has(a)) { seen.add(a); q.push(a); }
     expect(seen.size).toBe(TERRITORY_IDS.length);
   });
-  it('uses every round space and castle of the supplied map, with the centre castle neutral', () => {
+  it('uses every round space and castle of the supplied map, with the great castle in the middle as the seat of the fourth nation', () => {
     const kinds = TERRITORY_IDS.map((t) => TERRITORIES[t].kind);
     expect([kinds.filter((k) => k === 'circle').length, kinds.filter((k) => k === 'castle').length, kinds.filter((k) => k === 'landmark').length]).toEqual([60, 8, 11]);
-    expect(TERRITORIES.tengen.owner).toBe('neutral');
+    expect(MAJORS.map((f) => TERRITORIES[FACTIONS[f].capital!].owner)).toEqual(MAJORS);
+    expect([TERRITORIES.tengen.owner, TERRITORIES.tengen.capital]).toEqual(['black', true]);
     const [b, y, r] = ['aomine', 'kinrei', 'hinomiya'].map((t) => TERRITORIES[t]); // top left, top right, bottom centre
     expect(b.x < 560 && b.y < 300 && y.x > 1110 && y.y < 300 && r.x > 560 && r.x < 1110 && r.y > 600).toBe(true);
   });
@@ -45,16 +46,15 @@ describe('map', () => {
     s.owner.koto = 'red';
     expect(G.landBonus(s, 'blue')).toEqual({ firstDraw: 1 });
   });
-  it('gives the three factions equal starts', () => {
-    const s = game();
+  it('gives the four nations equal land, income, warriors and guards, and the three outer ones the same way to each other', () => {
     const steps = (from: string) => { const d: Record<string, number> = { [from]: 0 }, q = [from]; for (const u of q) for (const v of TERRITORIES[u].adjacent) if (!(v in d)) { d[v] = d[u] + 1; q.push(v); } return d; };
-    const caps = MAJORS.map((f) => FACTIONS[f].capital!);
     const view = MAJORS.map((f) => {
-      const mine = G.territoriesOf(s, f), d = steps(FACTIONS[f].capital!);
-      return { land: mine.length, income: mine.reduce((n, t) => n + TERRITORIES[t].income, 0), warriors: G.roster(s, f).length, guards: mine.filter((t) => G.guardOf(s, t)).length, centre: d.tengen, landmarks: TERRITORY_IDS.filter((t) => TERRITORIES[t].bonus && TERRITORIES[t].adjacent.some((a) => mine.includes(a))).length, rivals: caps.filter((c) => c !== FACTIONS[f].capital).map((c) => d[c]) };
+      const s = G.newGame(f, 5), mine = G.territoriesOf(s, f);
+      return { land: mine.length, income: mine.reduce((n, t) => n + TERRITORIES[t].income, 0), warriors: G.roster(s, f).length, named: G.roster(s, f).filter((w) => G.isNamed(w.defId)).length, guards: mine.filter((t) => G.guardOf(s, t)).length, deck: s.deck.length, money: s.money };
     });
-    expect(view[1]).toEqual(view[0]);
-    expect(view[2]).toEqual(view[0]);
+    for (const v of view) expect(v).toEqual(view[0]);
+    const outer = (['red', 'blue', 'yellow'] as const).map((f) => FACTIONS[f].capital!), ways = outer.map((c) => { const d = steps(c); return [...outer.filter((x) => x !== c).map((x) => d[x]), d.tengen]; });
+    for (const w of ways) expect(w).toEqual(ways[0]);
   });
 });
 
@@ -95,7 +95,7 @@ describe('assignment and attack', () => {
 });
 
 describe('defence', () => {
-  const invade = (s: GameState) => { s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane', 'hibiki', 'rasetsu'] }; };
+  const invade = (s: GameState) => { s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane', 'tsubame', 'rasetsu'] }; };
   it('makes the stationed warrior the leader and needs two helpers', () => {
     const s = game(); invade(s);
     expect(G.startDefense(s, ids(s, 1))).toBeNull();
@@ -110,24 +110,20 @@ describe('defence', () => {
 });
 
 describe('capital conquest', () => {
-  it('transfers every territory, eliminates the faction and stacks bonuses up to the boss', () => {
+  it('transfers every territory, eliminates the faction, gives its own bonus each time, and leads to the boss only when all three have fallen', () => {
     const s = game(); s.merchant.wins = -9; // no merchant in this test
+    const fall = (seat: string, door: string) => { s.owner[door] = 'blue'; s.attacked = false; s.merchant.wins = -9; for (const w of G.roster(s, 'blue')) w.hp = G.maxHpOf(w); G.startAttack(s, seat, ids(s)); return settle(s, true); };
     G.conquer(s, 'n35', 'red');
-    const red = G.territoriesOf(s, 'red');
-    s.owner.n35 = 'blue'; s.owner.n45 = 'blue';
-    G.startAttack(s, 'hinomiya', ids(s));
-    const r = settle(s, true);
-    expect(r).toMatchObject({ eliminated: 'red', capitalBonus: true });
+    const red = G.territoriesOf(s, 'red').filter((t) => t !== 'n45');
+    expect(fall('hinomiya', 'n45')).toMatchObject({ eliminated: 'red', capitalBonus: true });
     for (const t of red) expect(s.owner[t]).toBe('blue');
-    expect(G.roster(s, 'red')).toEqual([]);
-    expect(G.params(s)).toEqual({ energy: 4, draw: 6, manaRegen: 75 });
-    G.closeResult(s, null);
-    expect(s.phase).toBe('player');
-    s.owner.n8 = 'blue'; s.attacked = false;
-    G.startAttack(s, 'kinrei', ids(s)); settle(s, true);
-    expect(G.params(s)).toEqual({ energy: 5, draw: 7, manaRegen: 100 });
-    G.closeResult(s, null);
-    expect(s.phase).toBe('bossSelect'); // both capitals alone do not finish the game
+    expect(Object.values(s.warriors).filter((w) => w.faction === 'red' && w.status !== 'dead')).toEqual([]);
+    expect(G.params(s)).toEqual({ energy: 4, draw: 5, manaRegen: 50 }); expect(G.playerMods(s).barrage).toBeUndefined();
+    G.closeResult(s, null); expect(s.phase).toBe('player');
+    fall('kinrei', 'n8'); expect(G.params(s)).toEqual({ energy: 4, draw: 5, manaRegen: 90 });
+    G.closeResult(s, null); expect(s.phase).toBe('player');
+    fall('tengen', 'n16'); expect(G.params(s)).toEqual({ energy: 4, draw: 5, manaRegen: 90 }); expect(G.playerMods(s).barrage).toBeGreaterThan(0);
+    G.closeResult(s, null); expect(s.phase).toBe('bossSelect'); // the capitals alone do not finish the game
     G.startBoss(s, G.roster(s, 'blue').slice(0, 3).map((w) => w.id));
     settle(s, true); G.closeResult(s, null);
     expect(s.phase).toBe('victory');
@@ -139,42 +135,37 @@ describe('capital conquest', () => {
   it('a capital first taken by another rival still counts when the player gets it', () => {
     const s = game(); G.conquer(s, 'kinrei', 'red');
     expect(s.conqueredCapitals).toEqual([]);
-    G.conquer(s, 'hinomiya', 'blue');
-    expect(s.conqueredCapitals.sort()).toEqual(['hinomiya', 'kinrei']);
+    G.conquer(s, 'tengen', 'blue'); G.conquer(s, 'hinomiya', 'blue');
+    expect(s.conqueredCapitals.sort()).toEqual(['hinomiya', 'kinrei', 'tengen']);
     expect(G.finalReady(s)).toBe(true);
   });
 });
 
 describe('faction turns', () => {
-  it('run in order and each changes at most one territory by attack', () => {
+  it('run in order; each takes vacant land for free and then changes at most one place by attack', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const s = game(seed); s.turn = 5; G.endPlayerTurn(s);
-      expect(s.queue).toEqual(['red', 'yellow', 'neutral']);
+      expect(s.queue).toEqual(['red', 'yellow', 'black', 'neutral']);
+      const attacks: Record<string, number> = {};
       while (s.phase === 'ai' && s.queue.length) {
-        const before = { ...s.owner }, dead = s.eliminated.length;
+        const before = { ...s.owner }, vacant = TERRITORY_IDS.filter((t) => G.isVacant(s, t)), f = s.queue[0];
         G.stepAi(s);
-        const changed = TERRITORY_IDS.filter((t) => s.owner[t] !== before[t]);
-        if (s.eliminated.length === dead) expect(changed.length).toBeLessThanOrEqual(1);
-        if ((s.phase as string) === 'defenseSelect') { const p = s.pending!; expect(s.owner[p.territory]).toBe('blue'); s.pending = null; s.phase = 'ai'; }
+        const changed = TERRITORY_IDS.filter((t) => s.owner[t] !== before[t]), free = changed.filter((t) => vacant.includes(t));
+        if (!free.length) attacks[f] = (attacks[f] ?? 0) + changed.length;
+        if ((s.phase as string) === 'defenseSelect') { const p = s.pending!; attacks[f] = (attacks[f] ?? 0) + 1; expect(s.owner[p.territory]).toBe('blue'); s.pending = null; s.phase = 'ai'; }
       }
-    }
-  });
-  it('neutrals only invade land adjacent to their own', () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const s = game(seed); const targets = G.targetsOf(s, 'neutral');
-      s.phase = 'ai'; s.queue = ['neutral'];
-      const r = G.stepAi(s)!;
-      expect(targets).toContain(r.territory);
+      for (const n of Object.values(attacks)) expect(n).toBeLessThanOrEqual(1);
     }
   });
   it('an unstaffed player territory is captured without a battle', () => {
-    const s = game(); s.phase = 'ai'; s.queue = ['neutral'];
-    for (const w of Object.values(s.warriors)) w.territory = null;
-    for (const t of TERRITORY_IDS) s.owner[t] = 'blue';
-    s.owner.shiomi = 'neutral';
-    G.stepAi(s);
-    expect([s.battle, s.pending]).toEqual([null, null]);
-    expect(G.territoriesOf(s, 'neutral').length).toBeGreaterThan(1);
+    let taken = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = game(seed); s.turn = 5; s.progress = 40; G.guardOf(s, 'n5')!.territory = null; s.phase = 'ai'; s.queue = ['neutral'];
+      const r = G.stepAi(s)!;
+      expect([s.battle, s.pending]).toEqual([null, null]);
+      if (r.conquered) { taken++; expect([r.territory, s.owner.n5]).toEqual(['n5', 'neutral']); expect(G.guardOf(s, 'n5')?.faction).toBe('neutral'); }
+    }
+    expect(taken).toBeGreaterThan(10);
   });
 });
 

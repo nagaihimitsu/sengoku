@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL as P } from '../src/data/config';
 import { maxHpAt } from '../src/engine/battle';
+import { muster, planMajor } from '../src/engine/ai';
 import * as G from '../src/engine/strategy';
 import type { GameState } from '../src/engine/types';
 
@@ -67,7 +68,7 @@ describe('lasting wounds', () => {
       if (w.status === 'alive') expect(w.hp).toBe(1);
     }
     expect([...seen].sort()).toEqual(['alive', 'dead']);
-    const s = game(); G.conquer(s, 'n19', 'red'); s.warriors.akane.territory = 'n19'; s.phase = 'player';
+    const s = game(); G.conquer(s, 'n19', 'red'); Object.assign(s.warriors.akane, { status: 'alive', territory: 'n19' }); s.phase = 'player';
     G.startAttack(s, 'n19', ids(s));
     const u = s.battle!.units.find((x) => x.warriorId === 'akane')!;
     u.state = 'captured'; u.hp = 6;
@@ -120,17 +121,20 @@ describe('recovery', () => {
     expect(G.deserialize(G.serialize(s))!.warriors.isogai.hp).toBe(9);
     w.status = 'dead'; nextTurn(s); expect(w.hp).toBe(9);
   });
-  it('wounded warriors count for less, so rivals rest theirs as well', () => {
+  it('wounded warriors count for less, and rivals leave the badly wounded at home', () => {
     const p = (hp?: number) => G.unitPower({ warriorId: null, defId: 'isogai', level: 2, hp });
     expect(p(20)).toBeLessThan(p() / 2);
-    let hurt = 0;
-    for (let seed = 1; seed < 12; seed++) { const s = game(seed); s.turn = 3; G.endPlayerTurn(s); while (s.phase === 'ai' && s.queue.length) G.stepAi(s); hurt += Object.values(s.warriors).filter((w) => w.faction !== 'blue' && w.status !== 'dead' && w.hp < G.maxHpOf(w)).length; }
-    expect(hurt).toBeGreaterThan(0); // battles between rivals leave wounds too
+    let marched = 0;
+    for (let seed = 1; seed < 30; seed++) {
+      const s = game(seed); s.turn = 3; Object.assign(s.warriors.akane, { status: 'alive', territory: null, hp: 5 });
+      for (let i = 0; i < 3; i++) muster(s, 'red'); const plan = planMajor(s, 'red'); if (plan) { marched++; expect(plan.party.map((w) => w.id)).not.toContain('akane'); }
+    }
+    expect(marched).toBeGreaterThan(5);
   });
   it('before the last battle the player can rest, and defeat there does not heal', () => {
     const s = game();
     expect(G.restBeforeBoss(s)).toBe(false);
-    G.conquer(s, 'hinomiya', 'blue'); G.conquer(s, 'kinrei', 'blue'); s.phase = 'bossSelect';
+    for (const t of ['hinomiya', 'kinrei', 'tengen']) G.conquer(s, t, 'blue'); s.phase = 'bossSelect';
     const party = G.roster(s, 'blue').slice(0, 3).map((w) => w.id);
     G.startBoss(s, party); settle(s, false, [0, 0, 0], [50, 50, 50]); G.closeResult(s, null);
     expect([s.phase, ...party.map((id) => s.warriors[id].hp)]).toEqual(['bossSelect', 1, 1, 1]);

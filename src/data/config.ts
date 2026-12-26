@@ -1,3 +1,6 @@
+import type { MajorId } from '../engine/types';
+import { CAPITAL_BONUS } from './factions';
+
 /**
  * Game balance.
  * CONFIRMED  = fixed by the design specification; do not change without a design decision.
@@ -5,9 +8,8 @@
  */
 export const CONFIRMED = {
   partySize: 3,
-  energy: 3, energyPerCapital: 1,
-  draw: 5, drawPerCapital: 1,
-  manaStart: 100, manaMax: 100, manaRegen: 50, manaRegenPerCapital: 25,
+  energy: 3, draw: 5,
+  manaStart: 100, manaMax: 100, manaRegen: 50,
   captureHp: 10,
   cardsPerTurn: 1, attacksPerTurn: 1,
 } as const;
@@ -19,6 +21,9 @@ export const PROVISIONAL = {
   handLimit: 10,
   shikiSlots: 3,              // familiars that can serve at the same time
   gougeMax: 80,               // 下剋上 never takes more than this
+  ammoMax: 6, startAmmo: 3, ammoPerTurn: 1, // black nation: rounds that can be carried, at hand when a battle begins, and loaded by themselves each turn
+  cannonSlots: 4,             // cannons that can stand ready at the same time
+  tempoFrom: 5,               // enemies with 見切り grow with every card after this many in a turn
 
   // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
@@ -28,6 +33,7 @@ export const PROVISIONAL = {
   furyFrom: 9, furyStep: 2,   // from this round on every enemy blow gains this much each round, so battles end
   enemyHpMultiplier: 2.2,     // enemy side only, on top of the warrior's own HP
   salaryScale: 1.5,
+  yokaiSalaryPct: 15,         // spirits ask for this share of what a human of the same standing is paid
   enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
   captureAttemptsPerTurn: 1,
   enemyCaptureChance: 0.35,   // chance an enemy tries to capture an ally at 10 HP or lower
@@ -40,21 +46,26 @@ export const PROVISIONAL = {
   // --- wounds: HP carries over from battle to battle, for every faction ---
   deepWound: 0.4,             // below this share of HP a warrior counts as nursing wounds; still free to fight, but warned about
   recoveryPct: 20,            // share of maximum HP regained at the end of each full turn
-  autoWoundWin: 0.6,          // automatically resolved battles: winner loses this × the loser's odds of winning
-  autoWoundLoss: 0.8,         // ... and the loser this share of maximum HP
 
   // --- death / capture consequences (undecided in the design) ---
   deathChance: 0.12,          // a warrior reduced to 0 HP dies with this chance, otherwise survives with 1 HP
-  autoCaptureChance: 0.1,     // loser's warrior captured in an automatically resolved battle
-  autoDeathChance: 0.05,
 
-  // --- AI ---
-  aiAttackChance: 0.8, aiMinWinChance: 0.45,
-  graceTurns: 1,              // rival factions hold back during the first N turns
-  raiderTierEvery: 7,         // neutral raiders come from a stronger tier of encounters every N turns
-  neutralLevelEvery: 4,       // neutral raiders gain one level every N turns
-  reservesWanted: 3,
-  autoBattleExponent: 4,      // higher = fewer upsets when AI factions fight each other
+  // --- the other nations and the independent groups (engine/ai.ts); what depends on the stage of the campaign is in data/campaign.ts ---
+  graceTurns: 1,              // nobody marches during the first N rounds
+  fieldArmy: 4,               // people a rival wants beyond those who guard its frontier
+  emergencyLevy: 2,           // extra soldiers a round for a rival that has no more than its field army left
+  renewPerTurn: 2,            // soldiers of a lower stage replaced per round
+  reservesWanted: 2,          // staffing stops when this few are left to march
+  fitToMarch: 0.5,            // share of HP needed to be sent out
+  aiMinWinChance: 0.5, aiMinWinFloor: 0.25, idleDares: 0.08, // a rival marches at this chance to win, and at less the longer it has sat still
+  idleMax: 3,                 // after this many quiet rounds a rival marches whatever its mood
+  aiCapitalWinChance: 0.45,   // but never on the player's capital with less than this
+  raidMinWinChance: 0.25,     // independent groups bother nations other than the player only with this chance to win
+  growChance: 0.3,            // per round: a group of a lower stage grows into its elder form
+  resettleChance: 0.3,        // per round: a new group moves into land nobody has claimed
+  remoteFrom: 5,              // road steps from every great castle: groups there are one stage ahead from the second stage on
+  autoBattleExponent: 4,      // higher = fewer upsets when nations fight each other
+  oldSaveProgress: 18,        // campaigns from before the stages existed start no further than this
 
   // --- gold: prices and rewards grow with every rival capital taken, as income does ---
   priceGrowthPerCapital: 1.25,
@@ -62,7 +73,7 @@ export const PROVISIONAL = {
   // --- stories tied to a place ---
   noticeChance: 0.5,          // per turn, for each stationed place whose story is untold
   noticeMax: 2,               // stories signalled at the same time
-  siteFoeLevel: 5, siteFoeLevelPerTurns: 4,
+  siteFoeLevel: 5, siteFoeLevelPer: 4, // level of the foes in a story, and progress of the campaign for one more
 
   // --- travelling merchant ---
   merchantFirst: 0.3,         // chance after the first win; also the chance two wins after a visit
@@ -90,8 +101,9 @@ export const PROVISIONAL = {
 export const bossLevel = 12; // PROVISIONAL
 
 export interface CapitalParams { energy: number; draw: number; manaRegen: number }
-export function capitalParams(conquered: number): CapitalParams {
-  const c = CONFIRMED;
-  return { energy: c.energy + c.energyPerCapital * conquered, draw: c.draw + c.drawPerCapital * conquered, manaRegen: c.manaRegen + c.manaRegenPerCapital * conquered };
+/** What the player has to work with each turn, given the nations whose capitals have been taken. Gifts that are not numbers of these three are modifiers; see strategy.playerMods. */
+export function capitalParams(taken: MajorId[] = []): CapitalParams {
+  const c = CONFIRMED, sum = (k: 'energy' | 'draw' | 'mana') => taken.reduce((n, f) => n + (CAPITAL_BONUS[f][k] ?? 0), 0);
+  return { energy: c.energy + sum('energy'), draw: c.draw + sum('draw'), manaRegen: c.manaRegen + sum('mana') };
 }
 export const expToNext = (level: number) => PROVISIONAL.expBase + PROVISIONAL.expStep * (level - 1);

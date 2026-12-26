@@ -41,7 +41,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '家宝を賭けて大勝負', cost: 1800, outcomes: [
         { weight: 50, text: '胴元の顔から血の気が引いた。約束の品は、確かに受け取った。', fx: [relic('rare')] },
         { weight: 50, text: '賽の目は、最後まで胴元の味方だった。', fx: [exp(60)] }] },
-      { label: '賽を割って中を改める', outcomes: [{ text: '鉛の詰まった賽が割れ、用心棒たちが刀を抜いた！', fx: [fight(['nusubito', 'houkahei', 'nobushi'], 1, [gold(1800)], [gold(-800)])] }] },
+      { label: '賽を割って中を改める', outcomes: [{ text: '鉛の詰まった賽が割れ、用心棒たちが刀を抜いた！', fx: [fight(['nusubito', 'tatemochi', 'nobushi'], 1, [gold(1800)], [gold(-800)])] }] },
     ] } } },
   { site: 'hinomiya', title: '消えぬ炉の火', who: 'gondou', nodes: { start: {
     text: '緋ノ宮の鍛冶場に、三代のあいだ一度も消えたことのない炉がある。\n老鍛冶が言う。\n「この火は何でも打ち直す。ただし、火は必ず代わりを欲しがる」',
@@ -120,7 +120,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '油を買い足し、朝まで灯す', cost: 500, outcomes: [{ text: '船は無事に入り江へ着いた。船乗りたちは海神の祝詞を唱えてくれた。', fx: [omen('海神の加護', 4, { armor: 2, startBlock: 4 })] }] },
       { label: '灯を消す', outcomes: [{ text: '朝の浜には、積荷だけが流れ着いた。', fx: [gold(2000), curse] }] },
-      { label: '岩場に偽の灯をともす', outcomes: [{ text: 'おびき寄せたのは、海賊の船だった。望むところだ！', fx: [fight(['teppoushu', 'nobushi', 'nusubito'], 2, [gold(1600)], [gold(-600)])] }] },
+      { label: '岩場に偽の灯をともす', outcomes: [{ text: 'おびき寄せたのは、海賊の船だった。望むところだ！', fx: [fight(['tatemochi', 'nobushi', 'nusubito'], 2, [gold(1600)], [gold(-600)])] }] },
     ] } } },
   { site: 'shima', title: '柄杓をくれ', who: 'okimaru', nodes: { start: {
     text: '離れ島の社へ渡る舟を、濡れた手がいくつも掴んだ。\n「柄杓をくれ……柄杓をくれ……」\n渡せば水を汲み入れられ、舟は沈む。',

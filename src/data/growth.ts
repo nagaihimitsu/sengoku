@@ -28,27 +28,37 @@ const h = (id: string, hp: number, name: string, base: Mods, up: Mods, rider: Ri
 // ===== 赤ノ国 =====
 g('enjou', 4, '覇王の初太刀', { firstAttack: 5 }, { firstAttack: 10 }, T('剣気解放', { startKenki: 3 }), T('陣頭指揮', { startEnergy: 1 }), kenki(4), T('天下の剣', { comboEnergy: 1 }));
 g('akane', 4, '舞い薙刀', { combo3Block: 3 }, { combo3Block: 5 }, T('紅葉の足運び', { combo3Draw: 1 }), T('返す刃', { riposteTurn: 3 }), guard(5), T('百花繚乱', { combo3Strike: 8 }));
-g('gondou', 6, '大盾', { selfBlock: 4 }, { selfBlock: 8 }, T('盾の教え', { turnBlock: 2 }), T('受けて立つ', { selfTaunt: 1, selfThorns: 5 }), guard(8), T('不動明王', { keepBlockPct: 50 }));
-g('hibiki', 3, '早撃ち', { firstAttack: 4 }, { firstAttack: 8 }, T('連べ撃ち', { zeroBonus: 2 }), T('焙烙仕込み', { freeBonus: 4 }), st('vuln', 'all', 1), T('百発百中', { critGauge: 2 }));
+g('gondou', 6, '大盾', { selfBlock: 4 }, { selfBlock: 8 }, T('盾の教え', { turnBlock: 2 }), T('受けて立つ', { selfTaunt: 1, selfThorns: 5 }), st('riposte', 'allies', 5), T('不動明王', { keepBlockPct: 50 }));
 g('benimaru', 4, '田の恵み', { winHealPct: 5 }, { winHealPct: 10 }, T('踏ん張り', { thirdBlock: 10 }), T('分捕り飯', { killHeal: 4 }), heal(4), T('五穀豊穣', { turnHeal: 3 }));
-g('hiiragi', 3, '先読み', { firstDraw: 1 }, { firstDraw: 2 }, T('火攻めの書', { openingPoison: 4 }), T('陣替え', { shuffleBlock: 6 }), cheaper(20), T('神算鬼謀', { skillCheap: 1 }));
+g('tsubame', 3, '抜刀の冴え', { critGauge: 1 }, { critGauge: 2 }, T('無念無想', { kenkiTurn: 1 }), T('居合腰', { firstAttack: 9 }), kenki(3), T('秘剣開眼', { combo3Strike: 6, critGauge: 2 }));
+g('hiiragi', 3, '剣の目利き', { firstDraw: 1 }, { firstDraw: 2 }, T('剣理の書', { kenkiTurn: 1 }), T('間合いの教え', { shuffleBlock: 6 }), kenki(2), T('免許皆伝', { swordBonus: 2 }));
 g('rasetsu', 5, '血の昂り', { desperate: 3 }, { desperate: 5 }, T('血を啜る', { attackHeal: 1 }), T('狂い咲き', { kenkiHurt: 1 }), st('power', 'self', 2), T('修羅', { woundedMight: 3 }));
 // ===== 青ノ国 =====
-g('kaidou', 4, '波の陣', { startBlock: 5 }, { startBlock: 9 }, T('逆巻く波', { techStrike: 5 }), T('海神の鎧', { blockBonus: 1 }), st('weak', 'all', 1), T('蒼龍', { attackBlock: 1 }));
+g('kaidou', 4, '霧隠れ', { selfEvade: 1 }, { selfEvade: 1, startBlock: 5 }, T('逆巻く波', { techStrike: 5 }), T('幻の陣', { openerWeak: 1 }), st('weak', 'all', 1), T('蒼龍', { turnEcho: 1 }));
 g('shizuku', 3, '癒しの手', { mendTurn: 3 }, { mendTurn: 5 }, T('清めの水', { winHealPct: 8 }), T('水鏡', { startEvade: 1 }), { type: 'cleanse' }, T('慈雨', { healBonus: 3 }));
-g('isogai', 6, '荒武者の血', { selfHeal: 2 }, { selfHeal: 4 }, T('力自慢', { bigBonus: 4 }), T('荒波越え', { turnHeal: 2 }), guard(12, 'self'), T('大鯨', { maxHpPct: 15 }));
+g('isogai', 6, '荒武者の血', { selfHeal: 2 }, { selfHeal: 4 }, T('大網', { trapBonus: 5 }), T('荒波越え', { turnHeal: 2 }), st('trap', 'all', 8), T('大鯨', { maxHpPct: 15 }));
 g('shigure', 3, '影走り', { selfEvade: 1 }, { selfEvade: 1, evadeStrike: 6 }, T('影縫いの糸', { openerWeak: 1 }), T('忍び足', { firstDraw: 1 }), stars(2), T('残影', { selfEvade3: 1, evadeDraw: 1 }));
-g('aomine_h', 5, '城代の備え', { turnBlock: 1 }, { turnBlock: 2 }, T('雪の備え', { thirdBlock: 12 }), T('白嶺の檄', { openingWeak: 1 }), guard(6), T('難攻不落', { keepBlockPct: 50 }));
-g('minamo', 3, '狙い澄まし', { critGauge: 1 }, { critGauge: 2 }, T('早矢', { zeroBonus: 2 }), T('弱みを射る', { vulnBonus: 3 }), st('vuln', 'all', 1), T('扇の的', { startFocus: 1, critGauge: 1 }));
+g('aomine_h', 5, '城代の備え', { turnBlock: 1 }, { turnBlock: 2 }, T('雪隠れ', { selfEvade3: 1 }), T('白嶺の檄', { openingWeak: 1 }), guard(6), T('難攻不落', { keepBlockPct: 50 }));
+g('minamo', 3, '狙い澄まし', { critGauge: 1 }, { critGauge: 2 }, T('早矢', { zeroBonus: 2 }), T('毒矢', { attackPoison: 1 }), st('vuln', 'all', 1), T('扇の的', { startFocus: 1, critGauge: 1 }));
 g('suishaya', 3, '倹約', { winGold: 60 }, { winGold: 120 }, T('算盤勘定', { tenthEnergy: 1 }), T('値切り', { techCost: 10 }), { type: 'draw', value: 1 }, T('大商い', { turnDraw: 1 }));
 // ===== 黄ノ国 =====
-g('kinjou', 4, '黄金の檄', { openingPower: 1 }, { openingPower: 2 }, T('獅子の牙', { bigBonus: 4 }), T('獅子の鬣', { startBlock: 8 }), st('vuln', 'all', 1), T('百獣の王', { might: 2 }));
+g('kinjou', 4, '黄金の霊気', { manaRegen: 6 }, { manaRegen: 12 }, T('獅子の牙', { manaStrike: 2 }), T('獅子の鬣', { manaBlock: 1 }), { type: 'summon', kind: 'random', value: 1 }, T('百獣の王', { fullManaBonus: 3, techBonus: 3 }));
 g('kohaku', 3, '式の使い手', { startShiki: 1 }, { startShiki: 1, shikiBonus: 1 }, T('式寄せ', { summonBlock: 3 }), T('陰の理', { magicBonus: 2 }), { type: 'summon', kind: 'random', value: 1 }, T('十二天将', { turnShiki: 1 }));
 g('raizan', 6, '荒行', { techBonus: 3 }, { techBonus: 6 }, T('雷鼓', { techBlock: 4 }), T('怒りの鉄槌', { techEnergy: 1 }), cheaper(20), T('金剛杵', { techStrike: 8 }));
-g('tsubaki', 3, '毒の調合', { poisonBonus: 1 }, { poisonBonus: 2 }, T('毒の花弁', { turnPoison: 1 }), T('蝕み', { illBonus: 2 }), st('bleed', 'all', 3), T('毒華絢爛', { poisonKeep: 1 }));
-g('kogane_t', 4, '先駆け', { startEnergy: 1 }, { startEnergy: 1, firstAttack: 5 }, T('蹴散らし', { openerVuln: 1 }), T('馬上の槍', { bigBonus: 4 }), { type: 'energy', value: 1 }, T('天下の騎将', { killEnergy: 1, killDraw: 1 }));
-g('inaho_m', 4, '里の備え', { blockBonus: 1 }, { blockBonus: 1, turnHeal: 1 }, T('実りの秋', { winHealPct: 8 }), T('案山子の陣', { startEvade: 1 }), st('regen', 'allies', 2), T('黄金の稲穂', { blockBonus: 2 }));
+g('tsubaki', 3, '呪いの調合', { doomBonus: 2 }, { doomBonus: 4 }, T('呪いの花弁', { turnDoom: 3 }), T('蝕み', { illBonus: 2 }), st('bleed', 'all', 3), T('呪華絢爛', { doomSpread: 15, openingDoom: 6 }));
+g('kogane_t', 4, '先駆け', { startEnergy: 1 }, { startEnergy: 1, firstAttack: 5 }, T('蹴散らし', { openerVuln: 1 }), T('雷を纏う', { techStrike: 6 }), { type: 'energy', value: 1 }, T('天下の騎将', { killEnergy: 1, killMana: 20 }));
+g('inaho_m', 4, '里の備え', { blockBonus: 1 }, { blockBonus: 1, turnHeal: 1 }, T('実りの秋', { winHealPct: 8 }), T('案山子の式', { startShiki: 1, summonBlock: 2 }), st('regen', 'allies', 2), T('黄金の稲穂', { blockBonus: 2 }));
 g('gojuu_e', 4, '護摩の火', { exhaustBlock: 2 }, { exhaustBlock: 3 }, T('経の功徳', { exhaustMana: 10 }), T('五色の結界', { manaBlock: 1 }), st('regen', 'allies', 2), T('五重の塔', { exhaustDraw: 1 }));
+// ===== 黒ノ国 =====
+g('tenzen', 4, '砲術の要', { startAmmo: 1 }, { startAmmo: 2 }, T('三段の極意', { volley: 7 }), T('天元の守り', { startBlock: 9 }), { type: 'load', value: 2 }, T('天下の筒音', { barrage: 6 }));
+g('hibiki', 3, '火薬の申し子', { splashBonus: 3 }, { splashBonus: 6 }, T('連べ撃ち', { shotStrike: 2 }), T('焙烙仕込み', { killAmmo: 2 }), st('vuln', 'all', 1), T('百発百中', { critGauge: 2 }));
+g('izayoi', 3, '息を殺す', { startFocus: 1 }, { startFocus: 1, critGauge: 1 }, T('急所を知る', { vulnBonus: 4 }), T('闇に潜む', { selfEvade: 1 }), st('vuln', 'one', 2), T('一射絶命', { firstAttack: 14 }));
+g('goroza', 6, '大筒の備え', { startCannon: 8 }, { startCannon: 14 }, T('火蓋の号令', { cannonBonus: 5 }), T('据え物の守り', { bigBlock: 4 }), { type: 'fire', value: 1 }, T('百門の轟き', { barrage: 6 }));
+g('chizuru', 3, '目分量', { powderTurn: 2 }, { powderTurn: 3 }, T('湿らぬ火薬', { startAmmo: 2 }), T('煙幕', { openingWeak: 1 }), st('weak', 'all', 1), T('神火の調合', { powderTurn: 4 }));
+g('ishido', 4, '普請の手際', { turnBlock: 1 }, { turnBlock: 2 }, T('土塁', { thirdBlock: 12 }), T('弾除け', { loadBlock: 2 }), guard(5), T('難攻不落の砲台', { keepBlockPct: 40, barrage: 3 }));
+g('suzume', 3, '早合づくり', { startAmmo: 1 }, { startAmmo: 3 }, T('手を止めない', { loadTurn: 1 }), T('最後の一発', { emptyLoad: 2 }), { type: 'draw', value: 1 }, T('千の弾', { volley: 9 }));
+g('danzou', 5, '組頭の目', { killAmmo: 1 }, { killAmmo: 2 }, T('釣瓶の下知', { volley: 6 }), T('分捕り上手', { winGold: 120 }), { type: 'load', value: 2 }, T('歴戦の組', { gunBonus: 2 }));
+g('r_tetsu', 4, '大筒の心得', { bigBonus: 2 }, { bigBonus: 5 }, T('弾鋳り', { startAmmo: 2 }), T('具足師', { startBlock: 8 }), st('vuln', 'one', 2), T('国崩しの匠', { bigCheap: 1 }));
 // ===== 無 =====
 g('munechika', 4, '天元の型', { critGauge: 1 }, { critGauge: 2 }, T('桜吹雪', { combo3Strike: 6 }), T('桜の守り', { combo3Block: 4 }), st('power', 'self', 2), T('天元の一手', { turnEcho: 1 }));
 g('kurogane_d', 5, '鉄の身', { selfArmor: 2 }, { selfArmor: 4 }, T('黒鉄の刃', { might: 1 }), T('黒鉄の盾', { armor: 1 }), { type: 'strip', target: 'one' }, T('独眼竜', { might: 2, armor: 1 }));
@@ -77,7 +87,6 @@ g('r_ayame', 3, '御庭番の目', { openingVuln: 1 }, { openingVuln: 2 }, T('�
 g('r_daikoku', 3, '商い', { winGold: 100 }, { winGold: 180 }, T('人を育てる', { expPct: 25 }), T('大盤振る舞い', { startEnergy: 1 }), { type: 'gold', value: 60 }, T('豪商の采配', { shuffleEnergy: 1 }));
 g('r_hanzou', 3, '忍具', { startStar: 1 }, { startStar: 2 }, T('影の刃', { zeroBonus: 2 }), T('煙に巻く', { discardBlock: 2 }), st('evade', 'self', 1), T('忍びの頭領', { turnStar: 1 }));
 g('r_biwa', 3, '琵琶の音', { doomBonus: 2 }, { doomBonus: 4 }, T('無常の響き', { doomSpread: 12 }), T('鎮魂', { mendTurn: 3 }), st('seal', 'all', 1), T('耳なしの調べ', { turnDoom: 6 }));
-g('r_tetsu', 4, '大筒の心得', { bigBonus: 2 }, { bigBonus: 5 }, T('火薬の調合', { freeBonus: 4 }), T('具足師', { startBlock: 8 }), st('vuln', 'one', 2), T('国崩しの匠', { bigCheap: 1 }));
 // ===== 募兵で雇える人々 =====
 h('ashigaru', 3, '槍衾の備え', { startBlock: 1 }, { startBlock: 3 }, guard(6, 'self'));
 h('nobushi', 3, '荒くれ', { desperate: 1 }, { desperate: 2 }, st('bleed', 'one', 3));
@@ -86,7 +95,6 @@ h('c_nouhei', 3, '百姓の足腰', { selfHeal: 1 }, { selfHeal: 2 }, heal(3));
 h('c_miko', 2, '祈り', { mendTurn: 1 }, { mendTurn: 2 }, heal(3));
 h('c_kusuri', 2, '薬箱', { winHealPct: 3 }, { winHealPct: 5 }, { type: 'cleanse' });
 h('c_ryoushi', 2, '獣の急所', { vulnBonus: 1 }, { vulnBonus: 2 }, st('vuln', 'one', 1));
-h('c_teppou', 2, '火縄の扱い', { firstAttack: 2 }, { firstAttack: 4 }, st('vuln', 'one', 1));
 h('c_genin', 2, '忍び稽古', { startStar: 1 }, { startStar: 1, discardBlock: 1 }, st('evade', 'self', 1));
 h('c_rounin', 3, '捨て鉢', { woundedMight: 1 }, { woundedMight: 2 }, st('power', 'self', 1));
 h('c_yamabushi', 3, '行者の足', { manaRegen: 3 }, { manaRegen: 6 }, st('regen', 'allies', 1));
@@ -100,6 +108,9 @@ h('c_suigun', 3, '仕掛け網', { openerWeak: 1 }, { openerWeak: 1, startBlock:
 h('c_ki', 3, '加護', { startBlock: 2 }, { startBlock: 5 }, st('power', 'self', 1));
 h('c_deshi', 2, '式の手習い', { summonBlock: 1 }, { summonBlock: 2 }, { type: 'mana', value: 10 });
 h('c_kitoushi', 2, '火の番', { exhaustMana: 3 }, { exhaustMana: 6 }, st('regen', 'allies', 1));
+h('c_teppou', 2, '火縄の扱い', { firstAttack: 2 }, { firstAttack: 4 }, st('vuln', 'one', 1));
+h('c_kuro', 3, '鉄の規律', { startBlock: 2 }, { startBlock: 4 }, guard(6, 'self'));
+h('c_oozutsu', 3, '砲の手入れ', { cannonBonus: 2 }, { cannonBonus: 4 }, { type: 'load', value: 1 });
 h('c_kiba', 3, '馬上の勢い', { firstAttack: 3 }, { firstAttack: 6 }, { type: 'energy', value: 1 });
 h('c_ashigarudai', 4, '陣を固める', { thirdBlock: 4 }, { thirdBlock: 7 }, st('power', 'allies', 1));
 h('c_samuraidai', 3, '采配', { openingPower: 1 }, { openingPower: 1, startBlock: 4 }, guard(5));
@@ -109,6 +120,11 @@ h('c_hikyaku', 2, '早耳', { shuffleBlock: 3 }, { shuffleBlock: 5 }, { type: 'e
 h('c_rikishi', 4, 'どっしり', { selfArmor: 1 }, { selfArmor: 3 }, guard(5));
 h('c_biwa', 2, '語り', { skillMana: 2 }, { skillMana: 4 }, st('weak', 'all', 1));
 h('c_karuwaza', 2, '身軽', { selfEvade: 1 }, { selfEvade: 1, evadeStrike: 4 }, stars(1));
+h('y_tanuki', 3, '腹鼓', { winGold: 20 }, { winGold: 40 }, st('weak', 'one', 2));
+h('y_chouchin', 2, '灯り', { firstDraw: 1 }, { firstDraw: 1, openerWeak: 1 }, st('bleed', 'one', 3));
+h('y_kooni', 4, '鬼の丈夫さ', { selfHeal: 1 }, { selfHeal: 3 }, st('vuln', 'one', 1));
+h('y_kappa', 3, '河童の膏薬', { winHealPct: 3 }, { winHealPct: 6 }, st('regen', 'allies', 1));
+h('y_tsukumo', 2, '長年の勘', { skillMana: 2 }, { skillMana: 4 }, guard(3));
 
 // ---------- queries ----------
 const rungs = (defId: string) => (GROWTH[defId]?.paths ? RUNGS.named : RUNGS.plain);

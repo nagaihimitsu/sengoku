@@ -73,7 +73,8 @@ norm = np.zeros((H, W))
 for m, lo, hi in ((blue, 60, 150), (red, 35, 115), (yellow, 100, 205)):
     norm = np.where(m, np.clip((lum - lo) / (hi - lo), 0, 1), norm)
 ramps = {"red": [(92, 20, 30), (200, 40, 44), (246, 110, 84)], "blue": [(22, 48, 110), (36, 104, 206), (104, 182, 250)],
-         "yellow": [(122, 74, 10), (226, 164, 24), (255, 226, 96)], "neutral": [(52, 50, 66), (118, 116, 136), (190, 188, 204)]}
+         "yellow": [(122, 74, 10), (226, 164, 24), (255, 226, 96)], "black": [(12, 13, 18), (44, 47, 58), (112, 118, 136)],
+         "neutral": [(52, 50, 66), (118, 116, 136), (190, 188, 204)]}
 for name, ramp in ramps.items():
     out = np.zeros((H, W, 4), np.uint8)
     for c in range(3): out[..., c] = np.interp(norm, [0, .5, 1], [q[c] for q in ramp])

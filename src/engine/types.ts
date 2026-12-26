@@ -1,4 +1,4 @@
-export type MajorId = 'red' | 'blue' | 'yellow';
+export type MajorId = 'red' | 'blue' | 'yellow' | 'black';
 export type FactionId = MajorId | 'neutral';
 export type Terrain = 'castle' | 'plain' | 'forest' | 'mountain' | 'cave' | 'waste' | 'sea' | 'heaven';
 
@@ -17,11 +17,11 @@ export type StatusId =
 export type Target = 'one' | 'all' | 'random' | 'self' | 'ally' | 'allies';
 /** What a scaling effect counts. energy, mana and kenki are spent completely by the card. poison, doom and ills are the target's. */
 export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhausted' | 'energy' | 'mana'
-  | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom';
+  | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom' | 'ammo' | 'cannons';
 /** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
  * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
- * last turn drew blood. */
-export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'fullMana' | 'halfHp' | 'wounded';
+ * last turn drew blood. noAmmo: none left. guarded: the target has block. */
+export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'fullMana' | 'halfHp' | 'wounded' | 'noAmmo' | 'guarded';
 /** Familiars called by the yellow nation; they act at the end of every turn and once more, strongly, when released. */
 export type Shiki = 'fire' | 'water' | 'wind' | 'dark';
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhausted';
@@ -31,7 +31,8 @@ export type Effect =
     type: 'damage'; target: 'one' | 'all' | 'random'; value: number; hits?: number; pierce?: boolean; drain?: number;
     per?: Per; /** double against a target with this status */ versus?: StatusId; /** double as the turn's first attack card */ first?: boolean;
     /** energy gained when this fells the target */ killEnergy?: number;
-    when?: Cond; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent */ flurry?: boolean;
+    when?: Cond; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
+    /** every blow also bursts: this much damage to each other enemy, softened by block, never dodged */ splash?: number;
     /** as many more blows as this counts */ more?: Per;
   }
   | { type: 'drawDamage'; target: 'one'; value: number; draw: number }
@@ -66,6 +67,12 @@ export type Effect =
   | { type: 'release'; value: number }
   /** Arrives with the next turn. */
   | { type: 'next'; what: 'energy' | 'draw' | 'block' | 'mana'; value: number }
+  /** Black nation. load: rounds of ammunition (`full` = as many as can be carried). powder: the next card that fires adds this to every blow.
+   * cannon: a shot at all enemies that goes off by itself at the start of a later turn. fire: the next ones go off at once. */
+  | { type: 'load'; value: number; full?: boolean }
+  | { type: 'powder'; value: number }
+  | { type: 'cannon'; value: number; turns: number }
+  | { type: 'fire'; value: number; boost?: number }
   | { type: 'saveEnergy' }
   | { type: 'execute'; value: number }
   | { type: 'gouge'; target: 'one'; value: number }
@@ -98,7 +105,10 @@ export type Effect =
   | { type: 'chill'; value: number }              // less energy next turn
   | { type: 'snare'; value: number }              // fewer cards next turn
   | { type: 'grow'; target: 'self' | 'allies'; value: number }
-  | { type: 'flee' };
+  | { type: 'flee' }
+  | { type: 'call'; id: string; value: number }   // friends step into the places of those who fell
+  | { type: 'scorch'; value: number }             // cards from the top of the draw pile are gone for this battle
+  | { type: 'tax'; value: number };               // the first cards drawn next turn cost 1 more
 
 export interface Technique { name: string; mana: number; effects: Effect[] }
 
@@ -119,6 +129,9 @@ export type LeaderMod =
   | 'turnEnergy' | 'turnDraw' | 'manaRegen' | 'turnPoison' | 'turnDoom' | 'turnStar' | 'turnEcho' | 'turnShiki' | 'kenkiTurn' | 'riposteTurn' | 'keepHand'
   | 'kenkiHurt' | 'bloodEnergy' | 'discardStrike' | 'discardBlock' | 'evadeStrike' | 'evadeDraw' | 'cardBlock' | 'cardPoison' | 'skillBlock' | 'skillMana' | 'skillCheap' | 'bigCheap' | 'bigBlock'
   | 'poisonSpread' | 'poisonKeep' | 'bleedKeep' | 'doomSpread' | 'shikiBonus' | 'shikiSlots' | 'summonBlock' | 'manaBlock' | 'manaStrike' | 'junkStrike'
+  // --- black nation: ammunition, cannons, bursts ---
+  | 'gunBonus' | 'startAmmo' | 'ammoMax' | 'loadTurn' | 'loadBlock' | 'emptyLoad' | 'shotStrike' | 'volley' | 'cannonBonus' | 'splashBonus' | 'powderTurn' | 'gunPierce' | 'startCannon' | 'killAmmo'
+  /** a bombardment of all enemies as every turn begins; block softens it */ | 'barrage'
   | 'secondWind' | 'winHealPct' | 'winGold'
   // --- for the bearer of a trait alone ---
   | 'selfBlock' | 'selfArmor' | 'selfHeal' | 'selfThorns' | 'selfTaunt' | 'selfEvade' | 'selfEvade3';
@@ -137,14 +150,16 @@ export interface GrowthDef {
 // ---------- static definitions ----------
 export interface SpriteSpec {
   body: 'samurai' | 'robe' | 'ninja' | 'oni' | 'kappa' | 'fox' | 'skeleton' | 'tengu' | 'flame' | 'golem' | 'dragon' | 'tenma'
-    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede';
+    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern';
   main: string; sub: string; hair?: string; skin?: string;
   head?: 'crescent' | 'horns' | 'antlers' | 'sun' | 'plain' | 'jingasa' | 'topknot' | 'long' | 'pony' | 'cowl' | 'hood' | 'straw' | 'spike';
   weapon?: 'katana' | 'spear' | 'bow' | 'fan' | 'staff' | 'gun' | 'club' | 'naginata' | 'dual' | 'none';
   beard?: boolean; eyepatch?: boolean; faceless?: boolean;
+  /** Signs of rank among creatures and soldiers of one kind: how many tails, what burns around them, a mark of the highest. */
+  tails?: number; aura?: string; crown?: boolean; /** what sort of beast */ kin?: 'wolf' | 'boar' | 'bear' | 'ape' | 'tanuki';
 }
 export interface WarriorDef {
-  id: string; name: string; title: string; faction: FactionId; salary: number;
+  id: string; name: string; title: string; faction: FactionId; /** gold per turn */ salary: number; /** what a human of this standing would be paid: how much they count for in a battle nobody plays, and the price of a hire */ worth: number;
   /** Maximum HP at level 1. income: percent of a territory's income while stationed there. */ hp: number; income: number; governance: number;
   technique: Technique; leaderSkill: LeaderSkill;
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
@@ -154,11 +169,14 @@ export interface WarriorDef {
   recruit?: boolean;
   /** Recruits only: serves this nation alone, so no other nation can hire them. */
   home?: MajorId;
+  /** A spirit or creature: asks for hardly any salary. */
+  yokai?: boolean;
 }
 export interface CardDef {
   id: string; name: string; energy: number; mana: number; effect: Effect;
   rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'curse' | 'status' | 'token';
   school: School; art: string;
+  /** Rounds of ammunition it fires; 'all' = everything left, at least one. */ ammo?: number | 'all';
   /** A rider on the main effect, with the same target. */
   plus?: Effect;
   /** keep: stays in hand. once: leaves the deck for the rest of the battle when played. first: always in the opening hand. */
@@ -182,19 +200,28 @@ export interface CardDef {
   /** No one can take it out of the deck. */
   bound?: boolean;
 }
-/** The three nations' arts, the colourless cards all share, and the two kinds of harmful cards. */
-export type School = 'sword' | 'ninja' | 'magic' | 'free' | 'status' | 'curse';
+/** The four nations' arts, the colourless cards all share, and the two kinds of harmful cards. */
+export type School = 'sword' | 'ninja' | 'magic' | 'gun' | 'free' | 'status' | 'curse';
 // ---------- how enemies behave ----------
 export interface Move {
   name: string; icon: 'attack' | 'guard' | 'buff' | 'debuff'; effects: Effect[];
   /** Stopped by 封印. */ special?: boolean; /** Goes for the warrior with the least HP. */ hunt?: boolean;
 }
 export type PassiveId =
-  | 'steal' | 'explode' | 'revive' | 'shun' | 'shell' | 'guardian' | 'avenge' | 'ritual' | 'pack' | 'thorns' | 'evade' | 'venom' | 'cutting';
+  | 'steal' | 'explode' | 'revive' | 'shun' | 'shell' | 'guardian' | 'avenge' | 'ritual' | 'pack' | 'thorns' | 'evade' | 'venom' | 'cutting'
+  /** counter: strikes back at every third attack card of a turn. cap: no blow does more than this. tempo: grows with every card after the fifth
+   * of a turn. regrow: heals every round. resist: poison, bleeding and doom take only half. manabite: its wounds drain mana. battery: guns
+   * fire at the whole party every round. */
+  | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
-  own?: boolean }
-export interface EncounterDef { id: string; name: string; foes: [string, string, string]; tier: 1 | 2 | 3; terrain: Terrain[]; tip: string }
+  own?: boolean;
+  /** Later forms of a great foe, in order. Which of them are known depends on the stage of the campaign. */ phases?: PhaseDef[] }
+/** From `at` percent of its HP on it fights another way. The blow that brings it there stops at that point. */
+export interface PhaseDef { at: number; /** known from this stage on */ stage: Stage; name: string; tip: string; enter: Effect[]; moves: Move[]; pattern: number[]; passive?: FoeDef['passive'] }
+/** The four stages of a campaign; see data/campaign.ts. */
+export type Stage = 1 | 2 | 3 | 4;
+export interface EncounterDef { id: string; name: string; foes: [string, string, string]; tier: Stage; terrain: Terrain[]; tip: string; /** what this group becomes as the campaign goes on */ grows?: string }
 /** Campaign-long treasures. */
 export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice' | 'restPct' | 'winGold' | 'recruitPct' | 'deathPct' | 'removalFlat';
 /** common/uncommon/rare: found and sold. shop: sold only. treasure: offered for a rival capital, each with a price. unique: one story each. */
@@ -244,8 +271,9 @@ export interface Unit {
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean;
+  /** Which later form it has taken; 0 = none. */ phase?: number;
 }
-export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number }
+export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** made dearer for this turn */ tax?: number }
 /** A card waits for the player to pick cards. `rest` still has to happen afterwards. */
 export interface Choice {
   act: 'toss' | 'burn' | 'fetch' | 'copy' | 'scry' | 'discover'; from: Pile | 'offer'; uids: number[]; offer: HandCard[];
@@ -263,19 +291,23 @@ export interface BattleState {
   uid: number; stances: Mods;
   /** Fills with every attack card; at ten the next one counts double. */ crit: number;
   /** Which nation's cards this side draws on. */
-  school: School; kenki: number; shiki: Shiki[]; echo: Record<'any' | 'attack' | 'skill', number>; freeTech: number; choice: Choice | null; playing: Playing | null;
+  school: School; kenki: number; shiki: Shiki[];
+  /** Rounds at hand, loose powder for the next shot, and cannons that will go off by themselves. */ ammo: number; powder: number; cannons: Array<{ value: number; turns: number }>;
+  /** Stage of the campaign: how much of their art the enemies command. */ stage: Stage; /** Those whose places were taken by others; they still count when the battle is over. */ fallen: Unit[];
+  echo: Record<'any' | 'attack' | 'skill', number>; freeTech: number; choice: Choice | null; playing: Playing | null;
   /** Gold at hand when the battle began, and what was won or spent since. */
   purse: number; gold: number; goldScale: number;
   /** Curses laid on the player for good during this battle. */
   afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
-  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
-  next: { energy: number; draw: number; block: number; mana: number };
+  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
+  next: { energy: number; draw: number; block: number; mana: number; tax: number };
 }
 export interface UnitSnap { hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
+  | 'load' | 'cannon' | 'phase' | 'call'
   | 'doom' | 'revive' | 'flee' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
@@ -289,8 +321,8 @@ export interface WarriorState {
   /** Which of the two paths was taken at the fork; see data/growth.ts. */ path?: number;
   /** Current HP on the scale of the warrior's own maximum. Carried from battle to battle; see maxHpOf. */
   hp: number;
-  /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. */
-  status: 'alive' | 'captured' | 'dead' | 'ronin'; territory: string | null;
+  /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. away = a rival's general who has not taken the field yet. */
+  status: 'alive' | 'captured' | 'dead' | 'ronin' | 'away'; territory: string | null;
   /** Neutral groups: which encounter they fight as (see data/encounters.ts). */
   band?: string;
   /** Marked by the player: always at the head of every list. */ star?: boolean;
@@ -328,6 +360,10 @@ export interface GameState {
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];
+  /** How far the world has come, whoever has fallen: it only rises (data/campaign.ts). stageSeen: the last stage told to the player. */
+  progress: number; stageSeen: Stage;
+  /** Rivals: rounds since each last marched, and how often the player's land was attacked in this round. */
+  idle: Partial<Record<MajorId, number>>; sieges: number; /** rounds the player's guarded places are still left alone by them */ respite: number; /** the rival that has already taken vacant land in its turn */ settled: MajorId | null;
   /** While a sortie is under way: the posts its stationed members left, by warrior. */
   posts: Record<string, string>;
   /** Levels gained by the player's warriors that have not been shown yet. */

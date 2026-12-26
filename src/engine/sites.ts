@@ -161,7 +161,7 @@ function step(s: GameState): true { s.event!.cards = []; s.event!.todo.shift(); 
 export function startSiteFight(s: GameState, helperIds: string[]): BattleEvent[] | null {
   const x = s.event?.todo[0];
   if (s.phase !== 'event' || s.event!.stage !== 'party' || x?.t !== 'fight') return null;
-  const level = P.siteFoeLevel + x.tier + Math.floor(s.turn / P.siteFoeLevelPerTurns) + 2 * s.conqueredCapitals.length;
+  const level = P.siteFoeLevel + x.tier + Math.floor(s.progress / P.siteFoeLevelPer);
   return fightAtSite(s, s.event!.site, helperIds, x.foes.map((defId, i) => ({ warriorId: null, defId, level: level + (i ? 0 : 1) })));
 }
 /** Called when the result of the fight has been read. */

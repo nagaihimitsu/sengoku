@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import mapUrl from '../assets/map.webp';
+import roofBlack from '../assets/roof-black.png';
 import roofBlue from '../assets/roof-blue.png';
 import roofNeutral from '../assets/roof-neutral.png';
 import roofRed from '../assets/roof-red.png';
@@ -14,7 +15,7 @@ import { calm } from './settings';
 import { Face, HpBar } from './warriors';
 
 const { width: W, height: H } = MAP_SIZE;
-const ROOF: Record<FactionId, string> = { red: roofRed, blue: roofBlue, yellow: roofYellow, neutral: roofNeutral };
+const ROOF: Record<FactionId, string> = { red: roofRed, blue: roofBlue, yellow: roofYellow, black: roofBlack, neutral: roofNeutral };
 let images: Promise<Record<string, HTMLImageElement>> | null = null;
 function loadImages() {
   images ??= Promise.all(Object.entries({ map: mapUrl, ...ROOF }).map(([k, src]) => new Promise<[string, HTMLImageElement]>((ok, bad) => {
@@ -47,7 +48,7 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
   const drag = useRef({ pts: new Map<number, { x: number; y: number }>(), moved: false, /** when the last drag ended */ ended: 0, track: [] as Array<{ t: number; x: number; y: number }>, frame: 0 });
   /** What a panel hides at the lower edge; the map can be pushed up by as much. */
   const hidden = useRef(0);
-  const ownerKey = TERRITORY_IDS.map((t) => g.owner[t][0]).join('');
+  const ownerKey = TERRITORY_IDS.map((t) => g.owner[t]).join();
 
   const clamp = (n: View): View => {
     const { clientWidth: w, clientHeight: h } = box.current!;

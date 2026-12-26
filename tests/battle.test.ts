@@ -3,14 +3,15 @@ import { CARDS } from '../src/data/cards';
 import { capitalParams } from '../src/data/config';
 import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
 import { attemptCapture, captureChance, endTurn, leaderMod, playCard, techniqueCost, useTechnique } from '../src/engine/battle';
+import type { MajorId } from '../src/engine/types';
 import { battle, give } from './helpers';
 
 const total = (b: ReturnType<typeof battle>['b']) => b.draw.length + b.hand.length + b.discard.length;
 
 describe('energy, draw and mana', () => {
-  it.each([[0, 3, 5, 50], [1, 4, 6, 75], [2, 5, 7, 100]])('%i capitals: energy %i, draw %i, regeneration %i', (n, energy, draw, manaRegen) => {
-    expect(capitalParams(n)).toEqual({ energy, draw, manaRegen });
-    const { b } = battle({}, n);
+  it.each([[[], 3, 5, 50], [['red'], 4, 5, 50], [['blue'], 3, 7, 50], [['yellow'], 3, 5, 90], [['black'], 3, 5, 50], [['black', 'yellow', 'red'], 4, 5, 90]] as Array<[MajorId[], number, number, number]>)('capitals taken %j: energy %i, draw %i, regeneration %i', (taken, energy, draw, manaRegen) => {
+    expect(capitalParams(taken)).toEqual({ energy, draw, manaRegen });
+    const { b } = battle({}, taken);
     expect([b.energy, b.hand.length, b.mana]).toEqual([energy, draw, 100]);
   });
   it('refills energy, regenerates mana and clamps it to 100', () => {
@@ -98,7 +99,7 @@ describe('techniques and leaders', () => {
     const lead = battle({ allies: ['enjou', 'gondou', 'shizuku'].map(u) }).b;
     expect([leaderMod(lead, 'ally', 'might'), leaderMod(lead, 'ally', 'armor')]).toEqual([2, 0]);
     const other = battle({ allies: ['gondou', 'enjou', 'shizuku'].map(u) }).b;
-    expect([leaderMod(other, 'ally', 'might'), leaderMod(other, 'ally', 'armor')]).toEqual([0, 3]);
+    expect([leaderMod(other, 'ally', 'might'), leaderMod(other, 'ally', 'armor')]).toEqual([0, 2]);
   });
   it('named warriors all have distinct techniques and leader skills', () => {
     const w = Object.values(WARRIORS).filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id));

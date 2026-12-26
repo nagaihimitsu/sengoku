@@ -39,16 +39,24 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   evade: { name: '身かわし', text: (n) => `最初の${n}回の攻撃を必ずかわす` },
   venom: { name: '毒牙', text: (n) => `傷を負わせるたび、毒${n}` },
   cutting: { name: '鎌刃', text: (n) => `傷を負わせるたび、裂傷${n}` },
+  counter: { name: '返し太刀', text: (n) => `同じ番に攻撃札3枚を使われるたび、大将へ${n}ダメージで斬り返す` },
+  cap: { name: '障壁', text: (n) => `一撃で受けるダメージは${n}まで` },
+  tempo: { name: '見切り', text: (n) => `同じ番の${P.tempoFrom + 1}枚目の札から、使われるたび一撃のダメージ+${n}` },
+  regrow: { name: '再生', text: (n) => `毎合、HP${n}を取り戻す` },
+  resist: { name: '霊格', text: () => '毒、裂傷、死相は半分しか効かない' },
+  manabite: { name: '霊喰い', text: (n) => `傷を負わせるたび、霊力${n}を奪う` },
+  battery: { name: '砲列', text: (n) => `毎合の始めに、味方全員へ${n}の砲撃（防壁で防げる）` },
 };
 /** What sort of person a warrior is, told by how they are dressed and what they carry. */
 export type PersonKind = 'samurai' | 'gunner' | 'ninja' | 'robe' | 'yokai';
 export const PERSON_KIND: Record<PersonKind, string> = { samurai: '武者', gunner: '砲手', ninja: '忍び', robe: '術者', yokai: '妖' };
 export const personKind = (d: WarriorDef): PersonKind => (d.sprite.weapon === 'gun' ? 'gunner' : d.sprite.body === 'samurai' || d.sprite.body === 'ninja' || d.sprite.body === 'robe' ? d.sprite.body : 'yokai');
-export const SCHOOL: Record<School, string> = { sword: '剣術', ninja: '忍術', magic: '呪術', free: '無色', status: '状態札', curse: '呪い札' };
+export const SCHOOL: Record<School, string> = { sword: '剣術', ninja: '忍術', magic: '呪術', gun: '砲術', free: '無色', status: '状態札', curse: '呪い札' };
 export const SCHOOL_NOTE: Record<School, string> = {
   sword: '赤ノ国の札。剣気をためて一撃を重くする、連撃、裂傷、反撃、捨て身、大技。',
   ninja: '青ノ国の札。毒、手裏剣、身かわし、罠と惑わし、札を捨てて得る力、分身。',
   magic: '黄ノ国の札。式神、死相、霊力を力に変える術、放棄、厄を力に変える術。',
+  gun: '黒ノ国の札。弾を込めて撃つ。火薬で一発を重くし、爆発でまとめて巻き込み、据えた大筒が次の番に火を噴く。',
   free: 'どの国でも使える札。旅商人の「無色」の棚、土地の逸話、初めて落とした城や名所で手に入る。',
   status: '戦の間だけ束に混ざる邪魔な札。敵が投げ込んでくる。戦が終われば消える。',
   curse: '戦が終わっても束に残る札。逸話の報いや、敵の呪いで増える。逸話か旅商人の引き取りで取り除ける。',
@@ -58,11 +66,11 @@ const WHO = { one: '敵1体', all: '敵全体', random: 'ランダムな敵', se
 const PER: Record<Per, string> = {
   hand: '手札の数', attacks: 'この番の攻撃札の数', block: '最も厚い防壁', missing: '大将の失ったHP', poison: '相手の毒', exhausted: '放棄した札の数', energy: '気力', mana: '霊力',
   kenki: '剣気', discarded: 'この番に捨てた札の数', cards: 'この番に使った札の数', shiki: '式神の数', junk: '状態札と呪い札の数', dice: '賽の目(1〜6)',
-  doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相',
+  ammo: '残りの弾の数', cannons: '据えた大筒の数', doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相',
 };
 const COND: Record<Cond, string> = {
   hurt: '大将のHPが半分以下なら', lowHand: 'ほかの手札が2枚以下なら', idle: '攻撃の構えでない敵には', evading: '味方に身かわしがあれば', fullMana: '霊力が満ちていれば',
-  halfHp: 'HPが半分以下の敵には', wounded: '直前の敵の番に傷を負っていれば',
+  halfHp: 'HPが半分以下の敵には', noAmmo: '弾が残っていなければ', guarded: '防壁のある敵には', wounded: '直前の敵の番に傷を負っていれば',
 };
 const num = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -77,11 +85,12 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'damage': {
       const how = e.pierce ? '防壁を貫いて' : '', to = who(e.target);
       const spent = { energy: '気力をすべて使い、1につき', mana: '霊力をすべて使い、10につき', kenki: '剣気をすべて使い、1につき' }[e.per as string];
-      let t = e.flurry ? `気力をすべて使い、1につき1回、${to}に${scale(e.value)}ダメージ`
+      let t = e.flurry === 'ammo' ? `弾1発につき1回、${to}に${scale(e.value)}ダメージ` : e.flurry ? `気力をすべて使い、1につき1回、${to}に${scale(e.value)}ダメージ`
         : spent ? `${spent}${to}に${num(e.value)}ダメージ`
         : e.per ? `${to}に${how}${side === 'enemy' && e.per === 'block' ? '自身の防壁' : PER[e.per]}${e.value === 1 ? 'と同じ' : `×${num(e.value)}`}ダメージ`
         : `${to}に${how}${scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
+      if (e.splash) t += `。爆発で、ほかの敵にも${e.splash}ダメージ`;
       if (e.drain) t += `。与えた傷の${e.drain}%、${side === 'ally' ? self : '自身'}のHPを回復`;
       if (e.versus) t += `。${STATUS_INFO[e.versus].name}の相手には2倍`;
       if (e.first) t += '。攻撃札を使う前なら2倍';
@@ -109,6 +118,13 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'cleanse': return '味方全員の悪い状態をすべて消す';
     case 'strip': return `${who(e.target)}の防壁と良い状態を消す`;
     case 'transfer': return '味方全員の悪い状態を、すべて敵1体に移す';
+    case 'load': return e.full ? '弾を持てるだけ込める' : `弾を${e.value}発込める`;
+    case 'powder': return `火薬${e.value}を詰める`;
+    case 'cannon': return `${e.turns > 1 ? `${e.turns}番後` : '次の番'}の始めに、敵全体へ${e.value}ダメージの大筒を据える`;
+    case 'fire': return `据えた大筒を${e.value > 1 ? 'すべて' : '1門'}、今すぐ放つ${e.boost ? `。ダメージ+${e.boost}` : ''}`;
+    case 'call': return `倒れた仲間の代わりに「${WARRIORS[e.id].name}」を${e.value}体呼ぶ`;
+    case 'scorch': return `山札の上から${e.value}枚を、この戦の間使えなくする`;
+    case 'tax': return `次の番に引く札のうち${e.value}枚の気力+1`;
     case 'kenki': return `剣気${e.value}を得る`;
     case 'kenkiDouble': return '剣気を2倍にする';
     case 'echo': return `次に使う${{ any: '札', attack: '攻撃札', skill: '攻撃でない札' }[e.what]}が、2回働く`;
@@ -157,6 +173,7 @@ export function describeCard(c: CardDef, real: Real = PLAIN, bonus = 0): string 
     if (same?.startsWith(`${WHO[(e as { target: keyof typeof WHO }).target]}に`)) out.push(`${main}と${same.slice(same.indexOf('に') + 1)}`);
     else { out.push(main); if (c.plus) out.push(describeEffect(c.plus, real, 'ally', '大将')); }
   }
+  if (c.ammo) out.unshift(c.ammo === 'all' ? '残りの弾をすべて撃つ' : `弾${c.ammo}発を使う`);
   const say = (x: Effect) => describeEffect(x, real, 'ally', '大将');
   if (c.grow) out.push(`使うたび、この戦の間+${c.grow}`);
   if (c.keepGrow) out.push(`手札に残すたび+${c.keepGrow}`);
@@ -178,7 +195,7 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
     const all = 'target' in e && (e.target === 'all' || e.target === 'allies') ? '全' : '';
     const per = 'per' in e && e.per ? { energy: '×気力', mana: '×霊力', kenki: '×剣気', dice: '×賽' }[e.per as string] ?? '〜' : '';
     switch (e.type) {
-      case 'damage': return per === '〜' ? `${all}攻〜` : `${all}${scale(e.value + bonus)}${per}${e.flurry ? '×気力' : e.hits ? `×${e.hits}${e.more ? '〜' : ''}` : ''}`;
+      case 'damage': return per === '〜' ? `${all}攻〜` : `${all}${scale(e.value + bonus)}${per}${e.flurry === 'ammo' ? '×弾' : e.flurry ? '×気力' : e.hits ? `×${e.hits}${e.more ? '〜' : ''}` : ''}`;
       case 'drawDamage': return `${scale(e.value)}+引${e.draw}`;
       case 'block': return per ? `${all}防〜` : `${all}防${blk(e.value + bonus)}`;
       case 'heal': return `${all}癒${real.heal(e.value)}`;
@@ -186,6 +203,10 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
       case 'draw': return e.upTo ? '引く' : `引${e.value}`;
       case 'energy': return `気力+${e.value}`;
       case 'mana': return `霊力+${e.value}`;
+      case 'load': return e.full ? '全弾装填' : `弾+${e.value}`;
+      case 'powder': return `火薬${e.value}`;
+      case 'cannon': return `大筒${e.value}${e.turns > 1 ? '(2番後)' : ''}`;
+      case 'fire': return '大筒を放つ';
       case 'kenki': return `剣気${e.value}`;
       case 'kenkiDouble': return '剣気×2';
       case 'create': return `${CARDS[e.id].name}${e.value}`;
@@ -228,6 +249,7 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
 /** The special words on a card, shown as tags with their meaning. */
 export const cardTags = (c: CardDef): Array<[string, string]> => [
   ...(c.effect.type === 'stance' ? [['構え', '使うと、この戦の間ずっと続く。札は戦が終わるまで戻らない'] as [string, string]] : []),
+  ...(c.ammo ? [[c.ammo === 'all' ? '全弾' : `弾${c.ammo}`, c.ammo === 'all' ? '残りの弾をすべて使う。1発もなければ使えない' : `使うと、弾を${c.ammo}発使う。足りなければ使えない`] as [string, string]] : []),
   ...(c.blood ? [[`HP${c.blood}`, `使うと、大将のHPが${c.blood}減る`] as [string, string]] : []),
   ...(c.gold ? [[`金${c.gold}`, `使うと、金${c.gold}を払う。敵国の本拠を落とすほど高くなる`] as [string, string]] : []),
   ...(c.first ? [['初手', '開戦時、必ず手札にある'] as [string, string]] : []),
@@ -241,6 +263,10 @@ export const WORDS: Array<[string, string]> = [
   ['防壁', '数だけダメージを防ぐ。次の自分の番の始めに消える'],
   ['一撃', '攻撃の1回分。「を3回」と書かれた札は一撃が3回で、上乗せも3回分つく'],
   ['剣気', '攻撃札の一撃のダメージが数だけ増える。すべて使う札で使うまで、戦の間ずっと残る'],
+  ['弾', `弾を使う札に要る。黒ノ国は${P.startAmmo}発で戦を始め、番ごとに${P.ammoPerTurn}発ずつ込める。持てるのは${P.ammoMax}発まで`],
+  ['火薬', '次に弾を使って攻撃する札の、一撃のダメージが数だけ増える。撃つと使い切る'],
+  ['大筒', `据えておくと、決まった番の始めに自ら火を噴く。敵全体を撃ち、かわせないが、防壁で防げる。${P.cannonSlots}門まで据えられ、あふれると最も古い大筒が放たれる`],
+  ['爆発', '狙った敵のほかの敵にも及ぶ。かわせないが、防壁で防げる'],
   ['会心', '会心をためる力（特性や大将技、家宝）があると、攻撃札を使うたびにたまる。10たまると、次の攻撃札のダメージが2倍になる'],
   ['式神', `番の終わりに自ら働く。従えられるのは${P.shikiSlots}体まで。あふれると、最も古い者が解き放たれる`],
   ...Object.values(SHIKI).map((k): [string, string] => [k.name, k.text(k.turn, k.release)]),
@@ -255,7 +281,7 @@ export const WORDS: Array<[string, string]> = [
 export function termsOf(cards: CardDef[]): Array<[string, string]> {
   const out = new Map<string, string>();
   for (const c of cards) {
-    for (const [t, why] of cardTags(c)) out.set(/^[H金]/.test(t) ? t.replace(/\d+/, '（数字）') : t, /^[H金]/.test(t) ? why.replace(/\d+/, '数字の分だけ') : why);
+    for (const [t, why] of cardTags(c)) out.set(/^[H金弾]/.test(t) ? t.replace(/\d+/, '（数字）') : t, /^[H金弾]/.test(t) ? why.replace(/\d+/, '数字の分だけ') : why);
     const text = describeCard(c);
     for (const k of Object.keys(STATUS_INFO) as StatusId[]) if (text.includes(STATUS_INFO[k].name)) out.set(STATUS_INFO[k].name, STATUS_INFO[k].desc);
     for (const [t, why] of WORDS) if (t !== '防壁' && t !== '大将のHP' && !out.has(t) && text.includes(t)) out.set(t, why);
@@ -287,6 +313,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   swordBonus: (n) => `剣術の札の一撃のダメージ${sg(n)}`,
   ninjaBonus: (n) => `忍術の札の一撃のダメージ${sg(n)}`,
   magicBonus: (n) => `呪術の札の一撃のダメージと死相${sg(n)}`,
+  gunBonus: (n) => `砲術の札の一撃のダメージ${sg(n)}`,
   freeBonus: (n) => `無色の札の一撃のダメージ${sg(n)}`,
   bigBonus: (n) => `気力2以上の札の一撃のダメージ${sg(n)}`,
   firstAttack: (n) => `戦で最初に使う攻撃札の一撃のダメージ${sg(n)}`,
@@ -381,13 +408,27 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   openingBleed: (n) => `開戦時、敵全員に裂傷${n}`,
   openingDoom: (n) => `開戦時、敵全員に死相${n}`,
   openingSeal: (n) => `開戦時、敵全員に封印${n}`,
+  startAmmo: (n) => `開戦時、弾を${n}発込める`,
+  ammoMax: (n) => `持てる弾${sg(n)}発`,
+  loadTurn: (n) => `毎ターン、弾を${n}発込める`,
+  loadBlock: (n) => `弾を込めるたび、味方全員に防壁${n}`,
+  emptyLoad: (n) => `番ごとに一度、弾を撃ち尽くすと弾を${n}発込める`,
+  shotStrike: (n) => `弾を1発使うたび、ランダムな敵に${n}ダメージ`,
+  volley: (n) => `弾を3発使うごとに、敵全体に${n}ダメージ`,
+  cannonBonus: (n) => `据えた大筒のダメージ${sg(n)}`,
+  splashBonus: (n) => `札の爆発のダメージ${sg(n)}`,
+  powderTurn: (n) => `毎ターン、火薬${n}を詰める`,
+  gunPierce: () => '弾を使う札が、防壁を貫く',
+  startCannon: (n) => `開戦時、次の番に敵全体へ${n}ダメージを放つ大筒を据える`,
+  killAmmo: (n) => `敵を倒すたび、弾を${n}発込める`,
+  barrage: (n) => `毎ターンの始めに、敵全体へ${n}の砲撃`,
   secondWind: (n) => `戦ごとに${n}回、倒れる味方がHP1で踏みとどまる`,
   startCurse: (n) => `開戦時、山札に「怨念」が${n}枚混ざる`,
   winHealPct: (n) => `戦に勝つと、出陣した味方のHPが${n}%回復`,
 };
 /** Names for the parts of a sum; see `blow` in the engine. */
 export const PART_NAME: Record<Part['key'] & string, string> = {
-  might: '一撃の強化', armor: '相手の守り', desperate: '窮地の力', techBonus: '固有技の強化', leaderTechBonus: '大将の固有技', swordBonus: '剣術の強化', ninjaBonus: '忍術の強化', magicBonus: '呪術の強化', freeBonus: '無色の強化',
+  might: '一撃の強化', armor: '相手の守り', desperate: '窮地の力', techBonus: '固有技の強化', leaderTechBonus: '大将の固有技', swordBonus: '剣術の強化', ninjaBonus: '忍術の強化', magicBonus: '呪術の強化', gunBonus: '砲術の強化', powder: '火薬', cap: '障壁', freeBonus: '無色の強化',
   zeroBonus: '気力0の札', bigBonus: '気力2以上の札', firstAttack: '戦の初太刀', fullManaBonus: '満ちた霊力', illBonus: '弱った相手', vulnBonus: '破れを突く', woundedMight: '手負いの意地', kenki: '剣気',
   fury: '長引いた戦', grow: '高ぶり', pack: '群れの力', power: '攻勢', weak: '弱体', focus: '心眼', crit: '会心', vuln: '破れ', guardian: '盾役', level: 'レベル',
 } as Record<Part['key'] & string, string>;

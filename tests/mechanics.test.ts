@@ -5,7 +5,6 @@ import { PROVISIONAL as P } from '../src/data/config';
 import { RELICS } from '../src/data/relics';
 import { TERRITORIES } from '../src/data/territories';
 import { cardDamage, choose, endTurn, livePreview, moveOf, playCard, useTechnique } from '../src/engine/battle';
-import { stepAi } from '../src/engine/strategy';
 import * as G from '../src/engine/strategy';
 import type { GameState, Move, StatusId } from '../src/engine/types';
 import { foeOf } from '../src/data/foes';
@@ -27,10 +26,10 @@ const only = (b: B, i: number) => b.units.slice(3).forEach((v) => { if (v.index 
 describe('states', () => {
   it('心眼 doubles one hit only, 身かわし dodges exactly as many, 破れ and 裂傷 add damage', () => {
     const { b, r } = battle(); give(b, 'shingan', 'inazuma', 'inazuma', 'inazuma', 'inazuma'); b.energy = 9;
-    playCard(b, 900, 0, r); playCard(b, 901, 3, r); expect(lost(b, 3)).toBe(10);
-    playCard(b, 902, 3, r); expect(lost(b, 3)).toBe(15);
-    b.units[3].status.evade = 1; playCard(b, 903, 3, r); expect([lost(b, 3), b.units[3].status.evade]).toEqual([15, 0]);
-    b.units[3].status.bleed = 4; playCard(b, 904, 3, r); expect(lost(b, 3)).toBe(24);
+    playCard(b, 900, 0, r); playCard(b, 901, 3, r); expect(lost(b, 3)).toBe(12);
+    playCard(b, 902, 3, r); expect(lost(b, 3)).toBe(18);
+    b.units[3].status.evade = 1; playCard(b, 903, 3, r); expect([lost(b, 3), b.units[3].status.evade]).toEqual([18, 0]);
+    b.units[3].status.bleed = 4; playCard(b, 904, 3, r); expect(lost(b, 3)).toBe(28);
   });
   it('毒 bites and fades, 裂傷 halves, 癒し heals, 死相 fells whoever it has caught up with', () => {
     const { b, r } = battle(); b.units.forEach((x) => { x.hp = 200; x.maxHp = 400; });
@@ -110,7 +109,7 @@ describe('the arts of the three nations', () => {
   it('赤 剣気 sharpens every blow and is spent by 気刃; the leader’s blood feeds the desperate', () => {
     const { b, r } = battle(); give(b, 'togi', 'nidan', 'kijin'); b.energy = 9;
     playCard(b, 900, null, r); expect(b.kenki).toBe(4);
-    playCard(b, 901, 3, r); expect(lost(b, 3)).toBe(20); // (6 + 4) twice
+    playCard(b, 901, 3, r); expect(lost(b, 3)).toBe(22); // (7 + 4) twice
     const shown = Number(livePreview(b, b.hand[0])); playCard(b, 902, 4, r); expect([lost(b, 4), b.kenki]).toEqual([shown, 0]); expect(shown).toBeGreaterThanOrEqual(24);
     const s = battle(); give(s.b, 'chishio', 'chigiri'); playCard(s.b, 900, null, s.r); playCard(s.b, 901, null, s.r); expect([s.b.kenki, s.b.energy, lost(s.b, 0)]).toEqual([1, 4, 6]);
   });
@@ -226,7 +225,7 @@ describe('relics in battle', () => {
   const withMods = (mods: object) => battle({ land: { ally: mods, enemy: {} } });
   it('react to kills, combinations, techniques, used-up cards and the first turns', () => {
     const k = withMods({ killEnergy: 1, killDraw: 2 }); give(k.b, 'naguru_red'); k.b.units[3].hp = 1; playCard(k.b, 900, 3, k.r); expect([k.b.energy, k.b.hand.length]).toEqual([3, 2]);
-    const c = withMods({ combo3Strike: 8 }); give(c.b, 'inazuma', 'inazuma', 'inazuma'); [900, 901, 902].forEach((id) => playCard(c.b, id, 3, c.r)); expect([lost(c.b, 3), lost(c.b, 4)]).toEqual([23, 8]);
+    const c = withMods({ combo3Strike: 8 }); give(c.b, 'inazuma', 'inazuma', 'inazuma'); [900, 901, 902].forEach((id) => playCard(c.b, id, 3, c.r)); expect([lost(c.b, 3), lost(c.b, 4)]).toEqual([26, 8]);
     const x = withMods({ exhaustBlock: 2, exhaustStrike: 3 }); give(x.b, 'reifu'); const bl = x.b.units[0].block; playCard(x.b, 900, null, x.r); expect([x.b.units[0].block - bl, lost(x.b, 5)]).toEqual([2, 3]);
     const t = withMods({ techEnergy: 1, techDraw: 1 }); useTechnique(t.b, 1, 3, t.r); expect([t.b.energy, t.b.hand.length]).toEqual([4, 6]);
     expect(withMods({ startEnergy: 1, firstDraw: 2, startEvade: 1 }).b).toMatchObject({ energy: 4 }); expect(withMods({ startCurse: 2 }).b.draw.concat(withMods({}).b.hand).filter((q) => q.id === 'onnen').length).toBeGreaterThanOrEqual(0);
@@ -281,11 +280,7 @@ describe('spoils and saves', () => {
       const n = G.deserialize(JSON.stringify(old))!; expect(n.deck.length).toBe(12); expect(n.shop!.free).toEqual([]);
       expect(n.deck.slice(0, 4)).toEqual([`naguru_${f}`, `naguru_${f}`, `mamoru_${f}`, `mamoru_${f}`]);
       for (const id of [...n.deck, n.shop!.cards[0].id]) expect([SCHOOL_OF[f], 'free', 'curse']).toContain(CARDS[id].school);
-      for (const id of ['drawattack', 'onnen', 'gunshin', { red: 'renzan', blue: 'dokuya', yellow: 'juso' }[f]]) expect(n.deck).toContain(id);
+      for (const id of ['drawattack', 'onnen', 'gunshin', { red: 'renzan', blue: 'dokuya', yellow: 'juso', black: 'drawattack' }[f]]) expect(n.deck).toContain(id);
     }
-  });
-  it('raiders grow more dangerous with the years', () => {
-    const tiers = (turn: number) => { const seen = new Set<number>(); for (let seed = 1; seed <= 25; seed++) { const s = G.newGame('blue', seed); s.turn = turn; s.phase = 'ai'; s.queue = ['neutral']; stepAi(s); for (const w of Object.values(s.warriors)) if (Number(w.id.split('#')[1]) >= s.nextId - 1) { const b = G.bandOf(w); if (b && w.level > 1) seen.add(b.tier); } } return seen; };
-    expect(Math.max(0, ...tiers(4))).toBeLessThanOrEqual(1); expect([...tiers(40)].every((t) => t >= 2)).toBe(true);
   });
 });

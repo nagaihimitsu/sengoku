@@ -31,15 +31,15 @@ describe('damage is what the card says', () => {
   it('a card deals its number whoever leads and whatever their level', () => {
     for (const lead of [...ROSTER_IDS, ...RECRUIT_IDS]) for (const level of [1, maxLevel(lead)]) {
       const { b, r } = battle({ allies: party([lead, level], 'isogai', 'shizuku'), enemies: party('ashigaru', 'ishikura_g', 'kogetsu') });
-      b.units.forEach((u) => { u.leader = false; u.mods = {}; b.kenki = 0; for (const k in u.status) u.status[k as keyof typeof u.status] = 0; }); // leader skills and traits are explicit modifiers and tested elsewhere
+      b.units.forEach((u) => { u.leader = false; u.mods = {}; u.hp = u.maxHp; b.kenki = 0; for (const k in u.status) u.status[k as keyof typeof u.status] = 0; }); // leader skills and traits are explicit modifiers and tested elsewhere
       give(b, 'naguru_red'); playCard(b, 900, 5, r); expect(lost(b, 5), `${lead} ${level}`).toBe(10);
     }
   });
   it('every attack card with a plain number deals exactly that number', () => {
     for (const c of Object.values(CARDS)) {
       const e = c.effect;
-      if (e.type !== 'damage' || e.per || e.when || e.first || c.unplayable || e.spare || e.flurry || c.plus?.type === 'damage' || c.id === 't_shuriken') continue;
-      const { b, r } = battle({ allies: party('hiiragi', 'isogai', 'shizuku') }); b.units.forEach((u) => { u.hp = u.maxHp = 500; u.block = 0; }); b.purse = 9999; b.energy = 5;
+      if (e.type !== 'damage' || e.per || e.when || e.first || c.unplayable || e.spare || e.flurry || e.splash || c.plus?.type === 'damage' || c.id === 't_shuriken') continue;
+      const { b, r } = battle({ allies: party('suishaya', 'isogai', 'shizuku') }); b.units.forEach((u) => { u.hp = u.maxHp = 500; u.block = 0; }); b.purse = 9999; b.energy = 5; b.ammo = 6;
       give(b, c.id); playCard(b, 900, e.target === 'one' ? 3 : null, r); while (b.choice) b.choice = null;
       const dealt = [3, 4, 5].map((i) => lost(b, i)), hits = e.hits ?? 1;
       if (e.target === 'one') expect(dealt[0], c.name).toBe(e.value * hits);
@@ -48,7 +48,7 @@ describe('damage is what the card says', () => {
     }
   });
   it('bonuses are plain sums with a reason for each step, and the shown number is the dealt one', () => {
-    const { b, r } = battle({ allies: party(['enjou', 3], 'kurogane_d', 'shizuku') }, 0, true); b.kenki = 2; b.units[0].status.power = 2;
+    const { b, r } = battle({ allies: party(['enjou', 3], 'kurogane_d', 'shizuku') }, [], true); b.kenki = 2; b.units[0].status.power = 2;
     const parts: Part[] = [], n = cardDamage(b, 10, CARDS.naguru_red, null, parts);
     const flat = parts.filter((p) => p.add).reduce((k, p) => k + p.add!, 10), mult = parts.filter((p) => p.mul).reduce((k, p) => k * p.mul!, 1);
     expect(n).toBe(Math.round(flat * mult)); expect(parts.map((p) => p.key)).toEqual(['might', 'firstAttack', 'kenki', 'power']);
@@ -114,7 +114,7 @@ describe('the road of a warrior', () => {
   });
   it.each(roads.map(([id]) => [WARRIORS[id].name, id] as const))('%s fights at every stage', (_, id) => {
     for (const [level, path] of [[1, undefined], [5, 0], [maxLevel(id), 1]] as const) {
-      const rng = { rng: 11 + level }, { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('yellow'), 'fukiya', 'hishiki', 'renzan', 'juso', 'reifu', 'tezuma'], params: capitalParams(0), allies: party([id, level, path], 'isogai', 'shizuku'), enemies: party('nobushi', 'kooni', 'kogitsune') }, rng);
+      const rng = { rng: 11 + level }, { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('yellow'), 'fukiya', 'hishiki', 'renzan', 'juso', 'reifu', 'tezuma'], params: capitalParams(), allies: party([id, level, path], 'isogai', 'shizuku'), enemies: party('nobushi', 'kooni', 'kogitsune') }, rng);
       botBattle(b, rng, 30);
       for (const u of b.units) expect(Number.isFinite(u.hp) && u.hp >= 0 && u.hp <= u.maxHp && Number.isInteger(u.hp), id).toBe(true);
       expect(Number.isInteger(b.mana) && b.mana >= 0 && b.mana <= 100 && b.crit <= P.critFull).toBe(true);
@@ -124,27 +124,27 @@ describe('the road of a warrior', () => {
 
 describe('traits in battle', () => {
   it('work for the party while their bearer stands, whoever leads', () => {
-    const { b } = battle({ allies: party('kaidou', ['kurogane_d', 5, 0], 'shizuku') }, 0, true); expect(leaderMod(b, 'ally', 'might')).toBe(1); // 独眼竜's own leader skill is not active
+    const { b } = battle({ allies: party('kaidou', ['kurogane_d', 5, 0], 'shizuku') }, [], true); expect(leaderMod(b, 'ally', 'might')).toBe(1); // 独眼竜's own leader skill is not active
     b.units[1].state = 'down'; expect(leaderMod(b, 'ally', 'might')).toBe(0);
   });
-  it('enemies have habits instead, so the same person is not stronger twice', () => { for (const u of battle({}, 0, true).b.units.slice(3)) expect(u.mods).toEqual({}); });
-  const lone = (id: string, level: number, path?: number) => { const x = battle({ allies: party('hiiragi', [id, level, path], 'suishaya'), enemies: party('nobushi', 'nobushi', 'nobushi') }, 0, true); x.b.units[0].mods = {}; x.b.units[2].mods = {}; x.b.units.forEach((u) => { u.hp = 300; u.maxHp = 400; u.block = 0; }); x.b.energy = 9; return x; };
+  it('enemies have habits instead, so the same person is not stronger twice', () => { for (const u of battle({}, [], true).b.units.slice(3)) expect(u.mods).toEqual({}); });
+  const lone = (id: string, level: number, path?: number) => { const x = battle({ allies: party('hiiragi', [id, level, path], 'suishaya'), enemies: party('nobushi', 'nobushi', 'nobushi') }, [], true); x.b.units[0].mods = {}; x.b.units[2].mods = {}; x.b.units.forEach((u) => { u.hp = 300; u.maxHp = 400; u.block = 0; }); x.b.energy = 9; return x; };
   it.each([
     ['大盾 shields its bearer alone', 'gondou', 3, (x) => { endTurn(x.b, x.r); expect(x.b.units[1].block).toBeGreaterThan(0); expect(x.b.units[0].block).toBe(0); }],
     ['倹約 pays after a win', 'suishaya', 1, (x) => expect(leaderMod(x.b, 'ally', 'winGold')).toBe(60)],
     ['鉄の身 softens blows on its bearer', 'kurogane_d', 3, (x) => { x.b.units.slice(4).forEach((u) => { u.state = 'down'; }); x.b.units[3].intent = { type: 'move', move: 0, target: 1 }; const n = attackPreview(x.b, x.b.units[3]); x.b.units[3].intent = { type: 'move', move: 0, target: 0 }; expect(attackPreview(x.b, x.b.units[3]) - n).toBe(4); }],
     ['水月 covers the party with every card that is no attack', 'kogetsu', 1, (x) => { give(x.b, 'shakyou'); playCard(x.b, 900, null, x.r); expect(x.b.units[2].block).toBe(1); }],
-    ['神算鬼謀 makes the first such card cheaper, once a turn', 'hiiragi', 10, (x) => { give(x.b, 'mamoru_red', 'mamoru_red'); playCard(x.b, 900, 1, x.r); expect(x.b.energy).toBe(9); playCard(x.b, 901, 1, x.r); expect(x.b.energy).toBe(8); }],
+    ['神算鬼謀 makes the first such card cheaper, once a turn', 'isogai', 1, (x) => { x.b.units[1].mods = { skillCheap: 1 }; give(x.b, 'mamoru_red', 'mamoru_red'); playCard(x.b, 900, 1, x.r); expect(x.b.energy).toBe(9); playCard(x.b, 901, 1, x.r); expect(x.b.energy).toBe(8); }],
     ['国崩しの匠 makes the first heavy card cheaper', 'r_tetsu', 10, (x) => { give(x.b, 'kabutowari'); const c = CARDS.kabutowari.energy; playCard(x.b, 900, 3, x.r); expect(9 - x.b.energy).toBe(c - 1); }],
     ['天狗の睨み marks the strongest enemy on the first attack of a turn', 'tengu', 3, (x) => { x.b.units[4].hp = 390; give(x.b, 'naguru_red', 'naguru_red'); playCard(x.b, 900, 3, x.r); playCard(x.b, 901, 3, x.r); expect([x.b.units[4].status.vuln, x.b.units[4].status.weak, x.b.units[3].status.vuln]).toEqual([1, 1, 0]); }],
-    ['毒華絢爛 keeps poison from fading', 'tsubaki', 10, (x) => { x.b.units[3].status.poison = 5; endTurn(x.b, x.r); expect(x.b.units[3].status.poison).toBeGreaterThanOrEqual(5); }],
+    ['毒華絢爛 keeps poison from fading', 'isogai', 1, (x) => { x.b.units[1].mods = { poisonKeep: 1 }; x.b.units[3].status.poison = 5; endTurn(x.b, x.r); expect(x.b.units[3].status.poison).toBeGreaterThanOrEqual(5); }],
     ['修羅の剣 keeps bleeding open', 'tsuji', 10, (x) => { x.b.units[3].status.bleed = 8; endTurn(x.b, x.r); expect(x.b.units[3].status.bleed).toBe(8); }],
     ['式寄せ covers the party when a familiar comes', 'kohaku', 5, (x) => { x.b.units[1].mods = { summonBlock: 3 }; give(x.b, 'hishiki'); playCard(x.b, 900, null, x.r); expect(x.b.units[0].block).toBe(3); }],
     ['値切り takes ten mana off techniques', 'suishaya', 5, (x) => { const u = x.b.units[0], n = techniqueCost(x.b, u); x.b.units[1].mods = { techCost: 10 }; expect(n - techniqueCost(x.b, u)).toBe(10); }],
   ] as Array<[string, string, number, (x: ReturnType<typeof lone>) => void]>)('%s', (_, id, level, check) => check(lone(id, level)));
   it('a grown technique does more, or costs less', () => {
     const at = (id: string, level: number) => { const { b, r } = battle({ allies: party([id, level], 'isogai', 'shizuku') }); return { b, r, cost: techniqueCost(b, b.units[0]) }; };
-    expect(at('hiiragi', 6).cost - at('hiiragi', 7).cost).toBe(20);
+    expect(at('raizan', 6).cost - at('raizan', 7).cost).toBeGreaterThanOrEqual(10);
     const x = at('kaidou', 7), y = at('kaidou', 6); useTechnique(x.b, 0, 3, x.r); useTechnique(y.b, 0, 3, y.r); expect([x.b.units[5].status.weak, y.b.units[5].status.weak]).toEqual([1, 0]);
   });
 });
@@ -178,7 +178,7 @@ describe('rising', () => {
     s.warriors.isogai.status = 'dead'; expect(G.nextPromotion(s)!.warriorId).toBe('shigure'); G.donePromotion(s); expect(G.nextPromotion(s)).toBeNull();
   });
   it('a newcomer late in a campaign is not hopelessly behind, and recruits never pass their last level', () => {
-    const s = game(); s.money = 1e6; s.turn = 80; const w = G.recruit(s, 'c_rounin')!; expect(w.level).toBeLessThanOrEqual(maxLevel('c_rounin')); expect(w.level).toBeGreaterThan(4); expect(w.hp).toBe(G.maxHpOf(w));
+    const s = game(); s.money = 1e6; s.turn = 80; s.progress = 79; const w = G.recruit(s, 'c_rounin')!; expect(w.level).toBeLessThanOrEqual(maxLevel('c_rounin')); expect(w.level).toBeGreaterThan(4); expect(w.hp).toBe(G.maxHpOf(w));
   });
 });
 

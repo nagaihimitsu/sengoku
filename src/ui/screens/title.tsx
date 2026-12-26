@@ -15,7 +15,7 @@ import { Help } from './help';
 import { Settings } from './settings';
 import { strongest } from '../order';
 
-const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], blue: ['shizuku', 'kaidou', 'isogai'], yellow: ['kohaku', 'kinjou', 'raizan'] };
+const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], blue: ['shizuku', 'kaidou', 'isogai'], yellow: ['kohaku', 'kinjou', 'raizan'], black: ['suzume', 'tenzen', 'goroza'] };
 const nation = (f: MajorId) => ({ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark });
 export function Title() {
   const auto = peek('auto'), manual = peek('manual'), going = auto && auto.phase !== 'gameover' && auto.phase !== 'victory' ? auto : null;
@@ -54,7 +54,7 @@ export function Ending({ g }: { g: GameState }) {
       <h1>{win ? '天下泰平' : '落城'}</h1>
       <p>{win ? `天魔は去り、${FACTIONS[g.player].name}のもとに戦乱の世は終わった。` : `${TERRITORIES[FACTIONS[g.player].capital!].name}は陥落し、${FACTIONS[g.player].name}は滅びた。`}</p>
       <div class="trio">{heroes.map((w) => <Sprite key={w.id} id={w.defId} size={96} />)}</div>
-      <Facts items={[['ターン', g.turn], ['領地', G.territoriesOf(g, g.player).length], ['敵本拠', `${g.conqueredCapitals.length}/2`], ['札', g.deck.length]]} />
+      <Facts items={[['ターン', g.turn], ['領地', G.territoriesOf(g, g.player).length], ['敵本拠', `${g.conqueredCapitals.length}/${MAJORS.length - 1}`], ['札', g.deck.length]]} />
       <Btn kind="primary" onClick={toTitle}>題字に戻る</Btn>
     </main>
   );

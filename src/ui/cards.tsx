@@ -10,7 +10,7 @@ import { sfx } from './sfx';
 
 export const KIND_ICON: Record<CardKind, IconName> = { attack: 'attack', guard: 'shield', art: 'art', stance: 'stance', junk: 'skull' };
 /** One character stands for the school, beside its colour and pattern. */
-const MARK: Record<CardDef['school'], string> = { sword: '剣', ninja: '忍', magic: '呪', free: '無', status: '乱', curse: '呪' };
+const MARK: Record<CardDef['school'], string> = { sword: '剣', ninja: '忍', magic: '呪', gun: '砲', free: '無', status: '乱', curse: '呪' };
 const GEMS: Partial<Record<CardDef['rarity'], number>> = { common: 1, uncommon: 2, rare: 3 };
 
 /** What the printed numbers of a card are worth in this battle. */

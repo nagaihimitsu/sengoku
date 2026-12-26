@@ -10,7 +10,7 @@ const kinds = (s: GameState, id: string) => G.roster(s, 'blue').filter((w) => w.
 
 describe('recruiting', () => {
   it('answers the call of its own nation only: rivals’ people are never for hire, those without a nation always', () => {
-    const homes = new Set(RECRUIT_IDS.map((id) => WARRIORS[id].home).filter(Boolean)); expect([...homes].sort()).toEqual(['blue', 'red', 'yellow']);
+    const homes = new Set(RECRUIT_IDS.map((id) => WARRIORS[id].home).filter(Boolean)); expect([...homes].sort()).toEqual(['black', 'blue', 'red', 'yellow']);
     for (const f of MAJORS) {
       const s = G.newGame(f, 5), list = G.recruitsOf(f); s.money = 50000;
       expect(list.length).toBeGreaterThanOrEqual(20); expect(list.filter((id) => WARRIORS[id].home === f).length).toBeGreaterThanOrEqual(3);
@@ -40,7 +40,7 @@ describe('recruiting', () => {
   it('the price follows ability, and is taken exactly once', () => {
     const s = game(), price = (id: string) => G.recruitPrice(s, id);
     for (const a of RECRUIT_IDS) for (const b of RECRUIT_IDS) {
-      if (power(a) > power(b) && WARRIORS[a].salary >= WARRIORS[b].salary && WARRIORS[a].income >= WARRIORS[b].income) expect(price(a), `${a} ${b}`).toBeGreaterThanOrEqual(price(b));
+      if (power(a) > power(b) && WARRIORS[a].worth >= WARRIORS[b].worth && WARRIORS[a].income >= WARRIORS[b].income) expect(price(a), `${a} ${b}`).toBeGreaterThanOrEqual(price(b));
     }
     expect(price('c_samuraidai')).toBeGreaterThan(price('c_rounin')); expect(price('c_rounin')).toBeGreaterThan(price('c_chounin'));
     s.money = price('c_rounin') - 1; expect(G.recruit(s, 'c_rounin')).toBeNull();

@@ -3,11 +3,12 @@ import type { CardDef, Cond, Effect, LeaderMod, MajorId, School, Shiki, StatusId
 /**
  * Card pools: one per nation, plus the colourless cards everyone shares. A card does one thing; at most one rider (`plus`)
  * rounds it off. All numbers are PROVISIONAL except 殴る (1 energy, 10 damage) and the costs of the cards named in the design.
- * Rule of thumb: 1 energy = 10 damage to one, 7 to all, 10 block on one, 6 on all.
+ * Rule of thumb: 1 energy = 10 damage to one, 7 to all, 10 block on one, 6 on all. A round of ammunition is worth 4 damage; what goes off a turn later, half as much again.
  *
  *   red    剣術  剣気 (spirit: feeds every blow, or is spent on one), combos, wounds, ripostes, living on the edge, huge blows
  *   blue   忍術  poison, throwing stars and free cards, dodging, traps and deceit, throwing cards away, shadow doubles
  *   yellow 呪術  familiars, 死相 (doom), mana as a weapon, cards used up (放棄), power from burdens
+ *   black  砲術  ammunition (fire, reload), powder for one heavy shot, cannons that go off a turn later, explosions, volleys
  *   free   無色  war engines, bargains, gambling, borrowed arts: things no nation can do by itself
  */
 const list: CardDef[] = [];
@@ -34,8 +35,8 @@ const burn = (what: 'choose' | 'random' | 'all', value = 1, sting?: number): Eff
 const when = (w: Cond) => ({ when: w });
 const once = { once: true };
 
-export const SCHOOL_OF: Record<MajorId, School> = { red: 'sword', blue: 'ninja', yellow: 'magic' };
-for (const f of ['red', 'blue', 'yellow'] as const) { // the same two in every nation's own colours
+export const SCHOOL_OF: Record<MajorId, School> = { red: 'sword', blue: 'ninja', yellow: 'magic', black: 'gun' };
+for (const f of ['red', 'blue', 'yellow', 'black'] as const) { // the same two in every nation's own colours
   c(SCHOOL_OF[f], 'starter')(`naguru_${f}`, '殴る', 1, one(10), 'fist');
   c(SCHOOL_OF[f], 'starter')(`mamoru_${f}`, '守る', 1, blk('ally', 10), 'shield');
 }
@@ -47,10 +48,10 @@ r0('ukenagashi', '受け流し', 1, blk('ally', 8), 'parry', { plus: st('riposte
 
 r1('nagiharai', '薙ぎ払い', 1, all(7), 'sweep');
 r1('renzan', '三連斬', 1, rnd(5, 3), 'slash3');
-r1('nidan', '二段斬り', 1, one(6, { hits: 2 }), 'twocuts');
+r1('nidan', '二段斬り', 1, one(7, { hits: 2 }), 'twocuts');
 r1('yoroidoshi', '鎧通し', 1, one(10, { pierce: true }), 'pierce');
 r1('kabutowari', '兜割り', 2, one(20), 'helm', { plus: st('vuln', 'one', 2) });
-r1('inazuma', '稲妻突き', 0, one(5), 'bolt', { keep: true });
+r1('inazuma', '稲妻突き', 0, one(6), 'bolt', { keep: true });
 r1('kirisaki', '切り裂き', 1, st('bleed', 'one', 7), 'claw');
 r1('eguri', '傷口抉り', 1, one(9, { versus: 'bleed' }), 'drip');
 r1('sutemi', '捨て身', 1, one(21), 'charge', { blood: 5 });
@@ -75,7 +76,7 @@ r2('shingan', '心眼', 1, st('focus', 'ally', 1), 'eye');
 r2('keppuu', '血風', 1, st('bleed', 'all', 5), 'whirl');
 r2('shukyuu', '首級', 2, one(20, { killEnergy: 2 }), 'headtag');
 r2('ichii', '一意専心', 0, one(12, { per: 'energy' }), 'focusline');
-r2('rengeki', '連撃の構え', 1, stance('combo3Block', 5), 'stancesword', once);
+r2('rengeki', '連撃の構え', 1, stance('combo3Block', 6), 'stancesword', once);
 r2('tatamikake', '畳みかけ', 3, one(23), 'barrage', { cheaper: 'attacks' });
 r2('saedachi', '冴え太刀', 1, one(7), 'keenblade', { grow: 5 });
 r2('koubou', '攻防一体', 1, stance('attackBlock', 1), 'yinyang', once);
@@ -84,7 +85,7 @@ r2('chigiri', '血の契り', 0, energy(2), 'pact', { blood: 6, once: true });
 r2('chishio', '血潮', 1, stance('kenkiHurt', 1), 'boilingblood', once);
 r2('emono', '得物選び', 0, { type: 'fetch', from: 'draw', value: 1, attack: true }, 'rack', once);
 r2('nitou', '二刀流', 1, { type: 'echo', what: 'attack', value: 1 }, 'twinblades');
-r2('zanshin', '残心', 1, blk('allies', 3, { per: 'attacks' }), 'afterform');
+r2('zanshin', '残心', 1, blk('allies', 4, { per: 'attacks' }), 'afterform');
 r2('bukiotoshi', '武器落とし', 1, st('weak', 'one', 4), 'disarm');
 r2('kijin', '気刃', 1, one(6, { per: 'kenki' }), 'kiblade');
 r2('chikemuri', '血煙', 1, all(6, { versus: 'bleed' }), 'bloodmist');
@@ -211,7 +212,7 @@ m1('hyaku', '百物語', 1, one(3, { per: 'exhausted' }), 'candles');
 m1('mizushiki', '水の式札', 1, summon('water'), 'shikiwater');
 m1('kazeshiki', '風の式札', 1, summon('wind'), 'shikiwind');
 m1('yamishiki', '闇の式札', 1, summon('dark'), 'shikidark');
-m1('reidan', '霊弾', 0, one(13), 'spiritshot', { mana: 20 });
+m1('reidan', '霊撃', 0, one(13), 'spiritshot', { mana: 20 });
 m1('ofuda', 'お札投げ', 1, one(7), 'throwtag', { plus: st('doom', 'one', 5) });
 m1('hoshiura', '星占い', 1, { type: 'scry', value: 3 }, 'stargazing', { plus: draw(2) });
 m1('kekkai', '結界', 1, blk('allies', 9), 'barrier', once);
@@ -277,10 +278,93 @@ m3('jusatsu', '呪殺', 2, all(0.6, { per: 'doom' }), 'cursekill');
 m3('rinne', '輪廻転生', 0, { type: 'reshuffle' }, 'wheel', { plus: draw(3), once: true });
 m3('kamigakari', '神懸かり', 0, energy(2), 'divine', { mana: 40 });
 
+// =================================================================== 砲術 (black)
+const g0 = c('gun', 'starter'), g1 = c('gun', 'common'), g2 = c('gun', 'uncommon'), g3 = c('gun', 'rare');
+const load = (value: number, full?: true): Effect => ({ type: 'load', value, ...(full ? { full } : {}) });
+const powder = (value: number): Effect => ({ type: 'powder', value });
+const cannon = (value: number, turns = 1): Effect => ({ type: 'cannon', value, turns });
+const fires = (ammo: number | 'all', x: Extra = {}): Extra => ({ ammo, ...x });
+g0('tanegashima', '種子島', 1, one(14), 'musket', fires(1));
+g0('taketaba', '竹束', 1, blk('ally', 8), 'bamboo', { plus: load(2) });
+
+g1('hayagou', '早合', 0, load(2), 'cartridge');
+g1('tamagome', '弾込め', 1, load(3), 'ramrod', { plus: draw(1) });
+g1('nukidama', '貫き玉', 1, one(15, { pierce: true }), 'piercingball', fires(1));
+g1('nirenju', '二連筒', 1, one(9, { hits: 2 }), 'doublebarrel', fires(2));
+g1('sandan', '三段撃ち', 2, rnd(11, 3), 'threeranks', fires(3));
+g1('chirashi', '散らし玉', 1, all(10), 'buckshot', fires(1));
+g1('hourokuhiya', '焙烙火矢', 1, one(10, { splash: 5 }), 'firerocket', fires(1));
+g1('kayakudutsu', '火薬筒', 0, powder(5), 'powderhorn');
+g1('daijiri', '台尻打ち', 1, one(9, when('noAmmo')), 'riflebutt');
+g1('yamagatana', '山刀', 1, one(8), 'hatchet', { plus: load(1) });
+g1('sazama', '鉄砲狭間', 1, blk('allies', 5), 'loophole', { plus: load(1) });
+g1('dorui', '土塁', 1, blk('ally', 9), 'earthwork', { plus: powder(2) });
+g1('tatenarabi', '鉄の楯列', 2, blk('allies', 13), 'ironshields');
+g1('tandutsu', '短筒', 0, one(9), 'pistol', fires(1, { keep: true }));
+g1('yoroikudaki', '鎧砕き', 1, one(11), 'armorbreak', fires(1, { plus: st('vuln', 'one', 2) }));
+g1('shouen', '硝煙', 1, blk('allies', 4), 'gunsmoke', { plus: st('weak', 'all', 1) });
+g1('kizutsu', '木砲', 1, cannon(11), 'woodcannon');
+g1('tsurube', '釣瓶撃ち', 1, all(6, { hits: 2 }), 'volleyfire', fires(2));
+g1('monomi', '物見櫓', 1, draw(2), 'watchtower', { plus: load(1) });
+g1('tameshi', '試し撃ち', 1, one(11), 'testshot', fires(1, { plus: draw(1) }));
+g1('tamahiroi', '弾拾い', 0, load(1), 'gatherballs', { plus: draw(1) });
+g1('shikin', '至近弾', 1, one(25), 'pointblank', fires(1, { blood: 4 }));
+g1('hikiuchi', '引き撃ち', 1, one(9), 'fallback', fires(1, { plus: blk('allies', 4) }));
+
+g2('ishibiya', '石火矢', 2, one(22, { splash: 10 }), 'mortarshot', fires(2));
+g2('kakaezutsu', '抱え大筒', 2, one(34), 'handcannon', fires(2));
+g2('houroku', '焙烙玉', 1, all(12), 'bomb', once);
+g2('danyakuko', '弾薬庫', 1, stance('ammoMax', 3), 'magazine', { plus: load(3), once: true });
+g2('hayagomegamae', '早込めの構え', 1, stance('loadTurn', 1), 'quickload', once);
+g2('taketabajin', '竹束の陣', 1, stance('loadBlock', 3), 'bamboowall', once);
+g2('hiden', '砲術秘伝', 1, stance('gunBonus', 2), 'gunmanual', once);
+g2('choudan', '跳弾', 1, stance('shotStrike', 3), 'ricochet', once);
+g2('sandangamae', '三段の構え', 1, stance('volley', 8), 'rankdrill', once);
+g2('oodutsu', '大筒', 2, cannon(22), 'bigcannon');
+g2('kyuuhou_g', '臼砲', 2, cannon(34, 2), 'mortar', fires(1));
+g2('tenka', '点火', 0, { type: 'fire', value: 1, boost: 6 }, 'linstock');
+g2('houdai', '砲台', 2, cannon(13), 'battery', { plus: blk('allies', 8) });
+g2('shinan', '砲術指南', 1, stance('cannonBonus', 6), 'gunnermaster', once);
+g2('chougou', '火薬調合', 1, powder(10), 'mixing', { plus: draw(1) });
+g2('sogeki', '狙撃', 1, one(13, { first: true }), 'sniper', fires(1));
+g2('hikae', '控えの銃', 1, stance('emptyLoad', 3), 'sparegun', once);
+g2('niramizutsu', '睨み筒', 1, one(4, { per: 'ammo' }), 'aimedgun');
+g2('buntori', '分捕り玉', 1, one(13), 'plunderedballs', fires(1, { onKill: load(4) }));
+g2('souja', '掃射', 2, all(6, { hits: 3 }), 'strafe', fires(3));
+g2('hidaru', '火樽', 1, all(6), 'firebarrel', { plus: st('vuln', 'all', 2) });
+g2('issaisouten', '一斉装填', 1, load(6, true), 'fullload');
+g2('tsukaikomi', '使い込んだ銃', 1, one(9), 'wornmusket', fires(1, { grow: 5 }));
+g2('hayauchi', '早撃ち', 0, one(7, { hits: 2 }), 'quickdraw', fires(2));
+g2('yonabe', '夜なべの弾作り', 1, load(2), 'casting', { plus: next('draw', 2) });
+g2('tamabako', '弾箱の陰', 1, blk('allies', 2, { per: 'ammo' }), 'ammobox');
+g2('joumon', '城門破り', 1, one(12, { pierce: true, when: 'guarded' }), 'gatebreaker', fires(1));
+g2('furuzutsu', '古筒解体', 1, burn('choose'), 'dismantle', { plus: load(4) });
+g2('tanebi', '種火', 0, energy(1), 'matchcord', fires(1, { plus: draw(1) }));
+g2('hazeru', '爆ぜ玉の工夫', 1, stance('splashBonus', 7), 'burstball', once);
+g2('uchitsukushi', '撃ち尽くし', 1, one(6, { flurry: 'ammo' }), 'emptying', fires('all'));
+
+g3('kunikuzushi', '国崩し', 3, one(52, { splash: 18 }), 'cannon', fires(3));
+g3('teppou', '鉄砲三段', 3, all(9, { hits: 3 }), 'guns', fires(3));
+g3('tenkahou', '天下砲', 3, cannon(48, 2), 'greatcannon');
+g3('issei', '一斉砲撃', 1, { type: 'fire', value: 9, boost: 8 }, 'allguns');
+g3('hyakurai', '百雷', 2, all(6, { flurry: 'ammo' }), 'hundredthunder', fires('all'));
+g3('suetsuke', '据え付け大筒', 2, stance('barrage', 7), 'mountedgun', once);
+g3('tekkou', '徹甲弾', 2, stance('gunPierce', 1), 'steelball', once);
+g3('bugyou', '火薬奉行', 1, stance('powderTurn', 4), 'powdermaster', once);
+g3('kayakuko', '火薬庫爆破', 2, all(32), 'blowup', { blood: 10, once: true });
+g3('senri', '千里眼の銃', 1, one(14, { pierce: true }), 'longgun', fires(1, { keep: true, keepGrow: 10 }));
+g3('gourei', '鉄砲頭の号令', 0, energy(2), 'guncommand', { plus: load(3), once: true });
+g3('gouten', '轟天雷', 2, one(20), 'thundercrash', fires(2, { plus: st('stun', 'one', 1), once: true }));
+g3('sokushahou', '子母砲', 1, cannon(12), 'breechloader', { grow: 6 });
+g3('karyuu', '火龍の咆哮', 1, all(9, { versus: 'vuln' }), 'firedragon', fires(2));
+g3('houretsu', '砲列', 1, all(9, { per: 'cannons' }), 'gunrow');
+g3('banzen', '万全の備え', 1, load(6, true), 'readiness', { plus: next('energy', 2) });
+g3('rakujou', '落城の一撃', 2, one(25, when('halfHp')), 'castlefall', fires(2));
+
 // =================================================================== 無色: from merchants, stories and captured castles
 const f2 = c('free', 'uncommon'), f3 = c('free', 'rare');
 f2('drawattack', '2ドロー＆攻撃', 1, { type: 'drawDamage', target: 'one', value: 11, draw: 2 }, 'scrollslash', { mana: 20 });
-f2('houroku', '焙烙玉', 1, all(12), 'bomb', once);
+f2('kagyuu', '火牛の計', 1, all(10), 'fireoxen', { plus: st('bleed', 'all', 2), once: true });
 f2('kyuuhou', '急報', 0, draw(3), 'letter', once);
 f2('gungi', '軍議', 0, { type: 'cycle' }, 'cycle');
 f2('kiyome', '清めの塩', 0, { type: 'cleanse' }, 'salt', once);
@@ -304,8 +388,8 @@ f2('hyoujou', '戦評定', 1, { type: 'cheapen', value: 1 }, 'council', once);
 f2('jintou', '陣中食', 2, heal('allies', 9), 'riceball', once);
 f2('kenshou', '懸賞首', 1, one(12), 'bounty', { onKill: { type: 'gold', value: 200 } });
 f2('kachidoki', '勝ち鬨', 1, { type: 'gold', value: 120 }, 'spoils', once);
-f3('teppou', '鉄砲三段', 3, all(8, { hits: 3 }), 'guns');
-f3('kunikuzushi', '国崩し', 4, one(64), 'cannon');
+f3('touseki', '投石機', 3, all(8, { hits: 3 }), 'catapult');
+f3('hajoutsui', '破城槌', 4, one(64), 'ram');
 f3('roujou', '籠城', 1, stance('keepBlockPct', 50), 'castle', once);
 f3('fuurin', '風林火山', 2, stance('might', 3), 'fuurin', once);
 f3('senken', '先見の明', 1, stance('turnDraw', 1), 'telescope', once);
@@ -351,8 +435,8 @@ export const poolOf = (school: School) => POOL.filter((d) => d.school === school
 export const CURSES = list.filter((d) => d.school === 'curse');
 /** The nations' whole books of about 75 cards each, starting cards included. */
 export const bookOf = (f: MajorId) => list.filter((d) => d.school === SCHOOL_OF[f] && d.rarity !== 'token');
-export const isX = (d: CardDef) => ('per' in d.effect && ['energy', 'mana', 'kenki'].includes(d.effect.per!)) || (d.effect.type === 'damage' && !!d.effect.flurry);
+export const isX = (d: CardDef) => ('per' in d.effect && ['energy', 'mana', 'kenki'].includes(d.effect.per!)) || (d.effect.type === 'damage' && d.effect.flurry === true);
 /** Cards that get in the way: states and curses. */
 export const isJunk = (d: CardDef) => d.school === 'status' || d.school === 'curse';
-const SIGNATURE: Record<MajorId, [string, string]> = { red: ['nukiuchi', 'ukenagashi'], blue: ['dokukunai', 'shinobiashi'], yellow: ['hishiki', 'tamashibari'] };
+const SIGNATURE: Record<MajorId, [string, string]> = { red: ['nukiuchi', 'ukenagashi'], blue: ['dokukunai', 'shinobiashi'], yellow: ['hishiki', 'tamashibari'], black: ['tanegashima', 'taketaba'] };
 export const startingDeck = (f: MajorId): string[] => [...Array<string>(5).fill(`naguru_${f}`), ...Array<string>(4).fill(`mamoru_${f}`), ...SIGNATURE[f]];
