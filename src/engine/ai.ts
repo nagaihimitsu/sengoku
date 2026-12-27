@@ -89,8 +89,6 @@ export function settleBands(s: GameState) {
     spawnBand(s, e, t);
   }
 }
-/** Those who came down with a star. They hold the place where it fell. */
-export const heavenly = (band?: string) => !!band?.startsWith('hoshi');
 const isBand = (w: WarriorState | null): w is WarriorState => !!w && w.faction === 'neutral' && !!w.band && !isNamed(w.defId);
 /** Between rounds some groups grow into their elder form, and new ones move into land that nobody has claimed. */
 export function stirBands(s: GameState) {

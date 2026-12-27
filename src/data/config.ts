@@ -11,7 +11,6 @@ export const CONFIRMED = {
   energy: 3, draw: 5,
   manaStart: 100, manaMax: 100, manaRegen: 50,
   captureHp: 10,
-  cardsPerTurn: 1,
   /** Everyone who serves the player counts, hired, captured or born into it. */ maxWarriors: 30,
   /** Who can govern one territory. */ adminSeats: 1,
   /** What can be done on the map in one turn (marching out, a place's story or labyrinth), and what every rival capital taken adds. */
@@ -41,7 +40,6 @@ export const PROVISIONAL = {
   salaryScale: 1.5,
   yokaiSalaryPct: 15,         // spirits ask for this share of what a human of the same standing is paid
   enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
-  captureAttemptsPerTurn: 1,
   enemyCaptureChance: 0.35,   // chance an enemy tries to capture an ally at 10 HP or lower
 
   // --- progression (abilities per level: growth.ts) ---

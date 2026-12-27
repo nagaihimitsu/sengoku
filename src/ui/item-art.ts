@@ -83,7 +83,6 @@ const ART: Record<string, () => string> = {
 };
 /** What a drawing stands on: the colour tells the kind. */
 const GROUND: Record<ItemKind, [string, string]> = { mend: ['#eafbe6', '#6cb87a'], fire: ['#ffeedd', '#e0703c'], ninja: ['#eceaf8', '#6a68a4'], charm: ['#fdeefc', '#b070c0'], war: ['#fff0dc', '#c89040'], book: ['#f4f0e4', '#9a8a6a'], spirit: ['#e4f6ff', '#4a9cd0'] };
-export const hasArt = (id: string) => id in ART;
 const cache = new Map<string, string>();
 export function itemArtUrl(x: ItemDef): string {
   let u = cache.get(x.id);

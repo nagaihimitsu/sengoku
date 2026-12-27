@@ -63,8 +63,6 @@ export function SmallCard({ card, battle, held, poor }: { card: CardDef; battle:
     </div>
   );
 }
-/** The back of a card, for piles and for rewards that have not been turned over. */
-export const CardBack = () => <span class="cardback" aria-hidden="true" />;
 /** Explains the special words used by a set of cards. */
 export function Glossary({ ids, open }: { ids: string[]; open?: boolean }) {
   const words = termsOf([...new Set(ids)].map((id) => CARDS[id]));

@@ -13,6 +13,7 @@ import type { FactionId, GameState } from '../engine/types';
 import { Crest, Icon } from './kit';
 import { HeavenSigns, heavenWord } from './heavens';
 import { calm } from './settings';
+import { sfx } from './sfx';
 import { Face, HpBar } from './warriors';
 
 const { width: W, height: H } = MAP_SIZE;
@@ -75,12 +76,13 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
   const glideTo = (t: string) => { if (!calm()) setGlide(true); center(t); };
   const zoomMid = (f: number) => zoomAt(box.current!.clientWidth / 2, box.current!.clientHeight / 2, f);
 
-  useLayoutEffect(() => { const bar = box.current!.parentElement?.querySelector<HTMLElement>('.relicbar'); covered.current = bar ? bar.offsetTop + bar.offsetHeight : 0; });
+  const cover = () => { const bar = box.current!.parentElement?.querySelector<HTMLElement>('.relicbar'); covered.current = bar ? bar.offsetTop + bar.offsetHeight : 0; };
+  useLayoutEffect(cover);
   useLayoutEffect(() => {
     const b = box.current!;
-    const cover = () => Math.max(b.clientWidth / W, b.clientHeight / H);
-    center(FACTIONS[g.player].capital!, cover());
-    const ro = new ResizeObserver(() => move({ ...view.current, k: Math.max(view.current.k, Math.min(cover(), 0.9)) }));
+    const whole = () => Math.max(b.clientWidth / W, b.clientHeight / H);
+    center(FACTIONS[g.player].capital!, whole());
+    const ro = new ResizeObserver(() => move({ ...view.current, k: Math.max(view.current.k, Math.min(whole(), 0.9)) }));
     ro.observe(b);
     const wheel = (e: WheelEvent) => { e.preventDefault(); const r = b.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 0.89); };
     b.addEventListener('wheel', wheel, { passive: false });
@@ -135,7 +137,7 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
   const down = (e: PointerEvent) => {
     const d = drag.current;
     if ((e.target as Element).closest('.zoom')) return;
-    setGlide(false);
+    setGlide(false); cover();
     if (!d.pts.size) d.moved = !!d.frame; // a touch that stops the gliding map chooses nothing
     cancelAnimationFrame(d.frame); d.frame = 0; d.track = [];
     d.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -222,9 +224,9 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
         })}
       </div>
       <div class="zoom" onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label="拡大" onClick={() => zoomMid(1.25)}>＋</button>
-        <button type="button" aria-label="縮小" onClick={() => zoomMid(0.8)}>−</button>
-        <button type="button" aria-label="本拠を表示" onClick={() => glideTo(FACTIONS[g.player].capital!)}><Icon n="castle" /></button>
+        <button type="button" aria-label="拡大" onClick={() => { sfx('click'); zoomMid(1.25); }}>＋</button>
+        <button type="button" aria-label="縮小" onClick={() => { sfx('click'); zoomMid(0.8); }}>−</button>
+        <button type="button" aria-label="本拠を表示" onClick={() => { sfx('click'); glideTo(FACTIONS[g.player].capital!); }}><Icon n="castle" /></button>
       </div>
     </div>
   );

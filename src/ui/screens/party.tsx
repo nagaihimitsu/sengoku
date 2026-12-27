@@ -16,7 +16,7 @@ import { useMuster } from '../muster';
 import { strongest } from '../order';
 import { sfx } from '../sfx';
 import { beginBattle, commit } from '../store';
-import { HpBar, Sprite, WarriorRow } from '../warriors';
+import { HpBar, Slot, WarriorRow } from '../warriors';
 import { Lineup } from './territory';
 
 /** Who governs a place. Up to a few can, so the window stays open; a touch sends someone there or back. */
@@ -27,7 +27,7 @@ export function GovernModal({ g, t, onClose }: { g: GameState; t: string; onClos
   return (
     <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}
       rules="内政の者は、領地の収入に自分の倍率をかけ、ターンごとに開発を進め、守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。">
-      <p class="seats"><Pips n={now.length} of={CONFIRMED.adminSeats} /><b>{now.length}/{CONFIRMED.adminSeats}人</b><span>守りの備え <b class={gain ? 'good' : ''}>+{gain}</b></span></p>
+      <p class="seats"><Pips n={now.length} of={CONFIRMED.adminSeats} /><b>{now.length}/{CONFIRMED.adminSeats}人</b><span>守りの備え　防壁<b class={gain ? 'good' : ''}>+{gain}</b></span></p>
       {full && <p class="note">1つの地に{CONFIRMED.adminSeats}人だけ。替えるには、先に今の者に触れて外す。</p>}
       <Works g={g} t={t} />
       {!guard && <p class="bad alarm"><Icon n="skull" /><span>この地には守将がいない。攻められると戦わずに落ちる。</span></p>}{bar}
@@ -73,8 +73,7 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, rules, fo
           <div class="slots">
             {Array.from({ length: CONFIRMED.partySize }, (_, i) => {
               const w = party[i];
-              return <button type="button" key={w?.id ?? i} class={`slot ${i === 0 ? 'leader' : ''} ${w ? '' : 'vacant'}`} disabled={!w || i === 0 || !!fixed} onClick={() => { sfx('stamp'); setIds([w.id, ...ids.filter((x) => x !== w.id)]); }}>
-                <i>{i === 0 ? '大将' : w && !fixed ? '大将にする' : '供'}</i><Sprite id={w ? w.defId : 'ashigaru'} size={84} /><b>{w ? WARRIORS[w.defId].name : i >= enough + (fixed ? 1 : 0) ? '足軽（補充）' : '未選択'}</b>{w && <><HpBar w={w} /><small>Lv{w.level}</small></>}</button>;
+              return <Slot key={w?.id ?? i} w={w} lead={i === 0} tag={i === 0 ? '大将' : w && !fixed ? '大将にする' : '供'} none={i >= enough + (fixed ? 1 : 0) ? undefined : '未選択'} disabled={!w || i === 0 || !!fixed} onClick={() => { sfx('stamp'); setIds([w.id, ...ids.filter((x) => x !== w.id)]); }} />;
             })}
           </div>
           {hurt.length > 0 && <p class="bad alarm"><Icon n="skull" /><span>深手を負っている：{hurt.map((w) => WARRIORS[w.defId].name).join('、')}。このまま戦うと、力尽きて討死するおそれがある。</span></p>}

@@ -61,7 +61,7 @@ export function worksWord(g: GameState, t: string): string {
 export function Walls({ g, t }: { g: GameState; t: string }) {
   const own = g.owner[t] === g.player, n = own ? G.wallsOf(g, t) : G.fortOf(g, t), d = TERRITORIES[t], built = G.builtUp(g, t) * P.buildBlock, ruled = G.adminsOf(g, t).reduce((x, w) => x + G.adminBlock(w), 0);
   const from = own ? [`地の利${P.homeBlock}`, built ? `開発${built}` : '', ruled ? `内政${ruled}` : ''].filter(Boolean).join('＋') : d.capital ? '本拠の備え' : d.kind === 'castle' ? '城の備え' : d.kind === 'landmark' ? '名所の備え' : '砦が築かれている';
-  return <p class={`walls ${n ? '' : 'bare'}`}><b><Icon n="shield" />守りの備え</b><strong>{n ? `防壁${n}` : 'なし'}</strong><small>{n ? `${from}。守る三人とも、この防壁で始まる${own || G.seatOf(g, t) ? '' : '。戦局が進むと厚くなる'}` : g.owner[t] === 'neutral' ? '野の者の地に、備えはない' : '今は何もない。戦が長引くと、敵が砦を築くことがある'}</small></p>;
+  return <p class={`walls ${n ? '' : 'bare'}`}><b><Icon n="shield" />守りの備え</b><strong>{n ? `防壁${n}` : 'なし'}</strong><small>{n ? `${from}。守る三人とも、この防壁で始まる${own || G.seatOf(g, t) ? '' : '。戦局が進むと厚くなる'}` : g.owner[t] === 'neutral' ? '無の地に、守りの備えはない' : '今は何もない。戦が長引くと、敵が砦を築くことがある'}</small></p>;
 }
 /** Everything around one of the player's places: who would come if it were attacked, and where they stand. */
 export function Neighbours({ g, t, onLook }: { g: GameState; t: string; onLook?: (t: string) => void }) {

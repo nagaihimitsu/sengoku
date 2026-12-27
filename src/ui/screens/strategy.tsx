@@ -16,7 +16,7 @@ import { LordNote } from '../lord';
 import { MapView } from '../map';
 import { DUTY } from '../muster';
 import { sortWarriors } from '../order';
-import { RelicBar, RelicList } from '../relics';
+import { RelicBar, RelicRow } from '../relics';
 import { sfx } from '../sfx';
 import { beginBattle, commit, gained, LOOK } from '../store';
 import { Face, HpBar } from '../warriors';
@@ -25,7 +25,6 @@ import { Codex } from './codex';
 import { Realm, Chronicle } from './realm';
 import { Finale, Summons } from './finale';
 import { Help } from './help';
-import { nextRises } from './levelup';
 import { DescendModal } from './labyrinth';
 import { AssignModal, Defense, GovernModal, PartyModal, SiteFight } from './party';
 import { AutoPost } from './posting';
@@ -46,10 +45,10 @@ export function Strategy({ g }: { g: GameState }) {
   const [report, setReport] = useState<G.AiReport | null>(null), [toast, setToast] = useState('');
   const [who, setWho] = useState<string | null>(null);
   const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [aside, setAside] = useState(false), [calling, setCalling] = useState(false);
-  const rising = !!nextRises(g);
+  const rising = !!G.nextRises(g), held = rising || G.mustPart(g) || G.overladen(g); // a window that waits for the player: nobody acts behind it
 
   useEffect(() => { // rival factions act one after another, with a pause so the player can follow
-    if (g.phase !== 'ai' || rising) return;
+    if (g.phase !== 'ai' || held) return;
     const t = setTimeout(() => {
       const r = G.stepAi(g);
       setReport(r);
@@ -57,7 +56,7 @@ export function Strategy({ g }: { g: GameState }) {
       commit();
     }, !report ? 350 : report.territory ? 1500 : 650);
     return () => clearTimeout(t);
-  }, [g.phase, g.queue.length, report, rising]);
+  }, [g.phase, g.queue.length, report, held]);
   useEffect(() => {
     if (g.phase !== 'player' || !report) return;
     const t = setTimeout(() => setReport(null), report.news ? 3200 : 1200);
@@ -95,7 +94,7 @@ export function Strategy({ g }: { g: GameState }) {
         {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} onPosts={() => { sfx('open'); setExtra('posts'); }} />}
         {last && aside && !page && <div class="pills"><button type="button" class="storypill toheaven" onClick={() => { sfx('drum'); setSel(null); setAside(false); }}><b><Icon n="omen" /></b>総力戦へ戻る</button></div>}
         {!sel && (stories.length > 0 || ready) && <div class="pills">{ready && <button type="button" class="storypill toheaven" onClick={() => { sfx('drum'); setCalling(true); }}><b><Icon n="omen" /></b>天魔に挑む</button>}{stories.length > 0 && <button type="button" class="storypill" onClick={nextOf(stories)}><b>！</b>逸話の気配 {stories.length}</button>}</div>}
-        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onDescend={() => setDown(sel)} />}
+        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => { sfx('close'); setSel(null); }} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={(t) => { sfx('click'); setSel(t); }} onDescend={() => setDown(sel)} />}
         {report?.text && !toast && <div class="report" role="status" key={report.text} style={{ '--c': report.faction ? FACTIONS[report.faction].color : '#8d7fa8' }}>{report.faction && <Crest f={report.faction} size={26} />}{report.text}</div>}
         {toast && <div class="report" role="status" style={{ '--c': FACTIONS[g.player].color }}>{toast}</div>}
         {page === 'roster' && <Roster g={g} first={who} onClose={close} />}
@@ -119,7 +118,7 @@ export function Strategy({ g }: { g: GameState }) {
       {extra === 'help' && <Help onClose={() => setExtra(null)} />}
       {extra === 'codex' && <Codex onClose={() => setExtra(null)} />}
       {extra === 'archive' && <Archive g={g} onClose={() => setExtra(null)} say={(t) => { setSel(null); setPage(null); setToast(t); }} />}
-      {extra === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
+      {extra === 'endwarn' && <Modal title="本拠が無防備" ask onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>やめる</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいない。攻められると戦わずに落ち、その場で敗北となる。</p></Modal>}
       {assignFor && (assignFor.role === 'admin' ? <GovernModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} /> : <AssignModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} />)}
       {attack && mine && <PartyModal key={attack} g={g} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.sortiePool(g)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
         extra={<><Walls g={g} t={attack} /><LordNote g={g} t={attack} /></>} rules="出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。" note={`${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
@@ -167,9 +166,9 @@ function TopBar({ g, open, onRealm, onStage, onActs }: { g: GameState; open: Pag
 function Deck({ g, onClose }: { g: GameState; onClose: () => void }) {
   return (
     <Modal title="札の束" sub={<span class="headnote">{g.deck.length}枚</span>} wide page onClose={onClose}>
-      {(g.relics.length > 0 || g.omens.length > 0) && <><Head icon="star">家宝</Head><RelicList g={g} /><Head icon="deck">札</Head></>}
       <DeckView ids={g.deck} />
       <p class="note">3人の武将がこの束を共有して戦う。戦や逸話で得る札は1ターンに1枚まで。旅商人から買う札と、迷宮で見つけた札は別。{g.cardGained && '今ターンはすでに札を得た。'}</p>
+      {(g.relics.length > 0 || g.omens.length > 0) && <><Head icon="star" note={g.relics.length > 0 && `${g.relics.length}つ`}>家宝</Head><RelicRow g={g} /></>}
       <Glossary ids={g.deck} />
     </Modal>
   );

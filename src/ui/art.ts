@@ -234,7 +234,6 @@ export const sceneUrl = (t: Terrain) => uri(`scene:${t}`, () => {
 // ---------- card art ----------
 /** Backdrop per school, so a hand can be read at a glance. */
 const SCHOOL_BG: Record<CardDef['school'], [string, string]> = { sword: ['#ffd8ae', '#d8433c'], ninja: ['#d4ecff', '#2f5cae'], magic: ['#fff4c8', '#c08416'], gun: ['#e6d9c4', '#3c4252'], free: ['#ffffff', '#8a94a8'], status: ['#a8a0a0', '#4a4248'], curse: ['#8a6a9a', '#2c1c3c'] };
-export const hasPicture = (c: CardDef) => c.art in PICTURES;
 export function cardArtUrl(c: CardDef): string {
   return uri(`card:${c.id}`, () => {
     const [a, b] = SCHOOL_BG[c.school];

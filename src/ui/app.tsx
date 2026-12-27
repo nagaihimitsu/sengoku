@@ -1,27 +1,29 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
+import { FACTIONS } from '../data/factions';
 import { pieceFor } from '../data/music';
 import { BattleScreen } from './battle';
 import { music } from './bgm';
 import { Gained } from './gained';
 import { Guide } from './guide';
-import { mustPart, overladen } from '../engine/strategy';
+import { mustPart, nextRises, overladen } from '../engine/strategy';
 import { Overladen } from './items';
 import { Btn } from './kit';
 import { Overfull } from './parting';
 import { Archive, Unsaved } from './screens/archive';
 import { Labyrinth } from './screens/labyrinth';
-import { LevelUp, nextRises, Rises } from './screens/levelup';
+import { LevelUp, Rises } from './screens/levelup';
 import { Recruit } from './screens/recruit';
 import { Strategy } from './screens/strategy';
 import { Ending } from './screens/scroll';
 import { Title } from './screens/title';
-import { keeping, recruiting, store, toTitle, useGame } from './store';
+import { keeping, load, peek, recruiting, store, toTitle, useGame } from './store';
 
 export function App() {
   const g = useGame(), piece = pieceFor(g);
   useEffect(() => music(piece), [piece]);
   if (!g) return <Title />;
+  if (keeping.elsewhere) return <Elsewhere />;
   if (g.phase === 'gameover' || g.phase === 'victory') return <Ending g={g} />;
   const rise = nextRises(g);
   return (
@@ -38,6 +40,17 @@ export function App() {
   );
 }
 
+/** The same campaign has gone on in another window. Going on here would throw away what was done there, so this window reads it again first. */
+function Elsewhere() {
+  const now = peek('auto');
+  return (
+    <main class="broken">
+      <h1>別の窓で進んでいる</h1>
+      <p>{now ? <>この旅路は、別の窓で<b>{FACTIONS[now.player].name}・第{now.turn}ターン</b>まで進んでいる。巻き戻らないように、この窓では先へ進めない。</> : 'この旅路は、別の窓の新しい版で進んでいる。ページを開き直すと、この窓でも続けられる。'}</p>
+      <div class="menu">{now && <Btn kind="primary" icon="load" snd="stamp" onClick={() => load('auto')}>読み直して続ける</Btn>}<Btn icon="exit" onClick={toTitle}>題字に戻る</Btn></div>
+    </main>
+  );
+}
 /** What is left when a screen could not be drawn: a way out, and the campaign to take along. */
 function Broken({ onBack }: { onBack: () => void }) {
   const [out, setOut] = useState(false), g = store.game;

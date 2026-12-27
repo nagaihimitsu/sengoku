@@ -48,7 +48,7 @@ export function Settings({ g, page, onClose, onArchive, onHelp, onCodex, say }: 
       </div>
       <Head icon="book">手引き</Head>
       <div class="switches"><Switch icon="bubble" label="最初の手引き" note={g && g.turn > GUIDED_TURNS ? `次に始める旅路の、最初の${GUIDED_TURNS}ターンを案内する` : `最初の${GUIDED_TURNS}ターンを、吹き出しで案内する`} on={guide.on} set={(on) => { setGuide(on); redraw((n) => n + 1); }} /></div>
-      {g && <div class="menu"><Btn icon="help" onClick={onHelp!}>遊び方</Btn><Btn icon="book" onClick={onCodex!}>図鑑</Btn><Btn kind="danger" icon="exit" onClick={toTitle}>題字に戻る</Btn></div>}
+      {g && <div class="menu"><Btn icon="help" onClick={onHelp!}>遊び方</Btn><Btn icon="book" onClick={onCodex!}>図鑑</Btn><Btn icon="exit" onClick={toTitle}>題字に戻る</Btn></div>}
       <p class="credits">図記号：game-icons.net（Lorc、Delapouite ほか、CC BY 3.0）　書体：しっぽり明朝、Yuji Boku（SIL OFL 1.1）</p>
     </Modal>
   );

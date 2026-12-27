@@ -175,7 +175,15 @@ describe('rising', () => {
   });
   it('rises are queued for the player and survive the loss of the warrior', () => {
     const s = game(); G.gainExp(s.warriors.isogai, 500, s); G.gainExp(s.warriors.shigure, 200, s); G.gainExp(s.warriors.akane, 500, s); expect(s.promotions.map((p) => p.warriorId)).toEqual(['isogai', 'shigure']);
-    s.warriors.isogai.status = 'dead'; expect(G.nextPromotion(s)!.warriorId).toBe('shigure'); G.donePromotion(s); expect(G.nextPromotion(s)).toBeNull();
+    s.warriors.isogai.status = 'dead'; expect(G.nextRises(s)!.map((r) => r.warriorId)).toEqual(['shigure']); G.doneRises(s, G.nextRises(s)!); expect([G.nextRises(s), s.promotions]).toEqual([null, []]);
+  });
+  it('are shown together, whoever stands at a fork alone, and never those that brought no ability', () => {
+    const s = game(), up = (id: string, from: number, to: number) => { s.warriors[id].level = to; s.promotions.push({ warriorId: id, from, to }); };
+    up('isogai', 4, 5); up('shigure', 2, 3); up('shizuku', 1, 2);
+    s.phase = 'result'; expect(G.nextRises(s)).toBeNull(); s.phase = 'player';
+    expect(G.nextRises(s)!.map((r) => r.warriorId)).toEqual(['shigure']); G.doneRises(s, G.nextRises(s)!);
+    const [r] = G.nextRises(s)!; expect([r.warriorId, G.atFork(s, r), s.promotions.length]).toEqual(['isogai', true, 2]); G.choosePath(s, 'isogai', 0); expect(G.atFork(s, r)).toBe(false);
+    G.doneRises(s, [r]); expect([G.nextRises(s), s.promotions]).toEqual([null, []]);
   });
   it('a newcomer late in a campaign is not hopelessly behind, and recruits never pass their last level', () => {
     const s = game(); s.money = 1e6; s.turn = 80; s.progress = 79; const w = G.recruit(s, 'c_nouhei')!; expect(w.level).toBeLessThanOrEqual(maxLevel('c_nouhei')); expect(w.level).toBeGreaterThan(4); expect(w.hp).toBe(G.maxHpOf(w));

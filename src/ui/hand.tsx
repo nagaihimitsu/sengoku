@@ -98,7 +98,7 @@ export function Peek({ away, head, school, name, note, text, sum, terms, refusal
 }) {
   return (
     <section class={`peek ${school} over-${away}`} aria-label={name}>
-      <header>{head}<h3>{name}</h3><small>{note}</small><button type="button" class="x" aria-label="戻す" onClick={onClose}>×</button></header>
+      <header>{head}<h3>{name}</h3><small>{note}</small><button type="button" class="x" aria-label="戻す" onClick={() => { sfx('close'); onClose(); }}>×</button></header>
       <div class="pbody"><p class="ptext">{text}</p>{sum}{terms.map(([t, why]) => <p key={t} class="pterm"><b>{t}</b>{why}</p>)}</div>
       <footer>{onMore && <Btn kind="sm" onClick={onMore}>詳しく</Btn>}{refusal ? <span class="refusal">{refusal}</span> : aim ? <span class="aimhint">{aim}</span> : <Btn kind="primary" disabled={busy} onClick={onUse}>使う</Btn>}</footer>
     </section>
@@ -129,7 +129,7 @@ export function ChoiceSheet({ b, onDone }: { b: BattleState; onDone: (uids: numb
   if (c.act !== 'scry' && c.from === 'draw') cards.sort((x, y) => CARDS[x.id].name.localeCompare(CARDS[y.id].name, 'ja'));
   const tap = (u: number) => { sfx('card'); setPicked((o) => (o.includes(u) ? o.filter((x) => x !== u) : o.length < c.max ? [...o, u] : [...o.slice(1), u])); };
   const enough = picked.length >= c.min && picked.length <= c.max;
-  if (away) return <button type="button" class="btn primary recall" onClick={() => setAway(false)}>札を選ぶ</button>;
+  if (away) return <button type="button" class="btn primary recall" onClick={() => { sfx('open'); setAway(false); }}>札を選ぶ</button>;
   return (
     <Modal title={ASK[c.act](c)} wide foot={<><Btn onClick={() => setAway(true)}>戦場を見る</Btn><Btn kind="primary" disabled={!enough} onClick={() => onDone(picked)}>{c.act === 'scry' ? (picked.length ? `${picked.length}枚を捨てる` : '捨てずに進む') : c.max > 1 ? `決める（${picked.length}/${c.max}）` : '決める'}</Btn></>}>
       <div class="choices ask">{cards.map((h) => <button type="button" key={h.uid} class={`pick ${picked.includes(h.uid) ? 'on' : ''}`} aria-pressed={picked.includes(h.uid)} onClick={() => tap(h.uid)}><CardFace card={CARDS[h.id]} battle={b} held={h} /></button>)}</div>

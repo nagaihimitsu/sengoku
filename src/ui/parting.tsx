@@ -49,7 +49,7 @@ export function Farewell({ g, w }: { g: GameState; w: WarriorState }) {
   const d = WARRIORS[w.defId], k = kindOf(g, w), post = G.dutyOf(g, w);
   return (
     <div class="farewell">
-      <p class="alarm"><Icon n="exit" /><span>{d.name}に暇を出しますか？</span></p>
+      <p class="alarm"><Icon n="exit" /><span>{d.name}に暇を出す？</span></p>
       <ul class="effects">
         <li><b>{k === 'again' ? 'また雇える' : k === 'later' ? '今は雇い直せない' : k === 'spirit' ? 'もう戻らない' : '敵になるかもしれない'}</b>{k === 'again' ? `今なら金${fmt(G.recruitPrice(g, w.defId))}で雇い直せる。ただし、積んだ経験は戻らない。` : k === 'later' ? '募兵の条件を満たす土地を得るまで、募兵に応じない。積んだ経験も戻らない。' : k === 'spirit' ? '妖は募兵に応じない。別れれば、それきりになる。' : '名将はこの世に一人。しばらく姿を消したあと、敵として現れることがある。その時は、戦で捕縛すればまた迎えられる。'}</li>
         {(post === 'defense' || post === 'admin') && <li><b>役目が空く</b>{post === 'defense' ? 'いま守る地から守将がいなくなる。攻められると戦わずに落ちる。' : 'いま治める地に、内政の者がいなくなる。開発は止まるが、ここまでの進みは残る。'}</li>}

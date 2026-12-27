@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookOf, CARDS, FREE_POOL, SCHOOL_OF, startingDeck } from '../src/data/cards';
+import { CARDS, FREE_POOL, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { ARRIVALS, CONSOLIDATION, EDGE, LEVEL_CAP, LEVEL_EVERY, LINEAGES, LORDS, MUSTER, nextStage, stageAt, STAGES } from '../src/data/campaign';
 import { capitalParams } from '../src/data/config';
 import { ENCOUNTER, ENCOUNTERS } from '../src/data/encounters';
@@ -13,7 +13,7 @@ import { advance, arrive, autoBattle, campaignLevel, drill, edgeOf, muster, plan
 import { createBattle, endTurn, habits, playCard } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { BattleState, GameState, MajorId, Stage } from '../src/engine/types';
-import { battle, give, worth } from './helpers';
+import { battle, bookOf, give, worth } from './helpers';
 
 /** Lets the world go on for some rounds while the player only holds their land: every attack on the player is beaten off by decree. */
 function wait(s: GameState, rounds: number, each: (s: GameState) => void = () => {}) {

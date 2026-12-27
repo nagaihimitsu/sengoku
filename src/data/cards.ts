@@ -477,8 +477,6 @@ export const poolOf = (school: School) => POOL.filter((d) => d.school === school
 /** 極: in nobody's pool and no nation's book. */
 export const LEGENDS = list.filter((d) => d.rarity === 'legend');
 export const CURSES = list.filter((d) => d.school === 'curse');
-/** The nations' whole books of about 75 cards each, starting cards included. */
-export const bookOf = (f: MajorId) => list.filter((d) => d.school === SCHOOL_OF[f] && d.rarity !== 'token' && d.rarity !== 'legend');
 export const isX = (d: CardDef) => ('per' in d.effect && ['energy', 'mana', 'kenki'].includes(d.effect.per!)) || (d.effect.type === 'damage' && d.effect.flurry === true);
 /** Cards that get in the way: states and curses. */
 export const isJunk = (d: CardDef) => d.school === 'status' || d.school === 'curse';

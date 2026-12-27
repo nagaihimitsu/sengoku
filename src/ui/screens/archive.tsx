@@ -40,7 +40,7 @@ function Out({ text, name, saver, label }: { text: string; name: string; saver: 
 /** Asks before another campaign takes the place of the one being played. */
 export function Replace({ g, by, onBack, onGo, onArchive }: { g: GameState; by: string; onBack: () => void; onGo: () => void; onArchive: () => void }) {
   return (
-    <Modal title="今の旅路を手放す？" onClose={onBack} foot={<><Btn onClick={onBack}>やめる</Btn><Btn kind="danger" snd="stamp" onClick={onGo}>{by}</Btn></>}>
+    <Modal title="今の旅路を手放す？" ask onClose={onBack} foot={<><Btn onClick={onBack}>やめる</Btn><Btn kind="danger" snd="stamp" onClick={onGo}>{by}</Btn></>}>
       <Card g={g} />
       <p class="bad alarm"><Icon n="skull" /><span>この旅路は消え、続きから遊べなくなる。</span></p>
       <div class="menu"><Btn icon="log" snd="open" onClick={onArchive}>先に書き出す</Btn></div>
@@ -52,7 +52,7 @@ export function Unsaved({ g }: { g: GameState }) {
   const [out, setOut] = useState(false);
   if (out) return <Archive g={g} onClose={heard} />;
   return (
-    <Modal title="旅路を保存できない" onClose={heard} foot={<><Btn onClick={heard}>このまま続ける</Btn><Btn kind="primary" icon="log" snd="open" onClick={() => setOut(true)}>書き出す</Btn></>}>
+    <Modal title="旅路を保存できない" ask onClose={heard} foot={<><Btn onClick={heard}>このまま続ける</Btn><Btn kind="primary" icon="log" snd="open" onClick={() => setOut(true)}>書き出す</Btn></>}>
       <p class="bad alarm"><Icon n="skull" /><span>ページを閉じると、この旅路は消える。</span></p>
       <p>ブラウザの保存領域が使えないか、いっぱいになっている。このまま遊べるが、進み具合は残らない。</p>
       <p class="note">「設定」の「書き出し・読み込み」から、いつでもファイルや文字に残せる。</p>

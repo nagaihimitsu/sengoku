@@ -347,51 +347,51 @@ No relics, no items, the same three parties of generals for every nation, and a 
 control: a deck that takes the rarest card every time and has no plan. The last column gives both a finished deck: the style with its core,
 the control with as many cards of the same rarities.
 
-Victories in percent / HP left in percent.
+Victories in percent. Against a lord two numbers: at the first attempt → within three. The party comes back rested, the lord still has every wound.
 
-| | first weeks | lord 1 | wild 2 | lord 2 | lord 3 | wild 4 | lord 4 | last battle | finished deck, lord 4 |
+| | first weeks | first lord, rushed | wild 2 | first lord | second lord | wild 4 | third lord | last battle | finished deck, third lord |
 |---|---|---|---|---|---|---|---|---|---|
-| 赤 *混成* | 100/83 | 100/71 | 100/72 | 67/37 | 96/54 | 83/39 | 96/45 | 100/60 | 67/26 |
-| 赤 気刃流 | 100/81 | 100/71 | 100/73 | 83/41 | 96/52 | 88/40 | 92/47 | 100/64 | 83/34 |
-| 赤 修羅道 | 100/82 | 100/69 | 100/75 | 71/36 | 92/52 | 100/45 | 96/50 | 100/63 | 100/50 |
-| 赤 乱刃 | 100/84 | 100/75 | 100/74 | 88/43 | 92/56 | 100/41 | 92/48 | 100/65 | 83/34 |
-| 赤 後の先 | 100/83 | 96/65 | 100/76 | 75/34 | 96/53 | 83/33 | 88/34 | 96/52 | 88/31 |
-| 赤 一刀必殺 | 100/82 | 100/69 | 100/74 | 88/39 | 100/51 | 96/42 | 96/37 | 100/64 | 88/30 |
-| 青 *混成* | 100/84 | 96/55 | 100/72 | 71/29 | 92/41 | 92/39 | 92/32 | 100/64 | 63/16 |
-| 青 毒殺 | 100/83 | 96/57 | 100/73 | 88/38 | 88/40 | 92/39 | 92/30 | 100/62 | 83/25 |
-| 青 飛刃 | 100/85 | 96/54 | 100/75 | 71/27 | 88/38 | 88/39 | 79/29 | 100/60 | 75/21 |
-| 青 霞渡り | 100/85 | 96/56 | 100/74 | 83/28 | 92/41 | 96/36 | 96/33 | 100/60 | 100/36 |
-| 青 罠師 | 100/85 | 96/53 | 100/70 | 71/34 | 88/42 | 88/45 | 92/30 | 96/64 | 75/25 |
-| 青 身軽 | 100/84 | 96/56 | 100/75 | 67/25 | 92/34 | 88/43 | 83/29 | 100/59 | 67/21 |
-| 黄 *混成* | 100/84 | 92/57 | 100/73 | 88/41 | 88/50 | 96/46 | 88/45 | 100/71 | 67/20 |
-| 黄 式神使い | 100/82 | 96/61 | 100/74 | 83/37 | 83/45 | 100/44 | 88/38 | 100/67 | 83/36 |
-| 黄 死相見 | 100/80 | 96/55 | 100/76 | 88/40 | 96/51 | 96/40 | 88/40 | 100/72 | 88/34 |
-| 黄 霊力注ぎ | 100/83 | 100/60 | 100/77 | 83/41 | 88/51 | 92/46 | 75/35 | 100/68 | 75/24 |
-| 黄 護摩 | 100/86 | 96/57 | 100/79 | 83/35 | 83/44 | 96/46 | 92/41 | 100/79 | 100/53 |
-| 黄 厄神 | 100/83 | 96/54 | 100/77 | 79/38 | 88/43 | 96/47 | 92/40 | 100/75 | 92/49 |
-| 黒 *混成* | 100/85 | 96/64 | 100/77 | 88/47 | 100/55 | 96/47 | 96/39 | 100/64 | 71/25 |
-| 黒 釣瓶撃ち | 100/86 | 96/66 | 100/79 | 88/43 | 96/57 | 92/45 | 100/41 | 100/68 | 75/23 |
-| 黒 一発必中 | 100/86 | 100/66 | 100/78 | 92/51 | 92/55 | 92/44 | 96/39 | 100/62 | 67/24 |
-| 黒 大筒組 | 100/84 | 96/65 | 100/77 | 83/47 | 96/57 | 96/53 | 92/45 | 100/62 | 92/38 |
-| 黒 焙烙火攻め | 100/85 | 100/64 | 100/78 | 83/47 | 96/57 | 100/47 | 92/36 | 96/64 | 75/23 |
-| 黒 籠城 | 100/84 | 100/64 | 100/77 | 83/46 | 100/53 | 96/47 | 96/42 | 100/70 | 83/28 |
+| 赤 *混成* | 100 | 29 | 100 | 46 → 96 | 67 → 96 | 88 | 75 → 100 | 38 | 17 → 79 |
+| 赤 気刃流 | 100 | 25 | 100 | 63 → 96 | 67 → 96 | 88 | 54 → 100 | 38 | 46 → 92 |
+| 赤 修羅道 | 100 | 38 | 100 | 46 → 92 | 71 → 92 | 96 | 50 → 96 | 42 | 63 → 100 |
+| 赤 乱刃 | 100 | 33 | 100 | 58 → 96 | 63 → 100 | 92 | 67 → 100 | 46 | 50 → 92 |
+| 赤 後の先 | 100 | 21 | 100 | 42 → 79 | 46 → 88 | 88 | 33 → 92 | 29 | 29 → 88 |
+| 赤 一刀必殺 | 100 | 29 | 100 | 38 → 92 | 58 → 96 | 96 | 38 → 96 | 38 | 17 → 83 |
+| 青 *混成* | 100 | 8 | 100 | 17 → 83 | 63 → 83 | 88 | 46 → 88 | 63 | 17 → 71 |
+| 青 毒殺 | 100 | 8 | 100 | 33 → 96 | 63 → 92 | 96 | 46 → 88 | 50 | 33 → 88 |
+| 青 飛刃 | 100 | 4 | 100 | 8 → 79 | 38 → 83 | 88 | 29 → 75 | 33 | 21 → 63 |
+| 青 霞渡り | 100 | 17 | 100 | 38 → 96 | 63 → 96 | 83 | 38 → 92 | 75 | 54 → 100 |
+| 青 罠師 | 100 | 4 | 100 | 17 → 92 | 38 → 83 | 92 | 42 → 88 | 58 | 13 → 71 |
+| 青 身軽 | 100 | 0 | 100 | 17 → 79 | 17 → 79 | 83 | 29 → 88 | 42 | 4 → 83 |
+| 黄 *混成* | 100 | 25 | 100 | 46 → 79 | 33 → 83 | 88 | 38 → 79 | 63 | 17 → 50 |
+| 黄 式神使い | 100 | 21 | 100 | 38 → 67 | 46 → 83 | 79 | 25 → 71 | 54 | 8 → 67 |
+| 黄 死相見 | 100 | 29 | 100 | 42 → 88 | 46 → 92 | 96 | 33 → 88 | 46 | 46 → 92 |
+| 黄 霊力注ぎ | 100 | 29 | 100 | 38 → 83 | 42 → 88 | 96 | 33 → 83 | 58 | 13 → 58 |
+| 黄 護摩 | 100 | 21 | 100 | 29 → 83 | 54 → 92 | 88 | 38 → 92 | 67 | 67 → 96 |
+| 黄 厄神 | 100 | 33 | 100 | 42 → 88 | 46 → 83 | 96 | 42 → 88 | 63 | 58 → 96 |
+| 黒 *混成* | 100 | 13 | 100 | 25 → 96 | 25 → 100 | 96 | 21 → 88 | 46 | 0 → 71 |
+| 黒 釣瓶撃ち | 100 | 17 | 100 | 25 → 88 | 29 → 100 | 96 | 21 → 92 | 33 | 4 → 79 |
+| 黒 一発必中 | 100 | 25 | 100 | 21 → 100 | 33 → 100 | 96 | 17 → 88 | 29 | 0 → 63 |
+| 黒 大筒組 | 100 | 25 | 100 | 25 → 100 | 42 → 100 | 92 | 13 → 88 | 42 | 0 → 79 |
+| 黒 焙烙火攻め | 100 | 13 | 100 | 25 → 96 | 21 → 100 | 96 | 13 → 83 | 13 | 0 → 88 |
+| 黒 籠城 | 100 | 17 | 100 | 17 → 96 | 38 → 100 | 92 | 13 → 92 | 33 | 8 → 83 |
 
-Columns: first weeks; a lord in stages 1 to 4 (with 6, 11, 16 and 20 cards added); wild parties in the middle and at the end; the last
-battle; and a finished deck (15 cards added) against a lord of the last stage with only one enemy capital taken.
+Columns: the first weeks (4 cards added); the first lord at once (6 cards, level 3); wild parties of the second stage (9); the first, second and
+third lord on the way a campaign usually takes (11, 16 and 20 cards, one and two capitals taken before); wild parties of the last stage (18);
+the last of the three battles against the heavens (22), alone and with a rested party; and a finished deck (15 cards added) against a third lord
+with only one capital taken.
 
-The column of the last battle was measured when it was a single battle. It has since become three in a row against tougher foes (README, The last battle),
-so the column only compares the styles with each other.
-
-Each cell holds 24 battles, so a difference of ten points is chance. Read rows and columns, not single cells.
+Each cell holds 24 battles, so a difference of ten points is chance, and one of twenty can be. Read rows and columns, not single cells.
 
 ## What remains to be said
 
 - **Early game.** Every style wins its first battles with four cards added; the starting deck carries them, not the style.
-- **The control deck is strong while a deck is still growing.** Rare cards are good on their own, and with cards as they come a style only keeps up with it. The styles pull away where a deck has come together: 19 of 20 then win more often against a late lord than the control of their nation.
-- **一発必中 is the exception**: finished, it wins about as often as the control. It has one great shot a turn against three foes, and it asks for something the program cannot do: hold powder back for a later turn.
-- **罠師 and 身軽 are weakest against the lords of the second stage**, before both halves of the plan are found. 飛刃 has the lowest rate against late lords, some of whom punish many cards.
-- **護摩 went from the last places to the first** (finished deck: 63/37 before, 92–100/50 now), and from a slow burn to seven turns. While the deck still grows it is no stronger than the others: it needs both wood and fire. Ten for each card is what carries it: with four, decks were no better for owning 百物語.
-- **The two relics** in a finished 護摩 deck (192 battles each): none 92/50, 苦痛の印 88/50, 古木の枝 99/69, both 99/74. 苦痛の印 is worth more to 厄神 (100/57). 古木の枝 is the strongest relic this style can find, as it should be; elsewhere it does little.
-- **霞渡り, 修羅道 and 護摩 are the strongest when finished.** The program counts incoming damage perfectly and never wastes a dodge or a drop of blood; people do. 修羅道 also takes its wounds into the next battle, which these single battles do not show.
+- **The lords and the last battle are the fights in doubt, as they are meant to be.** Wild parties lose to every deck, even in the last stage nine times in ten. The first attempt at a lord fails about six times in ten, and within three attempts nine in ten have done it. A rush at the first lord wins one battle in five.
+- **The control deck is strong while a deck is still growing.** Rare cards are good on their own, and with cards as they come a style only keeps up with it. The styles pull away where a deck has come together: within three attempts 17 of 20 then beat a late lord more often than the control of their nation.
+- **一発必中 and 飛刃 are the exceptions**: finished, they win no more often than the control. 一発必中 has one great shot a turn against three foes, and it asks for something the program cannot do: hold powder back for a later turn. 飛刃 plays many small cards, which some lords punish.
+- **The four nations differ most at the first attempt.** Red breaks through soonest. Black almost never does with a finished deck, and catches up at the second and third attempt.
+- **護摩 went from the last places to the first** (finished deck, against the lords of that time: 63 % before, 92 to 100 % after), and from a slow burn to seven turns. Among the finished decks of today it leads its nation, with 厄神 close behind. While the deck still grows it is no stronger than the others: it needs both wood and fire. Ten for each card is what carries it: with four, decks were no better for owning 百物語.
+- **The two relics** in a finished 護摩 deck (192 battles each, victories / HP left in percent, before the lords were made stronger; read them against each other): none 92/50, 苦痛の印 88/50, 古木の枝 99/69, both 99/74. 苦痛の印 is worth more to 厄神 (100/57). 古木の枝 is the strongest relic this style can find, as it should be; elsewhere it does little.
+- **霞渡り, 修羅道 and 護摩 are among the strongest when finished.** The program counts incoming damage perfectly and never wastes a dodge or a drop of blood; people do. 修羅道 also takes its wounds into the next battle, which these single battles do not show.
 - **Endless turns** are possible and none of these decks needed one; the program does not look for them.
-- **Whole campaigns** are as hard as before: a simpler program that plans no further than its next card wins 11 of 24 with red, 23 with black, 24 with blue and 24 with yellow (before: 13, 23, 24, 24).
+- **Whole campaigns** are measured elsewhere: see [Do the choices matter?](../README.md#do-the-choices-matter) in the README.

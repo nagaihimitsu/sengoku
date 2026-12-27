@@ -57,9 +57,8 @@ async function run(name, viewport, touch) {
   await idle();
   assert(await page.locator('.hc').count() === 5 && (await page.locator('.energy').textContent()).includes('3/3'), `${name}: battle opens with 5 cards and 3 energy`);
   await shot('5-battle'); await noOverflow('battle');
-  await btn('募兵').last().click();
-  assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the middle of a battle`);
-  await btn('閉じる').last().click();
+  assert(await btn('募兵').count() === 0, `${name}: nobody is hired in the middle of a battle`);
+  await btn('撤退').click(); assert(await page.getByText('撤退する？').count() === 1 && await btn('募兵').count() === 0, `${name}: a question asks for its answer and nothing else`); await btn('戦いを続ける').click();
   await page.locator('.unit.enemy .figure').first().click();
   assert(await page.locator('.foeinfo .tag.mv').count() >= 2, `${name}: tapping an enemy lists its moves`); await shot('5b-foe'); await btn('閉じる').last().click();
   await btn(/^山札/).click(); assert(await page.locator('.modal .card').count() >= 2 && await page.locator('.modal h2').textContent() !== '', `${name}: the draw pile can be inspected`); await shot('5c-pile'); await btn('閉じる').last().click();
@@ -135,6 +134,7 @@ async function run(name, viewport, touch) {
   }
   await page.waitForTimeout(200);
   await shot('7-result');
+  if (!await over()) await shot('7-endless'); assert(await over(), `${name}: the battle comes to an end`);
   const title = await page.locator('.modal h2').textContent();
   assert(/制圧|失敗/.test(title), `${name}: battle reaches a result (${title})`);
   const leaveShop = async () => { if (await btn('店を出る').count()) await btn('店を出る').click(); }; // the merchant may come after any win
@@ -343,6 +343,7 @@ async function items(name, viewport, touch) {
   await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); assert(await belt.count() === 0, `${name}: a used item stays used`);
 
   const o = G.newGame('blue', 7); o.items = ['hiya', 'reiseki', 'maruta', 'gunki'];
+  await page.goto(url); await page.evaluate(() => localStorage.setItem('sengoku.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('sengoku.settings') ?? '{}'), band: true }))); // the strip on the map lies open
   await open(o); assert(await page.locator('.overladen .ware').count() === 4 && await page.locator('.overladen footer .btn').isDisabled(), `${name}: with too many items one has to be left behind`); await wide('the full belt'); await shot('41-full');
   await page.locator('.overladen .ware').nth(1).click(); await btn('霊石を置いていく').click(); assert(await page.locator('.overladen').count() === 0 && await carried.count() === 3, `${name}: then the campaign goes on with three`);
   if (!touch) { // what lies under the relics and items comes out when the map is pulled down
@@ -350,7 +351,7 @@ async function items(name, viewport, touch) {
     await page.mouse.move(700, 300); await page.mouse.down(); await page.mouse.move(700, 420, { steps: 6 }); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(400);
     assert(was <= 0 && await top() > 30, `${name}: the map can be pulled out from under the relics and items`);
   }
-  await page.locator('.relicbar').click(); assert(await page.locator('.itemrow').count() === 3, `${name}: the map tells what is carried`); await wide('the list of items'); await btn('閉じる').last().click();
+  await page.locator('.band').click(); assert(await page.locator('.itemrow').count() === 3, `${name}: the map tells what is carried`); await wide('the list of items'); await btn('閉じる').last().click();
 
   const m = G.newGame('blue', 7); m.money = 9000; m.items = ['hiya', 'maruta']; Shop.openShop(m, 'player'); await open(m);
   assert(await page.locator('.ware.items').count() === 3, `${name}: the merchant has a shelf of items`);
@@ -420,7 +421,7 @@ async function depths(name, viewport, touch) {
   const held = (more = () => {}) => { const s = G.newGame('blue', 7); s.stageSeen = 1; G.conquer(s, 'mukuro', 'blue'); s.phase = 'player'; G.assign(s, G.reserves(s, 'blue')[0].id, 'mukuro', 'admin'); s.sites.done.push('mukuro'); more(s, s.dungeons.mukuro); return s; };
   const below = (more) => held((s, d) => { Object.assign(d, { found: true, floor: 2, stairs: true }); D.enterDungeon(s, 'mukuro', D.dungeonPool(s, 'mukuro').slice(0, 3).map((w) => w.id)); more(s, d, s.dungeon); });
 
-  const worn = held((s) => { s.actions = 0; }); await open(worn); await pin(G.targetsOf(worn, 'blue').find((x) => G.guardOf(worn, x))); assert(await btn('行動が残っていない').isDisabled(), `${name}: without actions the button is off and says why`);
+  const worn = held((s) => { s.actions = 0; }); await open(worn); await pin(G.targetsOf(worn, 'blue').find((x) => G.guardOf(worn, x))); assert((await page.locator('.tpanel .whynot').textContent()).includes('行動が残っていない') && await page.locator('.tpanel footer .btn').count() === 0, `${name}: without actions the panel says why, and offers nothing`);
   await open(held((s, d) => { d.noticed = true; G.enlist(s, 'c_nouhei'); }));
   assert(await left() === '行動 残り2／2', `${name}: the map shows two actions`);
   await page.locator('.acts').click(); assert((await page.locator('.actsrc').textContent()).includes('本拠') && await page.locator('.actsrc p').count() === 4, `${name}: touching them tells what costs one and what adds one`); assert(await page.locator('.modal .effects li').count() === 2, `${name}: a sortie and a story are all that does`); await wide('the actions'); await shot('50-actions'); await btn('閉じる').last().click();
@@ -485,7 +486,7 @@ async function duties(name, viewport, touch) {
   // everything that matters at a glance: nothing to scroll, every row a finger wide, and the details one touch away
   const glance = await page.evaluate(() => { const b = document.querySelector('.tpanel .body'), m = document.querySelector('.field').getBoundingClientRect(), p = document.querySelector('.tpanel').getBoundingClientRect(); return { fits: b.scrollHeight <= b.clientHeight, share: p.height / m.height, low: Math.min(...[...document.querySelectorAll('.tpanel button')].map((x) => x.getBoundingClientRect().height)), cut: [...document.querySelectorAll('.glance b, .glance strong, .glance small')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent), text: b.textContent }; });
   assert(glance.fits && glance.share < 0.6 && glance.low >= 44 && !glance.cut.length, `${name}: a place fits its panel without scrolling, on ${Math.round(glance.share * 100)}% of the map, with buttons of ${Math.round(glance.low)} pixels ${glance.cut}`);
-  for (const x of ['海堂 龍臣', 'Lv3', '名将', '76/76', '今の収入2,500', '基本2,500', '±0（±0%）', '磯貝 剛右衛門', '開発 0/3段', 'あと5ターン', '未発見']) assert(glance.text.replace(/\s+/g, ' ').includes(x), `${name}: at a glance: ${x}`);
+  for (const x of ['海堂 龍臣', 'Lv3', '名将', '76/76', '今の収入2,500', '磯貝 剛右衛門', '開発 0/3段', 'あと5ターン', '未発見']) assert(glance.text.replace(/\s+/g, ' ').includes(x), `${name}: at a glance: ${x}`);
   const lines = async () => Object.fromEntries((await page.locator('.account>div').evaluateAll((l) => l.map((x) => [x.querySelector('dt').textContent, parseInt(x.querySelector('dd').textContent.replace(/[^\d-]/g, ''))]))));
   await page.locator('.earn').click(); const sums = await lines(); assert(sums['土地の収入'] === 2500 && sums['内政・磯貝 剛右衛門 100%'] === 0 && sums['今の収入'] === 2500 && (await page.locator('.tpanel .body').textContent()).includes('守将の海堂は守りに専念し、収入には影響しない'), `${name}: the breakdown of the income adds up (${JSON.stringify(sums)})`); await wide('the income'); await shot('81b-income');
   for (const [tab, what] of [['守備', '.neighbours'], ['内政・開発', '.works'], ['逸話', '.site'], ['概要', '.glance']]) { await page.locator('.tpanel .tabs button', { hasText: tab }).click(); assert(await page.locator(`.tpanel ${what}`).count() === 1, `${name}: the panel turns to ${tab}`); await wide(tab); }
@@ -827,15 +828,50 @@ async function glance(name, viewport, touch) {
   // everybody who has risen on one page
   const r = game(); r.promotions = G.reserves(r, 'blue').slice(0, 3).map((w) => ({ warriorId: w.id, from: 1, to: 5 })); for (const p of r.promotions.slice(0, 2)) r.warriors[p.warriorId].path = 0; await open(r); // the third still has to choose a path
   assert(await page.locator('.rising').count() === 1 && await page.locator('.riser').count() === 2, `${name}: two rises are told on one page`); await shot('124-rises'); await btn('進む').click(); await page.waitForTimeout(250);
-  assert(await page.locator('.riser').count() === 0 && await page.locator('.rising .fork').count() === 2, `${name}: whoever has a choice has the page alone`); await page.locator('.rising .fork').first().click(); await page.waitForTimeout(250);
+  assert(await page.locator('.riser').count() === 0 && await page.locator('.rising .fork').count() === 2, `${name}: whoever has a choice has the page alone`); assert(await btn('道を選べ').isDisabled(), `${name}: with nothing chosen nothing can be decided`);
+  await page.locator('.rising .fork').first().click(); await page.locator('.rising .fork').nth(1).click(); assert(await page.locator('.rising .fork.on').count() === 1 && G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))).promotions.length > 0, `${name}: a touch only points at a path, and another touch at the other one`); await shot('125-fork');
+  await btn(/に決める$/).click(); await page.waitForTimeout(250);
   assert(await page.locator('.rising').count() === 0 && !G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))).promotions.length, `${name}: and told once`);
-  // gold that is hired with is gone from the battle
-  const b = march(game(), near(game())); b.money = b.battle.purse = 3000; await open(b); await btn('募兵').last().click(); await page.locator('.over footer .btn.gold').click(); await page.waitForTimeout(200); const now = G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))); assert(now.money < 3000 && now.battle.purse === now.money, `${name}: what is spent on a hire cannot be spent in the battle (${now.battle.purse})`); await btn('閉じる').last().click();
-  await page.locator('.unit.enemy .figure').first().click(); assert(await page.locator('.foeinfo .tag.mv').first().isVisible() && await page.locator('.abilities.now').count() === 0, `${name}: nothing lies over the moves of an enemy`);
+  await open(march(game(), near(game()))); await page.locator('.unit.enemy .figure').first().click(); assert(await page.locator('.foeinfo .tag.mv').first().isVisible() && await page.locator('.abilities.now').count() === 0, `${name}: nothing lies over the moves of an enemy`);
   assert(!errors.length, `${name}: no errors at a glance ${errors.join(' | ')}`); await ctx.close();
+}
+/** Little on the screen at first, the rest one touch away; and two windows of one campaign. */
+async function tidy(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const btn = (t, p = page) => p.getByRole('button', { name: t }), nav = (t) => page.locator('nav').getByRole('button', { name: t }).click(), shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const saved = async () => G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))), open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const s = G.newGame('blue', 7); s.stageSeen = 4; s.relics = Object.keys((await server.ssrLoadModule('/src/data/relics.ts')).RELICS).slice(0, 8); s.items = ['hiya', 'maruta']; s.turn = 5; s.log = [5, 4, 3, 2].flatMap((turn) => [1, 2, 3].map((n) => ({ turn, text: `${turn}の${n}`, important: false })));
+  await open(s);
+  // the strip of relics and items
+  const strip = page.locator('.carried'); if (touch) assert(await strip.count() === 0 && (await page.locator('.band.shut').textContent()) === '82', `${name}: on a phone one small button tells how much there is`);
+  if (touch) await page.locator('.band').click(); assert(await strip.count() === 1 && await page.locator('.relicbar .relicon').count() === 6, `${name}: the strip lies open`); await shot('126-strip');
+  await page.locator('.band').click(); assert(await page.locator('.modal .relicline').count() === 10 && await page.locator('.modal').evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + 20)?.closest('.modal') === e; }), `${name}: a touch on it tells what everything does, in a window above everything else`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150); assert(await page.evaluate(() => document.activeElement?.classList.contains('band')), `${name}: the keyboard is back where it was`);
+  await btn('家宝と道具の帯をたたむ').click(); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(300); assert(await strip.count() === 0, `${name}: folded away it stays folded`);
+  // long pages
+  await nav(/^札/); assert(await page.evaluate(() => !!(document.querySelector('.modal .card').compareDocumentPosition(document.querySelector('.relicrow')) & 4)) && await page.locator('.modal .relicline').count() === 0, `${name}: in the deck the cards come first`); await page.locator('.relicrow button').nth(2).click(); assert(await page.locator('.modal .relicline').count() === 1, `${name}: a touched relic tells what it does`); await btn('閉じる').last().click();
+  await nav('戦記'); assert(await page.locator('.modal .chapter').count() === 2 && await page.locator('.fold').count() === 2 && !(await page.getByText('3の1').isVisible()) && (await page.locator('.fold summary').first().textContent()).includes('3件'), `${name}: only the last two turns lie open`); await page.locator('.fold summary').first().click(); assert(await page.getByText('3の1').isVisible(), `${name}: an older turn opens at a touch`); await btn('閉じる').last().click();
+  await nav('設定'); await btn(/^遊び方/).click(); const topics = await page.locator('.help .fold').count(); assert(await page.locator('.help .fold[open]').count() === 4 && topics > 15, `${name}: of ${topics} subjects four lie open`);
+  await page.locator('.help .fold:not([open]) summary').first().click(); assert(await page.locator('.help .fold[open]').count() === 5, `${name}: the others open at a touch`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150); assert(await page.evaluate(() => document.activeElement?.textContent.includes('遊び方')), `${name}: after a window in a window the keyboard is at the button that opened it`); await btn('閉じる').last().click();
+  await page.locator('.purse-btn').click(); const lands = G.territoriesOf(s, 'blue').length; assert(await page.getByText(`${lands}か所`).count() === 1 && await page.locator('.ledger').first().locator('>div').count() === 1, `${name}: places without an administrator are one line`); await btn('閉じる').last().click();
+  // what cannot be done is said, not offered
+  const far = Object.keys(TERRITORIES).find((t) => s.owner[t] === 'red' && !G.targetsOf(s, 'blue').includes(t)); await page.locator(`.pin[data-t="${far}"]`).dispatchEvent('click'); assert(await page.locator('.tpanel .whynot').count() === 1 && await page.locator('.tpanel footer .btn').count() === 0 && !(await page.locator('.tpanel').textContent()).includes('±0'), `${name}: a place out of reach says so`); await shot('127-far');
+  // the rivals wait while a window waits for the player
+  const l = G.newGame('blue', 7); l.stageSeen = 4; G.endPlayerTurn(l); l.items = ['hiya', 'reiseki', 'maruta', 'gunki']; const queue = l.queue.length; await open(l); await page.waitForTimeout(2500); assert(l.phase === 'ai' && queue > 0 && (await saved()).queue.length === queue, `${name}: behind a question the rivals do not move`);
+  await page.locator('.overladen .ware').first().click(); await page.locator('.overladen footer .btn').click(); await page.waitForTimeout(2500); assert((await saved()).queue.length < queue || (await saved()).phase !== 'ai', `${name}: once it is answered they go on`);
+  // the same campaign in two windows
+  const a = G.newGame('blue', 7); a.stageSeen = 4; await open(a); const two = await ctx.newPage(); two.setDefaultTimeout(8000); two.on('pageerror', (e) => errors.push(e.message)); await two.goto(url); await btn(/^続きから/, two).click(); await two.waitForTimeout(300);
+  await two.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), (() => { const x = structuredClone(a); x.turn = 6; return G.serialize(x); })()); // the first window hears of it at once, the second wrote it itself
+  await page.waitForTimeout(300); assert(await page.getByText('別の窓で進んでいる').count() === 1 && (await page.locator('.broken').textContent()).includes('第6ターン'), `${name}: a window that has fallen behind says so`); await shot('128-elsewhere');
+  await btn('読み直して続ける').click(); await page.waitForTimeout(300); assert((await page.locator('.me').textContent()).includes('第6ターン') && (await saved()).turn === 6, `${name}: and goes on from what the other one did`);
+  if (await two.locator('.btn.end').count()) await two.locator('.btn.end').dispatchEvent('click'); await two.waitForTimeout(300); assert((await saved()).turn === 6 && await two.getByText('別の窓で進んでいる').count() === 1, `${name}: nothing is written over by the window that is behind`);
+  await btn('題字に戻る', two).click(); assert(await btn(/^続きから/, two).count() === 1, `${name}: the way out leads to the title`);
+  assert(!errors.length, `${name}: no errors with folded lists and two windows ${errors.join(' | ')}`); await ctx.close();
 }
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer, keeping, glance].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer, keeping, glance, tidy].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message.startsWith('FAILED') ? e.message : e.stack); process.exitCode = 1; }
 await browser.close(); await server.close();

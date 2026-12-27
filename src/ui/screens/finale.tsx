@@ -10,7 +10,7 @@ import { Btn, Head, Icon, Modal, shortName, Tabs } from '../kit';
 import { useMuster } from '../muster';
 import { sfx } from '../sfx';
 import { beginBattle, commit } from '../store';
-import { HpBar, Sprite, WarriorRow } from '../warriors';
+import { Slot, Sprite, WarriorRow } from '../warriors';
 
 /**
  * The last battle: three parties for three battles. First everybody is given a place, then the battles follow one another; between them the
@@ -26,7 +26,7 @@ export function Summons({ g, onClose }: { g: GameState; onClose: () => void }) {
   const go = () => { sfx('drum'); G.openFinale(g); commit(); onClose(); };
   const later = <Btn icon="land" onClick={() => { if (first) G.uniteFirst(g); commit(); onClose(); }}>{first ? '残る地を平らげる' : 'まだ挑まない'}</Btn>;
   return (
-    <Modal title={first ? '三国、ここに滅ぶ' : '天魔に挑む'} wide kind="news summons" onClose={first ? undefined : onClose} foot={<>{(left > 0 || !first) && later}<Btn kind="danger" icon="swords" snd="drum" onClick={go}>天魔に挑む</Btn></>}>
+    <Modal title={first ? '三国、ここに滅ぶ' : '天魔に挑む'} wide ask kind="news summons" onClose={first ? undefined : onClose} foot={<>{(left > 0 || !first) && later}<Btn kind="danger" icon="swords" snd="drum" onClick={go}>天魔に挑む</Btn></>}>
       <p class="story">{first ? '争う国は、もうない。だが空の高みで、何かがこちらを見下ろしている。' : '空の高みに、天魔アマツカミがいる。'}</p>
       <ul class="signs">
         <li class={fit < need ? '' : 'calm'}>天魔とは、{CONFIRMED.partySize}人ずつ三つの陣で戦う。Lv{P.finaleLevel}以上でHPが{Math.round(P.finaleHp * 10)}割以上の者は、今<b class={fit < need ? 'bad' : 'good'}>{fit}/{need}人</b></li>
@@ -72,7 +72,7 @@ function Muster({ g, onAside }: { g: GameState; onAside: () => void }) {
           <div class="teams">{open.map((i) => (
             <div key={i} class={`team ${at === i ? 'on' : ''}`}>
               <button type="button" class="tname" aria-pressed={at === i} onClick={() => { sfx('click'); setAt(i); }}><b>{RANKS[i].name}</b><small>{of(i).length}/{CONFIRMED.partySize}</small></button>
-              {Array.from({ length: CONFIRMED.partySize }, (_, k) => { const w = g.warriors[of(i)[k] ?? '']; return <button type="button" key={k} class={`tslot ${k ? '' : 'leader'} ${w ? '' : 'vacant'}`} aria-label={w ? `${WARRIORS[w.defId].name}${k ? 'を大将にする' : ' 大将'}` : '足軽が入る'} onClick={() => { sfx(w && k ? 'stamp' : 'click'); setAt(i); if (w && k) lead(i, w.id); }}>{k === 0 && <i>大将</i>}<Sprite id={w ? w.defId : 'ashigaru'} size={54} /><b>{w ? shortName(WARRIORS[w.defId].name) : '足軽'}</b>{w && <HpBar w={w} />}</button>; })}
+              {Array.from({ length: CONFIRMED.partySize }, (_, k) => { const w = g.warriors[of(i)[k] ?? '']; return <Slot key={k} small w={w} lead={!k} tag={k ? undefined : '大将'} none="足軽" label={w ? `${WARRIORS[w.defId].name}${k ? 'を大将にする' : ' 大将'}` : '足軽が入る'} onClick={() => { sfx(w && k ? 'stamp' : 'click'); setAt(i); if (w && k) lead(i, w.id); }} />; })}
             </div>))}</div>
           {short && <p class="note">空いた所には足軽が入る。人が足りなければ、今からでも募兵できる。</p>}
           {hurt.length > 0 && <p class="bad alarm"><Icon n="heart" /><span>深手の者がいる：{hurt.map((id) => shortName(WARRIORS[g.warriors[id].defId].name)).join('、')}</span></p>}
@@ -86,7 +86,7 @@ function Muster({ g, onAside }: { g: GameState; onAside: () => void }) {
         </div>
       </div>
     </Modal>
-    {rest && <Modal title="1ターン休む" onClose={() => setRest(false)} foot={<><Btn onClick={() => setRest(false)}>やめる</Btn><Btn kind="danger" icon="rest" snd="lose" onClick={() => { setRest(false); G.restBeforeFinale(g); setTeams(G.suggestTeams(g)); commit(); }}>休む</Btn></>}>
+    {rest && <Modal title="1ターン休む" ask onClose={() => setRest(false)} foot={<><Btn onClick={() => setRest(false)}>やめる</Btn><Btn kind="danger" icon="rest" snd="lose" onClick={() => { setRest(false); G.restBeforeFinale(g); setTeams(G.suggestTeams(g)); commit(); }}>休む</Btn></>}>
       <p>全員のHPが最大の{P.recoveryPct}%回復する。その間に、天の闇が<b>{doomed.length}か所</b>を呑む{doomed.length > 0 && `（${names}${doomed.length > 3 ? 'など' : ''}）`}。</p>
       {seat ? <p class="bad alarm"><Icon n="skull" /><span>本拠まで呑まれる。休めば、そこで敗北となる。</span></p> : <p class="note">呑まれた地は戻らない。次に休む時は、さらに{P.darkGrowth}倍の広さが呑まれる。</p>}
     </Modal>}
@@ -100,7 +100,7 @@ function March({ g }: { g: GameState }) {
       <Road g={g} />
       <div class="nextrank"><Head icon="swords">{r.name}</Head>
         <p class="tip"><Icon n="eye" /><span>{r.text}{foeOf(r.foes[0]).tip}{f.at === 2 && f.joined.length > 0 && `${f.joined.map((x) => shortName(WARRIORS[x.defId].name)).join('と')}が後ろに控え、倒れた者に代わって出てくる。`}</span></p>
-        <div class="slots">{Array.from({ length: CONFIRMED.partySize }, (_, i) => { const w = team[i]; return <div key={i} class={`slot ${i ? '' : 'leader'} ${w ? '' : 'vacant'}`}><i>{i ? '供' : '大将'}</i><Sprite id={w ? w.defId : 'ashigaru'} size={84} /><b>{w ? WARRIORS[w.defId].name : '足軽（補充）'}</b>{w && <><HpBar w={w} /><small>Lv{w.level}</small></>}</div>; })}</div>
+        <div class="slots">{Array.from({ length: CONFIRMED.partySize }, (_, i) => <Slot key={i} w={team[i]} lead={!i} tag={i ? '供' : '大将'} />)}</div>
         <p class="note">{start ? '始まったら、三の陣が終わるまで休めない。' : 'ここまでの戦は記録されている。'}</p></div>
     </Modal>
   );

@@ -1,5 +1,5 @@
 /** Player preferences, kept apart from saved games. */
-export interface Settings { sound: boolean; /** 0 to 100 */ volume: number; music: boolean; /** 0 to 100 */ musicVolume: number; haptics: boolean; /** less movement */ calm: boolean; /** how lists of warriors are ordered; see muster.tsx */ sort: string; sortBack: boolean }
+export interface Settings { sound: boolean; /** 0 to 100 */ volume: number; music: boolean; /** 0 to 100 */ musicVolume: number; haptics: boolean; /** less movement */ calm: boolean; /** how lists of warriors are ordered; see muster.tsx */ sort: string; sortBack: boolean; /** whether relics and items lie open on the map; until somebody says so, the size of the screen decides */ band?: boolean }
 const KEY = 'sengoku.settings';
 const read = (): Settings => {
   const s: Settings = { sound: true, volume: 70, music: true, musicVolume: 60, haptics: true, calm: false, sort: 'power', sortBack: false };

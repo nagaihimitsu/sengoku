@@ -11,7 +11,7 @@ import { canPlay, choose, costOf, endTurn, foresee, isAttack, itemRefusal, moveO
 import * as Shop from '../src/engine/shop';
 import * as G from '../src/engine/strategy';
 import type { GameState, MajorId, SiteFx } from '../src/engine/types';
-import { hasArt } from '../src/ui/item-art';
+import { itemArtUrl } from '../src/ui/item-art';
 import { battle, give } from './helpers';
 
 const ALL = Object.values(ITEMS);
@@ -41,7 +41,7 @@ describe('consumable items: data', () => {
     for (const k of Object.keys(ITEM_KIND)) expect(ALL.some((x) => x.kind === k)).toBe(true);
   });
   it.each(ALL.map((x) => [x.name, x] as const))('%s has a drawing and a clear text, works, costs nothing and is gone', (_, x) => {
-    expect(hasArt(x.id)).toBe(true);
+    expect(itemArtUrl(x)).toContain('svg'); // throws where there is no drawing
     expect(describeItem(x)).not.toMatch(/undefined|NaN|効果なし|null/); expect(describeItem(x).length).toBeLessThan(52);
     itemTerms(x).forEach(([t, why]) => { expect(describeItem(x)).toContain(t); expect(why).not.toMatch(/undefined|NaN/); });
     const { b, r } = battle({ items: [x.id, 'hiya'], school: SCHOOL_OF[x.home ?? 'red'] });

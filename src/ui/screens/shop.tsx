@@ -33,7 +33,7 @@ export function ShopScreen({ g }: { g: GameState }) {
   const purse = <span class="purse"><Icon n="gold" /><b><Count n={g.money} /></b></span>;
   if (purge) {
     return (<>
-      <Modal key="purge" title="札を引き取ってもらう" wide onClose={() => setPurge(false)} foot={<>{purse}<Btn onClick={() => setPurge(false)}>戻る</Btn><Btn kind="danger" icon="cut" snd="shuffle" disabled={give === null || !Shop.canRemove(g)} onClick={() => { if (Shop.buyRemoval(g, give!)) { setSay('「確かにお預かりしました。身軽が一番でございます」'); setPurge(false); setGive(null); commit(); } }}>手放す<small class="nb">金{fmt(fee)}</small></Btn></>}>
+      <Modal key="purge" title="札を引き取ってもらう" wide onClose={() => setPurge(false)} foot={<>{purse}<Btn onClick={() => setPurge(false)}>やめる</Btn><Btn kind="danger" icon="cut" snd="shuffle" disabled={give === null || !Shop.canRemove(g)} onClick={() => { if (Shop.buyRemoval(g, give!)) { setSay('「確かにお預かりしました。身軽が一番でございます」'); setPurge(false); setGive(null); commit(); } }}>手放す<small class="nb">金{fmt(fee)}</small></Btn></>}>
         <p class="note">選んだ1枚を、束から永久に取り除く。</p><DeckPicker g={g} value={give} onPick={setGive} />
       </Modal>{bag.sheet}
     </>);

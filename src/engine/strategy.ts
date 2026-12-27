@@ -1,7 +1,7 @@
 import { ARRIVALS, FORTIFIED, FORTS, grownForm, MUSTER, stageAt } from '../data/campaign';
 import { CARDS, CURSES, FREE_POOL, poolOf, SCHOOL_OF, startingDeck } from '../data/cards';
 import { capitalParams, CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
-import { maxLevel, mustChoose, traitsAt } from '../data/growth';
+import { ladder, maxLevel, mustChoose, traitsAt, type Rung } from '../data/growth';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../data/encounters';
 import { CAPITAL_BONUS, FACTIONS, MAJORS } from '../data/factions';
 import { RANKS } from '../data/finale';
@@ -473,9 +473,31 @@ export function choosePath(s: GameState, warriorId: string, path: 0 | 1): boolea
   w.path = path;
   return true;
 }
-/** The next rise to show; null when there is none. */
-export const nextPromotion = (s: GameState) => s.promotions.find((p) => s.warriors[p.warriorId] && usable(s.warriors[p.warriorId]) && s.warriors[p.warriorId].faction === s.player) ?? null;
-export function donePromotion(s: GameState): void { const p = nextPromotion(s); s.promotions = p ? s.promotions.filter((x) => x !== p) : []; }
+/** A rise in level that brought an ability. */
+export interface Rise { warriorId: string; from: number; to: number; rungs: Rung[] }
+/** Whether it has brought them to a fork where they still have to choose. */
+export const atFork = (s: GameState, r: Rise) => r.rungs.some((x) => x.kind === 'path') && mustChoose(s.warriors[r.warriorId]);
+/**
+ * What is to be shown next of the rises that brought an ability: everybody together, but whoever has come to a fork on their own; null when
+ * there is nothing. Rises that only gave HP were already shown with the result and are passed over.
+ */
+export function nextRises(s: GameState): Rise[] | null {
+  if (s.phase === 'battle' || s.phase === 'result' || s.phase === 'event') return null;
+  const all: Rise[] = [];
+  for (const p of s.promotions) {
+    const w = s.warriors[p.warriorId];
+    if (!w || !usable(w) || w.faction !== s.player) continue;
+    const rungs = ladder(w.defId).filter((r) => r.level > p.from && r.level <= p.to);
+    if (rungs.length) all.push({ ...p, rungs });
+  }
+  const plain = all.filter((r) => !atFork(s, r));
+  return plain.length ? plain : all.length ? [all[0]] : null;
+}
+/** These have been shown. Once nothing is left to show, the rises that were passed over go as well. */
+export function doneRises(s: GameState, shown: Rise[]): void {
+  s.promotions = s.promotions.filter((p) => !shown.some((r) => r.warriorId === p.warriorId && r.to === p.to));
+  if (!nextRises(s)) s.promotions = [];
+}
 function battleExp(won: boolean, enemyLevel: number, leader: boolean, bonusPct = 0) {
   const base = (won ? P.expWin : P.expLoss) + P.expPerEnemyLevel * enemyLevel;
   return Math.round(base * (leader ? P.leaderExpMultiplier : 1) * (1 + bonusPct / 100));

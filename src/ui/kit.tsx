@@ -41,25 +41,43 @@ export function Count({ n, sign }: { n: number; sign?: boolean }) {
   }, [n]);
   return <span class="count" ref={box}>{sign && now > 0 ? '+' : ''}{fmt(now)}</span>;
 }
-/** Shown in the header of every screen and window of a running campaign. */
+/** In the header of the windows of a running campaign, but for those that ask to confirm something, and never in a battle. */
 export function RecruitButton() {
-  if (!store.game || !recruitOpen(store.game) || recruiting.open || mustPart(store.game)) return null;
+  if (!store.game || store.game.phase === 'battle' || !recruitOpen(store.game) || recruiting.open || mustPart(store.game)) return null;
   return <button type="button" class="btn sm recruitbtn" onClick={() => { sfx('open'); showRecruit(true); }}><Icon n="hire" />募兵</button>;
+}
+/**
+ * The keyboard goes into a window when it opens, and when it closes back to where it was: to the button that opened it, or else to the
+ * window underneath, so that Escape always closes the one on top.
+ */
+export function useHeld() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const me = ref.current, was = document.activeElement as HTMLElement | null, on = { preventScroll: true };
+    me?.focus(on);
+    return () => {
+      const now = document.activeElement;
+      if (now && now !== document.body && !me?.contains(now)) return; // somebody has taken it meanwhile
+      if (was?.isConnected && was !== document.body) was.focus(on);
+      if (document.activeElement !== was || was === document.body) [...document.querySelectorAll<HTMLElement>('[role=dialog]')].filter((x) => x !== me && !me?.contains(x)).at(-1)?.focus(on);
+    };
+  }, []);
+  return ref;
 }
 /**
  * A window over the present screen. `page` turns it into one of the main sections: it fills the space between the
  * resources above and the navigation below, both of which stay in reach. `rules` are what a player has to read once and not every time:
  * they wait behind a question mark, open while somebody is led through their first turns or where `ruled` says that they matter right now.
+ * `ask` marks a question to be answered with yes or no: nothing in it leads elsewhere.
  */
-export function Modal({ title, children, onClose, foot, wide, page, kind = '', sub, rules, ruled }: { title: string; rules?: ComponentChildren; ruled?: boolean; children: ComponentChildren; onClose?: () => void; foot?: ComponentChildren; wide?: boolean; page?: boolean; kind?: string; sub?: ComponentChildren }) {
-  const ref = useRef<HTMLDivElement>(null), [told, tell] = useState(guide.on || !!ruled);
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+export function Modal({ title, children, onClose, foot, wide, page, ask, kind = '', sub, rules, ruled }: { title: string; ask?: boolean; rules?: ComponentChildren; ruled?: boolean; children: ComponentChildren; onClose?: () => void; foot?: ComponentChildren; wide?: boolean; page?: boolean; kind?: string; sub?: ComponentChildren }) {
+  const ref = useHeld(), [told, tell] = useState(guide.on || !!ruled);
   const close = onClose && (() => { sfx('close'); onClose(); });
   return (
     <div class={`veil ${page ? 'page' : ''} ${kind}`} onClick={(e) => { if (e.target === e.currentTarget) close?.(); }}>
       <div class={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal={!page} aria-label={title} tabIndex={-1} ref={ref}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close?.(); } }}>
-        <header><h2>{title}</h2>{sub}{rules && <button type="button" class={`x why ${told ? 'on' : ''}`} aria-label="決まりを見る" aria-expanded={told} onClick={() => { sfx('click'); tell(!told); }}><i aria-hidden="true">？</i></button>}{!page && <RecruitButton />}{close && <button type="button" class="x" aria-label="閉じる" onClick={close}>×</button>}</header>
+        <header><h2>{title}</h2>{sub}{rules && <button type="button" class={`x why ${told ? 'on' : ''}`} aria-label="決まりを見る" aria-expanded={told} onClick={() => { sfx('click'); tell(!told); }}><i aria-hidden="true">？</i></button>}{!page && !ask && <RecruitButton />}{close && <button type="button" class="x" aria-label="閉じる" onClick={close}>×</button>}</header>
         <div class="body">{rules && told && <p class="note rules">{rules}</p>}{children}</div>
         {foot && <footer>{foot}</footer>}
       </div>
@@ -84,6 +102,10 @@ export function useSeen() {
 /** A heading with a line drawn to the end of the row. */
 export function Head({ children, icon, note }: { children: ComponentChildren; icon?: IconName; note?: ComponentChildren }) {
   return <h3 class="head">{icon && <Icon n={icon} />}<span>{children}</span>{note && <small>{note}</small>}</h3>;
+}
+/** A heading that opens what lies under it. `note` says how much that is, so that nothing is hidden without a word. */
+export function Fold({ title, icon, note, open, children }: { title: ComponentChildren; icon?: IconName; note?: ComponentChildren; open?: boolean; children: ComponentChildren }) {
+  return <details class="fold" open={open}><summary onClick={() => sfx('click')}>{icon && <Icon n={icon} />}<span>{title}</span>{note && <small>{note}</small>}<i class="more" aria-hidden="true" /></summary><div class="under">{children}</div></details>;
 }
 export function Tabs<T extends string>({ items, value, onPick }: { items: Array<[T, ComponentChildren]>; value: T; onPick: (v: T) => void }) {
   return <div class="tabs">{items.map(([k, l]) => <button type="button" key={k} class={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => { sfx('click'); onPick(k); }}>{l}</button>)}</div>;

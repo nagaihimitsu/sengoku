@@ -16,7 +16,7 @@ import { isBig, sceneUrl } from './art';
 import { CardPile, Glossary, Words } from './cards';
 import { CardPeek, cardNeed, ChoiceSheet, Hand, Peek, Sum } from './hand';
 import { BattleBelt, ItemPeek } from './items';
-import { Btn, fmt, Head, Icon, Modal, PHONE, RecruitButton, shortName, Tabs, useMedia } from './kit';
+import { Btn, fmt, Head, Icon, Modal, PHONE, shortName, Tabs, useMedia } from './kit';
 import { FoeInfo, MOVE_ICON } from './screens/codex';
 import { SoundSwitches } from './screens/settings';
 import { calm } from './settings';
@@ -228,7 +228,7 @@ export function BattleScreen({ g }: { g: GameState }) {
   const useItem = (i: number, target: number | null) => { if (lock.current || !b.items[i]) return; const need = B.needsTarget(ITEMS[b.items[i]].effects); if (!B.itemRefusal(b, b.items[i])) throwItem(i, target ?? (need ? B.alive(b, need)[0]?.index ?? null : null)); act(() => B.useItem(b, i, target, g)); };
   const fire = (target: number | null) => { if (tool) useItem(toolAt, target); else if (held) use(held.uid, target); else if (caster) act(() => B.useTechnique(b, caster.index, target, g)); };
   const clickCard = (h: HandCard) => {
-    if (sel?.kind === 'card' && sel.uid === h.uid) return setSel(null);
+    if (sel?.kind === 'card' && sel.uid === h.uid) { sfx('close'); return setSel(null); }
     if (careful) { sfx('card'); return setSel({ kind: 'card', uid: h.uid }); }
     if (lock.current) return;
     const c = CARDS[h.id], no = B.refusal(b, h);
@@ -250,7 +250,7 @@ export function BattleScreen({ g }: { g: GameState }) {
     if (careful && u.side === 'ally' && u.state === 'up' && !(sel?.kind === 'tech' && sel.index === u.index)) { sfx('click'); return setSel({ kind: 'tech', index: u.index }); }
     if (lock.current) return;
     if (u.side === 'enemy') { sfx('open'); setSel(null); return setInfo(u.index); }
-    if (sel?.kind === 'tech' && sel.index === u.index) return setSel(null);
+    if (sel?.kind === 'tech' && sel.index === u.index) { sfx('close'); return setSel(null); }
     if (u.state !== 'up') return;
     const t = B.techniqueOf(u);
     if (!B.canUseTechnique(b, u)) { sfx('deny'); return setMsg(u.status.stun ? `${shortName(u.name)}は気絶している` : `霊力が足りない（${t.name}：${B.techniqueCost(b, u)}）`); }
@@ -282,7 +282,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <button type="button" class="figure" onClick={() => clickUnit(u)} aria-label={enemy ? `${u.name}` : `${u.name} 固有技 ${t.name}`}><Sprite id={s.defId} flip={enemy && !big} /></button>
         <div class="plate2">
           <div class="nm">{u.leader && <i>将</i>}<span>{shortName(WARRIORS[s.defId].name)}</span><small>Lv{u.level}</small>{!enemy && <button type="button" class="q" aria-label={`${u.name}の詳細`} onClick={() => { sfx('open'); setInfo(u.index); }}>？</button>}</div>
-          <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share <= 0.25 ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、形相を変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
+          <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share < P.deepWound ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、形相を変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
           <div class="sts">{STATUS_IDS.filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
             {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{enemy && B.steady(b, u) && <span class="trait" title="気絶した次の番は、気絶しない">不屈</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{traitName(form0!, k)}{k === 'clock' && ` ${u.tally ?? 0}/${trait[k]}`}</span>)}</div>
           {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>霊{B.techniqueCost(b, u)}</b></button>}
@@ -303,13 +303,12 @@ export function BattleScreen({ g }: { g: GameState }) {
         <p class="where"><b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : b.kind === 'dungeon' ? `${DUNGEONS[b.territory!].name}　${g.dungeon!.stage === 'boss' ? '主の間' : `地下${g.dungeons[b.territory!].floor}階`}` : `${phone ? '' : '天魔との総力戦　'}${RANKS[g.finale?.at ?? 2].name}`}</b><span class="round">第{hud.turn}合{b.reserve && b.reserve.length > 0 && <em title="倒れた者に代わって出てくる">{phone ? '控え' : '敵の控え'}{b.reserve.length}</em>}</span></p>
         {phone && belt}
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
-        <RecruitButton />
         <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
         {B.canRetreat(b) ? <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn> : <span class="noway" title="迷宮の戦からは退けない">退路なし</span>}
       </div>
       <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
         {b.units.map(unitView)}
-        <button type="button" class="auras" aria-label="働いている効果" onClick={() => setAura(true)}><Gathered b={b} /></button>
+        <button type="button" class="auras" aria-label="働いている効果" onClick={() => { sfx('open'); setAura(true); }}><Gathered b={b} /></button>
         {banner && <div class={`banner ${banner.kind}`} key={banner.text}>{banner.who && <Sprite id={banner.who} size={120} />}<p>{banner.sub && <small>{banner.sub}</small>}{banner.text}</p></div>}
         <p class="msg" aria-live="polite">{msg}</p>
         {careful && held && <CardPeek key={held.uid} b={b} h={held} busy={busy} aim={aimText} onUse={() => fire(null)} onClose={() => setSel(null)} />}
@@ -356,14 +355,14 @@ export function BattleScreen({ g }: { g: GameState }) {
           <Head icon="crown">大将技</Head><ul class="effects"><li><b>{shortName(lead.name)}</b>{describeLeader(WARRIORS[lead.defId].leaderSkill)}</li>{b.units[3].leader && describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy') !== '効果なし' && <li class="foeside"><b>敵将 {shortName(b.units[3].name)}</b>{describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy')}</li>}</ul>
           <Head icon="star" note="立っている間だけ働く">特性</Head>{helpers.length ? <ul class="effects">{helpers.map(({ u, t }) => <li key={u.index + t.name}><b>{shortName(u.name)}・{t.name}</b>{describeLeader(t)}</li>)}</ul> : <p class="note">なし</p>}
           <Head icon="shrine">家宝・名所・前触れ・守りの備え</Head>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
-          {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の備えと名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
+          {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の守りの備えと名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
           <p class="note">{P.furyFrom}合目から、敵は激昂して合ごとに一撃が{P.furyStep}ずつ重くなる。</p>
           <Head icon="music">音</Head><div class="switches"><SoundSwitches /></div>
         </Modal>
       )}
       {quit && (
-        <Modal title="撤退しますか？" onClose={() => setQuit(false)} foot={<><Btn onClick={() => setQuit(false)}>戦いを続ける</Btn><Btn kind="danger" onClick={() => { if (lock.current) return; setQuit(false); B.retreat(b); finish(); }} disabled={busy}>撤退する</Btn></>}>
-          <p>撤退は敗北として扱われます。{b.kind === 'defense' && `${place}は敵の手に落ちます。`}</p>
+        <Modal title="撤退する？" ask onClose={() => setQuit(false)} foot={<><Btn onClick={() => setQuit(false)}>戦いを続ける</Btn><Btn kind="danger" onClick={() => { if (lock.current) return; setQuit(false); B.retreat(b); finish(); }} disabled={busy}>撤退する</Btn></>}>
+          <p>撤退は敗北になる。{b.kind === 'defense' && `${place}は敵の手に落ちる。`}</p>
         </Modal>
       )}
       <div class="doors" aria-hidden="true"><i /><i /><b>{b.kind === 'defense' ? '守' : b.kind === 'boss' ? '天' : b.kind === 'dungeon' ? '迷宮' : '出陣'}</b></div>

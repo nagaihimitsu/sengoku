@@ -12,7 +12,7 @@ import type { GameState, Ground, Need } from '../../engine/types';
 import { Btn, Count, fmt, Icon, Modal, Tabs } from '../kit';
 import { sfx } from '../sfx';
 import { commit, gained, showRecruit } from '../store';
-import { Abilities, Face, Hero, Post, riderText, STEP } from '../warriors';
+import { Abilities, Hero, PersonRow, Post, riderText, STEP } from '../warriors';
 
 const landName = (on: Ground[]) => on.map((x) => GROUNDS[x].name).join('の');
 const needText = (n: Need) => ('places' in n ? `${n.places.map((t) => TERRITORIES[t].name).join('と')}を領有する` : 'count' in n ? `${landName(n.on)}を${n.count}つ領有する` : n.built > 1 ? `${landName(n.on)}の開発を合わせて${n.built}段にする` : `${landName(n.on)}を1段開発する`);
@@ -46,7 +46,7 @@ function Terms({ g, id }: { g: GameState; id: string }) {
 
 type Shelf = 'open' | 'shut' | 'have';
 /**
- * Ordinary people for hire: a section of the strategy screen, and a window over any other one, also in the middle of a battle. Those who
+ * Ordinary people for hire: a section of the strategy screen, and a window over any other one but a battle. Those who
  * would come now, those the land does not bring in yet, sorted by the kind of land they come from, and those already in service.
  */
 export function Recruit({ g, page, onClose }: { g: GameState; page?: boolean; onClose?: () => void }) {
@@ -68,9 +68,8 @@ export function Recruit({ g, page, onClose }: { g: GameState; page?: boolean; on
         {!id ? <p class="note">{shelf === 'open' ? '今、募兵に応じる者は皆、雇っている。領地を広げ、内政で開発が進むと、新しい者が応じる。' : shelf === 'shut' ? '条件を待つ者は、もういない。' : 'まだ誰も雇っていない。'}</p> : <div class="split hiring">
           <div class="wlist one">{list.map((x) => {
             const s = shelfOf(x), cost = G.recruitPrice(g, x), level = G.recruitLevel(g, x);
-            return <button type="button" key={x} class={`wrow plain ${x === id ? 'on' : ''} ${s}`} aria-pressed={x === id} onClick={() => { sfx('click'); setSaid(''); setPick(x); }}>
-              <Face id={x} f={g.player} /><span class="winfo"><span class="l1"><b>{WARRIORS[x].name}</b></span><small class="l3">Lv{level}　HP{maxHpAt(x, level)}</small></span>
-              {s === 'shut' ? <span class="price shut"><Icon n="lock" />{nearest(g, x)}</span> : <span class={`price ${s === 'have' ? 'sold' : G.goldAtHand(g) < cost ? 'short' : ''}`}>{s === 'have' ? '雇用中' : `金${fmt(cost)}`}</span>}</button>;
+            return <PersonRow key={x} id={x} f={g.player} on={x === id} look={s} onClick={() => { setSaid(''); setPick(x); }} name={<b>{WARRIORS[x].name}</b>} below={`Lv${level}　HP${maxHpAt(x, level)}`}
+              end={s === 'shut' ? <span class="price shut"><Icon n="lock" />{nearest(g, x)}</span> : <span class={`price ${s === 'have' ? 'sold' : G.goldAtHand(g) < cost ? 'short' : ''}`}>{s === 'have' ? '雇用中' : `金${fmt(cost)}`}</span>} />;
           })}</div>
           <Person key={id} g={g} id={id} said={said} />
         </div>}
@@ -82,7 +81,7 @@ function Person({ g, id, said }: { g: GameState; id: string; said: string }) {
   const d = WARRIORS[id], level = G.recruitLevel(g, id), { income, salary } = G.forecast(g), left = income - salary - d.salary, open = G.handOpen(g, id);
   return (
     <div class="wdetail">
-      {(said || g.phase === 'battle') && <p class="note" role="status">{said || '戦いの最中に雇った者は、次の戦から使える。'}</p>}
+      {said && <p class="note" role="status">{said}</p>}
       {!open && <Terms g={g} id={id} />}
       <Hero id={id} f={g.player} level={level}><p class="where"><Icon n="heart" />最大HP {maxHpAt(id, level)}</p></Hero>
       <Abilities id={id} level={level} />

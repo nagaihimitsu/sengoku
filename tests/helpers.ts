@@ -1,6 +1,6 @@
 import { createBattle, type BattleSetup } from '../src/engine/battle';
 import { capitalParams } from '../src/data/config';
-import { CARDS, startingDeck } from '../src/data/cards';
+import { CARDS, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { assign, reserves } from '../src/engine/strategy';
 import type { GameState, MajorId, WarriorState } from '../src/engine/types';
 
@@ -25,3 +25,5 @@ export function govern(s: GameState, tid: string): WarriorState {
 export function give(b: ReturnType<typeof battle>['b'], ...ids: string[]) { b.hand = ids.map((id, i) => ({ uid: 900 + i, id })); }
 /** The number written on a card, so that exact tests of a rule do not have to follow every change of balance. */
 export const worth = (id: string): number => (CARDS[id].effect as { value: number }).value;
+/** A nation's whole book of about 75 cards, starting cards included. */
+export const bookOf = (f: MajorId) => Object.values(CARDS).filter((d) => d.school === SCHOOL_OF[f] && d.rarity !== 'token' && d.rarity !== 'legend');

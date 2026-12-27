@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROWTH, maxLevel } from '../src/data/growth';
-import { bookOf, CARDS, CURSES, FREE_POOL, isJunk, isX, POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
+import { CARDS, CURSES, FREE_POOL, isJunk, isX, POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { MAJORS } from '../src/data/factions';
 import { SHIKI } from '../src/data/shiki';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../src/data/encounters';
@@ -13,10 +13,10 @@ import { BOSS_PARTY, FOLK_IDS, RECRUIT_IDS, WARRIORS } from '../src/data/warrior
 import { alive, choose, createBattle, effectsOf, endTurn, needsTarget, playCard, useTechnique } from '../src/engine/battle';
 import { newGame, relicFits } from '../src/engine/strategy';
 import type { SiteFx } from '../src/engine/types';
-import { hasPicture } from '../src/ui/art';
+import { cardArtUrl } from '../src/ui/art';
 import { capitalParams } from '../src/data/config';
 import { botBattle } from './bot';
-import { battle, give } from './helpers';
+import { battle, bookOf, give } from './helpers';
 
 const relics = Object.values(RELICS), within = (n: number, lo: number, hi: number) => { expect(n).toBeGreaterThanOrEqual(lo); expect(n).toBeLessThanOrEqual(hi); };
 const distinct = (l: unknown[]) => expect(new Set(l.map((x) => JSON.stringify(x))).size).toBe(l.length);
@@ -67,7 +67,7 @@ describe('amount and variety of content', () => {
 
 describe('every card', () => {
   it.each(Object.values(CARDS).map((c) => [`${c.name} (${c.id})`, c] as const))('%s has a picture, a clear text and does something', (_, c) => {
-    expect(hasPicture(c)).toBe(true);
+    expect(cardArtUrl(c)).toContain('svg'); // throws where there is no picture
     const text = describeCard(c);
     expect(text).not.toMatch(BROKEN); expect(text.length).toBeLessThan(52);
     briefCard(c).forEach((t) => expect(t).not.toMatch(BROKEN)); expect(briefCard(c)[0]).not.toBe('');
