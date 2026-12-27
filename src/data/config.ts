@@ -33,13 +33,13 @@ export const PROVISIONAL = {
   // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
   critFull: 10, critMultiplier: 2,   // 会心: the gauge fills with attack cards and doubles the next one
-  foeBlowPerLevel: 0.06,      // enemies strike this much harder per level above the first; the announced number includes it
+  foeBlowPerLevel: 0.04,      // enemies strike this much harder per level above the first; the announced number includes it
   foeHpPerLevel: 2,           // maximum HP gained per level by those who are nobody's warrior
   furyFrom: 9, furyStep: 2,   // from this round on every enemy blow gains this much each round, so battles end
-  enemyHpMultiplier: 2,       // enemy side only, on top of the warrior's own HP
+  enemyHpMultiplier: 1.85,    // enemy side only, on top of the warrior's own HP
   salaryScale: 1.5,
   yokaiSalaryPct: 15,         // spirits ask for this share of what a human of the same standing is paid
-  enemyTechniqueEvery: 3,     // enemy warriors use their unique technique every N turns
+  enemyTechniqueAfter: 5,     // enemy warriors use their unique technique, once in a battle as everybody does, after N turns
   enemyCaptureChance: 0.35,   // chance an enemy tries to capture an ally at 10 HP or lower
 
   // --- progression (abilities per level: growth.ts) ---
@@ -70,7 +70,7 @@ export const PROVISIONAL = {
   starSpread: 3,              // a star falls on one of so many places nearest to the player's land; the first on one fewer
   starBulk: 0.15,             // HP the lord of the heavens gains for every star that still burns
   finaleLevel: 6, finaleHp: 0.7, // who counts as ready for the last battle, in the warning before the last seat
-  finaleAgainst: { red: 1.55, blue: 1.7, yellow: 1.55, black: 1 } as Partial<Record<MajorId, number>>, // HP of everybody in the last battle, by the nation of the player
+  finaleAgainst: { red: 1.05, blue: 1.3, yellow: 1, black: 0.8 } as Partial<Record<MajorId, number>>, // HP of everybody in the last battle, by the nation of the player
   darkFirst: 3, darkGrowth: 2, // places the dark swallows the first time, and how many times as many each time after
 
   yieldOdds: 1.5, yieldLand: 8, // a nameless group on open ground gives up its place to a party this many times as strong; one group a turn for every so many places the player's nation holds
@@ -80,7 +80,7 @@ export const PROVISIONAL = {
   oldSaveProgress: 12,        // campaigns from before the stages existed start no further than this
 
   garrisonLag: 0,             // the two beside the guard of a place that is not the player's are this many levels below them; not at the seat of a nation
-  homeBlock: 6,               // block for each of the player's defenders at the start: they know the ground
+  homeBlock: 12,              // block for each of the player's defenders at the start: they know the ground
   adminBlock: 5, adminBlockPerLevel: 0.3, // block the administrator adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
 
   // --- building up a territory: whoever governs it does so by themselves, turn after turn. No action, no gold, no button ---

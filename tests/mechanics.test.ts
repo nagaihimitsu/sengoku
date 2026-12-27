@@ -72,7 +72,7 @@ describe('special words on cards', () => {
   });
   it('scaling cards show the number they deal', () => {
     for (const id of ['tsubame', 'tatezuki', 'hyaku', 'haisui', 'kakuyoku', 'ichii', 'reimyaku']) {
-      const { b, r } = battle(); give(b, id, 'naguru_red', 'naguru_red'); b.energy = 4; b.count.attacks = 2; b.exhausted = [{ uid: 1, id: 'reifu' }, { uid: 2, id: 'reifu' }]; b.units[1].block = 9; b.units[0].hp -= 20;
+      const { b, r } = battle(); give(b, id, 'naguru_red', 'naguru_red'); b.energy = 4; b.count.attacks = 2; b.exhausted = [{ uid: 1, id: 'reifu' }, { uid: 2, id: 'reifu' }]; b.units[1].block = 9; b.units[0].hp -= 20; b.units[3].hp = b.units[3].maxHp = 999;
       const shown = Number(livePreview(b, b.hand[0])); playCard(b, 900, 3, r);
       expect(lost(b, 3), id).toBe(shown);
     }

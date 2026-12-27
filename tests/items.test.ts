@@ -126,9 +126,9 @@ describe('consumable items: in battle', () => {
       expect(b.choice!.offer.length).toBe(3); expect(b.choice!.offer.every((c) => ok(c.id) && CARDS[c.id].school === SCHOOL_OF[f])).toBe(true);
     }
   });
-  it('天佑の護符 makes the next card work twice, 合図の太鼓 frees two techniques', () => {
+  it('天佑の護符 makes the next card work twice, 合図の太鼓 frees the techniques of all three', () => {
     const { b, r } = holding('tenyu', 'aizunotaiko'); give(b, 'inazuma'); b.energy = 3; useItem(b, 0, null, r); playCard(b, 900, 3, r); expect(lost(b, 3)).toBe(2 * 6);
-    b.mana = 0; useItem(b, 0, null, r); for (const i of [0, 1]) expect(useTechnique(b, i, 3, r)).not.toBeNull(); expect(useTechnique(b, 2, 3, r)).toBeNull();
+    b.mana = 0; useItem(b, 0, null, r); for (const i of [0, 1, 2]) expect(useTechnique(b, i, 3, r)).not.toBeNull(); expect([b.mana, b.freeTech]).toEqual([0, 0]);
   });
   it('命の水 raises maximum HP for this battle only, 萎えの呪符 lightens blows, 封じ札 turns special moves plain', () => {
     const s = war(); s.items = []; const b = s.battle!, w = s.warriors[b.units[0].warriorId!], max = b.units[0].maxHp; b.items = ['inochinomizu'];

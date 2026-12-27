@@ -48,7 +48,7 @@ export function Abilities({ id, level, path, enemy }: { id: string; level: numbe
   return (
     <ul class="abilities">
       {!enemy && traitsAt(id, level, path).map((x) => <TraitLine key={x.name} t={x} tag="特性" />)}
-      <li class="tech"><i>固有技</i><p><b>{t.name}</b><em class="mana">霊{t.mana}</em>{describeEffects(t.effects)}</p></li>
+      <li class="tech"><i>固有技</i><p><b>{t.name}</b><em class="mana">霊{t.mana}・一戦に一度</em>{describeEffects(t.effects)}</p></li>
       {describeLeader(lead, enemy ? 'enemy' : 'ally') !== '効果なし' && <TraitLine t={lead} tag="大将技" kind="lead" />}
     </ul>
   );

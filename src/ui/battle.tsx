@@ -64,7 +64,7 @@ const force = (b: BattleState, u: Unit): Real => ({ dmg: (n) => B.techniqueDamag
 function TechPeek({ b, u, ...rest }: { b: BattleState; u: Unit; refusal: string | null; aim: string | null; busy: boolean; onUse: () => void; onClose: () => void; onMore: () => void }) {
   const t = B.techniqueOf(u), now = describeEffects(t.effects, force(b, u)), hit = t.effects.find((e) => e.type === 'damage' && !e.per), parts: B.Part[] = [];
   const total = hit && 'value' in hit ? B.techniqueDamage(b, u, hit.value, parts) : 0;
-  return <Peek {...rest} away={B.needsTarget(t.effects) === 'ally' ? 'enemies' : 'allies'} school="tech" name={t.name} note={`${shortName(u.name)}の固有技`} head={<div class="costs"><b class="cost-m">霊{B.techniqueCost(b, u)}</b></div>}
+  return <Peek {...rest} away={B.needsTarget(t.effects) === 'ally' ? 'enemies' : 'allies'} school="tech" name={t.name} note={`${shortName(u.name)}の固有技・一戦に一度`} head={<div class="costs"><b class="cost-m">霊{B.techniqueCost(b, u)}</b></div>}
     text={<Words plain={describeEffects(t.effects)} now={now} />} sum={hit && 'value' in hit ? <Sum base={hit.value} parts={parts} total={total} /> : undefined} terms={STATUS_IDS.filter((k) => now.includes(STATUS_INFO[k].name)).map((k) => [STATUS_INFO[k].name, STATUS_INFO[k].desc])} />;
 }
 
@@ -256,7 +256,7 @@ export function BattleScreen({ g }: { g: GameState }) {
     if (sel?.kind === 'tech' && sel.index === u.index) { sfx('close'); return setSel(null); }
     if (u.state !== 'up') return;
     const t = B.techniqueOf(u);
-    if (!B.canUseTechnique(b, u)) { sfx('deny'); return setMsg(u.status.stun ? `${shortName(u.name)}は気絶している` : `霊力が足りない（${t.name}：${B.techniqueCost(b, u)}）`); }
+    if (!B.canUseTechnique(b, u)) { sfx('deny'); return setMsg(`${shortName(u.name)}：${B.techniqueRefusal(b, u) ?? '今は使えない'}`); }
     const need = B.needsTarget(t.effects);
     if (need && B.alive(b, need).length > 1) { sfx('click'); setSel({ kind: 'tech', index: u.index }); return setMsg(`${t.name}：狙う敵を選べ`); }
     act(() => B.useTechnique(b, u.index, null, g));
@@ -288,7 +288,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share < P.deepWound ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、形相を変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
           <div class="sts">{STATUS_IDS.filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
             {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{enemy && B.steady(b, u) && <span class="trait" title="気絶した次の番は、気絶しない">不屈</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{traitName(form0!, k)}{k === 'clock' && ` ${u.tally ?? 0}/${trait[k]}`}</span>)}</div>
-          {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>霊{B.techniqueCost(b, u)}</b></button>}
+          {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>{u.techUsed ? '済' : `霊${B.techniqueCost(b, u)}`}</b></button>}
           {enemy && !busy && B.canCapture(b, u) && <button type="button" class="capbtn" onClick={() => act(() => B.attemptCapture(b, u.index, g))}><Icon n="seal" />捕縛 {B.captureChance(u.hp)}%</button>}
         </div>
       </div>
@@ -316,7 +316,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <p class="msg" aria-live="polite">{msg}</p>
         {careful && held && <CardPeek key={held.uid} b={b} h={held} busy={busy} aim={aimText} onUse={() => fire(null)} onClose={() => setSel(null)} />}
         {tool && <ItemPeek key={`i${toolAt}${tool}`} b={b} i={toolAt} busy={busy} aim={aimText} onUse={() => fire(null)} onClose={() => setSel(null)} />}
-        {careful && caster && <TechPeek key={`t${caster.index}`} b={b} u={caster} refusal={usable ? null : caster.status.stun ? '気絶している' : '霊力が足りない'} aim={aimText} busy={busy} onUse={() => fire(null)} onClose={() => setSel(null)} onMore={() => setInfo(caster.index)} />}
+        {careful && caster && <TechPeek key={`t${caster.index}`} b={b} u={caster} refusal={usable ? null : B.techniqueRefusal(b, caster) ?? '今は使えない'} aim={aimText} busy={busy} onUse={() => fire(null)} onClose={() => setSel(null)} onMore={() => setInfo(caster.index)} />}
       </div>
       <div class="hud">
         <div class="res">

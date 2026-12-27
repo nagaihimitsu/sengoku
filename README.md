@@ -36,7 +36,7 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
    Development needs no button, no action and no gold: every turn that passes with an administrator in place counts one. Without one it rests, and what has been reached stays for whoever comes next. The panel of the place shows the step, the turns counted and the turns left.
 
    A territory without a defender falls without a battle, whoever governs it. Rivals defend by another rule: every place of theirs has three defenders of its own, whom an attack next door neither weakens nor calls. Its panel also shows its 備え, the block they start with. Who governs a place of a rival cannot be found out.
-4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
+4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana), **once in a battle for each of them**. The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
    On a phone or tablet, touching a card or a warrior first shows what it does in large type. Then press 「使う」, touch the card again, or push it up and let go; cards with a target go on the glowing enemy or friend. Slide sideways to leaf through the hand.
    The round medallions are **consumable items** (道具), kept apart from the deck, three at most. Use one at any moment of your turn: it costs neither energy nor mana, does not count as a card, and is gone afterwards.
    HP carries over between battles, won or lost. Everyone regains 20% of their maximum when a full turn ends, so rotate your warriors.
@@ -44,7 +44,7 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
 6. Tapping a territory opens a compact panel: its defender with HP and block, its income with the basic amount and the bonus, who governs it, how far it is developed and what has become of its story, all without scrolling. Each of these opens its details in the same panel: where every coin comes from, who would come to help, developing the place, its story. At an enemy place they tell who you will face and how to deal with them. Winning offers one card and some gold. The first capture of a castle or landmark also yields a relic, and a rival capital a choice of three treasures, each strong but with a drawback. Battles and stories together give at most one new card per full turn; cards bought from the merchant or carried out of a labyrinth are separate.
 7. The **lord** in a rival capital (大名) is hard to beat from the first turn on, and does not wait for you to grow. Marching straight at a capital is the hard way; every place you take on the road brings cards, relics, people and experience, and makes it easier. Expect to need two or three attempts, one if you play very well. What an attempt gets done **stays done**: the wounds of a lord do not heal while they hold the capital, and a form that was broken is not taken again. The panel of the capital shows how much is left of them. Each rival capital you take makes the next lord harder.
    配置のおまかせ at the lower edge of the map proposes a post for everybody without one, defenders at the borders and administrators behind them. Strike out what you do not like and post the rest at one touch; the best three stay free to march.
-   Taking a rival capital gives you all of that nation's land and something of its art for good: red +1 energy, blue +2 cards drawn, yellow +40 mana, each per battle turn, and black a bombardment of 8 on all enemies at the start of every battle turn.
+   Taking a rival capital gives you all of that nation's land and something of its art for good: red +1 energy, blue +2 cards drawn, yellow +40 mana, each per battle turn (and with yellow every technique strikes all enemies for 12), and black a bombardment of 8 on all enemies at the start of every battle turn.
    The world grows more dangerous in four stages, whichever nation you attack first and whether you attack or wait. The button above the map shows the present stage and how far off the next one is.
    With each new stage a **star of ill omen** (凶星) falls on a castle or landmark, never on yours. Soldiers of the heavens hold the place and no nation goes near it. Take it and the star goes out; if a labyrinth lies below, its door stands open at once. Every star left burning makes the last enemy stronger.
 8. A 「！」 over a place of yours means that one of its administrators has noticed something: the castle, landmark or pagoda has a story to tell. Tap it to visit: this uses one action, and each place tells its story once.
@@ -112,6 +112,7 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 - **A card deals the number written on it.** Warriors have no attack, defence or luck. Whatever changes a number is an effect the player can see: a flat bonus from a leader skill, trait, relic or stance is added first, then 攻勢 ×1.3, 弱体 ×0.75, 破れ ×1.4 and 会心 ×2 apply, then block. The chosen card lists every step (内訳), and `Part[]` in `battle.ts` is where they are recorded. The announced number of an enemy is the number it deals.
 - **会心 is a gauge, not a chance.** It fills with attack cards when somebody in the party has a source for it, and doubles the next attack card when full.
 - **Warriors differ by what they do.** The leader's leader skill and the traits of everyone standing work for the whole party, so three warriors make a combination. The leader wields the cards; techniques belong to their owner.
+- **A technique works once in a battle**, for friend and foe alike (`Unit.techUsed`, `techniqueRefusal` in `battle.ts`), which makes it strong and its moment a decision. Without that, a healer could leave one weak enemy standing and mend everybody before the end, and a battle cost nothing. Enemies use theirs from the end of battle turn 5 (`enemyTechniqueAfter`).
 - **Levels** (`growth.ts`): each gives a little maximum HP without healing. Named warriors start with a trait, which grows stronger at 3, choose one of two paths at 5, improve their technique at 7 and gain a last ability at 10. Recruits stop at 7 with two steps. Whoever is behind the nation's best gains 20% more experience per missing level, at most double, so late recruits catch up and a rotating party loses little.
 
 ## Campaign
@@ -131,12 +132,12 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 
   | Lord | Level | HP | Later forms | Bodyguards of stage | Block at the start |
   | --- | --- | --- | --- | --- | --- |
-  | First | 8 | 3.8 times their own | 2 | 弐 | 44 |
-  | Second | 10 | 4.4 times | 3 | 参 | 46 |
-  | Third | 10 | 8 times | 3 | 肆 | 62 |
+  | First | 6 | 2.9 times their own | 2 | 弐 | 32 |
+  | Second | 8 | 3.35 times | 3 | 参 | 34 |
+  | Third | 8 | 6 times | 3 | 肆 | 46 |
 
   A lord who holds the seat is left out of the healing at the end of a turn (`recover`) and learns nothing from being attacked, so every attempt goes on where the last one ended; the bodyguards are fresh each time. A battle that begins below the HP of a form begins in that form. A seat that has gone to another nation is a castle like any other.
-- **No standing still**: a foe with several forms that has lost a round to a stun cannot be stunned in the next (`steady` in `battle.ts`, shown as 不屈). Without that, one technique could hold a lord still for a whole battle.
+- **No standing still**: a foe with several forms that has lost a round to a stun cannot be stunned in the next (`steady` in `battle.ts`, shown as 不屈). Without that, a deck of stuns could hold a lord still for a whole battle.
 - **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. `EDGE_AGAINST` evens out the four nations: for whoever leads yellow rivals are two levels higher, for whoever leads black two lower; the HP of the lords is 25% less against blue, 5% less against yellow and 35% less against black, whose cannons suffer most from the block of a seat.
 
 ### Stars of ill omen
@@ -329,11 +330,11 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Last battle | Enemies and levels in `data/finale.ts`. 「1ターン休む」 passes a turn, as no nation is left to act. The dark takes 3 places, then 6, 12, ... (`darkFirst`, `darkGrowth`). Everybody counts as ready from level 6 and 70% HP (`finaleLevel`, `finaleHp`) |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
 | Development | Three steps of five turns each (`buildTurns`), each +200 basic income and +4 block for the defenders. The same pace for every administrator. Losing the place costs one step; the turns counted towards the next one stay |
-| Enemies in player battles | 2 times HP; blows grow 6% per level. Tuned with the bot, which reads every card but plans no further than the turn: it wins half of its campaigns when it marches straight at the capitals and nearly all of them when it takes thirty places first ([what the choices are worth](#do-the-choices-matter)) |
+| Enemies in player battles | 1.85 times HP; blows grow 4% per level. Tuned with the bot, which reads every card but plans no further than the turn: it wins half of its campaigns when it marches straight at the capitals and nearly all of them when it takes thirty places first ([what the choices are worth](#do-the-choices-matter)) |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
-| Defence | Whoever defends a place of the player starts with 6 block (`homeBlock`), more if it is developed or governed. A neighbour with deep wounds is not forced to come. The two beside a rival's guard are of the same level (`garrisonLag` can hold them back) |
+| Defence | Whoever defends a place of the player starts with 12 block (`homeBlock`), more if it is developed or governed. A neighbour with deep wounds is not forced to come. The two beside a rival's guard are of the same level (`garrisonLag` can hold them back) |
 | Conditions for hiring | All amounts in `recruits.ts`, and which place counts as what |
 | Named warriors let go | Out of sight for 4 turns (`exileRest`), then a 4% chance per turn and stage to come back (`exileChance`) |
 | Turning a captive away | Possible instead of letting somebody else go; treated like letting a named warrior go |

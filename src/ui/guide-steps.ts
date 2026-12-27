@@ -31,7 +31,7 @@ export const STEPS: Step[] = [
   { id: 'intent', at: '.battle:not(.busy) .unit.enemy.up .intent', ok: true, when: (g) => fight(g) && g.battle!.turn === 1, text: '敵の頭の上は、<b>次にしてくること</b>。数字は、受けるダメージ。防壁を張れば、その分だけ防げる。' },
   { id: 'aim', quiet: '.peek .aimhint', at: '.battle:not(.busy) .stage.aiming .unit.aim', when: (g) => fight(g) && g.battle!.turn <= 2, text: '光っている相手に触れて、狙いを決める。' },
   { id: 'use', at: PEEK, when: (g) => fight(g) && g.battle!.turn === 1, text: 'この札のすることが、ここに書いてある。よければ<b>使う</b>。' },
-  { id: 'tech', at: '.battle:not(.busy) .unit.ally.ready .techbtn', ok: true, when: (g) => fight(g) && g.battle!.turn <= 3, text: '<b>霊力</b>がたまったら、味方に触れると固有技を放てる。気力は減らない。' },
+  { id: 'tech', at: '.battle:not(.busy) .unit.ally.ready .techbtn', ok: true, when: (g) => fight(g) && g.battle!.turn <= 3, text: '<b>霊力</b>がたまったら、味方に触れると固有技を放てる。使えるのは一人一戦に一度。気力は減らない。' },
   { id: 'card', at: '.battle:not(.busy) .hc.can', when: (g) => fight(g) && g.battle!.turn === 1, text: '札に触れて使う。左上の数だけ<b>気力</b>が減る。気力は、次の番に元へ戻る。' },
   { id: 'end', at: '.battle:not(.busy) .res .end.call', when: (g) => fight(g) && g.battle!.turn <= 2, text: '使える札がなくなった。<b>番を終える</b>と、敵が動く。' },
   { id: 'round', at: '.battle:not(.busy) .energy', ok: true, when: (g) => fight(g) && g.battle!.turn === 2, text: '気力が戻り、新しい札が来た。敵の次の一手を見て、攻めるか守るかを選ぶ。戦はこの繰り返し。' },

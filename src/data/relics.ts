@@ -29,11 +29,11 @@ c('tamabukuro', '早合の弾袋', 'bag', '#8a6a3a', { startAmmo: 2 }, undefined
 c('sakujou', '黒鉄の槊杖', 'arrow', '#5a6070', { gunBonus: 1 }, undefined, 'black');
 c('nanbandou', '南蛮胴', 'armor', '#8fa3b8', { thirdBlock: 12 });
 c('hyourou', '兵糧袋', 'bag', '#c89a5a', { maxHpPct: 8 });
-c('magatama', '翠の勾玉', 'jewel', '#3aa87a', { techCost: 5 });
+c('magatama', '翠の勾玉', 'jewel', '#3aa87a', { techCost: 10 });
 c('takanoha', '鷹の羽', 'feather', '#a8683a', { critGauge: 1 });
 c('tetsubishi', '鉄菱', 'stone', '#6a7080', { openingBleed: 3 });
 c('waraji', '早駆けの草鞋', 'charm', '#c8a050', { firstDraw: 2 });
-c('kagurasuzu', '神楽鈴', 'bell', '#e2a820', { techBlock: 3 });
+c('kagurasuzu', '神楽鈴', 'bell', '#e2a820', { techBlock: 6 });
 c('nioibukuro', '毒草の匂い袋', 'bag', '#7cae4a', { poisonBonus: 1 }, undefined, 'blue');
 c('jingane', '陣鐘', 'bell', '#b9713a', { startEnergy: 1 });
 c('komayosai', '剣聖の木刀', 'sword', '#a87a4a', { startKenki: 2 }, undefined, 'red');
@@ -75,7 +75,7 @@ u('dounran', '忍びの胴乱', 'bag', '#5a6a8a', {}, { itemSlots: 1 });
 
 const r = of('rare');
 r('meitou', '名刀・暁', 'sword', '#f0a03a', { openingPower: 2 });
-r('reikyou', '霊鏡', 'mirror', '#7c8ae0', { techBonus: 4 });
+r('reikyou', '霊鏡', 'mirror', '#7c8ae0', { techBonus: 8 });
 r('mikazuki', '三日月の太刀', 'sword', '#8fb8f0', { attackBleed: 1 }, undefined, 'red');
 r('menuki', '飛燕の目貫', 'jewel', '#e05a3a', { kenkiTurn: 1 }, undefined, 'red');
 r('raimei', '名筒・雷鳴', 'flute', '#3f4454', { volley: 10 }, undefined, 'black');
@@ -83,8 +83,8 @@ r('hiragumo', '平蜘蛛の釜', 'cup', '#5a5060', { emptyDraw: 2 });
 r('hachiman', '八幡の白旗', 'banner', '#e8e4f0', { combo3Strike: 5 });
 r('yashamen', '夜叉の面', 'mask', '#d8433c', { zeroBonus: 2 }, undefined, 'blue');
 r('fushichou', '不死鳥の兜', 'helmet', '#f06a3a', { secondWind: 1 });
-r('youhen', '曜変天目', 'cup', '#3a4ab0', { techEnergy: 1 });
-r('ryuuteki', '龍笛', 'flute', '#3aa0a8', { manaRegen: 15 });
+r('youhen', '曜変天目', 'cup', '#3a4ab0', { techEnergy: 2 });
+r('ryuuteki', '龍笛', 'flute', '#3aa0a8', { manaRegen: 15 }, undefined, 'yellow');
 r('dokutsubo', '蟲毒の壺', 'gourd', '#7a4a9a', { turnPoison: 1 }, undefined, 'blue');
 r('ryakuzu', '十二式の略図', 'scroll', '#d8a83a', { shikiSlots: 1, shikiBonus: 1 }, undefined, 'yellow');
 r('koboku', '古木の枝', 'branch', '#7a5a3a', { exhaustCard: 1 });
@@ -109,7 +109,7 @@ t('muyoku', '無欲の袈裟', 'charm', '#8a7a5a', { turnEnergy: 1 }, { extraCho
 t('youchuu', '妖蟲の具足', 'armor', '#6a3a8a', { turnDraw: 2, maxHpPct: -15 });
 t('keppan', '血判状', 'scroll', '#a81c34', { might: 3 }, { restPct: -8 });
 t('kijin', '鬼神の角', 'helmet', '#7a1c50', { firstAttack: 12, bigBonus: 8, blockBonus: -2 });
-t('ryuuou', '龍王の宝珠', 'jewel', '#3a7ae0', { manaRegen: 35, techBonus: 3 }, { salaryPct: -30 });
+t('ryuuou', '龍王の宝珠', 'jewel', '#3a7ae0', { manaRegen: 35, techBonus: 8 }, { salaryPct: -30 });
 
 // --- one per place ---
 const q = of('unique');
@@ -118,14 +118,14 @@ q('gekirin', '龍の逆鱗', 'scale', '#3aa0a8', { openingVuln: 1, thorns: 1 });
 q('sara', '河童の皿', 'cup', '#4a9a5a', { turnBlock: 2 });
 q('kanzashi', '雪女の簪', 'comb', '#8fc4ee', { openingWeak: 2 });
 q('hishaku', '底なしの柄杓', 'cup', '#2a5a7a', { openingPoison: 3 });
-q('bachi', '雷神の撥', 'drum', '#f4c83a', { killMana: 20 });
+q('bachi', '雷神の撥', 'drum', '#f4c83a', { killMana: 20, techStrike: 8 });
 q('onihai', '鬼の大盃', 'cup', '#d0483a', { maxHpPct: 15, armor: -1 });
 q('kitsunemen', '白狐の面', 'mask', '#f4ece4', { startEvade: 1, evadeDraw: 1 });
 q('maekake', '泣き地蔵の前掛け', 'charm', '#d8433c', {}, { deathPct: 100 });
 q('uroko', '人魚の鱗', 'scale', '#e88ac0', { winHealPct: 15 });
 q('tomuraigane', '葬列の鐘', 'bell', '#6a5a80', { openingDoom: 12 });
 q('mari', '座敷童の手毬', 'wheel', '#e85a7a', {}, { incomePct: 12, winGold: 80 });
-q('biwagami', '付喪神の琵琶', 'flute', '#a8683a', { techDraw: 1 });
+q('biwagami', '付喪神の琵琶', 'flute', '#a8683a', { techDraw: 2 });
 q('kakashi', '一本足の案山子', 'statue', '#c8a050', { thirdBlock: 10, startEvade: 1 });
 
 // --- the hoards of the four labyrinths: as strong as a treasure, without its price ---

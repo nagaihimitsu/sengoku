@@ -30,7 +30,7 @@ const ALL: ItemDef[] = [
   { id: 'taimafuda', name: '退魔の札', kind: 'charm', rarity: 'uncommon', effects: [{ type: 'damage', target: 'one', value: 28, when: 'spirit' }] },
   { id: 'naenojufu', name: '萎えの呪符', kind: 'charm', rarity: 'common', effects: [{ type: 'wane', target: 'one', value: 6 }] },
   // ---------- things of war ----------
-  { id: 'aizunotaiko', name: '合図の太鼓', kind: 'war', rarity: 'rare', effects: [{ type: 'freeTech', uses: 2 }] },
+  { id: 'aizunotaiko', name: '合図の太鼓', kind: 'war', rarity: 'rare', effects: [{ type: 'freeTech', uses: 3 }] },
   { id: 'gunbai', name: '黒塗りの軍配', kind: 'war', rarity: 'common', effects: [{ type: 'next', what: 'energy', value: 2 }, { type: 'next', what: 'draw', value: 1 }] },
   { id: 'sakadaru', name: '酒樽', kind: 'war', rarity: 'common', effects: [{ type: 'status', target: 'allies', status: 'power', value: 3 }] },
   { id: 'gunki', name: '軍旗', kind: 'war', rarity: 'uncommon', effects: [{ type: 'block', target: 'allies', value: 10 }, { type: 'next', what: 'block', value: 10 }] },

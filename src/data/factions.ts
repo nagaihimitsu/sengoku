@@ -18,13 +18,13 @@ export const MAJORS: MajorId[] = ['red', 'blue', 'yellow', 'black'];
  * but to a different kind of deck, so the order of conquest is a choice. PROVISIONAL amounts.
  *   red     the drive of the swordsmen     more to spend     for costly cards
  *   blue    the eyes of the ninja          more to choose    for cheap cards and combinations
- *   yellow  the vein of the sorcerers      more mana         for techniques and mana cards
+ *   yellow  the vein of the sorcerers      mana and thunder  for techniques and mana cards
  *   black   the guns of the great castle   a bombardment     against many enemies, whatever the deck
  */
 export interface CapitalBonus { name: string; energy?: number; draw?: number; mana?: number; mods?: Partial<Record<LeaderMod, number>>; text: string }
 export const CAPITAL_BONUS: Record<MajorId, CapitalBonus> = {
   red: { name: '武門の気迫', energy: 1, text: '合ごとの気力+1' },
   blue: { name: '忍びの眼', draw: 2, text: '合ごとに引く札+2枚' },
-  yellow: { name: '霊脈の恵み', mana: 40, text: '合ごとの霊力の回復+40' },
+  yellow: { name: '霊脈の恵み', mana: 40, mods: { techStrike: 12 }, text: '合ごとの霊力の回復+40。固有技を使うたび、敵全体に12ダメージ' },
   black: { name: '天元の大筒', mods: { barrage: 8 }, text: '合の始めに、敵全体へ8の砲撃' },
 };

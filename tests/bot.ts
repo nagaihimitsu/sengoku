@@ -94,9 +94,16 @@ export function outlook(b: BattleState): number {
   v += b.exhausted.length * ashes(b) + b.freeCards * 4;
   for (const c of b.hand) v += (c.bonus ?? 0) * 0.6 + (c.price === 0 ? CARDS[c.id].energy * 3 : 0);
   v += b.items.reduce((n, id) => n + KEEP[ITEMS[id].rarity], 0); // an item in the bag is worth keeping for a harder fight
+  // A technique works once in a battle: it waits until it can do most of what it is able to, unless the battle is nearly over.
+  for (const u of us) if (!u.techUsed) v += 0.6 * promise(u, foes.length, us.length) * Math.min(1, long / 2);
   return v;
 }
 const KEEP = { common: 7, uncommon: 9, rare: 11 };
+/** What a technique can do at its best, in points of damage: every blow landing, every wound there to be healed. */
+const promise = (u: Unit, foes: number, friends: number) => techniqueOf(u).effects.reduce((n, e) => {
+  const many = 'target' in e ? (e.target === 'all' ? foes : e.target === 'allies' ? friends : 1) : 1;
+  return n + (e.type === 'damage' ? e.value * (e.hits ?? 1) * many : e.type === 'heal' ? e.value * many * 0.9 : e.type === 'block' ? e.value * many * 0.7 : e.type === 'status' && e.status === 'regen' ? e.value * many * 1.2 : 5);
+}, 0);
 const foeSpecial = (u: Unit) => foeOf(u.defId).moves.some((m) => m.special);
 /** A battle is plain data all the way down. */
 const clone = (x: unknown): unknown => {

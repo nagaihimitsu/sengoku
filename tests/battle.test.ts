@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from '../src/data/cards';
-import { capitalParams } from '../src/data/config';
+import { PROVISIONAL as P, capitalParams } from '../src/data/config';
 import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
-import { attemptCapture, captureChance, endTurn, leaderMod, playCard, techniqueCost, useTechnique } from '../src/engine/battle';
+import { attemptCapture, captureChance, endTurn, leaderMod, playCard, techniqueCost, techniqueRefusal, useTechnique } from '../src/engine/battle';
 import type { MajorId } from '../src/engine/types';
 import { battle, give, worth } from './helpers';
 
@@ -91,8 +91,23 @@ describe('techniques and leaders', () => {
     const cost = techniqueCost(b, b.units[1]);
     useTechnique(b, 1, 3, r);
     expect([b.mana, b.energy, b.hand.length]).toEqual([100 - cost, 3, 5]);
-    b.mana = cost - 1;
-    expect(useTechnique(b, 1, 3, r)).toBeNull();
+    b.mana = techniqueCost(b, b.units[2]) - 1;
+    expect(techniqueRefusal(b, b.units[2])).toMatch('霊力');
+    expect(useTechnique(b, 2, 3, r)).toBeNull();
+  });
+  it('everybody has their technique once in a battle, however much mana is left and however long it lasts', () => {
+    const { b, r } = battle(); for (const u of b.units) u.hp = u.maxHp = 9999;
+    expect(useTechnique(b, 1, 3, r)).not.toBeNull();
+    for (let i = 0; i < 6; i++) { b.mana = 100; expect(techniqueRefusal(b, b.units[1])).toMatch('一戦に一度'); expect(useTechnique(b, 1, 3, r)).toBeNull(); endTurn(b, r); }
+    b.freeTech = 3; expect(useTechnique(b, 1, 3, r)).toBeNull();
+    b.freeTech = 0; b.mana = 100; expect(useTechnique(b, 0, 3, r)).not.toBeNull(); // the others still have theirs
+    expect(useTechnique(battle().b, 1, 3, r)).not.toBeNull(); // and the next battle starts afresh
+  });
+  it('enemy warriors have theirs once as well', () => {
+    const u = (defId: string) => ({ warriorId: null, defId, level: 1 });
+    const { b, r } = battle({ enemies: ['akane', 'tsubame', 'isogai'].map(u) }); for (const x of b.units) x.hp = x.maxHp = 9999;
+    const used: number[] = []; for (let i = 0; i < 4 * P.enemyTechniqueAfter + 6; i++) for (const e of endTurn(b, r)!) if (e.type === 'technique') used.push(e.from!);
+    expect(used.sort()).toEqual([3, 4, 5]);
   });
   it('only the leader’s leader skill is active', () => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 1 });

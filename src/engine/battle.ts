@@ -149,9 +149,13 @@ export function itemRefusal(b: BattleState, id: string): string | null {
   const why = effects.filter((e) => e.type !== 'loseHp').map((e) => idle(b, e));
   return why.every(Boolean) ? why[0] : null;
 }
-export function canUseTechnique(b: BattleState, u: Unit): boolean {
-  return free(b) && u.side === 'ally' && u.state === 'up' && u.status.stun === 0 && b.mana >= techniqueCost(b, u);
+/** Why somebody cannot use their technique now, in words for the player; null when they can. Everybody has it once in a battle. */
+export function techniqueRefusal(b: BattleState, u: Unit): string | null {
+  if (u.techUsed) return '固有技は一戦に一度だけ。もう使った';
+  if (u.status.stun > 0) return '気絶している';
+  return b.mana < techniqueCost(b, u) ? '霊力が足りない' : null;
 }
+export const canUseTechnique = (b: BattleState, u: Unit): boolean => free(b) && u.side === 'ally' && u.state === 'up' && !techniqueRefusal(b, u);
 export function canCapture(b: BattleState, u: Unit): boolean {
   return free(b) && u.side === 'enemy' && u.state === 'up' && u.capturable && !b.captureUsed && captureChance(u.hp) > 0;
 }
@@ -845,6 +849,7 @@ class Runner {
   }
   technique(u: Unit, target: Unit | null) {
     const t = techniqueOf(u);
+    u.techUsed = true;
     this.emit({ type: 'technique', from: u.index, text: t.name });
     this.art = t.name;
     for (const e of t.effects) {
@@ -895,7 +900,7 @@ class Runner {
       const foe = habits(u);
       const prey = this.b.attacker !== 'heaven' ? allies.find((a) => a.capturable && captureChance(a.hp) > 0) : undefined;
       const target = pick(this.rng, allies).index;
-      if (!foe.own && u.charge >= P.enemyTechniqueEvery && !u.status.seal) u.intent = { type: 'technique', target };
+      if (!foe.own && !u.techUsed && u.charge >= P.enemyTechniqueAfter && !u.status.seal) u.intent = { type: 'technique', target };
       else if (prey && chance(this.rng, P.enemyCaptureChance)) u.intent = { type: 'capture', target: prey.index };
       else {
         const move = foe.pattern[u.step % foe.pattern.length];
@@ -907,7 +912,7 @@ class Runner {
     const b = this.b;
     b.turn++;
     b.captureUsed = false;
-    b.count.attacks = b.count.skills = b.count.bigs = b.count.turnCards = b.count.discarded = 0; b.count.emptied = b.count.tech = b.count.shuffled = b.count.tenth = false;
+    b.count.attacks = b.count.skills = b.count.bigs = b.count.turnCards = b.count.discarded = 0; b.count.emptied = b.count.shuffled = b.count.tenth = false;
     if (b.turn > 1) { this.clearBlock('ally'); this.addMana(b.manaRegen + this.mod('manaRegen') + b.next.mana); }
     for (const u of alive(b, 'ally')) { u.status.mist = 0; if (!this.mod('riposteKeep')) u.status.riposte = 0; }
     b.energy = Math.max(0, b.energyPerTurn + this.mod('turnEnergy') + (b.turn === 1 ? this.mod('startEnergy') : 0) + b.next.energy);
@@ -1055,7 +1060,7 @@ const KINDS = Object.keys(SHIKI) as Shiki[];
 export const freshArts = (): Pick<BattleState, 'crit' | 'kenki' | 'shiki' | 'echo' | 'freeTech' | 'choice' | 'playing' | 'gold' | 'afflicted' | 'next' | 'count' | 'ammo' | 'powder' | 'cannons' | 'stage' | 'fallen' | 'items' | 'using' | 'freeCards'> => ({
   items: [], using: null, freeCards: 0,
   crit: 0, kenki: 0, shiki: [], ammo: 0, powder: 0, cannons: [], stage: 1, fallen: [], echo: { any: 0, attack: 0, skill: 0 }, freeTech: 0, choice: null, playing: null, gold: 0, afflicted: [], next: { energy: 0, draw: 0, block: 0, mana: 0, tax: 0 },
-  count: { attacks: 0, skills: 0, bigs: 0, cards: 0, turnCards: 0, discarded: 0, shots: 0, reloaded: false, wounded: false, firstAttack: false, emptied: false, tech: false, shuffled: false, tenth: false, secondWind: 0 },
+  count: { attacks: 0, skills: 0, bigs: 0, cards: 0, turnCards: 0, discarded: 0, shots: 0, reloaded: false, wounded: false, firstAttack: false, emptied: false, shuffled: false, tenth: false, secondWind: 0 },
 });
 /** Harm that comes by itself, whatever is going on when it takes effect. */
 const SLOW: Partial<Record<BattleEvent['type'], string>> = { poison: '毒', doom: '死相', trap: '罠', shiki: '式神', beat: '威圧' };
@@ -1207,9 +1212,7 @@ export function useTechnique(b: BattleState, index: number, target: number | nul
     r.blockAll(r.mod('techBlock'));
     r.sting('enemy', r.mod('techStrike'));
   }
-  if (b.phase === 'player') {
-    if (!b.count.tech) { b.count.tech = true; b.energy += r.mod('techEnergy'); r.draw(r.mod('techDraw')); }
-  }
+  if (b.phase === 'player') { b.energy += r.mod('techEnergy'); r.draw(r.mod('techDraw')); }
   return r.events;
 }
 

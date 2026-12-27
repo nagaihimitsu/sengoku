@@ -57,9 +57,9 @@ export const FORTIFIED = { from: 2, to: 30 };
  */
 export interface LordDef { level: number; /** this many times the HP of their level */ bulk: number; /** later forms they can take */ forms: number; /** the stage the two beside them are from */ guard: Stage; /** block for each of the three at the start */ fort: number }
 export const LORDS: LordDef[] = [
-  { level: 8, bulk: 3.8, forms: 2, guard: 2, fort: 44 },
-  { level: 10, bulk: 4.4, forms: 3, guard: 3, fort: 46 },
-  { level: 10, bulk: 8, forms: 3, guard: 4, fort: 62 },
+  { level: 6, bulk: 2.9, forms: 2, guard: 2, fort: 32 },
+  { level: 8, bulk: 3.35, forms: 3, guard: 3, fort: 34 },
+  { level: 8, bulk: 6, forms: 3, guard: 4, fort: 46 },
 ];
 
 export const stageAt = (progress: number): StageDef => [...STAGES].reverse().find((x) => progress >= x.from) ?? STAGES[0];

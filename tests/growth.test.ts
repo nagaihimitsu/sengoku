@@ -145,7 +145,7 @@ describe('traits in battle', () => {
   it('a grown technique does more, or costs less', () => {
     const at = (id: string, level: number) => { const { b, r } = battle({ allies: party([id, level], 'isogai', 'shizuku') }); return { b, r, cost: techniqueCost(b, b.units[0]) }; };
     expect(at('raizan', 6).cost - at('raizan', 7).cost).toBeGreaterThanOrEqual(10);
-    const x = at('kaidou', 7), y = at('kaidou', 6); useTechnique(x.b, 0, 3, x.r); useTechnique(y.b, 0, 3, y.r); expect([x.b.units[5].status.weak, y.b.units[5].status.weak]).toEqual([1, 0]);
+    const x = at('kaidou', 7), y = at('kaidou', 6); useTechnique(x.b, 0, 3, x.r); useTechnique(y.b, 0, 3, y.r); expect([x.b.units[5].status.weak, y.b.units[5].status.weak]).toEqual([2, 0]);
   });
 });
 

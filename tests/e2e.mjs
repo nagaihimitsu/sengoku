@@ -70,6 +70,8 @@ async function run(name, viewport, touch) {
   if (touch) { assert(await page.locator('.peek .ptext').count() === 1, `${name}: a touched technique is explained before it is used`); await shot('5e-tech'); assert((await page.locator('.manabox').textContent()).includes('100/'), `${name}: the first touch spends nothing`); }
   await use(); await idle();
   assert(!(await page.locator('.manabox').textContent()).includes('100/'), `${name}: tapping a warrior spends mana`);
+  assert((await page.locator('.unit.ally .techbtn').first().textContent()).includes('済'), `${name}: a technique that has been used says so`);
+  if (touch) { await page.locator('.unit.ally .techbtn').first().tap({ force: true }); assert((await page.locator('.peek').textContent()).includes('もう使った'), `${name}: and tells why it cannot be used again`); await shot('5f-used'); }
   if (touch) await fingers();
 
   const over = async () => await page.locator('.modal h2').count() > 0 && !await page.locator('.choices.ask').count();
@@ -459,7 +461,7 @@ async function depths(name, viewport, touch) {
 
   const w = G.newGame('blue', 7); w.stageSeen = 1; Object.assign(w, { phase: 'defenseSelect', built: { aomine: 1 }, pending: { attacker: 'red', territory: 'aomine', party: G.roster(w, 'red').slice(0, 3).map((x) => x.id) } });
   await open(w); const helpers = await page.locator('.modal .wrow').count(), near = G.reinforcements(w, 'aomine').length;
-  assert(helpers === near && await page.locator('.neighbours .help').count() === near && (await page.locator('.modal>.body').textContent()).includes('防壁10'), `${name}: only the neighbours can come to a defence, and it shows where they stand`); await wide('a defence'); await shot('60-defence');
+  assert(helpers === near && await page.locator('.neighbours .help').count() === near && (await page.locator('.modal>.body').textContent()).includes('防壁16'), `${name}: only the neighbours can come to a defence, and it shows where they stand`); await wide('a defence'); await shot('60-defence');
   await btn('守りの戦を始める').click(); await page.locator('.hc').first().waitFor(); assert((await page.locator('.unit.ally.leader, .unit.ally').first().textContent()).includes('海堂'), `${name}: whoever is stationed there leads`);
   assert(!errors.length, `${name}: no runtime errors below ground ${errors.join(' | ')}`);
   await ctx.close();
