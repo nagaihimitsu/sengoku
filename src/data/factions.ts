@@ -23,8 +23,8 @@ export const MAJORS: MajorId[] = ['red', 'blue', 'yellow', 'black'];
  */
 export interface CapitalBonus { name: string; energy?: number; draw?: number; mana?: number; mods?: Partial<Record<LeaderMod, number>>; text: string }
 export const CAPITAL_BONUS: Record<MajorId, CapitalBonus> = {
-  red: { name: '武門の気迫', energy: 1, text: '毎ターンの気力+1' },
-  blue: { name: '忍びの眼', draw: 2, text: '毎ターン引く札+2枚' },
-  yellow: { name: '霊脈の恵み', mana: 40, text: '毎ターンの霊力の回復+40' },
-  black: { name: '天元の大筒', mods: { barrage: 8 }, text: '毎ターンの始めに、敵全体へ8の砲撃' },
+  red: { name: '武門の気迫', energy: 1, text: '合ごとの気力+1' },
+  blue: { name: '忍びの眼', draw: 2, text: '合ごとに引く札+2枚' },
+  yellow: { name: '霊脈の恵み', mana: 40, text: '合ごとの霊力の回復+40' },
+  black: { name: '天元の大筒', mods: { barrage: 8 }, text: '合の始めに、敵全体へ8の砲撃' },
 };

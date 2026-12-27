@@ -35,7 +35,7 @@ export function useMuster(g: GameState, list: WarriorState[], start: Show = 'all
   const some = count('free') > 0 && count('free') < list.length;
   const bar = (
     <div class="sortbar">
-      {some && <div class="shows">{([['all', '全員'], ['free', '待機'], ['defense', '守備'], ['admin', '内政']] as Array<[Show, string]>).filter(([s]) => s === 'all' || count(s)).map(([s, name]) => <button type="button" key={s} class={now === s ? 'on' : ''} aria-pressed={now === s} onClick={() => { sfx('click'); setShow(s); }}>{name}<b>{count(s)}</b></button>)}</div>}
+      {some && <div class="shows">{([['all', '全員'], ['free', '役目なし'], ['defense', '守備'], ['admin', '内政']] as Array<[Show, string]>).filter(([s]) => s === 'all' || count(s)).map(([s, name]) => <button type="button" key={s} class={now === s ? 'on' : ''} aria-pressed={now === s} onClick={() => { sfx('click'); setShow(s); }}>{name}<b>{count(s)}</b></button>)}</div>}
       <label class="sorter"><span>並べ方</span><select value={key} onChange={(e) => set({ sort: (e.target as HTMLSelectElement).value })}>{Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.name}</option>)}</select></label>
       <button type="button" class="turn" aria-label={settings.sortBack ? '逆順をやめる' : '逆順にする'} aria-pressed={settings.sortBack} title="逆順" onClick={() => set({ sortBack: !settings.sortBack })}><Icon n="up" class={settings.sortBack ? '' : 'down'} /></button>
     </div>

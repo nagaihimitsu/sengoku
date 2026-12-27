@@ -73,7 +73,7 @@ describe('three deployments', () => {
     expect(G.deserialize(G.serialize(s))).toEqual(s);
     const old = JSON.parse(G.serialize(s)), gone = Object.values(old.warriors as Record<string, WarriorState>).find((x) => x.territory === FIELD)!;
     old.version = 11; gone.territory = null; old.posts = { [gone.id]: FIELD }; for (const x of Object.values(old.warriors) as Array<Partial<WarriorState>>) delete x.role;
-    old.warriors[w.id].territory = null; old.result = { returned: [], vacated: [] };
+    old.warriors[w.id].territory = null; old.result = { returned: [], vacated: [], exp: [], dead: [], captured: [], lostCaptured: [], cards: [], curses: [], relics: [], items: [] };
     const n = G.deserialize(JSON.stringify(old))!;
     expect([n.version, G.guardOf(n, FIELD)?.id, G.guardOf(n, SEAT)?.defId, 'posts' in n, n.result!.admins]).toEqual([G.SAVE_VERSION, gone.id, 'kaidou', false, []]);
     expect(Object.values(n.warriors).every((x) => x.role === 'defense')).toBe(true);

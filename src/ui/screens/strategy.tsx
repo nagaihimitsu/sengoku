@@ -25,7 +25,7 @@ import { Codex } from './codex';
 import { Realm, Chronicle } from './realm';
 import { Finale, Summons } from './finale';
 import { Help } from './help';
-import { nextMilestone } from './levelup';
+import { nextRises } from './levelup';
 import { DescendModal } from './labyrinth';
 import { AssignModal, Defense, GovernModal, PartyModal, SiteFight } from './party';
 import { AutoPost } from './posting';
@@ -46,7 +46,7 @@ export function Strategy({ g }: { g: GameState }) {
   const [report, setReport] = useState<G.AiReport | null>(null), [toast, setToast] = useState('');
   const [who, setWho] = useState<string | null>(null);
   const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [aside, setAside] = useState(false), [calling, setCalling] = useState(false);
-  const rising = !!nextMilestone(g);
+  const rising = !!nextRises(g);
 
   useEffect(() => { // rival factions act one after another, with a pause so the player can follow
     if (g.phase !== 'ai' || rising) return;
@@ -85,7 +85,7 @@ export function Strategy({ g }: { g: GameState }) {
   const close = () => setPage(null);
   const endTurn = () => { setPage(null); setExtra(null); setSel(null); setReport(null); sfx('drum'); G.endPlayerTurn(g); commit(); };
   const askEnd = () => (G.guardOf(g, FACTIONS[g.player].capital!) ? endTurn() : setExtra('endwarn'));
-  const forks = G.roster(g, g.player).filter(mustChoose).length, idle = G.reserves(g, g.player).length;
+  const forks = G.roster(g, g.player).filter(mustChoose).length, idle = G.reserves(g, g.player).filter((w) => G.dutyOf(g, w) === 'ready').length;
   return (
     <main class="strategy" style={{ '--c': FACTIONS[g.player].color, '--d': FACTIONS[g.player].dark }}>
       <TopBar g={g} open={page} onRealm={() => turnTo('realm')} onStage={() => turnTo('stage')} onActs={() => setExtra('acts')} />
@@ -122,7 +122,7 @@ export function Strategy({ g }: { g: GameState }) {
       {extra === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
       {assignFor && (assignFor.role === 'admin' ? <GovernModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} /> : <AssignModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} />)}
       {attack && mine && <PartyModal key={attack} g={g} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.sortiePool(g)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
-        extra={<><Walls g={g} t={attack} /><LordNote g={g} t={attack} /></>} note={`出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
+        extra={<><Walls g={g} t={attack} /><LordNote g={g} t={attack} /></>} rules="出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。" note={`${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
       {down && mine && <DescendModal g={g} t={down} onClose={() => setDown(null)} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
       {last && !rising && !aside && g.finale && <Finale g={g} onAside={() => { setPage(null); setAside(true); }} />}

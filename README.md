@@ -62,6 +62,8 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
 
 Progress autosaves in the browser; 設定 has a separate manual save, and 書き出し・読み込み takes a campaign out as a file or as text and brings it in again, on another device too. The title screen can bring one in as well.
 
+**A campaign is not lost by accident.** Starting over, or going back to an older record, asks first unless the campaign is also written down as it stands. If the browser does not keep the autosave, the player is told once and 設定 goes on saying so. A save that cannot be read is put aside under a name of its own instead of being written over, and can be taken out as text. If a screen ever fails to draw, 画面を描けなかった leads back to the title with the campaign untouched.
+
 ## Structure
 
 | Path | Purpose |
@@ -81,6 +83,7 @@ Progress autosaves in the browser; 設定 has a separate manual save, and 書き
 | `src/data/dungeons/` | The four labyrinths, one file each: floors, groups, traps, events, lord. `tale-kit.ts` has the words their stories are written with |
 | `src/engine/shop.ts` | The travelling merchant: arrival, stock, prices, card removal |
 | `src/engine/legacy.ts` | The formulas of older saves, used only to upgrade them |
+| `src/engine/integrity.ts` | Whether a save that was read can be shown and played on: known ids, complete lists, and a scene for the phase it stopped in |
 | `src/engine/archive.ts` | A campaign as a piece of text (`TENKA1.` and compressed JSON), and back; whatever cannot be read is turned down |
 | `src/data/recruits.ts` | When each ordinary person can be hired: the kinds of land and a table of conditions |
 | `src/data/growth.ts` | What each warrior gains with their level: traits, paths, technique, last ability |
@@ -250,6 +253,7 @@ Stories, merchant and recruiting are separate systems that share only gold, card
 - **Recruiting** (`strategy.ts`, `data/recruits.ts`): see below. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
 
 - **Wounds** (`WarriorState.hp`): stored on the warrior's own scale. Battles change the maximum (leader skills, relics, doubled enemy HP), so the share is converted on the way in (`hpIntoBattle`) and out (`hpAfterBattle`). `recover` runs once, when a full turn ends. `unitPower` scales with current HP, so the AI rests its wounded too.
+- **Words**: ターン is a round of the nations, 合 a round of a battle and 番 one side's half of it. The forms of a lord are 形相; 構え is only a kind of card. 待機 is a warrior free to march, 役目なし the filter for everybody without a post, wounded and unpaid ones included.
 - **The scroll** (`GameState.annals`, `deeds`): the engine notes events with the turn, the place, the people and the last blow; `scenesOf` puts them into words. A finished campaign is rolled up into a small record of its own (`Scroll`), so the shelf survives changes to the save format. It holds the newest twenty.
 
 Saves from version 3 on are upgraded on load (the present version is 20); restless land, ambitions, marks and keepsakes of version 19 and before are dropped; a campaign from before the scroll begins it with the seats already taken; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school, and cards that have since been taken out are exchanged for their heirs (`HEIRS`).
@@ -264,7 +268,7 @@ Saves from version 3 on are upgraded on load (the present version is 20); restle
 
 ### Recruiting and the thirty places
 
-Ordinary people are marked `recruit` in `warriors.ts`; `home` ties them to a nation, and `recruitsOf` leaves out those of the rivals and all spirits. They cannot be captured. The price is computed from the abilities they join with. Whether somebody is available is derived from the roster and the land each time it is asked, so a death, a farewell or a lost territory needs no bookkeeping and saves hold nothing about it.
+Ordinary people are marked `recruit` in `warriors.ts`; `home` ties them to a nation, and `recruitsOf` leaves out those of the rivals and all spirits. They cannot be captured. The price is computed from the abilities they join with. Whether somebody is available is derived from the roster and the land each time it is asked, so a death, a farewell or a lost territory needs no bookkeeping and saves hold nothing about it. Hiring works in the middle of a battle too; it is paid from what is at hand there (`goldAtHand`), so the same gold is never spent on a hire and on a card.
 
 **Conditions** are one table, `RECRUIT_RULES`, and are checked in one place, `handOpen`. Each line names the kind of land somebody comes from and the ways to win them; any one way will do, and everything in it has to be met:
 
@@ -308,7 +312,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | --- | --- |
 | Lords | Their level, HP, forms, bodyguards and block (`LORDS`), and that their wounds never heal while they hold the seat |
 | 配置のおまかせ | The order of needs is in `posting.ts` |
-| Salaries that cannot be paid | Income comes first and there are no debts. If it is still not enough, the best paid go without until the rest can be paid (`goWithout`). They keep their posts but refuse to march for that turn, below ground as well; the last battle is not about money |
+| Salaries that cannot be paid | Income comes first and there are no debts. If it is still not enough, the best paid go without until the rest can be paid (`goWithout`). They keep their posts but refuse to march for that turn, below ground as well; the last battle is not about money: nobody refuses, and nothing is reported |
 | Giving up without a fight | From 8 places on (`yieldLand`), and one group a turn for every 8; the best three who are free have to be 1.5 times as strong (`yieldOdds`) |
 | Death | A warrior reduced to 0 HP has a 12% chance to die for good, otherwise survives with 1 HP |
 | Captured warriors | Serve the captor; recapturing your own restores them. Applied only if the captor's side wins |

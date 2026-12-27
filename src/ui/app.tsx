@@ -1,4 +1,5 @@
-import { useEffect } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { pieceFor } from '../data/music';
 import { BattleScreen } from './battle';
 import { music } from './bgm';
@@ -6,21 +7,23 @@ import { Gained } from './gained';
 import { Guide } from './guide';
 import { mustPart, overladen } from '../engine/strategy';
 import { Overladen } from './items';
+import { Btn } from './kit';
 import { Overfull } from './parting';
+import { Archive, Unsaved } from './screens/archive';
 import { Labyrinth } from './screens/labyrinth';
-import { LevelUp, nextMilestone } from './screens/levelup';
+import { LevelUp, nextRises, Rises } from './screens/levelup';
 import { Recruit } from './screens/recruit';
 import { Strategy } from './screens/strategy';
 import { Ending } from './screens/scroll';
 import { Title } from './screens/title';
-import { recruiting, useGame } from './store';
+import { keeping, recruiting, store, toTitle, useGame } from './store';
 
 export function App() {
   const g = useGame(), piece = pieceFor(g);
   useEffect(() => music(piece), [piece]);
   if (!g) return <Title />;
   if (g.phase === 'gameover' || g.phase === 'victory') return <Ending g={g} />;
-  const rise = nextMilestone(g);
+  const rise = nextRises(g);
   return (
     <>
       {g.phase === 'battle' ? <BattleScreen g={g} key="battle" /> : g.dungeon ? <Labyrinth g={g} key="deep" /> : <Strategy g={g} key="map" />}
@@ -29,7 +32,25 @@ export function App() {
       <Guide g={g} />
       {!rise && g.phase !== 'result' && mustPart(g) && <Overfull g={g} />}
       {!rise && !mustPart(g) && overladen(g) && <Overladen key={g.items.length} g={g} />}
-      {rise && <LevelUp key={`${rise.warriorId}${rise.to}`} g={g} m={rise} />}
+      {rise && (rise.length > 1 ? <Rises key={rise.map((m) => m.warriorId + m.to).join()} g={g} ms={rise} /> : <LevelUp key={`${rise[0].warriorId}${rise[0].to}`} g={g} m={rise[0]} />)}
+      {keeping.failing && !keeping.told && <Unsaved g={g} />}
     </>
   );
+}
+
+/** What is left when a screen could not be drawn: a way out, and the campaign to take along. */
+function Broken({ onBack }: { onBack: () => void }) {
+  const [out, setOut] = useState(false), g = store.game;
+  return (
+    <main class="broken">
+      <h1>画面を描けなかった</h1>
+      <p>旅路はそのままになっている。題字に戻り、「続きから」で開き直してほしい。{g && 'それでも直らなければ、書き出しておけば、後で読み込める。'}</p>
+      <div class="menu"><Btn kind="primary" icon="exit" onClick={onBack}>題字に戻る</Btn>{g && <Btn icon="log" snd="open" onClick={() => setOut(true)}>旅路を書き出す</Btn>}</div>
+      {out && g && <Archive g={g} onClose={() => setOut(false)} />}
+    </main>
+  );
+}
+export function Safe({ children }: { children: ComponentChildren }) {
+  const [error, reset] = useErrorBoundary((e) => console.error(e));
+  return error ? <Broken onBack={() => { toTitle(); reset(); }} /> : <>{children}</>;
 }

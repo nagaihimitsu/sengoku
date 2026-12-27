@@ -163,7 +163,9 @@ export interface AiReport { faction: FactionId | null; text: string; territory: 
 interface Plan { target: string; party: WarriorState[] }
 /** The three who would march now. The badly wounded stay behind. */
 const fieldParty = (s: GameState, f: FactionId) => reserves(s, f).filter((w) => hpShare(w) >= P.fitToMarch).sort(byStrength).slice(0, CONFIRMED.partySize);
-const siegeOpen = (s: GameState, t: string) => s.owner[t] !== s.player || !guardOf(s, t) || (!s.respite && s.sieges < stageOf(s).sieges + Math.floor(territoriesOf(s, s.player).length / P.landPerSiege)); // a wide realm is open to attack at more than one point
+/** How often the rivals together may attack guarded places of the player in one turn: a wide realm is open at more than one point. */
+export const siegesAllowed = (s: GameState) => stageOf(s).sieges + Math.floor(territoriesOf(s, s.player).length / P.landPerSiege);
+const siegeOpen = (s: GameState, t: string) => s.owner[t] !== s.player || !guardOf(s, t) || (!s.respite && s.sieges < siegesAllowed(s));
 /** Scores every place next door by the chance to win it and what it is worth; the longer a rival has sat still, the more it dares. */
 export function planMajor(s: GameState, f: MajorId): Plan | null {
   const st = stageOf(s), idle = s.idle[f] ?? 0;

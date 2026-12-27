@@ -15,7 +15,7 @@ import { Sprite } from './warriors';
 export function Stars({ g }: { g: GameState }) {
   const l = [...g.stars].sort((a, b) => Number(!!a.out) - Number(!!b.out));
   return <><div class="starlist">{l.map((x) => <span key={x.site + x.turn} class={x.out ? 'out' : ''}><Icon n="omen" />{TERRITORIES[x.site].name}{x.out ? '：消した' : ''}</span>)}</div>
-    <p class="note">{G.burning(g).length ? `天兵の居座る地を攻め落とすと、星は消える。残した星1つにつき、最後に降りてくる天魔の構えが一つ増え、HPも${Math.round(P.starBulk * 100)}%増える。` : '燃えている星はない。'}</p></>;
+    <p class="note">{G.burning(g).length ? `天兵の居座る地を攻め落とすと、星は消える。残した星1つにつき、最後に降りてくる天魔の形相が一つ増え、HPも${Math.round(P.starBulk * 100)}%増える。` : '燃えている星はない。'}</p></>;
 }
 /** Beside a head on the map. */
 export const HeavenSigns = ({ g, t }: { g: GameState; t: string }) => (G.starAt(g, t) ? <i class="starsign"><Icon n="omen" /></i> : null);

@@ -16,7 +16,7 @@ import { chestUrl, sceneUrl, stairsUrl } from '../art';
 import { CardChoice, CardFace } from '../cards';
 import type { IconName } from '../icons';
 import { ItemIcon, ItemLine } from '../items';
-import { Btn, Head, Icon, Modal, RecruitButton, shortName } from '../kit';
+import { Btn, Head, Icon, Modal, RecruitButton, shortName, useSeen } from '../kit';
 import { RelicIcon, RelicLine } from '../relics';
 import { SoundSwitches } from './settings';
 import { calm } from '../settings';
@@ -89,17 +89,17 @@ function HowTo({ onClose }: { onClose: () => void }) {
 }
 /** One thing out of a chest, or out of the hoard of the lord. */
 function Loot({ g, d }: { g: GameState; d: DungeonDef }) {
-  const l = D.lootNow(g)!, hoard = g.dungeon!.stage === 'spoils', [pick, setPick] = useState<{ kind: 'item' | 'relic' | 'card'; id: string } | null>(null), bag = useBelongings(g);
+  const l = D.lootNow(g)!, hoard = g.dungeon!.stage === 'spoils', [pick, setPick] = useState<{ kind: 'item' | 'relic' | 'card'; id: string } | null>(null), bag = useBelongings(g), cards = useSeen();
   const is = (kind: string, id: string) => pick?.kind === kind && pick.id === id, line = (kind: 'item' | 'relic', id: string) => <button type="button" class={`ware ${is(kind, id) ? 'on' : ''}`} aria-pressed={is(kind, id)} onClick={() => { sfx('click'); setPick(is(kind, id) ? null : { kind, id }); }}>{kind === 'item' ? <ItemLine id={id} /> : <RelicLine id={id} />}</button>;
   const name = pick && (pick.kind === 'item' ? ITEMS[pick.id].name : pick.kind === 'card' ? CARDS[pick.id].name : '家宝');
   const take = () => { const p = pick!; if (!D.takeLoot(g, p.kind, p.id)) return; commit(); gained(p.kind, p.id); };
   return (<>
-    <Modal title={hoard ? `「${d.name}」の主の宝` : '宝箱が開いた'} wide kind={`spoils won ${hoard ? 'hoard' : ''}`} foot={<Btn kind="primary" snd="stamp" disabled={!pick} onClick={take}>{pick ? `${name}を持ち帰る` : '一つ選べ'}</Btn>}>
-      {hoard ? <><div class="scene" style={{ backgroundImage: `url("${sceneUrl(d.terrain)}")` }}><Sprite id={d.boss.foes[0]} size={170} flip /><span class="stamp">討伐</span></div><p class="story">{d.boss.fall}</p></> : <div class="opened"><img src={chestUrl(WARRIORS[d.mimic.foes[0]].sprite, true)} width={112} height={118} alt="" /><p class="story">持ち帰れるのは、<b>この中の一つだけ</b>だ。</p></div>}
-      {bag.buttons}
+    <Modal title={hoard ? `「${d.name}」の主の宝` : '宝箱が開いた'} wide kind={`spoils won ${hoard ? 'hoard' : ''}`} foot={l.cards.length > 0 && !cards.seen ? <Btn kind="primary" icon="deck" snd="open" onClick={cards.show}>{hoard ? '極みの札を見る' : '稀な札を見る'}</Btn> : <Btn kind="primary" snd="stamp" disabled={!pick} onClick={take}>{pick ? `${name}を持ち帰る` : '一つ選べ'}</Btn>}>
+      {hoard ? <><div class="scene low" style={{ backgroundImage: `url("${sceneUrl(d.terrain)}")` }}><Sprite id={d.boss.foes[0]} size={170} flip /><span class="stamp">討伐</span></div><p class="story">{d.boss.fall}</p></> : <div class="opened"><img src={chestUrl(WARRIORS[d.mimic.foes[0]].sprite, true)} width={76} height={80} alt="" /><p class="story">持ち帰れるのは、<b>この中の一つだけ</b>だ。</p></div>}
       {!hoard && <><Head icon="bag">道具</Head><div class="treasures">{l.item && line('item', l.item)}</div></>}
       <Head icon="star" note={hoard ? 'ここでしか手に入らない' : undefined}>{hoard ? '迷宮の宝' : '並の家宝'}</Head><div class="treasures">{l.relic ? line('relic', l.relic) : <p class="note">持っていない並の家宝は、もう残っていない。</p>}</div>
-      {l.cards.length > 0 && <><Head icon="deck" note={`${l.cards.length}枚から1枚`}>{hoard ? '極みの札' : '稀な札'}</Head><CardChoice ids={l.cards} value={pick?.kind === 'card' ? pick.id : null} onPick={(id) => setPick({ kind: 'card', id })} /></>}
+      {l.cards.length > 0 && <><Head icon="deck" note={`${l.cards.length}枚から1枚`}>{hoard ? '極みの札' : '稀な札'}</Head><div ref={cards.ref}><CardChoice ids={l.cards} value={pick?.kind === 'card' ? pick.id : null} onPick={(id) => setPick({ kind: 'card', id })} /></div></>}
+      {bag.buttons}
     </Modal>{bag.sheet}
   </>);
 }

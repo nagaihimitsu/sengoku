@@ -1,4 +1,5 @@
 import { ARRIVALS, EDGE, FORTS, LINEAGES, MUSTER, nextStage, STAGES, type StageDef } from '../../data/campaign';
+import { PROVISIONAL as P } from '../../data/config';
 import { CAPITAL_BONUS, FACTIONS, MAJORS } from '../../data/factions';
 import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
@@ -36,13 +37,13 @@ function Forces({ g, st }: { g: GameState; st: StageDef }) {
 }
 /** Told once, when a stage begins. */
 export function StageNews({ g }: { g: GameState }) {
-  const st = G.stageOf(g);
+  const st = G.stageOf(g), faces = MAJORS.filter((f) => f !== g.player && !g.eliminated.includes(f)).map((f) => kinds(f, st.id)[0]).filter(Boolean);
   return (
     <Modal title="戦局が動いた" wide kind={`news st${st.id}`} foot={<Btn kind="primary" snd="stamp" onClick={() => { G.seeStage(g); commit(); }}>心得た</Btn>}>
       <div class="stagehead"><b>{NUMERAL[st.id]}</b><h3>{st.name}</h3><p>{st.text}</p></div>
-      <Forces g={g} st={st} />
+      {faces.length > 0 && <div class="row3 newfaces">{faces.map((id) => <figure key={id}><Sprite id={id} size={72} flip /><figcaption>{WARRIORS[id].name}</figcaption></figure>)}</div>}
       <ul class="signs">{st.signs.map((x) => <li key={x}>{x}</li>)}</ul>
-      <p class="note">すべてが一度に変わるわけではない。武将は少しずつ参陣し、兵も妖も順に入れ替わっていく。詳しくは画面の上の「{st.name}」から見られる。</p>
+      <p class="note">少しずつ入れ替わっていく。詳しくは、画面の上の「{st.name}」から。</p>
     </Modal>
   );
 }
@@ -61,7 +62,7 @@ export function StageWindow({ g, onClose }: { g: GameState; onClose: () => void 
       <ul class="effects">
         <li><b>参陣する武将</b>1国につき{now.generals}人まで</li>
         <li><b>兵の補充</b>1国につき毎ターン{now.levy}人まで。人が尽きた国はさらに集める</li>
-        <li><b>自国への攻撃</b>守将のいる領地が攻められるのは、敵国すべてを合わせて1ターンに{now.sieges}回まで{now.respite > 0 && `。攻められた次のターンは攻めてこない`}</li>
+        <li><b>自国への攻撃</b>守将のいる領地が攻められるのは、敵国すべてを合わせて、いまは1ターンに{G.siegesAllowed(g)}回まで。自国の領地が{P.landPerSiege}か所増えるごとに1回増える{now.respite > 0 && '。攻められた次のターンは攻めてこない'}</li>
         <li><b>敵地の備え</b>攻めた時、守る三人は防壁を持って戦を始める。城{FORTS.castle[now.id - 1]}、名所{FORTS.landmark[now.id - 1]}。ふつうの領地は無防備だが、日が経つと砦（{FORTS.circle[now.id - 1]}）が築かれていく</li>
         <li><b>敵の大名</b>本拠の大名の強さは、戦局が進んでも変わらない。変わるのは、敵国の本拠を落とした時だけ</li>
         {rivals.filter((f) => EDGE[f]).map((f) => <li key={f}><b>{FACTIONS[f].name}</b>天下の真ん中に大城を構える大国。ほかの国より兵が多く、Lvも{EDGE[f]!.level}高い。大名と側近も一段強い</li>)}

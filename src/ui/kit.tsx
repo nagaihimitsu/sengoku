@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FACTIONS } from '../data/factions';
 import { mustPart, recruitOpen } from '../engine/strategy';
 import type { FactionId } from '../engine/types';
+import { guide } from './guide-state';
 import { ICONS, type IconName } from './icons';
 import { calm } from './settings';
 import { sfx, type Sfx } from './sfx';
@@ -47,22 +48,38 @@ export function RecruitButton() {
 }
 /**
  * A window over the present screen. `page` turns it into one of the main sections: it fills the space between the
- * resources above and the navigation below, both of which stay in reach.
+ * resources above and the navigation below, both of which stay in reach. `rules` are what a player has to read once and not every time:
+ * they wait behind a question mark, open while somebody is led through their first turns or where `ruled` says that they matter right now.
  */
-export function Modal({ title, children, onClose, foot, wide, page, kind = '', sub }: { title: string; children: ComponentChildren; onClose?: () => void; foot?: ComponentChildren; wide?: boolean; page?: boolean; kind?: string; sub?: ComponentChildren }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function Modal({ title, children, onClose, foot, wide, page, kind = '', sub, rules, ruled }: { title: string; rules?: ComponentChildren; ruled?: boolean; children: ComponentChildren; onClose?: () => void; foot?: ComponentChildren; wide?: boolean; page?: boolean; kind?: string; sub?: ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null), [told, tell] = useState(guide.on || !!ruled);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
   const close = onClose && (() => { sfx('close'); onClose(); });
   return (
     <div class={`veil ${page ? 'page' : ''} ${kind}`} onClick={(e) => { if (e.target === e.currentTarget) close?.(); }}>
       <div class={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal={!page} aria-label={title} tabIndex={-1} ref={ref}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close?.(); } }}>
-        <header><h2>{title}</h2>{sub}{!page && <RecruitButton />}{close && <button type="button" class="x" aria-label="閉じる" onClick={close}>×</button>}</header>
-        <div class="body">{children}</div>
+        <header><h2>{title}</h2>{sub}{rules && <button type="button" class={`x why ${told ? 'on' : ''}`} aria-label="決まりを見る" aria-expanded={told} onClick={() => { sfx('click'); tell(!told); }}><i aria-hidden="true">？</i></button>}{!page && <RecruitButton />}{close && <button type="button" class="x" aria-label="閉じる" onClick={close}>×</button>}</header>
+        <div class="body">{rules && told && <p class="note rules">{rules}</p>}{children}</div>
         {foot && <footer>{foot}</footer>}
       </div>
     </div>
   );
+}
+/**
+ * For something further down in a window that nobody should decide without having seen: whether it has come into view (once seen, it stays
+ * seen), and a way there. `ref` goes on the thing itself.
+ */
+export function useSeen() {
+  const ref = useRef<HTMLDivElement>(null), [seen, set] = useState(false);
+  useLayoutEffect(() => {
+    const e = ref.current, body = e?.closest<HTMLElement>('.body');
+    if (seen || !e || !body) return;
+    const look = () => { if (body.getBoundingClientRect().bottom - e.getBoundingClientRect().top > 70) set(true); };
+    look(); body.addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+    return () => { body.removeEventListener('scroll', look); removeEventListener('resize', look); };
+  });
+  return { ref, seen, show: () => ref.current?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }) };
 }
 /** A heading with a line drawn to the end of the row. */
 export function Head({ children, icon, note }: { children: ComponentChildren; icon?: IconName; note?: ComponentChildren }) {

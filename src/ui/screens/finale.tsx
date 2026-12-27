@@ -47,7 +47,7 @@ function Road({ g }: { g: GameState }) {
         <li key={r.name} class={`${won ? 'won' : ''} ${lost ? 'lost' : ''} ${now ? 'due' : ''}`}>
           <p><b>{r.name}</b>{won ? <em>破った</em> : lost ? <em class="bad">敗れた</em> : now ? <em class="go">次の戦</em> : null}</p>
           <span class="foes3">{[...r.foes, ...extra.map((x) => x.defId)].map((id, k) => <Sprite key={k} id={id} size={k ? 40 : 62} flip />)}</span>
-          <small>{WARRIORS[r.foes[0]].name}　Lv{r.level}{i === 2 && <><br />構え {forms + 1}つ{G.burning(g).length > 0 && `（凶星${G.burning(g).length}）`}{extra.length > 0 && `・控え${extra.length}人`}</>}</small>
+          <small>{WARRIORS[r.foes[0]].name}　Lv{r.level}{i === 2 && <><br />形相 {forms + 1}つ{G.burning(g).length > 0 && `（凶星${G.burning(g).length}）`}{extra.length > 0 && `・控え${extra.length}人`}</>}</small>
         </li>);
     })}</ol>
   );

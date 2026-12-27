@@ -11,7 +11,7 @@ import type { GameState, SiteOption } from '../../engine/types';
 import { ActTag } from '../acts';
 import { sceneUrl } from '../art';
 import { byKind, CardChoice, CardFace } from '../cards';
-import { Btn, Count, fmt, Head, Icon, Modal } from '../kit';
+import { Btn, Count, fmt, Head, Icon, Modal, useSeen } from '../kit';
 import { ItemLine } from '../items';
 import { sfx } from '../sfx';
 import { commit, gained } from '../store';
@@ -51,16 +51,17 @@ function Hint({ g, o }: { g: GameState; o: SiteOption }) {
 /** Everything except the party choice before a fight, which the strategy screen shows. */
 export function SiteModal({ g }: { g: GameState }) {
   const e = g.event!, d = Sites.taleOf(e), place = TERRITORIES[e.site], deep = g.dungeon ? DUNGEONS[e.site] : null, floor = g.dungeons[e.site]?.floor ?? 0;
-  const [card, setCard] = useState<string | null>(null), [give, setGive] = useState<number | null>(null), bag = useBelongings(g);
+  const [card, setCard] = useState<string | null>(null), [give, setGive] = useState<number | null>(null), bag = useBelongings(g), cards = useSeen();
   const done = (ok: boolean) => { if (ok) { setCard(null); setGive(null); commit(); } };
   useEffect(() => { if (e.stage === 'end' && e.notes.length) sfx(e.notes.some((n) => n.good) ? 'reward' : 'poison'); }, [e.stage]);
   const foot = e.stage === 'end' ? <Btn kind="primary" onClick={() => done(Sites.leaveSite(g))}>{deep ? '先へ進む' : 'この地を後にする'}</Btn>
+    : e.stage === 'pick' && !cards.seen ? <Btn kind="primary" icon="deck" snd="open" onClick={cards.show}>札を見る</Btn>
     : e.stage === 'pick' ? <><Btn onClick={() => done(Sites.pickSiteCard(g, null))}>受け取らない</Btn><Btn kind="primary" snd="stamp" disabled={!card} onClick={() => { const c = card!; done(Sites.pickSiteCard(g, c)); gained('card', c); }}>この札を得る</Btn></>
     : e.stage === 'offer' ? <Btn kind="primary" snd="shuffle" disabled={give === null} onClick={() => done(Sites.giveUpItem(g, give!))}>{give === null ? '差し出す物を選べ' : `${ITEMS[g.items[give]].name}を差し出す`}</Btn>
     : e.stage === 'remove' || e.stage === 'swap' ? <Btn kind="primary" snd="shuffle" disabled={give === null} onClick={() => done(Sites.giveUpCard(g, give!))}>{e.stage === 'swap' ? 'この札を差し出す' : 'この札を手放す'}</Btn> : undefined;
   return (<>
     <Modal key={`${e.node}${e.stage}`} title={d.title} wide kind={`tale ${deep ? 'below' : ''}`} foot={foot} sub={<span class="purse"><Icon n="gold" /><b><Count n={g.money} /></b></span>}>
-      <div class="scene" style={{ backgroundImage: `url("${sceneUrl(deep?.terrain ?? place.terrain)}")` }}><Sprite id={d.who} size={190} flip /><span class="where">{deep ? <>{e.tale!.includes('.t') ? <em class="bad">罠</em> : <em>異変</em>}地下{floor}階　{deep.floors[floor - 1].name}</> : place.name}</span></div>
+      <div class={`scene ${e.stage === 'pick' ? 'low' : ''}`} style={{ backgroundImage: `url("${sceneUrl(deep?.terrain ?? place.terrain)}")` }}><Sprite id={d.who} size={190} flip /><span class="where">{deep ? <>{e.tale!.includes('.t') ? <em class="bad">罠</em> : <em>異変</em>}地下{floor}階　{deep.floors[floor - 1].name}</> : place.name}</span></div>
       {deep && <PartyStrip g={g} />}
       <p class="story">{e.stage === 'choose' ? d.nodes[e.node].text : e.text}</p>
       {e.notes.length > 0 && <ul class="notes">{e.notes.map((n, i) => <li key={i} style={{ '--i': i }} class={n.good ? 'good' : 'bad'}><Icon n={n.good ? 'star' : 'skull'} /><span>{n.text}</span></li>)}</ul>}
@@ -68,8 +69,8 @@ export function SiteModal({ g }: { g: GameState }) {
         const ok = Sites.affordable(g, o);
         return <button type="button" key={i} class="option" style={{ '--i': i }} disabled={!ok} onClick={() => { sfx('stamp'); done(Sites.chooseOption(g, i)); }}><b>{o.label}</b>{!ok && <small class="bad">{o.needs === 'item' && !g.items.length ? '差し出せる道具がない' : '金が足りない'}</small>}<Hint g={g} o={o} /></button>;
       })}</div>}
+      {e.stage === 'pick' && <div ref={cards.ref}><CardChoice ids={e.cards} value={card} onPick={setCard} /></div>}
       {(e.stage === 'choose' || e.stage === 'pick') && bag.buttons}
-      {e.stage === 'pick' && <CardChoice ids={e.cards} value={card} onPick={setCard} />}
       {e.stage === 'offer' && <><Head icon="bag">差し出す道具を1つ選べ</Head><div class="treasures">{g.items.map((id, i) => <button type="button" key={`${id}${i}`} class={`ware ${give === i ? 'on' : ''}`} aria-pressed={give === i} onClick={() => { sfx('click'); setGive(i); }}><ItemLine id={id} /></button>)}</div></>}
       {(e.stage === 'remove' || e.stage === 'swap') && <><Head icon="cut">{e.stage === 'swap' ? '別の札に変える1枚を選べ' : '手放す1枚を選べ'}</Head><DeckPicker g={g} value={give} onPick={setGive} /></>}
     </Modal>{bag.sheet}

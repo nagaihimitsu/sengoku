@@ -61,7 +61,7 @@ export function Recruit({ g, page, onClose }: { g: GameState; page?: boolean; on
   return (
     <div class={`over ${page ? 'paged' : ''}`}>
       <Modal title="募兵" wide page={page} onClose={close} sub={<span class={`headnote ${count >= CONFIRMED.maxWarriors ? 'full' : ''}`} title="召し抱えられる武将の数">{count}/{CONFIRMED.maxWarriors}人</span>}
-        foot={<><span class="purse"><Icon n="gold" /><b><Count n={g.money} /></b></span>{!page && <Btn onClick={close}>閉じる</Btn>}{id && <Btn kind="gold" icon={no === 'locked' ? 'lock' : 'hire'} disabled={!G.canRecruit(g, id)} snd="coin" onClick={hire}>{no === 'owned' ? '雇用中' : no === 'locked' ? '条件が足りない' : no === 'full' ? '武将がいっぱい' : no === 'money' ? '金が足りない' : <>{d.name}を雇う<small class="nb">金{fmt(G.recruitPrice(g, id))}</small></>}</Btn>}</>}>
+        foot={<><span class="purse"><Icon n="gold" /><b><Count n={G.goldAtHand(g)} /></b></span>{!page && <Btn onClick={close}>閉じる</Btn>}{id && <Btn kind="gold" icon={no === 'locked' ? 'lock' : 'hire'} disabled={!G.canRecruit(g, id)} snd="coin" onClick={hire}>{no === 'owned' ? '雇用中' : no === 'locked' ? '条件が足りない' : no === 'full' ? '武将がいっぱい' : no === 'money' ? '金が足りない' : <>{d.name}を雇う<small class="nb">金{fmt(G.recruitPrice(g, id))}</small></>}</Btn>}</>}>
         <Tabs items={[['open', <>雇える<b>{shelves.open.length}</b></>], ['shut', <><Icon n="lock" />条件待ち<b>{shelves.shut.length}</b></>], ['have', <>雇用中<b>{shelves.have.length}</b></>]]} value={shelf} onPick={turn} />
         {count >= CONFIRMED.maxWarriors && shelf !== 'have' && <p class="alarm"><Icon n="warriors" /><span>武将は{CONFIRMED.maxWarriors}人まで。雇うには、先に「武将」の一覧で誰かに暇を出す。</span></p>}
         {shelf === 'shut' && at && <div class="lands" role="group" aria-label="土地柄">{first.map((x) => { const have = G.needNow(g, { on: [x], count: 1 }).have; return <button type="button" key={x} class={x === at ? 'on' : ''} aria-pressed={x === at} title={GROUNDS[x].note} onClick={() => { sfx('click'); setGround(x); setPick(''); }}><b>{GROUNDS[x].name}</b><small>{have}か所</small></button>; })}<p class="note">{GROUNDS[at].name}は、{GROUNDS[at].note}。今{G.needNow(g, { on: [at], count: 1 }).have}か所、開発は合わせて{G.needNow(g, { on: [at], built: 1 }).have}段。</p></div>}
@@ -70,7 +70,7 @@ export function Recruit({ g, page, onClose }: { g: GameState; page?: boolean; on
             const s = shelfOf(x), cost = G.recruitPrice(g, x), level = G.recruitLevel(g, x);
             return <button type="button" key={x} class={`wrow plain ${x === id ? 'on' : ''} ${s}`} aria-pressed={x === id} onClick={() => { sfx('click'); setSaid(''); setPick(x); }}>
               <Face id={x} f={g.player} /><span class="winfo"><span class="l1"><b>{WARRIORS[x].name}</b></span><small class="l3">Lv{level}　HP{maxHpAt(x, level)}</small></span>
-              {s === 'shut' ? <span class="price shut"><Icon n="lock" />{nearest(g, x)}</span> : <span class={`price ${s === 'have' ? 'sold' : g.money < cost ? 'short' : ''}`}>{s === 'have' ? '雇用中' : `金${fmt(cost)}`}</span>}</button>;
+              {s === 'shut' ? <span class="price shut"><Icon n="lock" />{nearest(g, x)}</span> : <span class={`price ${s === 'have' ? 'sold' : G.goldAtHand(g) < cost ? 'short' : ''}`}>{s === 'have' ? '雇用中' : `金${fmt(cost)}`}</span>}</button>;
           })}</div>
           <Person key={id} g={g} id={id} said={said} />
         </div>}

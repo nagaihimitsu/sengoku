@@ -6,7 +6,8 @@ import type { IconName } from '../icons';
 import { guide, GUIDED_TURNS, setGuide } from '../guide-state';
 import { calm, canVibrate, change, settings } from '../settings';
 import { sfx } from '../sfx';
-import { load, peek, save, toTitle } from '../store';
+import { keeping, load, peek, save, toTitle, written } from '../store';
+import { Replace } from './archive';
 
 function Switch({ icon, label, note, on, set, disabled }: { icon: IconName; label: string; note?: string; on: boolean; set: (v: boolean) => void; disabled?: boolean }) {
   return <button type="button" class="switch" role="switch" aria-checked={on} disabled={disabled} onClick={() => { set(!on); sfx('click'); }}><Icon n={icon} /><span><b>{label}</b>{note && <small>{note}</small>}</span><i aria-hidden="true" /></button>;
@@ -29,13 +30,15 @@ export function SoundSwitches() {
 /** Preferences, and inside a campaign the saves and the way out. */
 export function Settings({ g, page, onClose, onArchive, onHelp, onCodex, say }: { g?: GameState; page?: boolean; onClose: () => void; onArchive: () => void; onHelp?: () => void; onCodex?: () => void; say?: (t: string) => void }) {
   const [, redraw] = useState(0), set = (s: Parameters<typeof change>[0]) => { change(s); redraw((n) => n + 1); }, m = g ? peek('manual') : null, system = calm() && !settings.calm;
+  const [ask, setAsk] = useState(false), back = () => { if (load('manual')) say!('記録を読み込んだ'); };
+  if (ask) return <Replace g={g!} by={`第${m!.turn}ターンの記録を読む`} onBack={() => setAsk(false)} onGo={back} onArchive={() => { setAsk(false); onArchive(); }} />;
   return (
     <Modal title={g ? '設定と記録' : '設定'} page={page} onClose={onClose}>
       <Head icon="quill">記録</Head>
       {g && <><div class="menu">
           <Btn icon="quill" snd="stamp" onClick={() => say!(save('manual') ? '記録した' : '記録できなかった（ブラウザの保存領域が使えない）')}>記録する</Btn>
-          <Btn icon="load" disabled={!m} onClick={() => { if (load('manual')) say!('記録を読み込んだ'); }}>記録を読む{m && <small>第{m.turn}ターン</small>}</Btn>
-        </div><p class="note">進み具合はこのブラウザに自動で保存される（第{g.turn}ターン）。</p></>}
+          <Btn icon="load" disabled={!m} onClick={() => (written(g) ? back() : setAsk(true))}>記録を読む{m && <small>第{m.turn}ターン</small>}</Btn>
+        </div>{keeping.failing ? <p class="bad alarm" role="alert"><Icon n="skull" /><span>このブラウザに保存できていない。閉じると消えるので、書き出しておこう。</span></p> : <p class="note">進み具合はこのブラウザに自動で保存される（第{g.turn}ターン）。</p>}</>}
       <div class="menu"><Btn icon="log" snd="open" onClick={onArchive}>書き出し・読み込み</Btn></div>
       <Head icon="gear">音と動き</Head>
       <div class="switches">

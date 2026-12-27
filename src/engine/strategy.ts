@@ -15,6 +15,7 @@ import { advance, arrive, campaignLevel, drill, edgeOf, garrison, rivals, settle
 import { createBattle, freshArts, hpAfterBattle, leaderMod, maxHpAt, sumMods, upgradeBattle, type UnitSeed } from './battle';
 import { afterDungeonFight, dungeonDrop, freshDungeons, rollSigns } from './dungeon';
 import { freshFinale, settleFinale, united } from './finale';
+import { intact } from './integrity';
 import { modernMods, oldMaxHp } from './legacy';
 import { bodyguards, lordAt, lordDef, lordSeed, seatOf } from './lords';
 import { chance, pick, rand, shuffle } from './rng';
@@ -29,7 +30,7 @@ export * from './finale';
 export * from './lords';
 export * from './posting';
 export * from './stars';
-export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
+export { REMOTENESS, siegesAllowed, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
 export const SAVE_VERSION = 20; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded. 15: cards redrawn around styles. 16: the fire of 護摩. 17: a shorter campaign, unpaid warriors. 18: supports of the lords, restless land. 19: ambitions, stars of ill omen, a last battle of nine.
 
@@ -650,7 +651,7 @@ export function endPlayerTurn(s: GameState): boolean {
 export function settleEconomy(s: GameState) {
   const { income, salary } = forecast(s), left = s.money + income - salary;
   s.money = Math.max(0, left);
-  s.unpaid = goWithout(s, -left).map((w) => w.id);
+  s.unpaid = s.finale ? [] : goWithout(s, -left).map((w) => w.id); // in the last battle everybody marches, paid or not
   if (s.unpaid.length) log(s, `俸禄が${Math.round(-left).toLocaleString('ja-JP')}足りず、${s.unpaid.map((id) => WARRIORS[s.warriors[id].defId].name).join('、')}が出陣を拒んだ`, s.player, true);
   s.economy = { income, salary };
 }
@@ -715,12 +716,16 @@ function newHands(s: GameState, known: string[]): string[] {
   return now;
 }
 /** What stands in the way of hiring somebody, the most lasting reason first. */
+/** What can be paid with right now: gold spent in a battle that is still going on is gone already, although the books are only settled after it. */
+export const goldAtHand = (s: GameState) => s.money + (s.phase === 'battle' ? Math.min(0, s.battle?.gold ?? 0) : 0);
 export const recruitRefusal = (s: GameState, defId: string): 'owned' | 'locked' | 'full' | 'money' | null =>
-  ownsKind(s, defId) ? 'owned' : !handOpen(s, defId) ? 'locked' : openPlaces(s) < 1 ? 'full' : s.money < recruitPrice(s, defId) ? 'money' : null;
+  ownsKind(s, defId) ? 'owned' : !handOpen(s, defId) ? 'locked' : openPlaces(s) < 1 ? 'full' : goldAtHand(s) < recruitPrice(s, defId) ? 'money' : null;
 export const canRecruit = (s: GameState, defId: string) => recruitOpen(s) && recruitsOf(s.player).includes(defId) && !recruitRefusal(s, defId);
 export function recruit(s: GameState, defId: string): WarriorState | null {
   if (!canRecruit(s, defId)) return null;
-  s.money -= recruitPrice(s, defId);
+  const price = recruitPrice(s, defId);
+  s.money -= price;
+  if (s.battle) s.battle.purse = Math.max(0, s.battle.purse - price); // the same coins cannot be thrown at the enemy as well
   return enlist(s, defId);
 }
 /** Somebody without a name joins: hired, or won over in a story. If every place is taken, they wait until the player has decided. */
@@ -994,8 +999,7 @@ export function deserialize(text: string): GameState | null {
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
-    // Reject saves that refer to content which no longer exists.
-    const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]) && s.items.every((x) => ITEMS[x]) && Object.values(s.warriors).every((w) => !w.band || ENCOUNTER[w.band]);
-    return ok ? s : null;
+    if (s.pending) s.pending.party = s.pending.party.filter((id) => s.warriors[id]); // the oldest saves: some who were on the march have no place in the world of today
+    return intact(s) ? s : null; // refuses saves that refer to content which no longer exists, or whose scene is missing
   } catch { return null; }
 }

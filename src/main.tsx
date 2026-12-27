@@ -9,6 +9,6 @@ import './ui/styles/screens.css';
 import './ui/styles/deep.css';
 import './ui/styles/scroll.css';
 import './ui/styles/motion.css';
-import { App } from './ui/app';
+import { App, Safe } from './ui/app';
 
-render(<App />, document.getElementById('app')!);
+render(<Safe><App /></Safe>, document.getElementById('app')!);

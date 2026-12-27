@@ -40,13 +40,16 @@ async function run(name, viewport, touch) {
   await btn('守将を替える').click();
   await page.locator('.wrow', { hasText: '時雨' }).click();
   assert(await page.locator('.holder .name b').first().textContent() === '時雨', `${name}: assigned warrior guards the capital`);
+  await btn(/^武将/).click(); await page.locator('.sorter select').selectOption('hp');
+  const hps = (await page.locator('.modal .wrow .whp b').allTextContents()).map((x) => parseInt(x)); assert(hps.length > 3 && hps.every((x, i) => !i || hps[i - 1] >= x), `${name}: the list can be sorted by HP (${hps})`); await page.locator('.modal>header .x').last().click();
   await btn(/^橋詰/).click();
   await shot('3-territory');
   await btn('攻め込む').click();
-  const names = await page.locator('.modal .wrow .l1 b').allTextContents();
-  assert(names.slice().sort().join() === ['海堂 龍臣', '磯貝 剛右衛門', '雫'].sort().join() && await page.locator('.modal .wrow .d-ready').count() === 3, `${name}: only those without a post are offered for a sortie (${names})`);
-  await page.locator('.sorter select').selectOption('hp');
-  const hps = (await page.locator('.modal .wrow .whp b').allTextContents()).map((x) => parseInt(x)); assert(hps.every((x, i) => !i || hps[i - 1] >= x), `${name}: the list can be sorted by HP (${hps})`);
+  const names = await page.locator('.modal .slot>b').allTextContents();
+  assert(names.slice().sort().join() === ['海堂 龍臣', '磯貝 剛右衛門', '雫'].sort().join() && await page.locator('.modal .slot .whp').count() === 3, `${name}: only those without a post march (${names})`);
+  assert(await page.locator('.modal .wrow').count() === 0, `${name}: with nobody to spare there is no list to choose from`);
+  await page.locator('.slot:not(.leader)').first().click(); assert(await page.locator('.slot.leader>b').textContent() === names[1], `${name}: but who leads is still a choice`);
+  const why = page.getByRole('button', { name: '決まりを見る' }); assert(await why.getAttribute('aria-expanded') === 'false' && await page.locator('.rules').count() === 0, `${name}: the rules wait behind a question mark`); await why.click(); assert((await page.locator('.rules').textContent()).includes('待機中の者だけ'), `${name}: and one touch shows them`); await why.click();
   await noOverflow('party'); await shot('4-party');
   await btn(/^(出陣する|戦を始める)/).click();
   await page.locator('.hc').first().waitFor();
@@ -146,7 +149,7 @@ async function run(name, viewport, touch) {
   await page.locator('.cmd .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
   await shot('9-next');
   await page.reload(); await page.waitForTimeout(300);
-  await btn(/^記録を読む/).click();
+  await btn(/^記録を読む/).click(); await page.locator('.modal footer .btn.danger').click();
   assert((await page.locator('.me').textContent()).includes('第1ターン'), `${name}: manual save restores the recorded turn`);
   await btn(/^武将/).click(); await shot('10-roster'); await noOverflow('roster');
   assert(!errors.length, `${name}: no runtime errors ${errors.join(' | ')}`);
@@ -418,7 +421,7 @@ async function depths(name, viewport, touch) {
   const below = (more) => held((s, d) => { Object.assign(d, { found: true, floor: 2, stairs: true }); D.enterDungeon(s, 'mukuro', D.dungeonPool(s, 'mukuro').slice(0, 3).map((w) => w.id)); more(s, d, s.dungeon); });
 
   const worn = held((s) => { s.actions = 0; }); await open(worn); await pin(G.targetsOf(worn, 'blue').find((x) => G.guardOf(worn, x))); assert(await btn('行動が残っていない').isDisabled(), `${name}: without actions the button is off and says why`);
-  await open(held((s, d) => { d.noticed = true; }));
+  await open(held((s, d) => { d.noticed = true; G.enlist(s, 'c_nouhei'); }));
   assert(await left() === '行動 残り2／2', `${name}: the map shows two actions`);
   await page.locator('.acts').click(); assert((await page.locator('.actsrc').textContent()).includes('本拠') && await page.locator('.actsrc p').count() === 4, `${name}: touching them tells what costs one and what adds one`); assert(await page.locator('.modal .effects li').count() === 2, `${name}: a sortie and a story are all that does`); await wide('the actions'); await shot('50-actions'); await btn('閉じる').last().click();
   await pin('mukuro'); assert((await page.locator('.modal h2:not(.sr)').textContent()).includes('もう一つの'), `${name}: a second story waits in the castle`); await btn(/^訪れる/).click();
@@ -489,7 +492,7 @@ async function duties(name, viewport, touch) {
   await page.locator('.tpanel .x').click();
   assert(await page.locator('.gov').count() === 1 && (await page.locator('.idlehead').textContent()).includes('待機2'), `${name}: the map shows who governs and who is left`);
   const target = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x)); await pin(target); await btn(/^攻め込む/).click();
-  assert(await page.locator('.modal .wrow').count() === 2 && await row('時雨').count() === 1 && await row('雫').count() === 1, `${name}: only those without a post can march`); await btn('やめる').click(); await page.locator('.tpanel .x').click();
+  assert((await page.locator('.modal .slot:not(.vacant)>b').allTextContents()).sort().join() === ['時雨', '雫'].sort().join() && await page.locator('.rules').count() === 1, `${name}: only those without a post can march, and with too few of them it is said why`); await btn('やめる').click(); await page.locator('.tpanel .x').click();
   // one of them back
   await page.locator('nav').getByRole('button', { name: /武将/ }).click(); await page.locator('.wrow', { hasText: '磯貝' }).first().click(); await btn('待機へ').click(); const back = (await saved()).warriors.isogai; assert(back.territory === null && back.hp === 40, `${name}: an administrator can be called back`);
   // only who governs a place changes what it brings in; who defends it never does
@@ -785,11 +788,54 @@ async function newcomer(name, viewport, touch) {
   // it does not come back by itself, but can be asked for, and sent away
   await page.reload(); await page.getByRole('button', { name: /^続きから/ }).click(); await page.waitForTimeout(600); assert(await page.locator('.nudge').count() === 0, `${name}: it does not come back by itself`);
   await page.locator('.cmd .tab').last().click(); const sw = page.getByRole('switch', { name: /最初の手引き/ }); assert(await sw.getAttribute('aria-checked') === 'false', `${name}: the preferences show that it is off`); await sw.click(); await page.getByRole('button', { name: '題字に戻る' }).click();
-  await page.locator('[data-faction=black]').click(); await page.getByRole('button', { name: /で始める$/ }).click(); await page.locator('.nudge').waitFor(); await page.locator('.nudge .quit').click(); await page.waitForTimeout(400); assert(await page.locator('.nudge').count() === 0, `${name}: once asked for it leads through a new campaign, and one touch ends it`);
+  await page.locator('[data-faction=black]').click(); await page.getByRole('button', { name: /で始める$/ }).click(); await page.locator('.modal footer .btn.danger').click(); await page.locator('.nudge').waitFor(); await page.locator('.nudge .quit').click(); await page.waitForTimeout(400); assert(await page.locator('.nudge').count() === 0, `${name}: once asked for it leads through a new campaign, and one touch ends it`);
   assert(!errors.length, `${name}: no errors or warnings under guidance ${errors.join(' | ')}`); await ctx.close();
+}
+/** What happens to a campaign that is about to be lost: by a new one, by a browser that does not store, by a save that cannot be read, by a screen that cannot be drawn. */
+async function keeping(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), at = (turn) => { const s = G.newGame('blue', 7); s.turn = turn; s.stageSeen = 4; return G.serialize(s); }, errors = [];
+  const visit = async (saves, before) => {
+    const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }); if (before) await ctx.addInitScript(before); const page = await ctx.newPage(); page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(url); if (saves) { await page.evaluate((o) => { for (const k in o) localStorage.setItem(`sengoku.save.${k}`, o[k]); }, saves); await page.reload(); } await page.waitForTimeout(300);
+    return { page, btn: (t) => page.getByRole('button', { name: t }), turn: (k = 'auto') => page.evaluate((k) => JSON.parse(localStorage.getItem(`sengoku.save.${k}`))?.turn, k), said: (t) => page.getByText(t).count(), shot: async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); } };
+  };
+  const a = await visit({ auto: at(9), manual: at(4) }); await a.btn(/で始める$/).click(); assert(await a.said('今の旅路を手放す？') === 1 && await a.turn() === 9, `${name}: a new campaign asks before it takes the place of the one under way`); await a.shot('120-replace');
+  await a.btn('やめる').click(); await a.btn(/^記録を読む/).click(); assert(await a.said('今の旅路を手放す？') === 1, `${name}: so does an older record`); await a.btn('先に書き出す').click(); assert((await a.page.locator('.savetext').first().inputValue()).length > 200, `${name}: the campaign can be taken out first`); await a.btn('閉じる').last().click();
+  await a.page.locator('.modal footer .btn.danger').click(); await a.page.waitForTimeout(400); assert(await a.turn() === 4, `${name}: after the second word it is done`);
+  await a.btn(/^設定/).click(); await a.btn('記録する').click(); await a.btn(/^設定/).click(); await a.btn(/^記録を読む/).click(); await a.page.waitForTimeout(200); assert(await a.said('今の旅路を手放す？') === 0, `${name}: nothing is asked when nothing would be lost`); await a.page.context().close();
+  const b = await visit(null, () => { Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; }); await b.btn(/で始める$/).click(); await b.page.waitForTimeout(400); assert(await b.said('旅路を保存できない') === 1, `${name}: a browser that does not store is noticed`); await b.shot('121-unsaved');
+  await b.btn('このまま続ける').click(); await b.btn(/^設定/).click(); assert(await b.said('旅路を保存できない') === 0 && await b.said('このブラウザに保存できていない') === 1, `${name}: it is said once, and stays readable in the preferences`); await b.page.context().close();
+  const c = await visit({ auto: JSON.stringify({ ...JSON.parse(at(9)), version: 999 }) }); assert((await c.page.locator('.alarm').textContent()).includes('読み取れなかった') && await c.btn(/^続きから/).count() === 0, `${name}: a save that cannot be read is not passed over in silence`);
+  await c.btn(/で始める$/).click(); await c.page.waitForTimeout(400); assert(await c.turn() === 1 && await c.turn('unread') === 9, `${name}: and is kept when a new campaign begins`); await c.page.context().close();
+  const d = await visit({ auto: at(9) }); await d.page.evaluate(() => { Number.prototype.toLocaleString = () => { throw new Error('forced'); }; }); errors.length = 0; await d.btn(/^続きから/).click(); await d.page.locator('.broken').waitFor(); await d.shot('122-broken'); await d.btn('題字に戻る').click(); assert(await d.btn(/^続きから/).count() === 1 && await d.turn() === 9, `${name}: a screen that cannot be drawn leaves a way back, and the campaign`); await d.page.context().close();
+  assert(!errors.length, `${name}: no errors around saves ${errors.join(' | ')}`);
+}
+/** What matters at a moment is on the screen at that moment. */
+async function glance(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { FACTIONS } = await server.ssrLoadModule('/src/data/factions.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const btn = (t) => page.getByRole('button', { name: t }), shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const game = () => { const s = G.newGame('blue', 7); s.stageSeen = 4; s.money = 9000; s.merchant.wins = -99; for (const w of G.reserves(s, 'blue')) { w.level = 5; w.hp = G.maxHpOf(w); } return s; }, march = (s, t) => { G.startAttack(s, t, G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); return s; };
+  const win = (s) => { s.battle.units.filter((u) => u.side === 'enemy').forEach((u) => { u.state = 'down'; u.hp = 0; }); s.battle.phase = 'won'; G.finishBattle(s); return s; }, near = (s) => G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x));
+  const inside = (q) => page.locator(q).evaluateAll((l) => { const f = document.querySelector('.modal>footer').getBoundingClientRect().top; return l.length > 0 && l.slice(0, 2).every((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.top + r.height * 0.6 <= f; }); }); // two of them stand side by side on a phone
+  // the cards of a victory
+  const s = game(); win(march(s, near(s))); await open(s); assert(await inside('.spoils .pick'), `${name}: the cards of a victory are in sight at once`); await shot('123-cards');
+  // a whole nation falls: more to tell, and the way to the cards is the button below
+  const c = game(), seat = FACTIONS.red.capital; c.owner[G.targetsOf(c, 'blue')[0]] = 'blue'; const next = (await server.ssrLoadModule('/src/data/territories.ts')).TERRITORIES[seat].adjacent[0]; const g = G.guardOf(c, next); if (g) g.territory = null; c.owner[next] = 'blue'; win(march(c, seat)); await open(c);
+  const see = btn('札を見る'); if (await see.count()) { assert(await btn(/進む$/).count() === 0, `${name}: nobody goes on past cards they have not seen`); await see.click(); await page.waitForTimeout(500); } assert(await inside('.spoils .pick') && await btn(/進む$/).count() === 1, `${name}: after a capital the button below leads to the cards`);
+  // everybody who has risen on one page
+  const r = game(); r.promotions = G.reserves(r, 'blue').slice(0, 3).map((w) => ({ warriorId: w.id, from: 1, to: 5 })); for (const p of r.promotions.slice(0, 2)) r.warriors[p.warriorId].path = 0; await open(r); // the third still has to choose a path
+  assert(await page.locator('.rising').count() === 1 && await page.locator('.riser').count() === 2, `${name}: two rises are told on one page`); await shot('124-rises'); await btn('進む').click(); await page.waitForTimeout(250);
+  assert(await page.locator('.riser').count() === 0 && await page.locator('.rising .fork').count() === 2, `${name}: whoever has a choice has the page alone`); await page.locator('.rising .fork').first().click(); await page.waitForTimeout(250);
+  assert(await page.locator('.rising').count() === 0 && !G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))).promotions.length, `${name}: and told once`);
+  // gold that is hired with is gone from the battle
+  const b = march(game(), near(game())); b.money = b.battle.purse = 3000; await open(b); await btn('募兵').last().click(); await page.locator('.over footer .btn.gold').click(); await page.waitForTimeout(200); const now = G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))); assert(now.money < 3000 && now.battle.purse === now.money, `${name}: what is spent on a hire cannot be spent in the battle (${now.battle.purse})`); await btn('閉じる').last().click();
+  await page.locator('.unit.enemy .figure').first().click(); assert(await page.locator('.foeinfo .tag.mv').first().isVisible() && await page.locator('.abilities.now').count() === 0, `${name}: nothing lies over the moves of an enemy`);
+  assert(!errors.length, `${name}: no errors at a glance ${errors.join(' | ')}`); await ctx.close();
 }
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer, keeping, glance].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message.startsWith('FAILED') ? e.message : e.stack); process.exitCode = 1; }
 await browser.close(); await server.close();

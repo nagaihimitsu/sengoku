@@ -10,7 +10,8 @@ import { startSiteFight } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState, WarriorState } from '../../engine/types';
 import { Neighbours, Pips, Walls, Works } from '../acts';
-import { Btn, Chip, Icon, Modal } from '../kit';
+import { guide } from '../guide-state';
+import { Btn, Chip, Icon, Modal, NARROW, useMedia } from '../kit';
 import { useMuster } from '../muster';
 import { strongest } from '../order';
 import { sfx } from '../sfx';
@@ -24,10 +25,10 @@ export function GovernModal({ g, t, onClose }: { g: GameState; t: string; onClos
   const { shown, bar } = useMuster(g, G.roster(g, g.player), G.reserves(g, g.player).length ? 'free' : 'all');
   const list = [...now, ...shown.filter((w) => !now.includes(w))];
   return (
-    <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}>
+    <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}
+      rules="内政の者は、領地の収入に自分の倍率をかけ、ターンごとに開発を進め、守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。">
       <p class="seats"><Pips n={now.length} of={CONFIRMED.adminSeats} /><b>{now.length}/{CONFIRMED.adminSeats}人</b><span>守りの備え <b class={gain ? 'good' : ''}>+{gain}</b></span></p>
-      {full && <p class="note">内政を任せられるのは1つの地に{CONFIRMED.adminSeats}人だけ。替えるには、先に今の者に触れて外す。</p>}
-      <p class="note">内政の者は、領地の収入に自分の倍率をかけ、ターンごとに開発を進め、守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。</p>
+      {full && <p class="note">1つの地に{CONFIRMED.adminSeats}人だけ。替えるには、先に今の者に触れて外す。</p>}
       <Works g={g} t={t} />
       {!guard && <p class="bad alarm"><Icon n="skull" /><span>この地には守将がいない。攻められると戦わずに落ちる。</span></p>}{bar}
       <div class="wlist one">{list.map((w) => { const on = now.includes(w); return <WarriorRow key={w.id} w={w} income govern on={on} disabled={full && !on} badge={on ? '内政' : w.id === guard?.id ? '守将' : ''} onClick={() => { if (G.assign(g, w.id, on ? null : t, on ? 'defense' : 'admin')) { sfx('stamp'); commit(); } }} />; })}</div>
@@ -38,33 +39,35 @@ export function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClos
   const cur = G.guardOf(g, t), set = (id: string, tid: string | null) => { G.assign(g, id, tid); sfx('stamp'); commit(); onClose(); };
   const { shown, bar } = useMuster(g, G.roster(g, g.player), G.reserves(g, g.player).length ? 'free' : 'all');
   return (
-    <Modal title={`${TERRITORIES[t].name}の守将`} onClose={onClose} foot={cur && <Btn onClick={() => set(cur.id, null)}>守将を外す</Btn>}>
-      <p class="note">守備に就いた者は、攻められると必ず大将となり、隣の地の守りにも加勢できる。収入には影響しない。出陣はできない。ほかの地に就いている者を選ぶと、そこは空く。HPは回復しない。</p>{bar}
+    <Modal title={`${TERRITORIES[t].name}の守将`} onClose={onClose} foot={cur && <Btn onClick={() => set(cur.id, null)}>守将を外す</Btn>}
+      rules="守備に就いた者は、攻められると必ず大将となり、隣の地の守りにも加勢できる。収入には影響しない。出陣はできない。HPは回復しない。">
+      <p class="note">ほかの地に就いている者を選ぶと、そこは空く。</p>{bar}
       <div class="wlist one">{shown.map((w) => <WarriorRow key={w.id} w={w} on={w.id === cur?.id} badge={w.id === cur?.id ? '現在' : ''} onClick={() => set(w.id, t)} />)}</div>
     </Modal>
   );
 }
 interface PartyProps {
-  g: GameState; title: string; pool: WarriorState[]; size: number; /** fewer than `size` will do from this many on */ least?: number; fixed?: WarriorState; note?: string;
+  g: GameState; title: string; pool: WarriorState[]; size: number; /** fewer than `size` will do from this many on */ least?: number; fixed?: WarriorState; note?: string; /** what holds every time, kept behind a question mark */ rules?: string;
   foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; /** what the button says once enough have been chosen */ go?: preact.ComponentChildren; /** laid between the chosen and the list */ extra?: preact.ComponentChildren; onGo: (ids: string[]) => void; onClose?: () => void;
 }
 /** Who goes to battle. The enemy above, the own three below, everybody available underneath. */
-export function PartyModal({ g, title, pool, size, least, fixed, note, foe, intro, foes, go, extra, onGo, onClose }: PartyProps) {
+export function PartyModal({ g, title, pool, size, least, fixed, note, rules, foe, intro, foes, go, extra, onGo, onClose }: PartyProps) {
   const need = Math.min(size, pool.length), enough = Math.min(need, least ?? need), { shown, bar } = useMuster(g, pool);
   const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (fixed ? Number(G.hpShare(a) < P.deepWound) - Number(G.hpShare(b) < P.deepWound) : 0) || strongest(a, b)).slice(0, enough).map((w) => w.id));
   const picked = ids.map((id) => pool.find((w) => w.id === id)!).filter(Boolean), party = fixed ? [fixed, ...picked] : picked;
+  const traits = party.flatMap((w) => traitsAt(w.defId, w.level, w.path).map((t) => ({ w, t }))), narrow = useMedia(NARROW), choice = pool.length > enough; // with nobody to spare, the three above are all there is
   const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < P.deepWound);
   const toggle = (id: string) => setIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length < need ? [...o, id] : [...o.slice(0, -1), id]));
   const band = foe?.guard ? G.bandOf(foe.guard) : null;
   return (
-    <Modal title={title} wide kind="muster" onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
+    <Modal title={title} wide kind="muster" onClose={onClose} rules={rules} ruled={pool.length < size} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
       {intro && <p class="story">{intro}</p>}
       <div class="ranks">
         <div class="col">
           {foes && <div class="versus">{foe?.guard && <p class="foe"><Chip f={foe.f} />{G.lordAt(g, foe.guard.territory ?? '') ? null : <HpBar w={foe.guard} />}</p>}<Lineup ids={foes} name={band?.name} tip={band?.tip || foeOf(foes[0]).tip} lead={foe?.guard ? describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy') : undefined} head={foe?.guard ? { f: foe.f, level: foe.guard.level } : undefined} /></div>}
           {!foes && foe?.guard && <div class="versus"><p class="foe"><Chip f={foe.f} /><HpBar w={foe.guard} /></p><Lineup ids={[foe.guard.defId]} tip={foeOf(foe.guard.defId).tip} lead={describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy')} head={{ f: foe.f, level: foe.guard.level }} /></div>}
-          {leader && <ul class="partyskills"><li class="lead"><i>大将技</i><b>{WARRIORS[leader.defId].leaderSkill.name}</b>{describeLeader(WARRIORS[leader.defId].leaderSkill)}</li>
-            {party.flatMap((w) => traitsAt(w.defId, w.level, w.path).map((t) => <li key={w.id + t.name}><i>特性</i><b>{t.name}</b>{describeLeader(t)}</li>))}</ul>}
+          {leader && <div class="partyskills"><p class="lead"><i>大将技</i><b>{WARRIORS[leader.defId].leaderSkill.name}</b>{describeLeader(WARRIORS[leader.defId].leaderSkill)}</p>
+            {traits.length > 0 && <details open={!narrow || guide.on}><summary>この組の特性<b>{traits.length}</b></summary><ul>{traits.map(({ w, t }) => <li key={w.id + t.name}><i>特性</i><b>{t.name}</b>{describeLeader(t)}</li>)}</ul></details>}</div>}
         </div>
         <div class="col">
           <div class="slots">
@@ -75,8 +78,8 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, foe, intr
             })}
           </div>
           {hurt.length > 0 && <p class="bad alarm"><Icon n="skull" /><span>深手を負っている：{hurt.map((w) => WARRIORS[w.defId].name).join('、')}。このまま戦うと、力尽きて討死するおそれがある。</span></p>}
-          {extra}{note && <p class="note">{note}</p>}{pool.length > 0 && bar}
-          <div class="wlist">{shown.map((w) => <WarriorRow key={w.id} w={w} on={ids.includes(w.id)} badge={!fixed && ids[0] === w.id ? '大将' : ids.includes(w.id) ? '選択' : ''} onClick={() => toggle(w.id)} />)}</div>
+          {extra}{note && <p class="note">{note}</p>}{choice && <>{bar}
+          <div class="wlist">{shown.map((w) => <WarriorRow key={w.id} w={w} on={ids.includes(w.id)} badge={!fixed && ids[0] === w.id ? '大将' : ids.includes(w.id) ? '選択' : ''} onClick={() => toggle(w.id)} />)}</div></>}
         </div>
       </div>
     </Modal>

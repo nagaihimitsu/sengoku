@@ -96,13 +96,20 @@ describe('recruiting', () => {
     expect(G.startAttack(s, 'n19', [w.id, ...G.reserves(s, 'blue').filter((x) => x !== w).slice(0, 2).map((x) => x.id)])).not.toBeNull();
     s.phase = 'gameover'; expect(G.recruit(s, 'c_chounin')).toBeNull();
   });
-  it('hiring in the middle of a battle leaves that battle alone', () => {
+  it('hiring in the middle of a battle touches nothing there but the purse', () => {
     const s = vast(); G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id));
-    const before = JSON.stringify(s.battle);
+    const before = JSON.parse(JSON.stringify(s.battle)) as typeof s.battle, price = G.recruitPrice(s, 'c_souhei');
     const w = G.recruit(s, 'c_souhei')!;
-    expect(JSON.stringify(s.battle)).toBe(before);
+    expect(s.battle).toEqual({ ...before, purse: before!.purse - price });
     s.battle!.units.filter((u) => u.side === 'enemy').forEach((u) => { u.state = 'down'; u.hp = 0; }); s.battle!.phase = 'won';
     G.finishBattle(s); expect(G.usable(s.warriors[w.id])).toBe(true);
+  });
+  it('the same gold is never spent twice: neither on a hire after it went into a battle, nor in the battle after a hire', () => {
+    const s = vast(); G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); const b = s.battle!, price = G.recruitPrice(s, 'c_souhei');
+    s.money = b.purse = price + 50; b.gold = -100; expect([G.goldAtHand(s), G.recruitRefusal(s, 'c_souhei'), G.recruit(s, 'c_souhei')]).toEqual([price - 50, 'money', null]);
+    b.gold = 400; expect(G.goldAtHand(s)).toBe(price + 50); // won in the battle, but not paid out yet
+    b.gold = -50; expect(G.recruit(s, 'c_souhei')).toBeTruthy(); expect([s.money, b.purse, b.purse + b.gold]).toEqual([50, 50, 0]);
+    b.units.filter((u) => u.side === 'enemy').forEach((u) => { u.state = 'down'; u.hp = 0; }); b.phase = 'won'; G.finishBattle(s); expect(s.money).toBeGreaterThanOrEqual(0);
   });
   it('named warriors without a lord settle on neutral land, where they can be captured', () => {
     const s = game(); G.conquer(s, 'hinomiya', 'blue');

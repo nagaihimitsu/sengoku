@@ -7,7 +7,7 @@ import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState } from '../../engine/types';
 import { worksWord } from '../acts';
-import { Btn, Crest, Icon, Modal, NARROW, Tabs, useMedia } from '../kit';
+import { Btn, Crest, Modal, NARROW, Tabs, useMedia } from '../kit';
 import { DUTY, useMuster } from '../muster';
 import { strongest } from '../order';
 import { Farewell } from '../parting';
@@ -26,12 +26,11 @@ export function Roster({ g, first = null, onClose }: { g: GameState; /** opened 
   useLayoutEffect(() => { const p = page(); if (p && narrow) p.scrollTop = alone ? 0 : kept.current; }, [alone]);
   const free = w && own && G.usable(w) && g.phase === 'player', count = G.roster(g, g.player).length, part = () => { G.dismiss(g, w!.id); setPlace(null); setId(null); commit(); };
   const back = narrow && w ? () => { sfx('close'); setId(null); setPlace(null); } : undefined;
-  const duties = (['ready', 'hurt', 'defense', 'admin'] as G.Duty[]).map((k) => [k, everyone.filter((x) => G.dutyOf(g, x) === k).length] as const);
   return (
     <Modal title={back ? '武将' : '武将名鑑'} wide page onClose={onClose} sub={back ? <>{free && !place && <Btn kind="sm" onClick={() => setPlace('part')}>暇を出す</Btn>}<button type="button" class="btn sm" onClick={back}>一覧へ</button></> : <span class={`headnote ${count >= CONFIRMED.maxWarriors ? 'full' : ''}`} title="召し抱えられる武将の数">{count}/{CONFIRMED.maxWarriors}人</span>}
       foot={free ? place ? <><Btn onClick={() => setPlace(null)}>やめる</Btn>{place === 'part' && <Btn kind="danger" snd="shuffle" onClick={part}>暇を出す</Btn>}</> : <>{!narrow && <Btn onClick={() => setPlace('part')}>暇を出す</Btn>}{w.territory && <Btn onClick={() => { G.assign(g, w.id, null); commit(); }}>待機へ</Btn>}<Btn kind="primary" icon={DUTY.defense.icon} onClick={() => setPlace('defense')}>守備へ</Btn><Btn kind="primary" icon={DUTY.admin.icon} onClick={() => setPlace('admin')}>内政へ</Btn></> : undefined}>
       {!back && <Tabs items={([g.player, ...MAJORS.filter((m) => m !== g.player), 'neutral'] as FactionId[]).map((m) => [m, <><Crest f={m} size={20} />{FACTIONS[m].name}</>])} value={f} onPick={(m) => { setF(m); setId(null); setPlace(null); }} />}
-      {!back && own && <><div class="duties">{duties.map(([k, n]) => <span key={k} class={`duty d-${k} ${n ? '' : 'none'}`} title={DUTY[k].note}><Icon n={DUTY[k].icon} />{DUTY[k].name}<b>{n}</b></span>)}</div>{bar}</>}
+      {!back && own && bar}
       {!list.length ? <p>武将はいない。</p> : (
         <div class="split roster" ref={split}>
           {!back && <div class="wlist one">{list.map((x) => <WarriorRow key={x.id} w={x} on={x.id === w?.id} badge={x.status === 'dead' ? '討死' : x.status === 'ronin' ? '流浪' : ''} onClick={() => { kept.current = page()?.scrollTop ?? 0; setId(x.id); setPlace(null); }} />)}</div>}

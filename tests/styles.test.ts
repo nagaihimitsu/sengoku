@@ -138,7 +138,7 @@ describe('a lord who takes another form', () => {
 describe('saves from before the new cards', () => {
   it('exchange every card that is gone for its heir, wherever it lies', () => {
     const s = newGame('red', 5), old = JSON.parse(serialize(s)); old.version = 14; const gone = Object.keys(HEIRS); expect(gone.length).toBe(25); for (const id of gone) { expect(CARDS[id]).toBeUndefined(); expect(CARDS[HEIRS[id]], id).toBeTruthy(); }
-    old.deck.push(...gone); old.phase = 'event'; old.event = { site: 'aomine', node: 'start', stage: 'pick', cards: ['shukyuu', 'togi'] };
+    old.deck.push(...gone); old.phase = 'event'; old.event = { site: 'aomine', node: 'start', stage: 'pick', cards: ['shukyuu', 'togi'], todo: [], notes: [] };
     const n = deserialize(JSON.stringify(old))!; expect([n.version, n.deck.length]).toEqual([SAVE_VERSION, old.deck.length]); expect(n.deck.every((id) => CARDS[id])).toBe(true); expect(n.deck.slice(-25)).toEqual(gone.map((id) => HEIRS[id])); expect(n.event!.cards).toEqual(['saedachi', 'togi']);
   });
   it('from before the fire of 護摩: cards and the golden skull become what does the same now, also in a battle under way', () => {

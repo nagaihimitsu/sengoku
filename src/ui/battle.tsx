@@ -177,7 +177,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           if (!calm() && e.text !== '爆発') stage.current?.animate([{ transform: 'none' }, { transform: 'translate(5px,6px)' }, { transform: 'translate(-6px,-3px)' }, { transform: 'none' }], { duration: 240 }); break;
         case 'load': s = 'shield'; setMsg(e.text === 'powder' ? `火薬を${e.amount}詰めた` : `弾を${e.amount}発込めた`); break;
         case 'cannon': s = 'stamp'; setMsg('大筒を据えた'); break;
-        case 'phase': s = 'drum'; burst(e.to, 'aura', 620); setBanner({ text: e.text!, sub: `${WARRIORS[e.snap[e.to!].defId].name}、構えを変える`, kind: 'phase', who: e.snap[e.to!].defId }); setMsg(`${who(e.to)}が「${e.text}」に入った！`);
+        case 'phase': s = 'drum'; burst(e.to, 'aura', 620); setBanner({ text: e.text!, sub: `${WARRIORS[e.snap[e.to!].defId].name}、形相を変える`, kind: 'phase', who: e.snap[e.to!].defId }); setMsg(`${who(e.to)}が「${e.text}」に入った！`);
           if (!calm()) stage.current?.animate([{ filter: 'none' }, { filter: 'brightness(1.9) saturate(.4)' }, { filter: 'none' }], { duration: 420 }); break;
         case 'call': s = 'dodge'; burst(e.to, 'guard'); float(e.to, '参上', 'bad small'); setMsg(`${e.text}が加わった！`); break;
         case 'steal': float(e.from, '盗み', 'bad'); setMsg(`${who(e.from)}に金を盗まれた。倒せば取り返せる`); break;
@@ -282,7 +282,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <button type="button" class="figure" onClick={() => clickUnit(u)} aria-label={enemy ? `${u.name}` : `${u.name} 固有技 ${t.name}`}><Sprite id={s.defId} flip={enemy && !big} /></button>
         <div class="plate2">
           <div class="nm">{u.leader && <i>将</i>}<span>{shortName(WARRIORS[s.defId].name)}</span><small>Lv{u.level}</small>{!enemy && <button type="button" class="q" aria-label={`${u.name}の詳細`} onClick={() => { sfx('open'); setInfo(u.index); }}>？</button>}</div>
-          <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share <= 0.25 ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、構えを変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
+          <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share <= 0.25 ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、形相を変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
           <div class="sts">{STATUS_IDS.filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
             {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{enemy && B.steady(b, u) && <span class="trait" title="気絶した次の番は、気絶しない">不屈</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{traitName(form0!, k)}{k === 'clock' && ` ${u.tally ?? 0}/${trait[k]}`}</span>)}</div>
           {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>霊{B.techniqueCost(b, u)}</b></button>}
@@ -318,8 +318,8 @@ export function BattleScreen({ g }: { g: GameState }) {
       </div>
       <div class="hud">
         <div class="res">
-          <div class={`energy ${hud.energy ? '' : 'spent'}`} title="気力：札を使うための力。毎ターン全回復"><small>気力</small><b key={hud.energy}>{hud.energy}</b><span>/{b.energyPerTurn}</span></div>
-          <div class="manabox" title={`霊力：固有技と一部の札に使う。毎ターン${b.manaRegen}回復`}><small>霊力 <b>{hud.mana}</b><span>/{CONFIRMED.manaMax}</span><em>＋{b.manaRegen}/合</em></small><div class="mbar"><i style={{ width: `${hud.mana}%` }} /></div></div>
+          <div class={`energy ${hud.energy ? '' : 'spent'}`} title="気力：札を使うための力。合ごとに全回復"><small>気力</small><b key={hud.energy}>{hud.energy}</b><span>/{b.energyPerTurn}</span></div>
+          <div class="manabox" title={`霊力：固有技と一部の札に使う。合ごとに${b.manaRegen}回復`}><small>霊力 <b>{hud.mana}</b><span>/{CONFIRMED.manaMax}</span><em>＋{b.manaRegen}/合</em></small><div class="mbar"><i style={{ width: `${hud.mana}%` }} /></div></div>
           {phone ? <button type="button" class="pilebtn both to" aria-label={`山札 ${hud.draw}、捨札 ${hud.discard}、放棄 ${b.exhausted.length}`} onClick={() => openPile('draw')}><span><Icon n="draw" /><b>{hud.draw}</b></span><span><Icon n="discard" /><b>{hud.discard}</b></span></button> : <>
             <button type="button" class="pilebtn" onClick={() => openPile('draw')}><Icon n="draw" />山札<b>{hud.draw}</b></button>
             <button type="button" class="pilebtn to" onClick={() => openPile('discard')}><Icon n="discard" />捨札<b>{hud.discard}</b></button>{b.exhausted.length > 0 && <button type="button" class="pilebtn gone" onClick={() => openPile('exhausted')}><Icon n="gone" />放棄<b>{b.exhausted.length}</b></button>}{belt}</>}
@@ -332,7 +332,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <Modal title={iu.name} onClose={() => setInfo(null)}>
           <div class="wdetail">
             <div class="brief-unit"><Face id={iu.defId} f={iu.side === 'ally' ? g.player : b.attacker !== 'heaven' && b.kind === 'defense' ? b.attacker : b.kind === 'offense' && b.territory ? g.owner[b.territory] : 'neutral'} size={84} flip={iu.side === 'enemy'} /><div><small>{WARRIORS[iu.defId].title}</small><p><b>Lv{iu.level}</b>　HP {iu.hp}/{iu.maxHp}　防壁 {iu.block}</p><p class="tags">{iu.leader && <span class="mark gold">{iu.side === 'ally' ? '大将' : '敵大将'}</span>}{iu.side === 'enemy' && <span class="mark">{iu.capturable ? '捕縛できる' : '捕縛できない'}</span>}</p></div></div>
-            {STATUS_IDS.some((k) => iu.status[k] > 0) && <ul class="abilities now">{STATUS_IDS.filter((k) => iu.status[k] > 0).map((k) => <li key={k} class={STATUS_INFO[k].good ? 'boost' : 'ill'}><i>{STATUS_INFO[k].short}{iu.status[k]}</i><p><b>{STATUS_INFO[k].name}</b>{STATUS_INFO[k].desc}</p></li>)}</ul>}
+            {STATUS_IDS.some((k) => iu.status[k] > 0) && <ul class="abilities afflictions">{STATUS_IDS.filter((k) => iu.status[k] > 0).map((k) => <li key={k} class={STATUS_INFO[k].good ? 'boost' : 'ill'}><i>{STATUS_INFO[k].short}{iu.status[k]}</i><p><b>{STATUS_INFO[k].name}</b>{STATUS_INFO[k].desc}</p></li>)}</ul>}
             {iu.side === 'enemy' && <FoeInfo foe={B.habits(iu)} b={b} u={iu} />}
             {!(iu.side === 'enemy' && B.habits(iu).own) && <Abilities id={iu.defId} level={iu.level} path={iu.path} enemy={iu.side === 'enemy'} />}
             {!iu.leader && iu.side === 'ally' && <p class="note">大将技は、大将の時だけ働く。特性は、立っている間いつも働く。</p>}</div>
