@@ -61,7 +61,7 @@ export const campaign = (f: MajorId) => describe('whole campaign', () => {
     const ends = [1, 2, 3, 4].map((seed) => {
       const own = (g: GameState) => g.deck.filter((id) => CARDS[id].school !== 'curse').length; // curses are a burden, not a gain
       const s = G.newGame(f, seed * 101); let turn = 1, deck = own(s), size = deck, shop = false, bad = 0;
-      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards and what a labyrinth holds are outside the limit */ shop = g.phase === 'shop' || !!g.dungeon; const left = g.deck.length - own(g); if (left < bad) deck += Math.min(bad - left, Math.max(0, own(g) - size)); /* a curse that a story turns into a card is an exchange */ bad = left; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); }, false, seed === 4 ? 40 : 16); // the last one hires whoever comes, up to the limit
+      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards and what a labyrinth holds are outside the limit */ shop = g.phase === 'shop' || !!g.dungeon; const left = g.deck.length - own(g); if (left < bad) deck += Math.min(bad - left, Math.max(0, own(g) - size)); /* a curse that a story turns into a card is an exchange */ bad = left; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); }, { hands: seed === 4 ? 40 : 16 }); // the last one hires whoever comes, up to the limit
       return s.phase;
     });
     expect(ends.every((e) => e === 'victory' || e === 'gameover')).toBe(true);

@@ -12,6 +12,7 @@ import { load, peek, start, toTitle } from '../store';
 import { Sprite } from '../warriors';
 import { Codex } from './codex';
 import { Help } from './help';
+import { Archive } from './archive';
 import { Settings } from './settings';
 import { strongest } from '../order';
 
@@ -19,13 +20,14 @@ const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], 
 const nation = (f: MajorId) => ({ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark });
 export function Title() {
   const auto = peek('auto'), manual = peek('manual'), going = auto && auto.phase !== 'gameover' && auto.phase !== 'victory' ? auto : null;
-  const [f, setF] = useState<MajorId>('blue'), [open, setOpen] = useState<null | 'help' | 'codex' | 'settings'>(null);
+  const [f, setF] = useState<MajorId>('blue'), [open, setOpen] = useState<null | 'help' | 'codex' | 'settings' | 'archive'>(null);
   const label = (s: GameState) => <small>{FACTIONS[s.player].name}・第{s.turn}ターン</small>;
   return (
     <main class="title" style={{ '--art': `url(${mapUrl})`, ...nation(f) }}>
       <div class="logo"><h1>天下布札</h1><p>国を獲り、将を束ね、札で討て</p></div>
       <section class="picker">
         {(going || manual) && <div class="resume">{going && <Btn kind="primary" icon="flame" snd="drum" onClick={() => load('auto')}>続きから{label(going)}</Btn>}{manual && <Btn icon="load" onClick={() => load('manual')}>記録を読む{label(manual)}</Btn>}</div>}
+        {!going && !manual && <button type="button" class="bringin" onClick={() => { sfx('open'); setOpen('archive'); }}>書き出した記録を読み込む</button>}
         <h2>どの国を率いる？</h2>
         <div class="banners">
           {MAJORS.map((m) => (
@@ -41,7 +43,8 @@ export function Title() {
         </div>
       </section>
       {open === 'help' && <Help onClose={() => setOpen(null)} />}{open === 'codex' && <Codex onClose={() => setOpen(null)} />}
-      {open === 'settings' && <Settings onClose={() => setOpen(null)} />}
+      {open === 'archive' && <Archive g={going ?? manual} onClose={() => setOpen(null)} />}
+      {open === 'settings' && <Settings onClose={() => setOpen(null)} onArchive={() => setOpen('archive')} />}
     </main>
   );
 }

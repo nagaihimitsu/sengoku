@@ -3,7 +3,7 @@ import type { Ground, RecruitRule } from '../engine/types';
 /**
  * Who can be hired, and when. Which people live in a nation depends on its land: every territory has grounds (data/territories.ts), and
  * every ordinary person asks for some of them. The conditions are looked at anew each time, so a territory lost closes the door again;
- * whoever has been hired stays. A step of development is ten turns of an administrator (buildTurns in config.ts), and the steps of all places
+ * whoever has been hired stays. A step of development is five turns of an administrator (buildTurns in config.ts), and the steps of all places
  * of a kind are added up, so three administrators in three towns bring three. All numbers are PROVISIONAL.
  *
  * To add somebody: a hire(...) entry in warriors.ts, a line in growth.ts and one here. Spirits have no place in this table: they join in

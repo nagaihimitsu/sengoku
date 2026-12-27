@@ -4,19 +4,20 @@ import { TERRITORIES } from '../../data/territories';
 import { describeLeader } from '../../data/text';
 import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
-import type { FactionId, GameState } from '../../engine/types';
+import type { FactionId, GameState, WarriorState } from '../../engine/types';
 import { worksWord } from '../acts';
 import { Crest, Facts, fmt, Head, Icon, Modal } from '../kit';
 import { Face } from '../warriors';
 
 /** Money, blessings and the balance of power. */
 export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
-  const { income, salary } = G.forecast(g), net = income - salary, lands = G.territoriesOf(g, g.player), boons = lands.filter((t) => TERRITORIES[t].bonus);
+  const { income, salary } = G.forecast(g), net = income - salary, short = G.shortfall(g), names = (l: WarriorState[]) => l.map((w) => WARRIORS[w.defId].name).join('、'), refusing = G.roster(g, g.player).filter((w) => G.refuses(g, w)), lands = G.territoriesOf(g, g.player), boons = lands.filter((t) => TERRITORIES[t].bonus);
   const all = Object.keys(TERRITORIES).length;
   return (
     <Modal title="国の様子" wide page onClose={onClose}>
       <Facts items={[['収入', `+${fmt(income)}`, 'pos'], ['俸禄', `-${fmt(salary)}`, 'neg'], ['差引／ターン', `${net > 0 ? '+' : ''}${fmt(net)}`, net < 0 ? 'neg' : 'pos']]} />
-      {net < 0 && <p class="bad alarm"><Icon n="gold" /><span>このままだと、あと{Math.max(0, Math.floor(g.money / -net))}ターンで金が尽きる。収入の倍率が高い者に内政を任せるか、領地を増やそう。</span></p>}
+      {refusing.length > 0 && <p class="bad alarm"><Icon n="gold" /><span>俸禄を払いきれず、このターンは{names(refusing)}が出陣を拒んでいる。守備と内政の務めは続けている。</span></p>}
+      {net < 0 && <p class="bad alarm"><Icon n="gold" /><span>{short > 0 ? <>次のターン、俸禄が{fmt(Math.ceil(short))}足りない。このままだと{names(G.goWithout(g, short))}が出陣を拒む。</> : <>金が減っている。このままだと、{Math.floor(g.money / -net) + 1}ターン後に俸禄が払えなくなる。</>}収入の倍率が高い者に内政を任せるか、領地を増やすか、誰かに暇を出そう。</span></p>}
       <Head icon="land">天下の形勢</Head>
       <div class="balance">{([g.player, ...MAJORS.filter((f) => f !== g.player), 'neutral'] as FactionId[]).map((f) => { const n = G.territoriesOf(g, f).length; return <div key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} class={g.eliminated.includes(f) ? 'gone' : ''}><Crest f={f} size={26} /><b>{FACTIONS[f].name}</b><i style={{ width: `${(n / all) * 100}%` }} /><span>{g.eliminated.includes(f) ? '滅亡' : `領地${n}・武将${G.roster(g, f).length}`}</span></div>; })}</div>
       <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/{MAJORS.length - 1}。すべて落とすと、最後の戦いになる。</p>
@@ -26,7 +27,7 @@ export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
       <div class="ledger">{lands.map((t) => { const q = G.stewardOf(g, t), v = G.territoryIncome(g, t); return <div key={t}>{q ? <Face id={q.defId} f={g.player} size={36} /> : <span class="face vacant" style={{ '--s': '36px' }}><Icon n="person" /></span>}<p><b>{TERRITORIES[t].name}</b><small>{q ? WARRIORS[q.defId].name : '誰もいない'}　{G.baseIncome(g, t)}×{Math.round((v / G.baseIncome(g, t)) * 100)}%</small>{(G.builtUp(g, t) > 0 || G.worksOf(g, t).done > 0 || G.worksOf(g, t).going) && <small>{worksWord(g, t)}</small>}</p><strong>{fmt(v)}</strong></div>; })}</div>
       {(G.perk(g, 'incomePct') > 0 || G.perk(g, 'salaryPct') > 0) && <p class="note">合計には家宝の効果（収入+{G.perk(g, 'incomePct')}%、俸禄-{G.perk(g, 'salaryPct')}%）を含む。</p>}
       <Head icon="warriors">武将の俸禄</Head>
-      <div class="ledger">{G.roster(g, g.player).sort((a, b) => WARRIORS[b.defId].salary - WARRIORS[a.defId].salary).map((w) => <div key={w.id}><Face id={w.defId} f={g.player} size={36} /><p><b>{WARRIORS[w.defId].name}</b><small>Lv{w.level}</small></p><strong>{fmt(WARRIORS[w.defId].salary)}</strong></div>)}</div>
+      <div class="ledger">{G.roster(g, g.player).sort((a, b) => WARRIORS[b.defId].salary - WARRIORS[a.defId].salary).map((w) => <div key={w.id}><Face id={w.defId} f={g.player} size={36} /><p><b>{WARRIORS[w.defId].name}</b><small>Lv{w.level}{G.refuses(g, w) && <b class="bad">　出陣拒否</b>}</small></p><strong>{fmt(WARRIORS[w.defId].salary)}</strong></div>)}</div>
     </Modal>
   );
 }

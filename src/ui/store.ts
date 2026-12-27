@@ -32,9 +32,11 @@ export function peek(slot: Slot): GameState | null {
 export function load(slot: Slot): boolean {
   const g = peek(slot);
   if (!g) return false;
-  store.game = g; store.opening = []; commit();
+  adopt(g);
   return true;
 }
+/** Goes on with a campaign that was brought in from outside; it takes the place of the running one. */
+export function adopt(g: GameState) { store.game = g; store.opening = []; commit(); }
 export function start(f: MajorId) { store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
 export function toTitle() { store.game = null; recruiting.open = false; redraw(); }
 /** Stores the opening events of a battle so the battle screen can animate them. */

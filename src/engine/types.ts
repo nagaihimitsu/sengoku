@@ -469,6 +469,7 @@ export interface GameState {
   idle: Partial<Record<MajorId, number>>; sieges: number; /** rounds the player's guarded places are still left alone by them */ respite: number; /** the rival that has already taken vacant land in its turn */ settled: MajorId | null;
   /** Levels gained by the player's warriors that have not been shown yet. */
   promotions: Array<{ warriorId: string; from: number; to: number }>;
+  /** Warriors of the player who have not been paid this turn and refuse to march. */ unpaid: string[];
   /** Named warriors the player has let go, with the turn it happened: they may turn up among the enemies one day (strategy.returnExiles). */
   exiles: Record<string, number>;
   /** Castles and landmarks whose treasury has been opened. */

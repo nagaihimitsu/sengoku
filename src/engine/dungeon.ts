@@ -7,7 +7,7 @@ import { TERRITORIES } from '../data/territories';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle } from './rng';
 import { siteStatus } from './sites';
-import { beginInDungeon, gainItem, gainRelic, adminsOf, log, tellerOf, maxHpOf, randomItem, randomRelic, rollCards, roster, usable } from './strategy';
+import { beginInDungeon, gainItem, gainRelic, adminsOf, log, refuses, tellerOf, maxHpOf, randomItem, randomRelic, rollCards, roster, usable } from './strategy';
 import type { BattleEvent, DungeonLoot, DungeonOpen, DungeonState, GameState, ItemDef, StepKind, WarriorState } from './types';
 
 /**
@@ -40,7 +40,7 @@ export function openDoor(s: GameState, site: string): void {
 // ---------- going in ----------
 /** Who can go down: whoever is free, whoever is stationed in the castle or right beside it. This is no attack on anyone, so nobody has to give up a post for it. */
 export const dungeonPool = (s: GameState, site: string): WarriorState[] =>
-  roster(s, s.player).filter((w) => !w.territory || w.territory === site || TERRITORIES[site].adjacent.includes(w.territory));
+  roster(s, s.player).filter((w) => !refuses(s, w) && (!w.territory || w.territory === site || TERRITORIES[site].adjacent.includes(w.territory)));
 export const entryCost = (s: GameState, site: string) => (s.dungeons[site].door === s.turn ? 0 : 1);
 /** Why nobody can go down right now, or null. */
 export function entryRefusal(s: GameState, site: string): string | null {

@@ -1,4 +1,4 @@
-/** Development goes by itself: whoever governs a place takes it a step further about every ten turns. */
+/** Development goes by itself: whoever governs a place takes it a step further about every five turns. */
 import { describe, expect, it } from 'vitest';
 import { PROVISIONAL as P } from '../src/data/config';
 import { FACTIONS } from '../src/data/factions';
@@ -15,7 +15,7 @@ const govern = (s: GameState, t: string, i = 0) => { const w = free(s, i); expec
 const at = (s: GameState, t: string) => { const { level, done, need, left, going } = G.worksOf(s, t); return [level, done, need, left, going]; };
 
 describe('development through administration', () => {
-  it('one step every ten turns, three at most, with nothing to press and nothing to pay', () => {
+  it('one step every five turns, three at most, with nothing to press and nothing to pay', () => {
     const s = game(), base = G.baseIncome(s, SEAT), w = govern(s, SEAT), walls = G.wallsOf(s, SEAT);
     expect(at(s, SEAT)).toEqual([0, 0, STEP, STEP, true]); // nothing on the day of the appointment
     for (let step = 1; step <= P.buildTurns.length; step++) {
@@ -33,10 +33,10 @@ describe('development through administration', () => {
     expect([s.built, s.works]).toEqual([{}, {}]);
   });
   it('stops with the administrator, keeps what has been reached, and goes on from there with anybody', () => {
-    const s = game(), w = govern(s, SEAT); pass(s, 6);
-    G.assign(s, w.id, null); expect(at(s, SEAT)).toEqual([0, 6, STEP, STEP - 6, false]); pass(s, 5); expect(at(s, SEAT)).toEqual([0, 6, STEP, STEP - 6, false]); // called back
-    G.assign(s, w.id, NEXT, 'admin'); pass(s, 2); expect([at(s, SEAT)[1], at(s, NEXT)[1]]).toEqual([6, 2]); // sent elsewhere: each place has a count of its own
-    const v = govern(s, SEAT); expect(v).not.toBe(w); expect(G.builtUp(s, SEAT)).toBe(0); pass(s, STEP - 7); expect(G.builtUp(s, SEAT)).toBe(0); expect(pass(s)).toEqual([SEAT]); // a successor
+    const s = game(), w = govern(s, SEAT); pass(s, 3);
+    G.assign(s, w.id, null); expect(at(s, SEAT)).toEqual([0, 3, STEP, STEP - 3, false]); pass(s, 5); expect(at(s, SEAT)).toEqual([0, 3, STEP, STEP - 3, false]); // called back
+    G.assign(s, w.id, NEXT, 'admin'); pass(s, 2); expect([at(s, SEAT)[1], at(s, NEXT)[1]]).toEqual([3, 2]); // sent elsewhere: each place has a count of its own
+    const v = govern(s, SEAT); expect(v).not.toBe(w); expect(G.builtUp(s, SEAT)).toBe(0); pass(s, STEP - 4); expect(G.builtUp(s, SEAT)).toBe(0); expect(pass(s)).toEqual([SEAT]); // a successor
     pass(s, 3); expect(G.dismiss(s, v.id)).toBe(true); pass(s, 4); expect(at(s, SEAT)).toEqual([1, 3, STEP, STEP - 3, false]); // let go
   });
   it('one contribution a turn for each place, whoever is there', () => {
@@ -56,8 +56,8 @@ describe('development through administration', () => {
     s.phase = 'ai'; expect(G.stepAi(s)).toMatchObject({ risen: false, text: `第${s.turn}ターン` });
   });
   it('a place that is lost falls back one step; taken again, the work goes on', () => {
-    const s = game(); s.built[NEXT] = 2; s.works[NEXT] = 5; G.conquer(s, NEXT, 'red'); expect([G.builtUp(s, NEXT), G.worksOf(s, NEXT).going]).toEqual([1, false]);
-    pass(s, 3); G.conquer(s, NEXT, 'blue'); s.phase = 'player'; expect(at(s, NEXT)).toEqual([1, 5, STEP, STEP - 5, false]);
+    const s = game(); s.built[NEXT] = 2; s.works[NEXT] = 3; G.conquer(s, NEXT, 'red'); expect([G.builtUp(s, NEXT), G.worksOf(s, NEXT).going]).toEqual([1, false]);
+    pass(s, 3); G.conquer(s, NEXT, 'blue'); s.phase = 'player'; expect(at(s, NEXT)).toEqual([1, 3, STEP, STEP - 3, false]);
     expect(FACTIONS.blue.capital).toBe(SEAT);
   });
   it('every step can be given its own length', () => {
@@ -66,5 +66,9 @@ describe('development through administration', () => {
   it('an older save keeps what was built by hand', () => {
     const s = game(); s.built[SEAT] = 2; const old = JSON.parse(G.serialize(s)) as Record<string, unknown>; old.version = 13; delete old.works;
     const n = G.deserialize(JSON.stringify(old))!; expect([n.version, n.built, n.works]).toEqual([G.SAVE_VERSION, { [SEAT]: 2 }, {}]);
+  });
+  it('a save from when a step took ten turns keeps its share of the way', () => {
+    const s = game(); s.works = { [SEAT]: 9, [NEXT]: 1 }; const old = JSON.parse(G.serialize(s)) as Record<string, unknown>; Object.assign(old, { version: 16, money: -400 }); delete old.unpaid;
+    const n = G.deserialize(JSON.stringify(old))!; expect([n.version, n.works, n.money, n.unpaid]).toEqual([G.SAVE_VERSION, { [SEAT]: 4 }, 0, []]);
   });
 });

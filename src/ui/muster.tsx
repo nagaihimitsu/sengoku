@@ -12,6 +12,7 @@ import { sfx } from './sfx';
 export const DUTY: Record<G.Duty, { name: string; icon: IconName; note: string }> = {
   ready: { name: '待機', icon: 'person', note: 'どの領地にも就いていない。出陣できるのは、待機中の者だけ' },
   hurt: { name: '療養', icon: 'heart', note: '傷が深い。待機しているが、癒えるまで休ませたい' },
+  unpaid: { name: '出陣拒否', icon: 'gold', note: '俸禄が払われず、このターンは出陣しない。守備と内政なら就く' },
   defense: { name: '守備', icon: 'castle', note: '領地の守将。攻められると大将として戦い、隣の守りにも加勢できる' },
   admin: { name: '内政', icon: 'book', note: '領地を治めている。戦には出ないが、開発を進め、守りの備えを増やし、逸話に気づく' },
   field: { name: '出陣中', icon: 'swords', note: 'いま戦っている' },
@@ -28,7 +29,7 @@ type Show = 'all' | 'free' | G.Role;
 export function useMuster(g: GameState, list: WarriorState[], start: Show = 'all') {
   const [show, setShow] = useState<Show>(start), key = (settings.sort in SORTS ? settings.sort : 'power') as SortKey, [, redraw] = useState(0);
   const set = (s: Partial<typeof settings>) => { sfx('click'); change(s); redraw((n) => n + 1); };
-  const is = (w: WarriorState, s: Show) => { const k = G.dutyOf(g, w); return s === 'all' || (s === 'free' ? k === 'ready' || k === 'hurt' : k === s); };
+  const is = (w: WarriorState, s: Show) => { const k = G.dutyOf(g, w); return s === 'all' || (s === 'free' ? k === 'ready' || k === 'hurt' || k === 'unpaid' : k === s); };
   const count = (s: Show) => list.filter((w) => is(w, s)).length, now: Show = count(show) ? show : 'all';
   const shown = sortWarriors(g, list.filter((w) => is(w, now)), key, settings.sortBack);
   const some = count('free') > 0 && count('free') < list.length;

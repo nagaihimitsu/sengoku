@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PROVISIONAL as P } from '../src/data/config';
 import { FACTIONS, MAJORS } from '../src/data/factions';
 import { DUNGEONS } from '../src/data/dungeons';
 import { SITE_EVENTS } from '../src/data/sites';
@@ -156,7 +157,7 @@ describe('who answers the call', () => {
     const w = G.recruit(s, 'c_tabibito')!; s.owner[t] = 'red';
     expect(G.handOpen(s, 'c_tabibito')).toBe(false); expect([G.usable(w), w.faction]).toEqual([true, 'blue']);
     G.dismiss(s, w.id); expect(G.recruit(s, 'c_tabibito')).toBeNull();
-    expect(G.handOpen(s, 'c_ao')).toBe(false); G.assign(s, G.reserves(s, 'blue')[0].id, 'aomine', 'admin'); for (let i = 0; i < 10; i++) { expect(G.handOpen(s, 'c_ao')).toBe(false); G.develop(s); } expect(G.handOpen(s, 'c_ao')).toBe(true); expect(s.log.some((l) => l.text.includes(WARRIORS.c_ao.name))).toBe(true);
+    expect(G.handOpen(s, 'c_ao')).toBe(false); G.assign(s, G.reserves(s, 'blue')[0].id, 'aomine', 'admin'); for (let i = 0; i < P.buildTurns[0]; i++) { expect(G.handOpen(s, 'c_ao')).toBe(false); G.develop(s); } expect(G.handOpen(s, 'c_ao')).toBe(true); expect(s.log.some((l) => l.text.includes(WARRIORS.c_ao.name))).toBe(true);
   });
   it('is never a spirit: those join in stories and labyrinths, each of them somewhere', () => {
     const spirits = FOLK_IDS.filter((id) => WARRIORS[id].yokai), told = JSON.stringify([SITE_EVENTS, DUNGEONS]); expect(spirits.length).toBeGreaterThanOrEqual(5);

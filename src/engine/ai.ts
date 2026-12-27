@@ -152,7 +152,7 @@ export function staff(s: GameState, f: MajorId) {
 }
 
 // ---------- marching ----------
-export interface AiReport { faction: FactionId | null; text: string; territory: string | null; conquered: boolean; /** the player's turn begins, and something of theirs has been developed further */ risen?: boolean }
+export interface AiReport { faction: FactionId | null; text: string; territory: string | null; conquered: boolean; /** the player's turn begins, and something of theirs has been developed further */ risen?: boolean; /** or the treasury could not pay everybody */ unpaid?: boolean }
 interface Plan { target: string; party: WarriorState[] }
 /** The three who would march now. The badly wounded stay behind. */
 const fieldParty = (s: GameState, f: FactionId) => reserves(s, f).filter((w) => hpShare(w) >= P.fitToMarch).sort(byStrength).slice(0, CONFIRMED.partySize);
@@ -230,7 +230,7 @@ export function tidyRaiders(s: GameState) {
 export function stepAi(s: GameState): AiReport | null {
   if (s.phase !== 'ai') return null;
   const f = s.queue.shift();
-  if (!f) { const risen = startNextTurn(s), one = risen[0]; return { faction: null, text: `第${s.turn}ターン${!one ? '' : risen.length > 1 ? `　${risen.length}か所で開発が進んだ` : `　${TERRITORIES[one].name}の開発が${s.built[one]}段に`}`, territory: null, conquered: false, risen: !!one }; }
+  if (!f) { const risen = startNextTurn(s), one = risen[0]; return { faction: null, text: `第${s.turn}ターン${s.unpaid.length ? `　俸禄が足りず、${s.unpaid.length}人が出陣を拒んだ` : !one ? '' : risen.length > 1 ? `　${risen.length}か所で開発が進んだ` : `　${TERRITORIES[one].name}の開発が${s.built[one]}段に`}`, territory: null, conquered: false, risen: !!one, unpaid: s.unpaid.length > 0 }; }
   if (s.eliminated.includes(f)) return { faction: f, text: '', territory: null, conquered: false };
   const who = FACTIONS[f].name;
   if (f !== 'neutral' && s.settled !== f) {

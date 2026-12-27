@@ -8,7 +8,7 @@ const seed = (w: WarriorState) => ({ warriorId: null, defId: w.defId, level: w.l
 /** Strongest first: what the lists show unless the player asks for something else. */
 export const strongest = (a: WarriorState, b: WarriorState) => G.unitPower(seed(b)) - G.unitPower(seed(a));
 export type SortKey = 'power' | 'duty' | 'level' | 'hp' | 'maxHp' | 'name' | 'kind' | 'faction' | 'rank';
-const DUTIES: G.Duty[] = ['ready', 'hurt', 'defense', 'admin', 'field', 'gone'];
+const DUTIES: G.Duty[] = ['ready', 'hurt', 'unpaid', 'defense', 'admin', 'field', 'gone'];
 const KINDS = Object.keys(PERSON_KIND);
 /** Each compares so that what is usually looked for comes first. */
 export const SORTS: Record<SortKey, { name: string; by: (g: GameState, a: WarriorState, b: WarriorState) => number }> = {

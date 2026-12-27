@@ -94,5 +94,5 @@ export function SiteFight({ g }: { g: GameState }) {
   const e = g.event!, x = e.todo[0], lead = G.tellerOf(g, e.site)!;
   if (x?.t !== 'fight') return null;
   return <PartyModal g={g} title={`${TERRITORIES[e.site].name}の変事`} fixed={lead} size={CONFIRMED.partySize - 1} intro={e.text} foes={x.foes} note="逸話に気づいた者が大将となる。加勢する2人を選べ。負けても領地は失わない。"
-    pool={G.roster(g, g.player).filter((w) => w.id !== lead.id)} onGo={(ids) => beginBattle(startSiteFight(g, ids))} />;
+    pool={G.helpersAt(g, lead)} onGo={(ids) => beginBattle(startSiteFight(g, ids))} />;
 }

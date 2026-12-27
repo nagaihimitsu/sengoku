@@ -77,3 +77,9 @@
 }
 @media(max-width:560px){.tabs button:has(.crest){flex:1 1 0;flex-direction:column;gap:1px;padding:4px 2px;font-size:12.5px}}
 @media(max-width:350px){.tabs button{padding:0 5px;font-size:13px;gap:4px}.modal>footer .btn .icon{display:none}}
+
+/* ---------- a campaign as a file or a piece of text ---------- */
+.savecard{display:flex;gap:11px;align-items:center;padding:9px 13px;border-radius:var(--r2);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,transparent),rgba(8,10,18,.4));border-left:4px solid var(--c)}.savecard span:last-child{display:grid;gap:1px}.savecard b{font:700 17px/1.4 var(--title)}.savecard small{font-size:13px;color:var(--dim)}
+.savetext{width:100%;min-height:64px;padding:9px 11px;resize:none;border:1px solid var(--hair);border-radius:var(--r2);background:rgba(8,10,18,.6);color:var(--text);font:16px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.savetext:focus-visible{outline:2px solid var(--gold)}
+.filebtn{position:relative;overflow:hidden;cursor:pointer;justify-self:start}.filebtn input{position:absolute;inset:0;opacity:0;font-size:16px;cursor:pointer}.filebtn:focus-within{outline:2px solid var(--gold)}
+.bringin{justify-self:center;min-height:44px;padding:0 14px;color:var(--gold-hi);font-weight:700;text-decoration:underline;text-underline-offset:4px}

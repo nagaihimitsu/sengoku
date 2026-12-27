@@ -30,9 +30,9 @@ function storyWord(g: GameState, t: string): [label: string, word: string, look:
  * One place at a glance: who defends it and how well, what it yields, who governs it, how far it is developed and whether its story is told.
  * Nothing here has to be scrolled. Every row opens what lies behind it, in the same panel, so that the map stays in sight.
  */
-export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onLook, onDescend }: { g: GameState; t: string; onClose: () => void; onAssign: (role: G.Role) => void; onAttack: () => void; onVisit: () => void; onLook: (t: string) => void; onDescend: () => void }) {
+export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onYield, onVisit, onLook, onDescend }: { g: GameState; t: string; onClose: () => void; onAssign: (role: G.Role) => void; onAttack: () => void; onYield: () => void; onVisit: () => void; onLook: (t: string) => void; onDescend: () => void }) {
   const [view, setView] = useState<View | null>(null), show = (v: View | null) => { sfx(v ? 'open' : 'close'); setView(v); };
-  const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), own = f === g.player, free = G.canOccupy(g, t), can = free || G.canAttack(g, t), reach = G.targetsOf(g, g.player).includes(t), admins = G.adminsOf(g, t);
+  const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), own = f === g.player, free = G.canOccupy(g, t), gives = !own && G.yields(g, t), can = free || G.canAttack(g, t), reach = G.targetsOf(g, g.player).includes(t), admins = G.adminsOf(g, t);
   const walls = own ? G.wallsOf(g, t) : G.fortOf(g, t), base = G.baseIncome(g, t), total = G.territoryIncome(g, t), more = total - base, pct = G.incomeRate(g, t) - 100, [label, word, look] = storyWord(g, t), works = G.worksOf(g, t);
   const prize = d.capital && !own && f !== 'neutral' && !G.taken(g).includes(f) ? CAPITAL_BONUS[f] : null;
   const views = (Object.keys(VIEWS) as View[]).filter((v) => v === 'rule' ? own : v === 'story' ? look !== 'none' : true);
@@ -61,6 +61,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
               : <><span class="face vacant"><Icon n="person" /></span><span class="name"><b class="neg">守将なし</b><small>{own ? '攻められると戦わずに落ちる' : G.isVacant(g, t) ? '空き地。行動を使わず占領できる' : '戦わずに占領できる'}</small></span></>}
             {(own || guard) && <span class="wallnum"><small><Icon n="shield" />防壁</small><strong>{walls}</strong></span>}
           </button>
+          {gives && <p class="giveup"><Icon n="flag" /><span><b>戦わずに降る</b>と言っている。経験と褒美は、戦った時だけ。</span></p>}
           <button type="button" class="earn" onClick={() => show('income')}>
             <span class="sum"><small><Icon n="gold" />{yieldName(g, t)}</small><strong>{fmt(total)}</strong></span>
             <span><small>基本</small><b>{fmt(base)}</b></span>
@@ -75,8 +76,8 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
             {(d.bonus || !own) && <button type="button" onClick={() => show('land')}><small><Icon n={prize ? 'flame' : d.bonus ? 'shrine' : 'land'} />{prize ? '褒美' : d.bonus ? '加護' : '隣の地'}</small><b>{prize ? prize.name : d.bonus ? (own ? '発動中' : 'あり') : `${d.adjacent.length}か所`}</b></button>}
           </div>
         </div>}
-      <footer>{own ? <><Btn kind="primary" icon="castle" disabled={g.phase !== 'player'} onClick={() => onAssign('defense')}>{guard ? '守将を替える' : '守将を置く'}</Btn><Btn kind="primary" icon="book" disabled={g.phase !== 'player'} onClick={() => onAssign('admin')}>{admins.length ? '内政を替える' : '内政を任せる'}</Btn></>
-        : <Btn kind={free ? 'primary' : 'danger'} icon={free ? 'land' : can ? 'swords' : undefined} disabled={!can} onClick={onAttack}>{free ? <>占領する<ActTag n={0} /></> : can ? <>{guard ? '攻め込む' : '占領する'}<ActTag /></> : !reach ? '自領に隣接していない' : G.actRefusal(g)}</Btn>}</footer>
+      <footer class={gives ? 'either' : ''}>{own ? <><Btn kind="primary" icon="castle" disabled={g.phase !== 'player'} onClick={() => onAssign('defense')}>{guard ? '守将を替える' : '守将を置く'}</Btn><Btn kind="primary" icon="book" disabled={g.phase !== 'player'} onClick={() => onAssign('admin')}>{admins.length ? '内政を替える' : '内政を任せる'}</Btn></>
+        : <>{gives && <Btn kind="primary" icon="flag" disabled={!G.canAct(g)} onClick={onYield}>降伏を受ける<ActTag /></Btn>}<Btn kind={free ? 'primary' : 'danger'} icon={free ? 'land' : can ? 'swords' : undefined} disabled={!can} onClick={onAttack}>{free ? <>占領する<ActTag n={0} /></> : can ? <>{guard ? '攻め込む' : '占領する'}<ActTag /></> : !reach ? '自領に隣接していない' : G.actRefusal(g)}</Btn></>}</footer>
     </aside>
   );
 }
@@ -88,7 +89,7 @@ function Guarding({ g, t, onLook }: { g: GameState; t: string; onLook: (t: strin
   if (!own) return guard ? <>
     <Walls g={g} t={t} />
     <Lineup ids={G.defenseParty(g, t).map((u) => u.defId)} name={band?.name} tip={band?.tip ?? foeOf(guard.defId).tip} lead={describeLeader(WARRIORS[guard.defId].leaderSkill, 'enemy')} />
-    <p class="note">この地だけを守る三人。ほかの地を攻めても減らず、隣から加勢も来ない。{g.owner[t] !== 'neutral' && '敵の内政に誰が就いているかは、うかがえない。'}</p>
+    <p class="note">この地だけを守る三人。ほかの地を攻めても減らず、隣から加勢も来ない。{g.owner[t] !== 'neutral' && '敵の内政に誰が就いているかは、うかがえない。'}{G.mayYield(g, t) && !G.yields(g, t) && `こちらの領地が${P.yieldLand}か所以上（今は${G.territoriesOf(g, g.player).length}）で、待機中の上位${CONFIRMED.partySize}人の力がこの一党の${P.yieldOdds}倍以上（今は${(Math.floor(G.oddsAt(g, t) * 10) / 10).toFixed(1)}倍）なら、戦わずに降る。`}</p>
   </> : <p class="note">{G.isVacant(g, t) ? '誰のものでもない空き地。行動を使わずに占領できる。' : '守る者がいない。戦わずに占領できるが、出陣として行動を1使う。'}</p>;
   return <>
     {!guard && <p class="bad alarm"><Icon n="skull" /><span>守将がいない。攻められると戦わずに落ちる。{G.adminsOf(g, t).length > 0 && '内政の者は戦えず、捕縛や討死のおそれもある。'}</span></p>}

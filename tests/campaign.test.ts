@@ -160,12 +160,12 @@ describe('the black nation', () => {
     for (const c of [...others('black').flatMap(bookOf), ...FREE_POOL]) expect(`${c.name} ${describeCard(c)} ${cardTags(c).map((t) => t[0]).join()}`, c.id).not.toMatch(guns);
     for (const f of others('black')) for (const id of ARRIVALS[f]) expect(WARRIORS[id].technique.effects.some((e) => ['load', 'powder', 'cannon'].includes(e.type)), id).toBe(false);
   });
-  it('is one step harder as a rival; whoever leads the strongest nation meets stronger rivals, whoever leads the weakest weaker ones', () => {
+  it('is one step harder as a rival; whoever leads the nation that has it easiest meets stronger rivals, whoever leads the one that has it hardest weaker ones', () => {
     const at = (f: MajorId, progress = 0) => { const g = G.newGame(f, 5); g.progress = progress; for (const m of MAJORS) if (m !== f) drill(g, m); return g; };
     const level = (g: GameState, f: MajorId) => { const l = G.roster(g, f).filter((w) => !G.isNamed(w.defId)).map((w) => w.level); return l.reduce((n, x) => n + x, 0) / l.length; };
-    const s = at('yellow'), later = LEVEL_EVERY * 3;
+    const s = at('blue'), later = LEVEL_EVERY * 3;
     expect(level(s, 'black')).toBe(level(s, 'red') + 2); expect(edgeOf(s, 'black').bulk).toBeGreaterThan(edgeOf(s, 'red').bulk);
-    expect([level(at('blue', later), 'yellow'), level(at('black', later), 'yellow'), level(at('red', later), 'yellow')]).toEqual([5, 4, 3]);
+    expect([level(at('yellow', later), 'red'), level(at('blue', later), 'red'), level(at('black', later), 'red')]).toEqual([6, 4, 3]);
     expect(edgeOf(at('black'), 'black')).toMatchObject({ level: 0, levy: 0 });
     const power = (g: GameState, f: MajorId) => G.defenseParty(g, FACTIONS[f].capital!).reduce((n, u) => n + G.unitPower(u) * (u.bulk ?? 1), 0);
     expect(G.defenseParty(s, FACTIONS.black.capital!).slice(1).map((u) => u.defId)).toEqual(MUSTER.black[2].guard); // its lord stands among the elite of the next stage
@@ -220,7 +220,7 @@ describe('the four stages of a campaign', () => {
     expect(Object.keys(began)).toEqual(['1', '2', '3', '4']);
     expect(began[1]).toBe(1);
     // Rounds count the most, so that the beginning of a stage differs by a few rounds at most between any two campaigns.
-    for (const [id, from] of [[2, 10], [3, 21], [4, 33]] as const) { expect(began[id]!).toBeLessThanOrEqual(from); expect(began[id]!).toBeGreaterThanOrEqual(from - 9); }
+    for (const [id, from] of [[2, 7], [3, 14], [4, 22]] as const) { expect(began[id]!).toBeLessThanOrEqual(from); expect(began[id]!).toBeGreaterThanOrEqual(from - 8); }
   });
   it('do not depend on which nation fell', () => {
     const at = (f: MajorId) => campaign('black', [[8, f]]).began;
@@ -280,7 +280,7 @@ describe('saves from before the fourth nation', () => {
     const s = G.deserialize(old(f, turn))!; expect(s.version).toBe(G.SAVE_VERSION);
     expect([s.owner.tengen, G.guardOf(s, 'tengen')?.defId]).toEqual(['black', 'tenzen']);
     for (const id of [...s.deck, ...s.relics]) expect(JSON.stringify(CARDS[id] ?? RELICS[id])).not.toMatch(/"gun"|"home":"black"/);
-    expect(s.relics.length).toBe(2); expect(s.progress).toBeLessThanOrEqual(18); expect(G.stageNews(s)?.id ?? 1).toBeLessThanOrEqual(2);
+    expect(s.relics.length).toBe(2); expect(s.progress).toBeLessThan(STAGES[2].from); expect(G.stageNews(s)?.id ?? 1).toBeLessThanOrEqual(2);
     expect(G.deserialize(G.serialize(s))).toEqual(s);
     garrisoned(s); wait(s, 3); expect(s.turn).toBe(turn + 3);
   });

@@ -23,8 +23,6 @@ export const CONFIRMED = {
 
 export const PROVISIONAL = {
   startMoney: 3000,
-  /** Processing order of the two per-turn money steps is undecided. */
-  economyOrder: 'incomeFirst' as 'incomeFirst' | 'salaryFirst',
   handLimit: 10,
   shikiSlots: 3,              // familiars that can serve at the same time
   gougeMax: 80,               // 下剋上 never takes more than this
@@ -36,7 +34,7 @@ export const PROVISIONAL = {
   // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
   critFull: 10, critMultiplier: 2,   // 会心: the gauge fills with attack cards and doubles the next one
-  foeBlowPerLevel: 0.05,      // enemies strike this much harder per level above the first; the announced number includes it
+  foeBlowPerLevel: 0.06,      // enemies strike this much harder per level above the first; the announced number includes it
   foeHpPerLevel: 2,           // maximum HP gained per level by those who are nobody's warrior
   furyFrom: 9, furyStep: 2,   // from this round on every enemy blow gains this much each round, so battles end
   enemyHpMultiplier: 2,       // enemy side only, on top of the warrior's own HP
@@ -69,17 +67,18 @@ export const PROVISIONAL = {
   aiCapitalWinChance: 0.45,   // but never on the player's capital with less than this
   raidMinWinChance: 0.25,     // independent groups bother nations other than the player only with this chance to win
   growChance: 0.3,            // per round: a group of a lower stage grows into its elder form
+  yieldOdds: 1.5, yieldLand: 8, // a nameless group on open ground gives up its place to a party this many times as strong, once the player's nation holds so many places
   resettleChance: 0.3,        // per round: a new group moves into land nobody has claimed
   remoteFrom: 5,              // road steps from every great castle: groups there are one stage ahead from the second stage on
   autoBattleExponent: 4,      // higher = fewer upsets when nations fight each other
-  oldSaveProgress: 18,        // campaigns from before the stages existed start no further than this
+  oldSaveProgress: 12,        // campaigns from before the stages existed start no further than this
 
-  garrisonLag: 2,             // the two beside the guard of a place that is not the player's are this many levels below them; not at the seat of a nation
+  garrisonLag: 0,             // the two beside the guard of a place that is not the player's are this many levels below them; not at the seat of a nation
   homeBlock: 6,               // block for each of the player's defenders at the start: they know the ground
   adminBlock: 5, adminBlockPerLevel: 0.3, // block the administrator adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
 
   // --- building up a territory: whoever governs it does so by themselves, turn after turn. No action, no gold, no button ---
-  buildTurns: [10, 10, 10],   // turns of administration that each step takes. As many steps as there are numbers
+  buildTurns: [5, 5, 5],      // turns of administration that each step takes. As many steps as there are numbers
   buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
 
   // --- labyrinths ---

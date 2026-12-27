@@ -196,9 +196,9 @@ describe('places of the rivals', () => {
     const land = TERRITORY_IDS.filter((t) => TERRITORIES[t].kind === 'circle'), count = (progress: number) => { const s = game(); for (const t of land) s.owner[t] = 'red'; s.progress = progress; return land.map((t) => G.fortOf(s, t)); };
     expect(count(0).every((n) => n === 0)).toBe(true);
     let before = count(0);
-    for (let p = 1; p <= 58; p++) { const now = count(p); now.forEach((n, i) => expect(n).toBeGreaterThanOrEqual(before[i])); before = now; } // nothing that stands is taken down
+    for (let p = 1; p <= FORTIFIED.to; p++) { const now = count(p); now.forEach((n, i) => expect(n).toBeGreaterThanOrEqual(before[i])); before = now; } // nothing that stands is taken down
     const share = (p: number) => count(p).filter(Boolean).length / land.length;
-    expect(share(STAGES[1].from)).toBeLessThan(0.25); expect(share(STAGES[3].from)).toBeGreaterThan(share(STAGES[2].from)); expect(share(STAGES[3].from)).toBeGreaterThan(0.3); expect(share(STAGES[3].from + 10)).toBeLessThan(0.9); expect(count(FORTIFIED.to).every(Boolean)).toBe(true);
+    expect(share(STAGES[1].from)).toBeLessThan(0.25); expect(share(STAGES[3].from)).toBeGreaterThan(share(STAGES[2].from)); expect(share(STAGES[3].from)).toBeGreaterThan(0.3); expect(share(STAGES[3].from + 4)).toBeLessThan(0.9); expect(count(FORTIFIED.to).every(Boolean)).toBe(true);
     for (const st of STAGES) { const s = at(st.id), forts = TERRITORY_IDS.filter((t) => TERRITORIES[t].kind !== 'circle' && s.owner[t] !== 'blue').map((t) => G.fortOf(s, t)); expect(Math.max(...count(st.from))).toBeLessThan(Math.min(...forts)); }
     const wild = game(); wild.progress = 99; expect(land.filter((t) => wild.owner[t] === 'neutral').every((t) => G.fortOf(wild, t) === 0)).toBe(true); // nobody builds in the open country
   });
