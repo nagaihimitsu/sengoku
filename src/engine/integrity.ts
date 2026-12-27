@@ -38,7 +38,7 @@ export function intact(s: GameState): boolean {
     && known(s.deck, CARDS) && known(s.relics, RELICS) && known(s.items, ITEMS) && known([...s.stars.map((x) => x?.site), ...s.news.flatMap((x) => (x.kind === 'star' ? [x.of] : []))], TERRITORIES)
     && PHASES.includes(s.phase) && (!SCENE[s.phase] || !!SCENE[s.phase]!(s))
     && (!s.battle || battle(s.battle))
-    && (!r || (known(r.cards, CARDS) && known(r.curses, CARDS) && known(r.relics, RELICS) && known(r.items, ITEMS) && [r.exp, r.dead, r.captured, r.lostCaptured, r.admins, r.hands].every(Array.isArray) && party(r.exp.map((x) => x.warriorId))))
+    && (!r || (known(r.cards, CARDS) && known(r.curses, CARDS) && known(r.relics, RELICS) && known(r.items, ITEMS) && [r.exp, r.dead, r.captured, r.lostCaptured, r.admins, r.hands].every(Array.isArray) && r.exp.every(record)))
     && (!e || (known(e.cards, CARDS) && Array.isArray(e.todo) && Array.isArray(e.notes) && !!(e.tale ? TALES[e.tale] : SITES[e.site])?.nodes[e.node]))
     && (!shop || (known(shop.cards?.map((x) => x?.id), CARDS) && known(shop.free?.map((x) => x?.id), CARDS) && known(shop.relics?.map((x) => x?.id), RELICS) && known(shop.items?.map((x) => x?.id), ITEMS)))
     && (!d || (record(s.dungeons[d.site]) && party(d.party) && Array.isArray(d.haul) && (!d.spoils || loot(d.spoils))))

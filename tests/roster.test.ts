@@ -120,6 +120,14 @@ describe('more captives than places', () => {
     G.dismiss(s, b.id); expect([G.surplus(s), G.roster(s, 'blue').length, G.held(s).length]).toEqual([0, MAX, 0]);
     for (const id of PREY) expect(s.warriors[id].status).toBe('captured'); G.closeResult(s, null); expect(s.phase).not.toBe('result');
   });
+  it('also somebody who has just fought can go, and the campaign can still be taken up from the same page', () => {
+    const s = crowd(MAX), plain = G.reserves(s, 'blue').filter((w) => !G.isNamed(w.defId)).slice(0, 3).map((w) => w.id), t = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x))!;
+    expect(G.startAttack(s, t, plain)).not.toBeNull(); Object.assign(s.warriors.akane, { status: 'alive', territory: null });
+    s.battle!.units.filter((u) => u.side === 'enemy').forEach((u, i) => Object.assign(u, i ? { state: 'down', hp: 0 } : { warriorId: 'akane', defId: 'akane', state: 'captured', hp: 5 })); s.battle!.phase = 'won';
+    const r = G.finishBattle(s)!; expect(r.exp.map((x) => x.warriorId)).toEqual(plain); expect(G.mustPart(s)).toBe(true);
+    expect(G.dismiss(s, plain[0])).toBe(true); expect(s.warriors[plain[0]]).toBeUndefined(); // ordinary people are forgotten, the account of the battle still names them
+    const again = G.deserialize(G.serialize(s)); expect(again).toEqual(s); G.closeResult(again!, null); expect(again!.phase).not.toBe('result');
+  });
   it('those who fell in the same battle leave their places to the captives', () => {
     for (let seed = 1; seed < 40; seed++) { const s = crowd(MAX, seed), r = victory(s, ['akane'], 3); if (!r.dead.length) continue; expect([G.mustPart(s), s.warriors.akane.status, G.roster(s, 'blue').length]).toEqual([false, 'captured', MAX + 1 - r.dead.length]); return; }
     throw new Error('nobody ever fell');
