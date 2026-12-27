@@ -240,6 +240,8 @@ function dawn(s: GameState, { built, yielded }: Tidings): AiReport {
   const good = [...place(yielded, 'が戦わずに降った', 'が戦わずに降った'), ...place(built, `の開発が${s.built[built[0]]}段に`, 'で開発が進んだ')];
   return { faction: null, text: [`第${s.turn}ターン`, ...[...bad, ...good].slice(0, 2)].join('　'), territory: null, conquered: false, ...(bad.length || good.length ? { news: bad.length ? 'bad' : 'good' } : {}) };
 }
+/** Leaves out whoever would act next, for a turn that cannot be played (ui/store.ts). False if it is the turn of nobody but the calendar. */
+export function passOver(s: GameState): boolean { const next = s.queue.shift(); if (next) s.settled = null; return !!next; }
 /** Runs one faction's turn step by step: first the land that is free for the taking, then at most one attack. Call repeatedly while phase === 'ai'. */
 export function stepAi(s: GameState): AiReport | null {
   if (s.phase !== 'ai') return null;

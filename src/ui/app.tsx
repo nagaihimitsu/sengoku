@@ -17,13 +17,14 @@ import { Recruit } from './screens/recruit';
 import { Strategy } from './screens/strategy';
 import { Ending } from './screens/scroll';
 import { Title } from './screens/title';
-import { keeping, load, peek, recruiting, store, toTitle, useGame } from './store';
+import { goOn, keeping, load, peek, recruiting, store, toTitle, trouble, useGame } from './store';
 
 export function App() {
   const g = useGame(), piece = pieceFor(g);
   useEffect(() => music(piece), [piece]);
   if (!g) return <Title />;
   if (keeping.elsewhere) return <Elsewhere />;
+  if (trouble.halted) return <Broken title="この一手は進められなかった" onGo={goOn}>途中で止まったので、この一手の前に戻した。旅路は失われていない。同じ所で何度も止まるなら、書き出しておけば、直った版で続けられる。</Broken>;
   if (g.phase === 'gameover' || g.phase === 'victory') return <Ending g={g} />;
   const rise = nextRises(g);
   return (
@@ -51,19 +52,19 @@ function Elsewhere() {
     </main>
   );
 }
-/** What is left when a screen could not be drawn: a way out, and the campaign to take along. */
-function Broken({ onBack }: { onBack: () => void }) {
+/** What is left when something could not be drawn or done: a way on or out, and the campaign to take along. */
+function Broken({ title, onGo, onBack = toTitle, children }: { title: string; onGo?: () => void; onBack?: () => void; children: ComponentChildren }) {
   const [out, setOut] = useState(false), g = store.game;
   return (
     <main class="broken">
-      <h1>画面を描けなかった</h1>
-      <p>旅路はそのままになっている。題字に戻り、「続きから」で開き直してほしい。{g && 'それでも直らなければ、書き出しておけば、後で読み込める。'}</p>
-      <div class="menu"><Btn kind="primary" icon="exit" onClick={onBack}>題字に戻る</Btn>{g && <Btn icon="log" snd="open" onClick={() => setOut(true)}>旅路を書き出す</Btn>}</div>
+      <h1>{title}</h1>
+      <p>{children}</p>
+      <div class="menu">{onGo && <Btn kind="primary" icon="load" snd="stamp" onClick={onGo}>続ける</Btn>}<Btn kind={onGo ? '' : 'primary'} icon="exit" onClick={onBack}>題字に戻る</Btn>{g && <Btn icon="log" snd="open" onClick={() => setOut(true)}>旅路を書き出す</Btn>}</div>
       {out && g && <Archive g={g} onClose={() => setOut(false)} />}
     </main>
   );
 }
 export function Safe({ children }: { children: ComponentChildren }) {
   const [error, reset] = useErrorBoundary((e) => console.error(e));
-  return error ? <Broken onBack={() => { toTitle(); reset(); }} /> : <>{children}</>;
+  return error ? <Broken title="画面を描けなかった" onBack={() => { toTitle(); reset(); }}>旅路はそのままになっている。題字に戻り、「続きから」で開き直してほしい。{store.game && 'それでも直らなければ、書き出しておけば、後で読み込める。'}</Broken> : <>{children}</>;
 }

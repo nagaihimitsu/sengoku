@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FACTIONS } from '../../data/factions';
 import { pack, unpack } from '../../engine/archive';
@@ -81,10 +82,11 @@ export function Archive({ g, onClose, say }: { g: GameState | null; onClose: () 
         {g && <><Head icon="quill">書き出す</Head><Card g={g} />
           <p class="note">この記録は、このブラウザの中にだけある。書き出しておけば、消えても、別の端末でも続けられる。</p>
           <Out text={text} name={fileName(g)} saver={saver} label="書き出した記録の文字" /></>}
-        {old && <><Head icon="skull">読み取れなかった記録</Head>
-          <p class="note">この版では読めないが、消さずに取ってある。新しい版の記録なら、遊びが更新された後に読めることがある。</p>
-          <Out text={old} name="tenka-fusatsu-unread.txt" saver={saver} label="読み取れなかった記録の文字" />
-          <div class="menu"><Btn icon="load" onClick={() => void read(old)}>もう一度読んでみる</Btn></div></>}
+        {old.length > 0 && <Head icon="skull" note={old.length > 1 ? `${old.length}つ` : undefined}>読み取れなかった記録</Head>}
+        {old.length > 0 && <p class="note">この版では読めないが、消さずに取ってある。新しい版の記録なら、遊びが更新された後に読めることがある。</p>}
+        {old.map((x, i) => <Fragment key={i}>
+          <Out text={x} name={`tenka-fusatsu-unread${i ? i + 1 : ''}.txt`} saver={saver} label="読み取れなかった記録の文字" />
+          <div class="menu"><Btn icon="load" onClick={() => void read(x)}>もう一度読んでみる</Btn></div></Fragment>)}
         <Head icon="load">読み込む</Head>
         <label class="btn filebtn"><Icon n="deck" />ファイルを選ぶ<input type="file" accept=".txt,.json,text/plain,application/json" onChange={(e) => { const x = e.currentTarget; void pickFile(x.files?.[0]); x.value = ''; }} /></label>
         <textarea class="savetext" rows={3} aria-label="写しておいた文字" placeholder="または、写しておいた文字をここに貼り付ける" value={typed} onInput={(e) => { const t = e.currentTarget.value; setTyped(t); void read(t); }} />

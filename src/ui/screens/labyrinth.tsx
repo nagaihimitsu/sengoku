@@ -112,7 +112,7 @@ export function Labyrinth({ g }: { g: GameState }) {
   const step = () => { // a few paces into the dark before anything shows itself
     if (lock.current) return;
     lock.current = true; setWalking(true); sfx('card');
-    setTimeout(() => { const k = D.explore(g); lock.current = false; setWalking(false); act(k, k === 'stairs' ? 'reward' : k === 'chest' ? 'coin' : k === 'enemy' ? 'drum' : 'deny'); }, calm() ? 60 : 640);
+    setTimeout(() => { lock.current = false; setWalking(false); const k = D.explore(g); act(k, k === 'stairs' ? 'reward' : k === 'chest' ? 'coin' : k === 'enemy' ? 'drum' : 'deny'); }, calm() ? 60 : 640);
   };
   const fight = () => { if (beginBattle(D.fightInDungeon(g))) sfx('drum'); };
   useEffect(() => { document.querySelector('.deepbox')?.scrollTo(0, 0); }, [r.stage, s.floor, s.steps]);

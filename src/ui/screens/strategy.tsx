@@ -18,7 +18,7 @@ import { DUTY } from '../muster';
 import { sortWarriors } from '../order';
 import { RelicBar, RelicRow } from '../relics';
 import { sfx } from '../sfx';
-import { beginBattle, commit, gained, LOOK } from '../store';
+import { beginBattle, commit, gained, LOOK, rivalMoves, store } from '../store';
 import { Face, HpBar } from '../warriors';
 import { Archive } from './archive';
 import { Codex } from './codex';
@@ -50,9 +50,9 @@ export function Strategy({ g }: { g: GameState }) {
   useEffect(() => { // rival factions act one after another, with a pause so the player can follow
     if (g.phase !== 'ai' || held) return;
     const t = setTimeout(() => {
-      const r = G.stepAi(g);
+      const r = rivalMoves();
       setReport(r);
-      if (r?.conquered || g.phase === 'defenseSelect') sfx('drum'); else if (r?.news) sfx(r.news === 'bad' ? 'lose' : 'stamp');
+      if (r?.conquered || store.game!.phase === 'defenseSelect') sfx('drum'); else if (r?.news) sfx(r.news === 'bad' ? 'lose' : 'stamp');
       commit();
     }, !report ? 350 : report.territory ? 1500 : 650);
     return () => clearTimeout(t);

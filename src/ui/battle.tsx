@@ -141,6 +141,13 @@ export function BattleScreen({ g }: { g: GameState }) {
 
   async function play(events: BattleEvent[]) {
     lock.current = true; setBusy(true);
+    try { await show(events); } catch (e) { console.error(e); setBanner(null); } // it has all happened already: a picture that fails holds nobody up
+    if (!live.current) return;
+    lock.current = false;
+    setSnap(null); setRest(null); setBusy(false);
+    if (b.phase !== 'player') { await wait(calm() ? 300 : 700); if (live.current) finish(); }
+  }
+  async function show(events: BattleEvent[]) {
     let last = snap;
     for (const e of events) {
       if (!live.current) return;
@@ -197,10 +204,6 @@ export function BattleScreen({ g }: { g: GameState }) {
       await wait((DELAY[e.type] ?? 100) * (calm() ? 0.35 : 1));
       if (e.type === 'turn' || e.type === 'technique' || e.type === 'dice' || e.type === 'phase') setBanner(null);
     }
-    if (!live.current) return;
-    lock.current = false;
-    setSnap(null); setRest(null); setBusy(false);
-    if (b.phase !== 'player') { await wait(calm() ? 300 : 700); if (live.current) finish(); }
   }
   function finish() { if (store.game?.battle === b) { finishBattle(g); commit(); } }
   useEffect(() => {
