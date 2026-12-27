@@ -365,6 +365,38 @@ async function items(name, viewport, touch) {
   await ctx.close();
 }
 /** Actions on the map, developing, the second story of a castle, a walk below ground, and who comes to a defence. */
+/** Curses and firewood in the hand, and the two great foes who answer endless turns: the bell ends one in the middle, the heartbeat costs HP. */
+async function embers(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(9000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const btn = (t) => page.getByRole('button', { name: t }), hit = (l) => (touch ? l.tap() : l.click()), shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways overflow in ${where}`);
+  const idle = () => page.locator('.res .end:not([disabled])').first().waitFor({ timeout: 30000 }), names = async () => (await page.locator('.hand .hc').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label') ?? x.textContent))).join('/');
+  const fight = (foe, hand, extra = {}) => {
+    const s = G.newGame('yellow', 7), t = G.targetsOf(s, 'yellow').find((x) => G.guardOf(s, x)); s.stageSeen = 1; G.startAttack(s, t, G.reserves(s, 'yellow').slice(0, 3).map((w) => w.id));
+    for (const u of s.battle.units) { u.hp = u.maxHp = 200; u.block = 0; u.mods = {}; u.intent &&= { type: 'move', move: 0, target: 0 }; if (u.side === 'enemy' && u.index > 3) u.state = 'down'; }
+    Object.assign(s.battle.units[3], foe); Object.assign(s.battle, { energy: 9, mana: 50, draw: Array.from({ length: 12 }, (_, i) => ({ uid: 600 + i, id: 'reifu' })), discard: [], hand: hand.map((id, i) => ({ uid: 800 + i, id })) }, extra);
+    return s;
+  };
+  const play = async (id) => { const c = page.locator(`.hc[data-uid="${id}"]`); await hit(c); if (touch) await hit(page.locator('.peek .primary')); };
+  const uidOf = async () => page.evaluate(() => JSON.parse(localStorage.getItem('sengoku.save.auto')).battle), hp = async () => (await uidOf()).units.slice(0, 3).map((u) => u.hp);
+  // the ward brings two curses to hand, the fire takes one, and at the twelfth card the bell rings
+  await open(fight({ defId: 'd_meiou', name: '冥主・無明', phase: 2, tally: 10 }, ['kago', 'yakubarai', 'hyaku'], {})); const chip = page.locator('.trait', { hasText: '刻限' });
+  assert((await chip.textContent()).trim() === '刻限 10/12', `${name}: the bell shows how far it has counted`); await wide('the hall of the bell');
+  await play(800); await idle(); let b = await uidOf(); assert(b.hand.filter((c) => c.id === 't_tatari').length === 2 && (await chip.textContent()).trim() === '刻限 11/12', `${name}: the ward brings two curses to hand and the bell counts on (${await names()})`); await shot('90-curses');
+  await play(801); await page.locator('.pick').first().waitFor(); await shot('91-fire'); await hit(page.locator('.pick', { hasText: '祟り' }).first()); await hit(btn('決める')); await page.locator('.round', { hasText: '第2合' }).waitFor({ timeout: 30000 }); await idle(); b = await uidOf();
+  assert(b.turn === 2 && b.exhausted.some((c) => c.id === 't_tatari') && b.units[3].tally === 0 && (await chip.textContent()).trim() === '刻限 0/12', `${name}: the bell ends the turn in the middle of it and begins to count anew`);
+  assert(await page.locator('.hand .hc').count() === b.hand.length && b.hand.length >= 5 && (await page.locator('.energy').textContent()).includes(`${b.energy}/`), `${name}: a fresh hand and new energy are there (${b.hand.length})`); await shot('92-bell');
+  // the heartbeat of the last foe, and guards that burn for nothing
+  await open(fight({ defId: 'tenma', name: '天魔' }, ['kataku', 'gomagi', 'reifu'], {})); assert((await page.locator('.trait', { hasText: '威圧' }).count()) === 1, `${name}: the last foe shows its awe`);
+  await play(800); await idle(); assert((await hp()).join() === '199,199,199', `${name}: a card costs the whole party one HP (${await hp()})`);
+  const was = (await uidOf()).energy; await play(801); await idle(); b = await uidOf(); assert(b.energy === was + 2 && b.exhausted.some((c) => c.id === 'gomagi'), `${name}: with the burning house a guard costs nothing, burns, and pays for it (${was} -> ${b.energy})`); await shot('93-awe');
+  await page.locator(touch ? '.pilebtn.both' : '.pilebtn').first().click(); assert((await page.locator('.modal').textContent()).includes('何度でも切り直せる'), `${name}: the piles tell that there is no end to shuffling`); await btn('閉じる').last().click();
+  assert(!errors.length, `${name}: no errors with fire and bells ${errors.join(' | ')}`);
+  await ctx.close();
+}
 async function depths(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), D = await server.ssrLoadModule('/src/engine/dungeon.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
@@ -447,9 +479,9 @@ async function duties(name, viewport, touch) {
   // everything that matters at a glance: nothing to scroll, every row a finger wide, and the details one touch away
   const glance = await page.evaluate(() => { const b = document.querySelector('.tpanel .body'), m = document.querySelector('.field').getBoundingClientRect(), p = document.querySelector('.tpanel').getBoundingClientRect(); return { fits: b.scrollHeight <= b.clientHeight, share: p.height / m.height, low: Math.min(...[...document.querySelectorAll('.tpanel button')].map((x) => x.getBoundingClientRect().height)), cut: [...document.querySelectorAll('.glance b, .glance strong, .glance small')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent), text: b.textContent }; });
   assert(glance.fits && glance.share < 0.6 && glance.low >= 44 && !glance.cut.length, `${name}: a place fits its panel without scrolling, on ${Math.round(glance.share * 100)}% of the map, with buttons of ${Math.round(glance.low)} pixels ${glance.cut}`);
-  for (const x of ['海堂 龍臣', 'Lv3', '名将', '76/76', '今の収入2,875', '基本2,500', '+375（+15%）', '磯貝 剛右衛門', '開発 0/3段', 'あと10ターン', '未発見']) assert(glance.text.replace(/\s+/g, ' ').includes(x), `${name}: at a glance: ${x}`);
+  for (const x of ['海堂 龍臣', 'Lv3', '名将', '76/76', '今の収入2,500', '基本2,500', '±0（±0%）', '磯貝 剛右衛門', '開発 0/3段', 'あと10ターン', '未発見']) assert(glance.text.replace(/\s+/g, ' ').includes(x), `${name}: at a glance: ${x}`);
   const lines = async () => Object.fromEntries((await page.locator('.account>div').evaluateAll((l) => l.map((x) => [x.querySelector('dt').textContent, parseInt(x.querySelector('dd').textContent.replace(/[^\d-]/g, ''))]))));
-  await page.locator('.earn').click(); const sums = await lines(); assert(sums['土地の収入'] === 2500 && sums['海堂 龍臣の倍率 115%'] === 375 && sums['今の収入'] === 2875, `${name}: the breakdown of the income adds up (${JSON.stringify(sums)})`); await wide('the income'); await shot('81b-income');
+  await page.locator('.earn').click(); const sums = await lines(); assert(sums['土地の収入'] === 2500 && sums['内政・磯貝 剛右衛門 100%'] === 0 && sums['今の収入'] === 2500 && (await page.locator('.tpanel .body').textContent()).includes('守将の海堂は守りに専念し、収入には影響しない'), `${name}: the breakdown of the income adds up (${JSON.stringify(sums)})`); await wide('the income'); await shot('81b-income');
   for (const [tab, what] of [['守備', '.neighbours'], ['内政・開発', '.works'], ['逸話', '.site'], ['概要', '.glance']]) { await page.locator('.tpanel .tabs button', { hasText: tab }).click(); assert(await page.locator(`.tpanel ${what}`).count() === 1, `${name}: the panel turns to ${tab}`); await wide(tab); }
   await page.locator('.tpanel .x').click();
   assert(await page.locator('.gov').count() === 1 && (await page.locator('.idlehead').textContent()).includes('待機2'), `${name}: the map shows who governs and who is left`);
@@ -457,6 +489,8 @@ async function duties(name, viewport, touch) {
   assert(await page.locator('.modal .wrow').count() === 2 && await row('時雨').count() === 1 && await row('雫').count() === 1, `${name}: only those without a post can march`); await btn('やめる').click(); await page.locator('.tpanel .x').click();
   // one of them back
   await page.locator('nav').getByRole('button', { name: /武将/ }).click(); await page.locator('.wrow', { hasText: '磯貝' }).first().click(); await btn('待機へ').click(); const back = (await saved()).warriors.isogai; assert(back.territory === null && back.hp === 40, `${name}: an administrator can be called back`);
+  // only who governs a place changes what it brings in; who defends it never does
+  const t = G.newGame('blue', 7); t.stageSeen = 1; G.assign(t, 'shizuku', 'aomine', 'admin'); await open(t); await pin('aomine'); await page.locator('.earn').click(); const rich = await lines(); assert(rich['内政・雫 115%'] === 375 && rich['今の収入'] === 2875, `${name}: a gifted administrator is worth their share (${JSON.stringify(rich)})`); await page.locator('.tpanel .x').click();
   // development goes by itself: the turn is ended, and that is all
   const v = G.newGame('blue', 7); v.stageSeen = 1; v.works.aomine = 9; await open(v); await pin('aomine'); const dev = page.locator('.cells .dev'), works = page.locator('.tpanel .works'), reads = async () => (await works.textContent()).replace(/\s+/g, '');
   assert((await dev.textContent()).includes('停止中'), `${name}: without an administrator the work rests`); await dev.click(); assert(/進み9\/10ターン.*あと1ターン.*止まっている/.test(await reads()) && await page.locator('.tpanel .body button').count() === 0, `${name}: what has been reached is kept, and there is no button to go on`); await wide('the works at rest');
@@ -577,6 +611,6 @@ async function tunes(name, viewport, touch) {
 }
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([tunes, duties, people, depths, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([tunes, duties, people, depths, embers, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

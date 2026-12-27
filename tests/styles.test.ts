@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, FREE_POOL, isJunk, poolOf, SCHOOL_OF } from '../src/data/cards';
 import { PROVISIONAL as P } from '../src/data/config';
 import { MAJORS } from '../src/data/factions';
+import { foeOf, MOB_FOES, NAMED_FOES } from '../src/data/foes';
+import { RELICS } from '../src/data/relics';
 import { cardsOf, leanings, STYLES, stylesFor, stylesOf } from '../src/data/styles';
 import { describeCard } from '../src/data/text';
-import { cardDamage, choose, endTurn, livePreview, playCard } from '../src/engine/battle';
+import { cardDamage, choose, costOf, endTurn, foresee, livePreview, playCard, refusal } from '../src/engine/battle';
 import { deserialize, HEIRS, newGame, SAVE_VERSION, serialize } from '../src/engine/strategy';
-import type { CardDef, Effect } from '../src/engine/types';
+import type { CardDef, Effect, LeaderMod } from '../src/engine/types';
 import { MIXED } from './draft';
 import { battle, give, worth } from './helpers';
 import { CELLS, measure } from './styles';
 
 type B = ReturnType<typeof battle>['b'];
-const all = (c: CardDef): Effect[] => [c.effect, ...(c.plus ? [c.plus] : []), ...(c.onDiscard ? [c.onDiscard] : [])];
+const all = (c: CardDef): Effect[] => [c.effect, ...(c.plus ? [c.plus] : []), ...(c.onDiscard ? [c.onDiscard] : []), ...(c.onBurn ? [c.onBurn] : [])];
 const lost = (b: B, i: number) => b.units[i].maxHp - b.units[i].hp;
 const sturdy = (b: B) => { b.units.forEach((x) => { x.hp = x.maxHp = 500; x.block = 0; }); b.energy = 30; b.mana = 100; };
 /** Plays the hand from left to right; attacks and curses go to the first enemy, help to the first ally. */
@@ -101,7 +103,7 @@ describe('the chains that make a style', () => {
     const { b, r } = fresh(); play(b, r, 'reiki', 'gofuuheki'); b.mana = 100; play(b, r, 'ryouiki'); expect(b.units[0].block).toBe((CARDS.ryouiki.mana / 10) * worth('gofuuheki')); expect([3, 4, 5].reduce((n, i) => n + lost(b, i), 0)).toBe(3 * cardDamage(b, worth('ryouiki')) + (CARDS.ryouiki.mana / 10) * worth('reiki'));
   });
   it('厄神: burdens are called, guarded against, played as fuel and burned', () => {
-    const { b, r } = fresh(); play(b, r, 'kinju'); expect(b.discard.filter((c) => c.id === 't_tatari').length).toBe(1);
+    const { b, r } = fresh(); play(b, r, 'kinju'); expect(b.hand.map((c) => c.id)).toEqual(['t_tatari']); play(b, r, 'maen'); expect(b.discard.filter((c) => c.id === 't_tatari').length).toBe(1);
     play(b, r, 'yakuyoke', 'yakujin'); b.units.forEach((u) => { u.block = 0; }); const was = lost(b, 4); b.hand = []; b.draw = [{ uid: 1, id: 't_tatari' }]; b.discard = []; give(b, 'fumikomi'); playCard(b, 900, 3, r); expect(b.hand.map((c) => c.id)).toEqual(['t_tatari']); expect(b.units[1].block).toBeGreaterThan(0); expect(lost(b, 4) - was).toBe(12);
     give(b, 't_tatari'); expect(playCard(b, 900, null, r)).toBeNull(); play(b, r, 'magatsu'); b.draw = [{ uid: 5, id: 'reifu' }, { uid: 6, id: 'reifu' }]; const e = b.energy; give(b, 't_tatari'); expect(playCard(b, 900, null, r)).not.toBeNull(); expect([b.energy, b.hand.length, b.exhausted.some((c) => c.id === 't_tatari')]).toEqual([e, 2, true]);
     const o = fresh(); give(o.b, 'ooharae', 't_tatari', 'onnen', 'reifu'); playCard(o.b, 900, null, o.r); expect(o.b.hand.map((c) => c.id)).toEqual(['reifu']); expect([3, 4, 5].reduce((n, i) => n + lost(o.b, i), 0)).toBe(40);
@@ -132,27 +134,106 @@ describe('a lord who takes another form', () => {
 
 describe('saves from before the new cards', () => {
   it('exchange every card that is gone for its heir, wherever it lies', () => {
-    const s = newGame('red', 5), old = JSON.parse(serialize(s)); old.version = 14; const gone = Object.keys(HEIRS); expect(gone.length).toBe(21); for (const id of gone) { expect(CARDS[id]).toBeUndefined(); expect(CARDS[HEIRS[id]], id).toBeTruthy(); }
+    const s = newGame('red', 5), old = JSON.parse(serialize(s)); old.version = 14; const gone = Object.keys(HEIRS); expect(gone.length).toBe(25); for (const id of gone) { expect(CARDS[id]).toBeUndefined(); expect(CARDS[HEIRS[id]], id).toBeTruthy(); }
     old.deck.push(...gone); old.phase = 'event'; old.event = { site: 'aomine', node: 'start', stage: 'pick', cards: ['shukyuu', 'togi'] };
-    const n = deserialize(JSON.stringify(old))!; expect([n.version, n.deck.length]).toEqual([SAVE_VERSION, old.deck.length]); expect(n.deck.every((id) => CARDS[id])).toBe(true); expect(n.deck.slice(-21)).toEqual(gone.map((id) => HEIRS[id])); expect(n.event!.cards).toEqual(['saedachi', 'togi']);
+    const n = deserialize(JSON.stringify(old))!; expect([n.version, n.deck.length]).toEqual([SAVE_VERSION, old.deck.length]); expect(n.deck.every((id) => CARDS[id])).toBe(true); expect(n.deck.slice(-25)).toEqual(gone.map((id) => HEIRS[id])); expect(n.event!.cards).toEqual(['saedachi', 'togi']);
+  });
+  it('from before the fire of 護摩: cards and the golden skull become what does the same now, also in a battle under way', () => {
+    const s = newGame('yellow', 5); s.relics = ['kouro']; const old = JSON.parse(serialize(s)); old.version = 15; old.deck.push('shinsui', 'amagoi', 'kamioroshi', 'mangan', 'hyaku'); old.relics.push('dokurohai');
+    const { b } = battle({ land: { ally: { turnEnergy: 1 }, enemy: {} } }); old.battle = JSON.parse(JSON.stringify(b)); old.battle.land.ally.startCurse = 2; old.battle.count.refills = 2; old.battle.discard.push({ uid: 777, id: 'mangan' });
+    const n = deserialize(JSON.stringify(old))!; expect(n.version).toBe(SAVE_VERSION); expect(n.deck.slice(-5)).toEqual(['nenbutsu', 'meisou', 'meisou', 'reidan', 'hyaku']); expect(n.relics).toEqual(['kouro', 'kutsuu']); expect(n.battle!.land.ally).toEqual({ turnEnergy: 1 }); expect(n.battle!.discard.at(-1)!.id).toBe('reidan');
+    expect(endTurn(n.battle!, n)).toBeTruthy();
   });
 });
 
-describe('no combination goes round for ever', () => {
-  // The tightest circles in the game: what is spent comes back, and the deck is thin enough to draw all of it.
+describe('a deck may go round for as long as it can', () => {
+  // The tightest circles in the game: what is spent comes back, and the deck is thin enough to draw all of it. Nothing stops them by rule.
   const circles: Array<[string, string[], string[]]> = [
     ['energy for discarding', ['nagareya'], ['karuwaza', 'karuwaza', 'karuwaza', 'kisaku', 'kisaku', 'kisaku']],
     ['cards for discarding', ['nagareya'], ['hayagawari', 'hayagawari', 'kakuremino', 'kakuremino', 'hayagawari']],
     ['blood drunk again', ['shura', 'chitagiri', 'chishio'], ['ketsuro', 'ketsuro', 'chisui', 'chisui', 'ketsuro']],
-    ['rounds without end', ['hayagomegamae'], ['tamahiroi', 'tamahiroi', 'tamahiroi', 'tamahiroi']],
-    ['attacks that pay for themselves', ['musou', 'musou', 'renkan', 'renkan'], ['fumikomi', 'fumikomi', 'fumikomi', 'fumikomi', 'fumikomi']],
   ];
-  it.each(circles)('%s stops: the draw pile is filled again only so often in a turn', (_, stances, cards) => {
-    const { b, r } = fresh(); play(b, r, ...stances); b.energy = 3; b.draw = cards.map((id, i) => ({ uid: 100 + i, id })); b.discard = []; b.hand = b.draw.splice(0, 3);
-    b.units.forEach((u) => { u.hp = u.maxHp = 9999; }); let n = 0;
-    for (let on = true; on && n < 500;) { on = false; for (const c of [...b.hand].sort((x, y) => cards.indexOf(x.id) - cards.indexOf(y.id))) if ([3, 0, null].some((t) => playCard(b, c.uid, t, r))) { while (b.choice) choose(b, [...b.choice.uids].sort((x, y) => Number(!!CARDS[b.hand.find((h) => h.uid === y)!.id].onDiscard) - Number(!!CARDS[b.hand.find((h) => h.uid === x)!.id].onDiscard)).slice(0, b.choice.min), r); n++; on = true; break; } }
-    expect(b.count.refills).toBe(P.refillsPerTurn); expect(n).toBeLessThan(cards.length * (P.refillsPerTurn + 2)); // a good turn, but it ends
-    endTurn(b, r); expect(b.count.refills).toBeLessThanOrEqual(1);
+  /** Plays whatever can be played, up to so many cards; the turn is never ended. */
+  const spin = (b: B, r: { rng: number }, cards: string[], most: number) => {
+    let n = 0;
+    for (let on = true; on && n < most;) { on = false; for (const c of [...b.hand].sort((x, y) => cards.indexOf(x.id) - cards.indexOf(y.id))) if ([3, 0, null].some((t) => playCard(b, c.uid, t, r))) { while (b.choice) choose(b, [...b.choice.uids].sort((x, y) => Number(!!CARDS[b.hand.find((h) => h.uid === y)!.id].onDiscard) - Number(!!CARDS[b.hand.find((h) => h.uid === x)!.id].onDiscard)).slice(0, b.choice.min), r); n++; on = true; break; } }
+    return n;
+  };
+  const loaded = (b: B, cards: string[]) => { b.draw = cards.map((id, i) => ({ uid: 100 + i, id })); b.discard = []; b.hand = b.draw.splice(0, 3); };
+  it.each(circles)('%s: the discard pile is shuffled in again however often the draw pile runs dry', (_, stances, cards) => {
+    const { b, r } = fresh(); play(b, r, ...stances); b.energy = 3; loaded(b, cards); b.units.forEach((u) => { u.hp = u.maxHp = 99999; }); const turn = b.turn;
+    expect(spin(b, r, cards, 200)).toBe(200); expect(b.turn).toBe(turn); expect(b.phase).toBe('player');
+    endTurn(b, r); expect(b.turn).toBe(turn + 1);
+  });
+  it('a circle that hurts wins the battle', () => {
+    const { b, r } = fresh(), cards = circles[0][2]; play(b, r, 'nagareya'); b.energy = 3; loaded(b, cards); spin(b, r, cards, 2000); expect(b.phase).toBe('won'); expect(b.turn).toBe(1);
+  });
+  const duel = (defId: string, phase = 0) => { const { b, r } = battle({ stage: 4, kind: 'boss', enemies: [{ warriorId: null, defId, level: 10 }] }); b.units.forEach((u) => { u.hp = u.maxHp = 99999; u.block = 0; }); Object.assign(b.units[3], { phase }); b.energy = 30; return { b, r, u: b.units[3] }; };
+  it('刻限: the lord of the dead ends the turn at every twelfth card, counts on from turn to turn and grows', () => {
+    const { b, r, u } = duel('d_meiou', 2), cards = circles[0][2]; play(b, r, 'nagareya'); expect(u.tally).toBe(1); b.energy = 3; loaded(b, cards); const grow = u.grow;
+    for (let i = 0; i < 10; i++) expect(spin(b, r, cards, 1)).toBe(1); expect([b.turn, u.tally]).toEqual([1, 11]);
+    b.hand.push({ uid: 700, id: 'inazuma' }); const ev = playCard(b, 700, 3, r)!; expect([b.turn, u.tally, u.grow - grow]).toEqual([2, 0, P.clockGrow]); expect(b.hand.some((c) => c.uid >= 100 && c.uid < 700)).toBe(true);
+    expect(ev.filter((e) => e.type === 'turn').map((e) => e.text)).toEqual(['enemy', 'ally']);
+    b.energy = 9; b.hand = []; b.draw = []; b.discard = []; play(b, r, 'inazuma', 'inazuma'); endTurn(b, r); expect(u.tally).toBe(2);
+  });
+  it('刻限: a card that waits for a choice is finished first, and a preview does not count the next turn', () => {
+    const { b, r, u } = duel('d_meiou', 2); u.tally = 11; give(b, 'karuwaza', 'inazuma'); playCard(b, 900, null, r); expect([b.turn, !!b.choice]).toEqual(b.choice ? [1, true] : [2, false]); while (b.choice) choose(b, b.choice.uids.slice(0, b.choice.min), r); expect(b.turn).toBe(2);
+    u.tally = 11; b.units[0].status.riposte = 50; b.units[0].block = 0; give(b, 'inazuma'); expect(foresee(b, { uid: 900 }, 3)!.loss).toBe(cardDamage(b, worth('inazuma'), CARDS.inazuma, u));
+  });
+  it('威圧: every card used at 天魔 costs the whole party HP, unless there is block', () => {
+    const { b, r, u } = duel('tenma'); expect(u.defId).toBe('tenma'); play(b, r, 'inazuma', 'inazuma', 'inazuma'); expect([0, 1, 2].map((i) => lost(b, i))).toEqual([3, 3, 3]);
+    b.units[1].block = 2; play(b, r, 'inazuma', 'inazuma', 'inazuma'); expect([0, 1, 2].map((i) => lost(b, i))).toEqual([6, 4, 6]);
+    b.units[2].hp = 1; play(b, r, 'inazuma'); expect(b.units[2].state).toBe('down');
+  });
+  it('both belong to great foes that everybody can meet, and to nobody else', () => {
+    const with_ = (k: 'clock' | 'beat') => [...MOB_FOES, ...NAMED_FOES].filter((id) => { const f = foeOf(id); return f.passive?.[k] || f.phases?.some((p) => p.passive?.[k]); });
+    expect(with_('clock')).toEqual(['d_meiou']); expect(with_('beat')).toEqual(['tenma']);
+  });
+});
+
+describe('護摩: burdens are called, burned and turned into the finish', () => {
+  const gone = (b: B) => b.exhausted.map((c) => c.id);
+  it('curses come to hand with the ward and leave through the fire, which pays for them', () => {
+    const { b, r } = fresh(); play(b, r, 'goma'); const n = gone(b).length; b.units.forEach((u) => { u.block = 0; }); play(b, r, 'kago'); expect(b.units.slice(0, 3).every((u) => u.block === worth('kago'))).toBe(true); expect(b.hand.map((c) => c.id)).toEqual(['t_tatari', 't_tatari']);
+    b.hand.push({ uid: 800, id: 'yakubarai' }, { uid: 801, id: 'kuyou' }); b.mana = 0; playCard(b, 800, null, r); choose(b, [b.hand.find((c) => c.id === 't_tatari')!.uid], r); playCard(b, 801, null, r); if (b.choice) choose(b, [b.hand.find((c) => c.id === 't_tatari')!.uid], r);
+    expect(gone(b).slice(n)).toEqual(['t_tatari', 't_tatari']); expect(b.units[1].block).toBe(worth('kago') + 5 + 2 * worth('goma')); expect([b.mana, b.hand.length]).toEqual([20, 0]);
+  });
+  it('some cards want to be burned: what they leave behind works however they are used up', () => {
+    const w = fresh(); give(w.b, 'yakubarai', 'gomagi'); let e = w.b.energy; playCard(w.b, 900, null, w.r); while (w.b.choice) choose(w.b, w.b.choice.uids, w.r); expect(w.b.energy - e).toBe(-1 + 2);
+    const o = fresh(); give(o.b, 'yakubarai', 'okuribi'); playCard(o.b, 900, null, o.r); while (o.b.choice) choose(o.b, o.b.choice.uids, o.r); expect([3, 4, 5].map((i) => lost(o.b, i))).toEqual([12, 12, 12]);
+    const h = fresh(); give(h.b, 'yakubarai', 'hitogata'); playCard(h.b, 900, null, h.r); while (h.b.choice) choose(h.b, h.b.choice.uids, h.r); expect(h.b.units.slice(0, 3).map((u) => u.block)).toEqual([13, 13, 13]);
+    // Thrown away or left in hand, they are ordinary cards.
+    const d = fresh(); give(d.b, 'gomagi'); e = d.b.energy; endTurn(d.b, d.r); expect(d.b.discard.concat(d.b.hand, d.b.draw).some((c) => c.id === 'gomagi')).toBe(true); expect(gone(d.b)).toEqual([]);
+  });
+  it('火宅: guards and arts cost nothing and are used up; attacks, stances and curses are as before', () => {
+    const { b, r } = fresh(); play(b, r, 'kataku'); const e = b.energy; b.mana = 0; play(b, r, 'gomagi', 'shakyou'); expect(gone(b)).toEqual(['kataku', 'gomagi', 'shakyou']); expect(b.energy).toBe(e + 2); // the wood pays when it burns
+    give(b, 'hiwatari', 'goma', 't_tatari'); expect([costOf(b, b.hand[0]), costOf(b, b.hand[1]), refusal(b, b.hand[2])]).toEqual([1, 1, 'この札は使えない']); playCard(b, 900, 3, r); while (b.choice) choose(b, [902], r); expect(b.discard.some((c) => c.id === 'hiwatari')).toBe(true);
+    give(b, 'shakyou'); b.hand[0].tax = 1; expect(costOf(b, b.hand[0])).toBe(1); // what an enemy makes dearer stays dearer
+  });
+  it('業火の契り: more energy, and firewood every turn that does not hurt until it is drawn again', () => {
+    const { b, r } = fresh(); play(b, r, 'gouka'); b.units.slice(3).forEach((u) => { u.status.stun = 1; }); b.hand = []; b.draw = Array.from({ length: 9 }, (_, i) => ({ uid: 50 + i, id: 'reifu' })); b.discard = []; endTurn(b, r); expect(b.energy).toBe(b.energyPerTurn + 1); expect(b.hand.filter((c) => c.id === 't_tatari').length).toBe(1); expect(lost(b, 0)).toBe(0);
+  });
+  it('百物語 tells of everything that burned: ten for each, curses and stances included', () => {
+    const { b, r } = fresh(); play(b, r, 'goma', 'kago', 'reifu'); give(b, 'gomadaki', 't_tatari', 't_tatari', 'juso'); playCard(b, 900, null, r); expect(b.exhausted.length).toBe(5); const was = lost(b, 3); give(b, 'hyaku'); expect(livePreview(b, b.hand[0])).toBe('50'); playCard(b, 900, 3, r); expect(lost(b, 3) - was).toBe(50);
+  });
+});
+
+describe('relics that feed the fire', () => {
+  const land = (ally: Partial<Record<LeaderMod, number>>, school: 'magic' | 'gun' = 'magic') => { const { b, r } = battle({ school, land: { ally, enemy: {} } }); sturdy(b); return { b, r }; };
+  it('古木の枝: a card of the own school for every card used up, by hand, by fire or by its own nature', () => {
+    const { b, r } = land(RELICS.koboku.mods!); play(b, r, 'reifu'); expect(b.hand.length).toBe(1); expect(CARDS[b.hand[0].id].school).toBe('magic');
+    give(b, 'gomadaki', 't_tatari', 't_tatari', 'juso'); playCard(b, 900, null, r); expect(b.hand.length).toBe(3); expect(b.exhausted.length).toBe(4); expect(new Set(b.hand.map((c) => c.uid)).size).toBe(3);
+    const g = land(RELICS.koboku.mods!, 'gun'); play(g.b, g.r, 'reifu'); expect(CARDS[g.b.hand[0].id].school).toBe('gun');
+  });
+  it('古木の枝: what the hand cannot hold goes to the discard pile', () => {
+    const { b, r } = land({ exhaustCard: 3 }); give(b, 'reifu', ...Array(9).fill('juso')); b.discard = []; playCard(b, 900, null, r); expect([b.hand.length, b.discard.length]).toEqual([P.handLimit, 2]);
+  });
+  it('古木の枝 with 成仏 and 火宅: every guard and art brings two more', () => {
+    const { b, r } = land(RELICS.koboku.mods!); play(b, r, 'joubutsu', 'kataku'); b.hand = []; b.draw = Array.from({ length: 5 }, (_, i) => ({ uid: 300 + i, id: 'shakyou' })); b.discard = []; give(b, 'gomagi'); playCard(b, 900, null, r); expect(b.hand.length).toBe(2); expect(b.hand[0].id).toBe('shakyou');
+  });
+  it('苦痛の印: one energy more every turn and two wounds among the cards, which the fire takes as well', () => {
+    expect(RELICS.kutsuu.rarity).toBe('treasure'); const { b } = battle({ land: { ally: RELICS.kutsuu.mods!, enemy: {} } }); expect(b.energy).toBe(b.energyPerTurn + 1); expect([...b.draw, ...b.hand].filter((c) => c.id === 't_kizu').length).toBe(2); expect(CARDS.t_kizu.name).toBe('負傷');
+    const w = land({}); play(w.b, w.r, 'yakujin'); w.b.draw = [{ uid: 1, id: 't_kizu' }]; play(w.b, w.r, 'fumikomi'); expect(lost(w.b, 4)).toBe(worth('yakujin')); give(w.b, 'ooharae', 't_kizu', 't_kizu'); playCard(w.b, 900, null, w.r); expect(w.b.exhausted.filter((c) => c.id === 't_kizu').length).toBe(2);
   });
 });
 

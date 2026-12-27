@@ -118,10 +118,10 @@ export function Hero({ id, f, level, dead, children }: { id: string; f: FactionI
 /** What a warrior is worth at a post, and what they cost. */
 export function Post({ id, level = 1 }: { id: string; level?: number }) {
   const d = WARRIORS[id];
-  return <p class="post"><span title="配置した領地の収入にかかる倍率"><Icon n="gold" />領地の収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span title="内政を任せた地の、守りの戦の始めの防壁"><Icon n="shield" />内政での備え <b>+{adminBlock({ defId: id, level })}</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン{personKind(d) === 'yokai' && !d.mob && <small>妖は銭を求めない</small>}</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
+  return <p class="post"><span title="内政を任せた領地の収入にかかる倍率。守将に就けても働かない"><Icon n="gold" />内政での収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span title="内政を任せた地の、守りの戦の始めの防壁"><Icon n="shield" />内政での備え <b>+{adminBlock({ defId: id, level })}</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン{personKind(d) === 'yokai' && !d.mob && <small>妖は銭を求めない</small>}</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
 }
 /** Compact selectable row used for parties, assignments and the roster. */
-export function WarriorRow({ w, on, badge, onClick, disabled, income, govern }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean; /** show what they are worth at a post */ income?: boolean; /** and what they add to its defence by governing it */ govern?: boolean }) {
+export function WarriorRow({ w, on, badge, onClick, disabled, income, govern }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean; /** what they are worth in the government of a place */ income?: boolean; /** and what they add to its defence there */ govern?: boolean }) {
   const d = WARRIORS[w.defId], r = hpShare(w), alive = usable(w) || w.status === 'held', traits = traitsAt(w.defId, w.level, w.path);
   const own = store.game?.player === w.faction;
   return (

@@ -87,6 +87,7 @@ r('youhen', '曜変天目', 'cup', '#3a4ab0', { techEnergy: 1 });
 r('ryuuteki', '龍笛', 'flute', '#3aa0a8', { manaRegen: 15 });
 r('dokutsubo', '蟲毒の壺', 'gourd', '#7a4a9a', { turnPoison: 1 }, undefined, 'blue');
 r('ryakuzu', '十二式の略図', 'scroll', '#d8a83a', { shikiSlots: 1, shikiBonus: 1 }, undefined, 'yellow');
+r('koboku', '古木の枝', 'branch', '#7a5a3a', { exhaustCard: 1 });
 r('kuji', '九字の護符', 'scroll', '#d8433c', { openingSeal: 1 });
 r('oomon', '城門の閂', 'box', '#8a5a38', { keepBlockPct: 30 });
 r('heihousho', '兵法の秘伝書', 'scroll', '#7c48b4', {}, { extraChoice: 1 });
@@ -102,7 +103,7 @@ s('kusuribako', '南蛮の薬箱', 'box', '#d8d8e0', {}, { restPct: 8 });
 // Every treasure gives something no other relic does, and takes something away.
 const t = of('treasure');
 t('tenkafubu', '天下布武の印', 'coin', '#d8433c', { turnEnergy: 1, armor: -2 });
-t('dokurohai', '髑髏の金盃', 'cup', '#e2a820', { turnEnergy: 1, startCurse: 2 });
+t('kutsuu', '苦痛の印', 'brand', '#a81c34', { turnEnergy: 1, startWound: 2 });
 t('chashitsu', '黄金の茶室', 'lantern', '#f0c04a', { turnEnergy: 1 }, { incomePct: -25 });
 t('muyoku', '無欲の袈裟', 'charm', '#8a7a5a', { turnEnergy: 1 }, { extraChoice: -2 });
 t('youchuu', '妖蟲の具足', 'armor', '#6a3a8a', { turnDraw: 2, maxHpPct: -15 });

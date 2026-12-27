@@ -31,9 +31,9 @@ A card keeps **one effect** (and at most one rider). What is complicated here ar
 
 Three rules outside the cards were touched. Everything else (energy, mana, hand, rewards) is as before.
 
-1. **The draw pile is refilled from the discard pile at most three times in one turn** (`PROVISIONAL.refillsPerTurn`). The circles above came out of
-   sound cards. Blunting each would have hurt ordinary decks and left the next circle to be found; this one limit ends all of them, those not
-   yet discovered included. In normal play a deck is refilled once a turn at most.
+1. **A turn has no limit.** The draw pile is refilled from the discard pile as often as it runs dry, and nobody counts the cards. For a time a cap of
+   three refills ended the circles above; it is gone, because finding one is a reward for building a deck. Balance comes from elsewhere: a circle takes
+   several certain cards, a thin deck and a turn to begin, and [some foes answer it](#circles-and-who-answers-them).
 2. **A change of form shakes off what hampers (弱体, 破れ, 気絶, 封印, 惑い), not what was laid on patiently (毒, 裂傷, 死相, 罠).** Before, a finished
    death-mark deck won 42 % of its battles against a late lord, afterwards 88 %; poison went from 63 % to 83 %. No card had been changed in between.
 3. **What a blow has left over goes on into the next form.** It never reaches beyond that one, so no blow, however heavy, skips the fight: only the waste is gone.
@@ -148,7 +148,7 @@ Ninjutsu. Rarely the strongest single card, always one more: poison, blades from
 
 ## 黄ノ国 (yellow)
 
-Curses. Works on things nobody else has: familiars, death marks, mana, the deck itself, and its own misfortune. 78 cards.
+Curses. Works on things nobody else has: familiars, death marks, mana, the deck itself, and its own misfortune. 80 cards.
 
 ### 式神使い — Familiars
 
@@ -174,29 +174,35 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 
 - **Core mechanic.** 霊力 as fuel for great cards and for the unique techniques.
 - **Key cards.** 瞑想・霊撃
-- **Supporting cards.** 魂縛り・霊符・身削ぎの祈祷・供養・座敷童・写経・神水・言霊縛り・護符壁・霊壁・神降ろし・正夢・雨乞い・龍脈・神懸かり・霊気の迸り・時止め・神隠し・天照の加護; colourless: 以心伝心・技の冴え・2ドロー＆攻撃
-- **Payoff cards.** 狐火の術・満願・巫女の舞・呪術・領域切断・霊脈解放・天地開闢
+- **Supporting cards.** 魂縛り・霊符・身削ぎの祈祷・供養・座敷童・写経・言霊縛り・護符壁・霊壁・正夢・龍脈・神懸かり・霊気の迸り・時止め・神隠し・天照の加護; colourless: 以心伝心・技の冴え・2ドロー＆攻撃
+- **Payoff cards.** 狐火の術・巫女の舞・呪術・領域切断・霊脈解放・天地開闢
 - **Combat flow.** 瞑想, 龍脈, 写経 fill it; 護符壁 turns spent mana into block, 霊壁 standing mana.
 - **Win condition.** 霊気の迸り hurts all foes for every 10 mana spent, 呪術・領域切断 and the techniques (巫女の舞) spend it, 霊脈解放 empties what is left into one foe. 時止め and 神隠し answer a lord’s great move.
 - **Weaknesses.** Foes that drain mana; weak hands until it flows.
 
 ### 護摩 — Burnt Offering
 
-- **Core mechanic.** Giving cards up (放棄).
-- **Key cards.** 厄払い・護摩行
-- **Supporting cards.** 霊符・結界・念仏・供養・身代わり人形・神水・成仏・反魂・輪廻転生・禍津の契り; colourless: 清めの塩・陣中食・兵糧の備え
-- **Payoff cards.** 百物語・火渡り・火生三昧・護摩焚き
-- **Combat flow.** 厄払い, 火渡り, 供養 burn the weak cards first, with 護摩行 (block), 成仏 (cards) and 火生三昧 (damage) already standing.
-- **Win condition.** The deck becomes thin and only strong cards come round; 百物語 grows with everything burned, 護摩焚き burns the hand for a burst.
-- **Weaknesses.** Finite fuel: it has to win before it runs dry.
+- **Core mechanic.** Firewood: misfortune is accepted for power now and burnt (放棄) for power later. Its old fault was that hardly anything was worth burning.
+- **Key cards.** 厄払い・厄神の加護・護摩行・百物語
+- **Supporting cards.** 禁呪・護摩木・身代わり人形・供養・煩悩焚き・霊符・結界・念仏・悪霊憑き・成仏・業火の契り・火宅・反魂・輪廻転生・禍津の契り; colourless: 清めの塩・陣中食・兵糧の備え
+- **Payoff cards.** 送り火・火渡り・大祓・火生三昧・護摩焚き
+- **Combat flow.** In five steps, each with several cards:
+  1. *Gather wood.* 厄神の加護 (block 12 for all, two 祟り in hand), 禁呪 (13 to all, one), 悪霊憑き and, turn after turn, 業火の契り (one more energy, one more 祟り).
+     Good wood does more in the fire than when played: 護摩木 gives 2 energy, 身代わり人形 block 8 to all, 送り火 12 to all foes.
+  2. *Burn it.* 厄払い, 供養, 煩悩焚き, 火渡り, 大祓, 護摩焚き; under 火宅 every guard and scheme costs nothing and burns by being used.
+  3. *Live off the fire.* 護摩行 turns every burnt card into block 4 for all, 成仏 into a card, 火生三昧 into 5 damage to all, 焚火の香炉 into block.
+  4. *Tell the tale.* 百物語 strikes one foe for 10 per card burnt so far, itself not counted, and comes round again: 60 after six cards, 200 after twenty.
+  5. *Feed it further.* 古木の枝 gives a random card of the nation for every card burnt, which is new wood; 苦痛の印 gives one more energy and two 負傷, wood as well.
+- **Win condition.** 百物語, and nothing else in the pool grows like it. A finished deck burns about 22 cards in 7 turns. While it was being tuned, decks that had found it won 83 % against a late lord, decks without it 53 %.
+- **Weaknesses.** Both halves are needed: 祟り without a fire clogs the hand and hurts, a fire without wood goes out. A sealed or discarded hand puts it out as well.
 
 ### 厄神 — Calamity
 
 - **Core mechanic.** Burdens (states and curses) invited on purpose.
 - **Key cards.** 禁呪・厄返し
-- **Supporting cards.** 厄払い・供養・魔縁・形代流し・悪霊憑き・厄除けの注連縄・禍津の契り・護摩行・成仏・火生三昧; colourless: 清めの塩・軍議・先見の明
+- **Supporting cards.** 厄神の加護・厄払い・供養・魔縁・形代流し・悪霊憑き・厄除けの注連縄・業火の契り・禍津の契り・護摩行・成仏・火生三昧; colourless: 清めの塩・軍議・先見の明
 - **Payoff cards.** 疫病神・大祓
-- **Combat flow.** 禁呪, 魔縁, 悪霊憑き are above their price and put a 祟り into the deck. Drawing one hurts all foes (疫病神) and guards the party (厄除けの注連縄).
+- **Combat flow.** 禁呪, 厄神の加護, 魔縁, 悪霊憑き are above their price and bring 祟り into the hand or the deck. Drawing one hurts all foes (疫病神) and guards the party (厄除けの注連縄).
 - **Win condition.** 厄返し strikes all foes for every burden in the piles, 大祓 burns those in hand for 20 each, 禍津の契り makes them free cards that draw two. Clutter thrown in by foes becomes ammunition too.
 - **Weaknesses.** Until the answers arrive the hand clogs and HP drains.
 
@@ -261,12 +267,14 @@ Colourless cards were left as they are and are now assigned to the styles they h
 
 | | 赤 | 青 | 黄 | 黒 |
 |---|---|---|---|---|
-| Cards now, starters and legends included | 83 | 82 | 82 | 80 |
+| Cards after it, starters and legends included | 83 | 82 | 82 | 80 |
 | Untouched | 49 | 48 | 51 | 52 |
 | Same effect, other numbers | 16 | 23 | 20 | 21 |
 | Another effect or a rider | 7 | 1 | 4 | 3 |
 | New | 11 | 10 | 7 | 4 |
 | Taken out | 7 | 7 | 4 | 3 |
+
+This table and the lists below tell of the great revision of all four nations; [what came later](#the-second-fire) follows them.
 
 **New.** 赤: 諸刃の剣, 血路, 血刀の誓い, 気の鎧, 連環の型, 見切りの呼吸, 返しの極意, 納刀, 血の滾り, 癒えぬ傷, 不動心. 青: 残影, 霞斬り, 空蝉の極意, 奇策, 受け身, 起爆, からくり屋敷,
 飛刃乱舞, 霧隠れの術, 二重の罠. 黄: 禁呪, 魔縁, 火渡り, 厄除けの注連縄, 大祓, 霊気の迸り, 禍津の契り. 黒: 投げ焙烙, 焙烙仕込み, 千貫筒, 筒先の壁.
@@ -295,6 +303,41 @@ Colourless cards were left as they are and are now assigned to the styles they h
 
 **Found more easily.** To common: 一喝, 変わり身, 闇討ち. To uncommon: 血吸いの刃, 武士道, くノ一の舞. Each is a foundation of its style and was too rare to build on.
 
+### The second fire
+
+護摩 was the weakest style when finished: it had ways to burn and nothing worth burning. The yellow pool was gone through again, and now holds 84 cards.
+
+| Card | Before | Now |
+|---|---|---|
+| 厄神の加護 | new, common | block 12 to all, two 祟り to hand |
+| 護摩木 | new, common | block 5 to all; burnt, it gives 2 energy |
+| 煩悩焚き | new, uncommon | burn one card of your choice, draw 2 |
+| 送り火 | new, uncommon | 12 to one foe; burnt, 12 to all |
+| 業火の契り | new, rare | one more energy and one 祟り in hand each turn |
+| 火宅 | new, rare | guards and schemes cost nothing and are used up |
+| 百物語 | common, 4 per card burnt | uncommon, 10 per card burnt |
+| 供養 | burns a random card | one of your choice |
+| 禁呪 | 祟り into the discard pile | into the hand, where the fire is |
+| 身代わり人形 | block 17, once | block 12, stays; burnt, block 8 to all |
+| 護摩行, 火生三昧, 護摩焚き | 3, 4, 10 | 4, 5, 12 |
+| 神水, 雨乞い, 神降ろし, 満願 | mana, and ways to spend it | taken out to make room; the rest of 霊力注ぎ does their work |
+
+Relics: 古木の枝 (new, rare, for every nation) gives a random card of the nation for each card burnt. 苦痛の印 (one energy more, two 負傷 at the start of every battle) takes the
+place of the treasure 髑髏の金盃, which did nearly the same with 怨念. The state card 手傷 is called 負傷 now.
+
+## Circles, and who answers them
+
+Several sets of cards go round without end, for example 軽業 + 奇策 + 流れ矢 in blue. They are allowed, and a test plays one until the enemy falls. Foes answer long turns in five ways,
+each shown on the foe and explained when it is touched:
+
+| Habit | What it asks |
+|---|---|
+| 見切り | From the sixth card of a turn on, every further one makes the foe stronger: stop in time, or finish it |
+| 返し太刀 | Every third attack of a turn is answered: mix attacks with other cards |
+| 障壁 | No blow does more than so much: many small ones |
+| 刻限 (冥主・無明, last form) | Every twelfth card, counted over the turns, ends the turn at once and makes the foe stronger: count, and be guarded when the bell rings |
+| 威圧 (天魔, the last battle) | Every card costs the whole party 1 HP, block stands in the way: guard first, or let every card count |
+
 ## How they were measured
 
 `npx vite-node tests/styles.ts [style or nation …]` plays them. Every battle has a deck of its own, drafted at random the way rewards come
@@ -307,30 +350,30 @@ Victories in percent / HP left in percent.
 
 | | first weeks | lord 1 | wild 2 | lord 2 | lord 3 | wild 4 | lord 4 | last battle | finished deck, lord 4 |
 |---|---|---|---|---|---|---|---|---|---|
-| 赤 *混成* | 100/83 | 100/71 | 100/72 | 67/37 | 96/54 | 83/39 | 96/45 | 100/68 | 67/26 |
-| 赤 気刃流 | 100/81 | 100/71 | 100/73 | 83/41 | 96/52 | 88/40 | 92/47 | 100/70 | 83/34 |
-| 赤 修羅道 | 100/82 | 100/69 | 100/75 | 71/36 | 92/52 | 100/45 | 96/50 | 100/68 | 100/50 |
-| 赤 乱刃 | 100/84 | 100/75 | 100/74 | 83/43 | 92/56 | 100/41 | 92/48 | 100/71 | 83/34 |
-| 赤 後の先 | 100/83 | 96/65 | 100/76 | 75/34 | 96/53 | 83/33 | 88/34 | 100/62 | 88/31 |
-| 赤 一刀必殺 | 100/82 | 100/69 | 100/74 | 88/39 | 100/51 | 96/42 | 96/37 | 100/69 | 88/30 |
-| 青 *混成* | 100/84 | 96/55 | 100/72 | 71/29 | 92/41 | 92/39 | 92/32 | 100/72 | 63/16 |
-| 青 毒殺 | 100/82 | 96/57 | 100/73 | 92/38 | 88/38 | 96/41 | 92/30 | 100/73 | 83/25 |
-| 青 飛刃 | 100/85 | 96/54 | 100/75 | 71/27 | 88/38 | 88/39 | 79/29 | 100/72 | 75/21 |
-| 青 霞渡り | 100/84 | 96/56 | 100/74 | 79/28 | 92/40 | 96/38 | 96/33 | 100/74 | 100/36 |
-| 青 罠師 | 100/84 | 96/53 | 100/70 | 63/34 | 88/41 | 83/44 | 92/30 | 100/75 | 75/25 |
-| 青 身軽 | 100/84 | 96/56 | 100/75 | 67/25 | 92/34 | 88/43 | 83/29 | 100/72 | 67/21 |
-| 黄 *混成* | 100/84 | 96/60 | 100/75 | 83/45 | 92/55 | 92/44 | 88/40 | 100/77 | 67/27 |
-| 黄 式神使い | 100/83 | 100/61 | 100/74 | 83/41 | 92/50 | 88/44 | 88/37 | 100/76 | 83/36 |
-| 黄 死相見 | 100/83 | 96/58 | 100/75 | 92/40 | 92/53 | 92/45 | 88/42 | 100/79 | 88/34 |
-| 黄 霊力注ぎ | 100/86 | 100/60 | 100/78 | 88/47 | 88/54 | 88/48 | 92/46 | 100/82 | 79/24 |
-| 黄 護摩 | 100/86 | 96/61 | 100/75 | 92/41 | 92/48 | 96/45 | 88/41 | 100/87 | 63/37 |
-| 黄 厄神 | 100/84 | 100/58 | 100/74 | 79/38 | 88/42 | 100/48 | 88/36 | 100/74 | 88/36 |
-| 黒 *混成* | 100/85 | 96/64 | 100/77 | 88/47 | 100/55 | 96/47 | 96/39 | 100/75 | 71/25 |
-| 黒 釣瓶撃ち | 100/86 | 96/66 | 100/79 | 88/43 | 96/57 | 92/45 | 100/41 | 100/74 | 75/23 |
-| 黒 一発必中 | 100/86 | 100/66 | 100/78 | 92/51 | 92/55 | 92/44 | 96/39 | 100/72 | 67/24 |
-| 黒 大筒組 | 100/84 | 96/65 | 100/77 | 83/47 | 96/57 | 96/53 | 92/45 | 100/70 | 92/38 |
-| 黒 焙烙火攻め | 100/85 | 100/64 | 100/78 | 83/47 | 96/57 | 100/47 | 92/36 | 100/73 | 75/23 |
-| 黒 籠城 | 100/84 | 100/64 | 100/77 | 83/46 | 100/53 | 96/47 | 96/42 | 100/79 | 83/28 |
+| 赤 *混成* | 100/83 | 100/71 | 100/72 | 67/37 | 96/54 | 83/39 | 96/45 | 100/60 | 67/26 |
+| 赤 気刃流 | 100/81 | 100/71 | 100/73 | 83/41 | 96/52 | 88/40 | 92/47 | 100/64 | 83/34 |
+| 赤 修羅道 | 100/82 | 100/69 | 100/75 | 71/36 | 92/52 | 100/45 | 96/50 | 100/63 | 100/50 |
+| 赤 乱刃 | 100/84 | 100/75 | 100/74 | 88/43 | 92/56 | 100/41 | 92/48 | 100/65 | 83/34 |
+| 赤 後の先 | 100/83 | 96/65 | 100/76 | 75/34 | 96/53 | 83/33 | 88/34 | 96/52 | 88/31 |
+| 赤 一刀必殺 | 100/82 | 100/69 | 100/74 | 88/39 | 100/51 | 96/42 | 96/37 | 100/64 | 88/30 |
+| 青 *混成* | 100/84 | 96/55 | 100/72 | 71/29 | 92/41 | 92/39 | 92/32 | 100/64 | 63/16 |
+| 青 毒殺 | 100/83 | 96/57 | 100/73 | 88/38 | 88/40 | 92/39 | 92/30 | 100/62 | 83/25 |
+| 青 飛刃 | 100/85 | 96/54 | 100/75 | 71/27 | 88/38 | 88/39 | 79/29 | 100/60 | 75/21 |
+| 青 霞渡り | 100/85 | 96/56 | 100/74 | 83/28 | 92/41 | 96/36 | 96/33 | 100/60 | 100/36 |
+| 青 罠師 | 100/85 | 96/53 | 100/70 | 71/34 | 88/42 | 88/45 | 92/30 | 96/64 | 75/25 |
+| 青 身軽 | 100/84 | 96/56 | 100/75 | 67/25 | 92/34 | 88/43 | 83/29 | 100/59 | 67/21 |
+| 黄 *混成* | 100/84 | 92/57 | 100/73 | 88/41 | 88/50 | 96/46 | 88/45 | 100/71 | 67/20 |
+| 黄 式神使い | 100/82 | 96/61 | 100/74 | 83/37 | 83/45 | 100/44 | 88/38 | 100/67 | 83/36 |
+| 黄 死相見 | 100/80 | 96/55 | 100/76 | 88/40 | 96/51 | 96/40 | 88/40 | 100/72 | 88/34 |
+| 黄 霊力注ぎ | 100/83 | 100/60 | 100/77 | 83/41 | 88/51 | 92/46 | 75/35 | 100/68 | 75/24 |
+| 黄 護摩 | 100/86 | 96/57 | 100/79 | 83/35 | 83/44 | 96/46 | 92/41 | 100/79 | 100/53 |
+| 黄 厄神 | 100/83 | 96/54 | 100/77 | 79/38 | 88/43 | 96/47 | 92/40 | 100/75 | 92/49 |
+| 黒 *混成* | 100/85 | 96/64 | 100/77 | 88/47 | 100/55 | 96/47 | 96/39 | 100/64 | 71/25 |
+| 黒 釣瓶撃ち | 100/86 | 96/66 | 100/79 | 88/43 | 96/57 | 92/45 | 100/41 | 100/68 | 75/23 |
+| 黒 一発必中 | 100/86 | 100/66 | 100/78 | 92/51 | 92/55 | 92/44 | 96/39 | 100/62 | 67/24 |
+| 黒 大筒組 | 100/84 | 96/65 | 100/77 | 83/47 | 96/57 | 96/53 | 92/45 | 100/62 | 92/38 |
+| 黒 焙烙火攻め | 100/85 | 100/64 | 100/78 | 83/47 | 96/57 | 100/47 | 92/36 | 96/64 | 75/23 |
+| 黒 籠城 | 100/84 | 100/64 | 100/77 | 83/46 | 100/53 | 96/47 | 96/42 | 100/70 | 83/28 |
 
 Columns: first weeks; a lord in stages 1 to 4 (with 6, 11, 16 and 20 cards added); wild parties in the middle and at the end; the last
 battle; and a finished deck (15 cards added) against a lord of the last stage with only one enemy capital taken.
@@ -340,10 +383,12 @@ Each cell holds 24 battles, so a difference of ten points is chance. Read rows a
 ## What remains to be said
 
 - **Early game.** Every style wins its first battles with four cards added; the starting deck carries them, not the style.
-- **The control deck is strong while a deck is still growing.** Rare cards are good on their own, and with cards as they come a style only keeps up with it. The styles pull away where a deck has come together: 18 of 20 then win more often against a late lord than the control of their nation, 15 of them by ten points or more.
-- **護摩 and 一発必中 are the exceptions**: finished, they win about as often as the control. 護摩 wins with more HP left but loses when its fuel runs out first. 一発必中 has one great shot a turn against three foes, and it asks for something the program cannot do: hold powder back for a later turn.
+- **The control deck is strong while a deck is still growing.** Rare cards are good on their own, and with cards as they come a style only keeps up with it. The styles pull away where a deck has come together: 19 of 20 then win more often against a late lord than the control of their nation.
+- **一発必中 is the exception**: finished, it wins about as often as the control. It has one great shot a turn against three foes, and it asks for something the program cannot do: hold powder back for a later turn.
 - **罠師 and 身軽 are weakest against the lords of the second stage**, before both halves of the plan are found. 飛刃 has the lowest rate against late lords, some of whom punish many cards.
-- **霞渡り and 修羅道 are the strongest when finished.** The program counts incoming damage perfectly and never wastes a dodge or a drop of blood; people do. 修羅道 also takes its wounds into the next battle, which these single battles do not show.
-- **The last battle is easier than a late lord at home**, because the gifts of all three rival capitals count by then. That is a matter of the campaign and was left alone.
-- **No infinite turn is needed or possible.** The tightest circles found are held to three refills by a test.
-- **Whole campaigns** are as hard as before: a simpler program that plans no further than its next card wins 13 of 24 with red, 23 with black, 24 with blue and 24 with yellow (before: 14, 22, 24, 24).
+- **護摩 went from the last places to the first** (finished deck: 63/37 before, 92–100/50 now), and from a slow burn to seven turns. While the deck still grows it is no stronger than the others: it needs both wood and fire. Ten for each card is what carries it: with four, decks were no better for owning 百物語.
+- **The two relics** in a finished 護摩 deck (192 battles each): none 92/50, 苦痛の印 88/50, 古木の枝 99/69, both 99/74. 苦痛の印 is worth more to 厄神 (100/57). 古木の枝 is the strongest relic this style can find, as it should be; elsewhere it does little.
+- **霞渡り, 修羅道 and 護摩 are the strongest when finished.** The program counts incoming damage perfectly and never wastes a dodge or a drop of blood; people do. 修羅道 also takes its wounds into the next battle, which these single battles do not show.
+- **The last battle is easier than a late lord at home**, though 威圧 now costs about eight points of HP, because the gifts of all three rival capitals count by then. That is a matter of the campaign and was left alone.
+- **Endless turns** are possible and none of these decks needed one; the program does not look for them.
+- **Whole campaigns** are as hard as before: a simpler program that plans no further than its next card wins 11 of 24 with red, 23 with black, 24 with blue and 24 with yellow (before: 13, 23, 24, 24).

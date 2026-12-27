@@ -175,9 +175,10 @@ describe('faction turns', () => {
 });
 
 describe('economy, progression and rewards', () => {
-  it('multiplies base income by the assigned warrior and deducts salaries', () => {
+  it('multiplies base income by whoever governs and deducts salaries', () => {
     const s = game();
-    expect(G.territoryIncome(s, 'aomine')).toBe(Math.round((2500 * WARRIORS.kaidou.income) / 100));
+    expect(G.territoryIncome(s, 'aomine')).toBe(2500); // the lord defends it, which earns nothing
+    G.assign(s, 'shizuku', 'aomine', 'admin'); expect(G.territoryIncome(s, 'aomine')).toBe(Math.round((2500 * WARRIORS.shizuku.income) / 100));
     const { income, salary } = G.forecast(s), m = s.money;
     expect(salary).toBe(G.roster(s, 'blue').reduce((n, w) => n + WARRIORS[w.defId].salary, 0));
     G.settleEconomy(s);

@@ -16,13 +16,13 @@ export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
   return (
     <Modal title="国の様子" wide page onClose={onClose}>
       <Facts items={[['収入', `+${fmt(income)}`, 'pos'], ['俸禄', `-${fmt(salary)}`, 'neg'], ['差引／ターン', `${net > 0 ? '+' : ''}${fmt(net)}`, net < 0 ? 'neg' : 'pos']]} />
-      {net < 0 && <p class="bad alarm"><Icon n="gold" /><span>このままだと、あと{Math.max(0, Math.floor(g.money / -net))}ターンで金が尽きる。収入の倍率が高い者を守備か内政に就けるか、領地を増やそう。</span></p>}
+      {net < 0 && <p class="bad alarm"><Icon n="gold" /><span>このままだと、あと{Math.max(0, Math.floor(g.money / -net))}ターンで金が尽きる。収入の倍率が高い者に内政を任せるか、領地を増やそう。</span></p>}
       <Head icon="land">天下の形勢</Head>
       <div class="balance">{([g.player, ...MAJORS.filter((f) => f !== g.player), 'neutral'] as FactionId[]).map((f) => { const n = G.territoriesOf(g, f).length; return <div key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} class={g.eliminated.includes(f) ? 'gone' : ''}><Crest f={f} size={26} /><b>{FACTIONS[f].name}</b><i style={{ width: `${(n / all) * 100}%` }} /><span>{g.eliminated.includes(f) ? '滅亡' : `領地${n}・武将${G.roster(g, f).length}`}</span></div>; })}</div>
       <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/{MAJORS.length - 1}。すべて落とすと、最後の戦いになる。</p>
       <Head icon="flame">本拠を落とした恩恵</Head><Spoils g={g} />
       {boons.length > 0 && <><Head icon="shrine">名所の加護</Head><ul class="effects">{boons.map((t) => <li key={t}><b>{TERRITORIES[t].name}</b>{describeLeader({ mods: TERRITORIES[t].bonus! })}</li>)}</ul></>}
-      <Head icon="gold" note="基本収入 × 就く者の倍率">領地の収入</Head>
+      <Head icon="gold" note="基本収入 × 内政の者の倍率">領地の収入</Head>
       <div class="ledger">{lands.map((t) => { const q = G.stewardOf(g, t), v = G.territoryIncome(g, t); return <div key={t}>{q ? <Face id={q.defId} f={g.player} size={36} /> : <span class="face vacant" style={{ '--s': '36px' }}><Icon n="person" /></span>}<p><b>{TERRITORIES[t].name}</b><small>{q ? WARRIORS[q.defId].name : '誰もいない'}　{G.baseIncome(g, t)}×{Math.round((v / G.baseIncome(g, t)) * 100)}%</small>{(G.builtUp(g, t) > 0 || G.worksOf(g, t).done > 0 || G.worksOf(g, t).going) && <small>{worksWord(g, t)}</small>}</p><strong>{fmt(v)}</strong></div>; })}</div>
       {(G.perk(g, 'incomePct') > 0 || G.perk(g, 'salaryPct') > 0) && <p class="note">合計には家宝の効果（収入+{G.perk(g, 'incomePct')}%、俸禄-{G.perk(g, 'salaryPct')}%）を含む。</p>}
       <Head icon="warriors">武将の俸禄</Head>

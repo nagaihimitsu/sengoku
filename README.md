@@ -28,7 +28,7 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
    A turn has **two actions** (行動, shown at the top of the map), and one more for every rival capital you have taken. An attack and a story or a descent into a labyrinth cost one each, in any order. Everything else is free. Unspent actions are lost; they are refilled when your next turn begins.
 3. Every warrior is in one of three states, and changing it is free, costs no action and heals nobody:
    - **Defence** (守備): one per territory. When the place is attacked, its defender is always the commander, and **two of the defenders of places right beside it** come to help and nobody else, so it matters who stands next to whom; foot soldiers fill the gaps.
-   - **Administration** (内政): one per territory; to change them, take the present one out first. They **develop the place by themselves** (開発: about ten turns for each of three steps, which bring income, a stronger start in defence and new people for hire), raise the block with which its defenders start a battle, notice its stories, and their talent counts for its income. They never fight for it. If the place falls, with or without a battle, they may be captured or killed.
+   - **Administration** (内政): one per territory; to change them, take the present one out first. They **develop the place by themselves** (開発: about ten turns for each of three steps, which bring income, a stronger start in defence and new people for hire), raise the block with which its defenders start a battle, notice its stories, and **they alone change its income**: the talent of a defender counts for nothing there. They never fight for it. If the place falls, with or without a battle, they may be captured or killed.
    - **Undeployed** (待機): only they can be sent on a sortie. The bar at the lower edge of the map shows who they are.
 
    Development needs no button, no action and no gold: every turn that passes with an administrator in place counts one. Without one it rests, and what has been reached stays for whoever comes next. The panel of the place shows the step, the turns counted and the turns left.
@@ -156,11 +156,11 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | --- | --- | --- |
 | 剣術 (red) | 79 | 気刃流 (gathered 剣気), 修羅道 (the leader's blood), 乱刃 (many attacks, wounds), 後の先 (ripostes), 一刀必殺 (heavy blows) |
 | 忍術 (blue) | 78 | 毒殺 (poison), 飛刃 (shuriken), 霞渡り (evasion), 罠師 (traps), 身軽 (discarding) |
-| 呪術 (yellow) | 78 | 式神使い (familiars), 死相見 (death marks), 霊力注ぎ (mana), 護摩 (giving cards up), 厄神 (curses as weapons) |
+| 呪術 (yellow) | 80 | 式神使い (familiars), 死相見 (death marks), 霊力注ぎ (mana), 護摩 (curses and spare cards as firewood), 厄神 (curses as weapons) |
 | 砲術 (black) | 76 | 釣瓶撃ち (volleys), 一発必中 (powder for one heavy shot), 大筒組 (cannons that go off later), 焙烙火攻め (explosions), 籠城 (rounds held back) |
 | 無色 (colourless) | 37 | For every nation: borrowed cards, bribery, dice, delayed energy, a new commander, ... |
 | 状態札 / 呪い札 | 7 / 9 | States last for one battle; curses stay in the deck |
-| Relics | 100 | 22 of them feed the cards of one nation and turn up only for it. 25 common, 27 uncommon, 17 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories, 4 from the lords of the labyrinths |
+| Relics | 101 | 22 of them feed the cards of one nation and turn up only for it. 25 common, 27 uncommon, 18 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories, 4 from the lords of the labyrinths |
 | Consumable items | 50 | 38 for every nation and 3 for each nation alone, in seven kinds: medicine, fire and poison, tools of the ninja, charms, things of war, books and letters, energy and mana |
 | 極 cards | 20 | Four for each nation and four colourless ones, outside the counts above; only from the lords of the labyrinths |
 | Stories | 40 + 44 | 40 at the places of the map; four second stories and forty events in the labyrinths, with twenty traps. Each story and event happens once per campaign |
@@ -169,7 +169,7 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
-Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/styles.test.ts` holds the pools to their styles, plays out each chain of cards with exact numbers, checks that no circle of cards is endless and sends every style against a lord; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn and both ways of defending; `tests/development.test.ts` covers development through administration; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
+Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/styles.test.ts` holds the pools to their styles, plays out each chain of cards with exact numbers, checks that decks may go round without end and what answers them, and sends every style against a lord; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn and both ways of defending; `tests/development.test.ts` covers development through administration; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
 
 ## Cards
 
@@ -189,7 +189,15 @@ Every card keeps one effect. `tests/content.test.ts` plays every card, checks co
 matching colourless cards, with a text for the player. The foot of a card names its styles, a card on offer tells how many cards the deck already has for them, the deck can be
 filtered by them, and 図鑑 explains them. The reasoning, all eight points for each of the twenty and the measurements are in [docs/STYLES.md](docs/STYLES.md).
 
-**The draw pile is refilled at most three times in one turn** (`refillsPerTurn`). Several sound cards form circles that would otherwise never end; this one limit stops all of them.
+**Nothing limits a turn by rule**: the discard pile is shuffled in again as often as the draw pile runs dry, and any number of cards can be played. Several sound cards form circles that never end, and finding one is a reward for building a deck. What answers them are enemies (`passive` in `foes.ts`):
+
+| Habit | What it does | Who has it |
+| --- | --- | --- |
+| 見切り `tempo` | grows with every card from the sixth of a turn on | common foes and elites, one form of the lord under 汐見城 |
+| 返し太刀 `counter` | strikes back at every third attack of a turn | swordsmen |
+| 障壁 `cap` | no blow does more than so much | iron and stone |
+| 刻限 `clock` | counts cards over the turns; at every twelfth the turn ends at once and its blows grow by `clockGrow` | the lord under 骸城, last form |
+| 威圧 `beat` | every card used costs the whole party HP; block stands in its way | the last battle |
 
 Some cards stop to ask for cards (`BattleState.choice`); nothing else can be done until `choose` answers, and the question survives a reload.
 

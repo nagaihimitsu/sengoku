@@ -98,17 +98,16 @@ function Guarding({ g, t, onLook }: { g: GameState; t: string; onLook: (t: strin
 }
 /** Where the income of a place comes from, sum by sum. */
 function Yield({ g, t }: { g: GameState; t: string }) {
-  const own = g.owner[t] === g.player, built = G.builtUp(g, t), base = G.baseIncome(g, t), total = G.territoryIncome(g, t), best = G.stewardOf(g, t), here = [G.guardOf(g, t), ...G.adminsOf(g, t)].filter((w) => !!w), realm = G.perk(g, 'incomePct');
+  const own = g.owner[t] === g.player, built = G.builtUp(g, t), base = G.baseIncome(g, t), total = G.territoryIncome(g, t), best = G.stewardOf(g, t), guard = G.guardOf(g, t), realm = G.perk(g, 'incomePct');
   return <>
     <dl class="account">
       <div><dt>土地の収入</dt><dd>{fmt(TERRITORIES[t].income)}</dd></div>
       {(own || built > 0) && <div><dt>開発 {built}/{P.buildTurns.length}段</dt><dd>+{fmt(P.buildIncome * built)}</dd></div>}
       <div class="line"><dt>基本収入</dt><dd>{fmt(base)}</dd></div>
-      <div class={total < base ? 'neg' : 'pos'}><dt>{best ? `${WARRIORS[best.defId].name}の倍率 ${G.incomeRate(g, t)}%` : '就いている者がいない'}</dt><dd>{signed(total - base)}</dd></div>
+      <div class={total < base ? 'neg' : 'pos'}><dt>{best ? `内政・${WARRIORS[best.defId].name} ${G.incomeRate(g, t)}%` : own ? '内政の者がいない' : '増減'}</dt><dd>{signed(total - base)}</dd></div>
       <div class="line total"><dt>{yieldName(g, t)}</dt><dd>{fmt(total)}</dd></div>
     </dl>
-    {own && here.length > 1 && <div class="rates">{here.map((w) => <span key={w.id} class={w === best ? 'on' : ''}><Face id={w.defId} f={g.player} size={30} /><span><b>{shortName(WARRIORS[w.defId].name)}</b><small>{WARRIORS[w.defId].income}%</small></span></span>)}</div>}
-    {own && <p class="note">倍率は、守備か内政に就く者のうち、最も高い一人の分だけが働く。{realm !== 0 && `このほか家宝の効果（${signed(realm)}%）が、国全体の収入にまとめてかかる。`}</p>}
+    {own && <p class="note">収入を増減させるのは、内政を任せた者だけ。守将{guard ? `の${shortName(WARRIORS[guard.defId].name)}` : ''}は守りに専念し、収入には影響しない。{realm !== 0 && `このほか家宝の効果（${signed(realm)}%）が、国全体の収入にまとめてかかる。`}</p>}
   </>;
 }
 /** Who governs the place and what they do for it, and how far it is developed. */

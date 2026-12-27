@@ -24,7 +24,7 @@ const BROKEN = /undefined|NaN|効果なし|null/;
 
 describe('amount and variety of content', () => {
   it('meets the targets of the design', () => {
-    for (const f of MAJORS) within(relics.filter((r) => r.rarity !== 'depth' && relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); for (const f of MAJORS) within(RECRUIT_IDS.filter((id) => !WARRIORS[id].home || WARRIORS[id].home === f).length, 20, 40); within(ENCOUNTERS.length, 40, 70);
+    for (const f of MAJORS) within(relics.filter((r) => r.rarity !== 'depth' && relicFits(newGame(f, 1), r)).length, 60, 82); within(SITE_EVENTS.length, 30, 50); for (const f of MAJORS) within(RECRUIT_IDS.filter((id) => !WARRIORS[id].home || WARRIORS[id].home === f).length, 20, 40); within(ENCOUNTERS.length, 40, 70);
     expect(Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && w.capturable).length).toBeGreaterThanOrEqual(15);
   });
   it('has no two cards, relics or encounters that are the same thing under another name', () => {
@@ -91,7 +91,7 @@ describe('every card', () => {
     const same = Object.entries(rest).every(([k, v]) => k === 'count' || k === 'playing' || JSON.stringify(v) === JSON.stringify(old[k]));
     // Something besides the card itself has changed: the field, a pile, a purse, a stance or the next turn.
     if (!isJunk(c)) expect(!same || b.hand.length !== 4 || b.exhausted.length > (c.once ? 2 : 1) || b.discard.length > (c.once ? 2 : 3) || b.hand.some((h) => h.cost !== undefined)).toBe(true);
-    if (c.effect.type === 'stance') expect(Object.keys(b.stances)).toEqual([c.effect.mod]);
+    if (c.effect.type === 'stance') expect(Object.keys(b.stances)).toEqual([c.effect, c.plus].flatMap((e) => (e?.type === 'stance' ? [e.mod] : [])));
   });
   it('is never out of reach: every regular card can be won, bought or found by its nation', () => {
     for (const f of MAJORS) expect(poolOf(SCHOOL_OF[f]).length + 4, f).toBe(bookOf(f).length);
@@ -103,7 +103,7 @@ describe('every card', () => {
 describe('every relic', () => {
   it('is described, and drawbacks belong to the treasures', () => {
     for (const x of relics) expect(describeRelic(x), x.name).not.toMatch(BROKEN);
-    const bad = ['startCurse']; // negative numbers or a curse
+    const bad = ['startWound']; // negative numbers or cards in the way
     const harmful = (x: typeof relics[0]) => Object.entries({ ...x.mods, ...x.perks }).some(([k, n]) => n! < 0 || bad.includes(k));
     expect(relics.filter((x) => x.rarity === 'treasure').every(harmful)).toBe(true);
     expect(relics.filter((x) => ['common', 'uncommon', 'shop'].includes(x.rarity)).some(harmful)).toBe(false);

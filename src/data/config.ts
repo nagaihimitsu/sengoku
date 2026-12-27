@@ -26,12 +26,12 @@ export const PROVISIONAL = {
   /** Processing order of the two per-turn money steps is undecided. */
   economyOrder: 'incomeFirst' as 'incomeFirst' | 'salaryFirst',
   handLimit: 10,
-  refillsPerTurn: 3,          // how often an empty draw pile is filled from the discard pile within one turn; keeps every combination of cards finite
   shikiSlots: 3,              // familiars that can serve at the same time
   gougeMax: 80,               // 下剋上 never takes more than this
   ammoMax: 6, startAmmo: 3, ammoPerTurn: 1, // black nation: rounds that can be carried, at hand when a battle begins, and loaded by themselves each turn
   cannonSlots: 4,             // cannons that can stand ready at the same time
   tempoFrom: 5,               // enemies with 見切り grow with every card after this many in a turn
+  clockGrow: 3,               // 刻限: what every ring of the bell adds to each blow of whoever tolls it
 
   // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,

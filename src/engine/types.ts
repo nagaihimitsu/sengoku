@@ -23,7 +23,7 @@ export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhaust
 /** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
  * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
  * last turn drew blood. noAmmo: none left. guarded: the target has block. spirit: the target is a creature or comes from the heavens. */
-export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'fullMana' | 'halfHp' | 'wounded' | 'noAmmo' | 'guarded' | 'spirit';
+export type Cond = 'hurt' | 'lowHand' | 'idle' | 'evading' | 'halfHp' | 'wounded' | 'noAmmo' | 'guarded' | 'spirit';
 /** Familiars called by the yellow nation; they act at the end of every turn and once more, strongly, when released. */
 export type Shiki = 'fire' | 'water' | 'wind' | 'dark';
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhausted';
@@ -142,7 +142,7 @@ export type LeaderMod =
   | 'poisonBonus' | 'bleedBonus' | 'doomBonus' | 'trapBonus' | 'healBonus' | 'attackBleed' | 'attackPoison' | 'attackBlock' | 'attackHeal' | 'openerWeak' | 'openerVuln'
   | 'combo3Block' | 'combo3Strike' | 'combo3Draw' | 'comboEnergy' | 'tenthEnergy' | 'noAttackEnergy' | 'emptyDraw' | 'shuffleBlock' | 'shuffleEnergy'
   | 'exhaustBlock' | 'exhaustStrike' | 'exhaustDraw' | 'exhaustMana' | 'techBlock' | 'techDraw' | 'techEnergy' | 'techStrike' | 'killMana' | 'killEnergy' | 'killDraw' | 'killHeal'
-  | 'firstDraw' | 'startEnergy' | 'startKenki' | 'startShiki' | 'startStar' | 'startFocus' | 'startCurse' | 'thirdBlock' | 'mendTurn'
+  | 'firstDraw' | 'startEnergy' | 'startKenki' | 'startShiki' | 'startStar' | 'startFocus' | 'startWound' | 'thirdBlock' | 'mendTurn'
   | 'turnEnergy' | 'turnDraw' | 'manaRegen' | 'turnPoison' | 'turnDoom' | 'turnStar' | 'turnEcho' | 'turnShiki' | 'kenkiTurn' | 'riposteTurn' | 'keepHand'
   | 'kenkiHurt' | 'bloodEnergy' | 'discardStrike' | 'discardBlock' | 'evadeStrike' | 'evadeDraw' | 'cardBlock' | 'cardPoison' | 'skillBlock' | 'skillMana' | 'skillCheap' | 'bigCheap' | 'bigBlock'
   | 'poisonSpread' | 'poisonKeep' | 'bleedKeep' | 'doomSpread' | 'shikiBonus' | 'shikiSlots' | 'summonBlock' | 'manaBlock' | 'manaStrike' | 'junkStrike'
@@ -152,7 +152,8 @@ export type LeaderMod =
   // --- what turns a mechanic into a way to win: each belongs to one style (data/styles.ts) ---
   /** percent of 剣気 left when a card spends it all */ | 'kenkiKeep' /** block for all whenever 剣気 is gained */ | 'kenkiGuard' /** damage to all enemies whenever a card is paid for with HP */ | 'bloodStrike'
   /** cards next turn for every blow answered with a riposte */ | 'riposteDraw' /** ripostes last until the battle ends */ | 'riposteKeep' /** percent of a trap left after it has gone off */ | 'trapKeep' | 'turnTrap' /** for the leader */ | 'turnEvade'
-  /** block for all for every burden drawn */ | 'junkBlock' /** burdens can be played: no energy, used up, and this many cards drawn */ | 'junkFuel' /** single shots burst as well */ | 'gunSplash'
+  /** block for all for every burden drawn */ | 'junkBlock' /** burdens can be played: no energy, used up, and this many cards drawn */ | 'junkFuel' /** burdens that come to hand every turn */ | 'turnJunk' /** guards and arts cost no energy and are used up */ | 'skillBurn' /** random cards of the own school for every card used up */ | 'exhaustCard'
+  /** single shots burst as well */ | 'gunSplash'
   | 'secondWind' | 'winHealPct' | 'winGold' | 'itemDraw'
   // --- for the bearer of a trait alone ---
   | 'selfBlock' | 'selfArmor' | 'selfHeal' | 'selfThorns' | 'selfTaunt' | 'selfEvade' | 'selfEvade3';
@@ -183,7 +184,7 @@ export interface SpriteSpec {
 }
 export interface WarriorDef {
   id: string; name: string; title: string; faction: FactionId; /** gold per turn */ salary: number; /** what a human of this standing would be paid: how much they count for in a battle nobody plays, and the price of a hire */ worth: number;
-  /** Maximum HP at level 1. income: percent of a territory's income while stationed there. */ hp: number; income: number; governance: number;
+  /** Maximum HP at level 1. income: percent of a territory's income while they govern it (as its defender they earn nothing). */ hp: number; income: number; governance: number;
   technique: Technique; leaderSkill: LeaderSkill;
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
@@ -217,7 +218,7 @@ export interface CardDef {
   cheaper?: 'attacks' | 'discarded';
   /** When this card fells an enemy: `back` returns it to the hand. */
   onKill?: Effect | 'back';
-  onDiscard?: Effect; onDraw?: Effect; /** in hand as the turn ends */ onEnd?: Effect;
+  onDiscard?: Effect; /** used up in whatever way: thrown into the fire or spent for good */ onBurn?: Effect; onDraw?: Effect; /** in hand as the turn ends */ onEnd?: Effect;
   /** Vanishes for the battle if still in hand as the turn ends. */
   fleeting?: boolean;
   unplayable?: boolean;
@@ -239,8 +240,10 @@ export type PassiveId =
   | 'steal' | 'explode' | 'revive' | 'shun' | 'shell' | 'guardian' | 'avenge' | 'ritual' | 'pack' | 'thorns' | 'evade' | 'venom' | 'cutting'
   /** counter: strikes back at every third attack card of a turn. cap: no blow does more than this. tempo: grows with every card after the fifth
    * of a turn. regrow: heals every round. resist: poison, bleeding and doom take only half. manabite: its wounds drain mana. battery: guns
-   * fire at the whole party every round. */
-  | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery';
+   * fire at the whole party every round. clock: counts the cards used, over the turns, and ends the turn whenever so many have been. beat:
+   * every card used costs the whole party HP. The last two, with counter, cap and tempo, are what the game sets against endless turns:
+   * nothing limits those by rule. */
+  | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery' | 'clock' | 'beat';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
@@ -257,7 +260,7 @@ export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice
 /** common/uncommon/rare: found and sold. shop: sold only. treasure: offered for a rival capital, each with a price. unique: one story each. depth: the hoard of a labyrinth's lord. */
 export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'shop' | 'treasure' | 'unique' | 'depth';
 export type RelicIcon = 'charm' | 'box' | 'mask' | 'sword' | 'armor' | 'bag' | 'jewel' | 'feather' | 'fan' | 'mirror' | 'banner' | 'scroll' | 'drum' | 'cup' | 'scale'
-  | 'bell' | 'lantern' | 'coin' | 'statue' | 'gourd' | 'beads' | 'dice' | 'comb' | 'helmet' | 'wheel' | 'arrow' | 'stone' | 'flute';
+  | 'bell' | 'lantern' | 'coin' | 'statue' | 'gourd' | 'beads' | 'dice' | 'comb' | 'helmet' | 'wheel' | 'arrow' | 'stone' | 'flute' | 'branch' | 'brand';
 export interface RelicDef {
   id: string; name: string; rarity: RelicRarity; icon: RelicIcon; tint: string;
   mods?: Mods; perks?: Partial<Record<RelicPerk, number>>;
@@ -354,7 +357,7 @@ export interface Unit {
   /** Summed traits; empty for enemies, who have their own habits (data/foes.ts). */ mods: Mods; path?: number;
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
-  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean;
+  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number;
   /** Which later form it has taken; 0 = none. */ phase?: number;
 }
 export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** price for the rest of the battle */ price?: number; /** made dearer for this turn */ tax?: number }
@@ -388,12 +391,12 @@ export interface BattleState {
   /** Curses laid on the player for good during this battle. */
   afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
-  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** how often the draw pile has been filled again this turn */ refills?: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
+  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number; tax: number };
 }
 export interface UnitSnap { /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
-  | 'attack' | 'technique' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
+  | 'attack' | 'technique' | 'beat' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
   | 'load' | 'cannon' | 'phase' | 'call'
   | 'doom' | 'revive' | 'flee' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'

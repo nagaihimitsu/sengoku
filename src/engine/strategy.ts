@@ -21,7 +21,7 @@ import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, G
 export type { Role } from './types';
 export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
-export const SAVE_VERSION = 15; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded. 15: cards redrawn around styles.
+export const SAVE_VERSION = 16; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded. 15: cards redrawn around styles. 16: the fire of 護摩.
 
 /** Named warriors a nation starts with when the player leads it. */
 const FOUNDERS = 7;
@@ -128,11 +128,11 @@ export function dutyOf(s: GameState, w: WarriorState): Duty {
 }
 /** Who can march on a place: the undeployed, and nobody else. */
 export const sortiePool = (s: GameState) => reserves(s, s.player);
-/** What a place yields before those stationed there have any say in it. */
+/** What a place yields before whoever governs it has any say in it. */
 export const baseIncome = (s: GameState, tid: string) => TERRITORIES[tid].income + P.buildIncome * builtUp(s, tid);
-/** Whose hand its income depends on: of everybody stationed there, whoever knows best how to run it. */
-export const stewardOf = (s: GameState, tid: string): WarriorState | null => [guardOf(s, tid), ...adminsOf(s, tid)].filter((w) => !!w).sort((a, b) => WARRIORS[b.defId].income - WARRIORS[a.defId].income)[0] ?? null;
-/** Per cent of it that is really earned: the gift of that one person. */
+/** Whose hand its income depends on: only somebody given the government of the place. Whoever defends it earns it nothing, however gifted. */
+export const stewardOf = (s: GameState, tid: string): WarriorState | null => [...adminsOf(s, tid)].sort((a, b) => WARRIORS[b.defId].income - WARRIORS[a.defId].income)[0] ?? null;
+/** Per cent of it that is really earned: the gift of that one person, or 100 while nobody governs. */
 export const incomeRate = (s: GameState, tid: string) => { const w = stewardOf(s, tid); return w ? WARRIORS[w.defId].income : 100; };
 export const territoryIncome = (s: GameState, tid: string) => Math.round(baseIncome(s, tid) * (incomeRate(s, tid) / 100));
 export function forecast(s: GameState) {
@@ -813,21 +813,27 @@ export const HEIRS: Record<string, string> = {
   kimachi: 'karuwaza', fuiuchi: 'yamiuchi', senpuku: 'zanei', ninken: 'kasumigiri', futokoro: 'kirigakure', saiki: 'kisaku', suiton: 'karakuri',
   hoshiura: 'maen', yobimodoshi: 'ooharae', tamagurai: 'reiki', kimon: 'yakuyoke',
   buntori: 'tsurube', joumon: 'yoroikudaki', tanebi: 'danyakuko',
+  shinsui: 'nenbutsu', amagoi: 'meisou', kamioroshi: 'meisou', mangan: 'reidan',
 };
+/** The same for relics: 髑髏の金盃 did what 苦痛の印 does, only with curses. */
+const RELIC_HEIRS: Record<string, string> = { dokurohai: 'kutsuu' };
 /** Replaces cards wherever a campaign keeps them. Reads saves of every version, so most places may be missing. */
 function recast(s: GameState, heirs: Record<string, string>) {
   const now = (id: string) => heirs[id] ?? id, each = (l?: Array<{ id: string }>) => { for (const x of l ?? []) x.id = now(x.id); };
   s.deck = s.deck.map(now);
   each(s.shop?.cards); each(s.shop?.free);
+  const relic = (id: string) => RELIC_HEIRS[id] ?? id;
+  if (s.relics) s.relics = s.relics.map(relic);
+  if (s.result?.relics) s.result.relics = s.result.relics.map(relic);
   const chests = Object.values(s.dungeons ?? {}).map((d) => (d.open?.kind === 'chest' ? d.open.loot : null));
   for (const x of [s.event, s.result, s.dungeon?.spoils, ...chests]) if (x?.cards) x.cards = x.cards.map(now);
   const b = s.battle;
-  if (b) { for (const p of [b.draw, b.hand, b.discard, b.exhausted, b.choice?.offer]) each(p); if (b.playing?.used) each([b.playing.used]); }
+  if (b) { for (const p of [b.draw, b.hand, b.discard, b.exhausted, b.choice?.offer]) each(p); if (b.playing?.used) each([b.playing.used]); delete (b.land?.ally as Record<string, number> | undefined)?.startCurse; } // what 髑髏の金盃 did has happened already
 }
 export function deserialize(text: string): GameState | null {
   try {
     const s = JSON.parse(text) as GameState;
-    if (s.version < 15) recast(s, HEIRS);
+    if (s.version < 16) recast(s, HEIRS);
     if (s.version < 12) for (const w of Object.values(s.warriors)) w.role = 'defense'; // whoever held a place so far was its guard
     if ((s.version as number) === 3) { // same map and warriors; only the newer systems are missing
       Object.assign(s, freshExtras(), { version: 4, event: null, phase: s.phase === 'event' ? 'player' : s.phase });
@@ -913,7 +919,7 @@ export function deserialize(text: string): GameState | null {
       s.works = {};
       s.version = 14;
     }
-    if ((s.version as number) === 14) s.version = SAVE_VERSION; // the cards were taken care of at the start
+    if ((s.version as number) === 14 || (s.version as number) === 15) s.version = SAVE_VERSION; // cards and relics were taken care of at the start
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     // Reject saves that refer to content which no longer exists.
     const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]) && s.items.every((x) => ITEMS[x]) && Object.values(s.warriors).every((w) => !w.band || ENCOUNTER[w.band]);

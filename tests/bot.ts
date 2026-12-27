@@ -44,13 +44,15 @@ export function threat(b: BattleState): Map<number, number> {
 const LASTING: Partial<Record<LeaderMod, number>> = {
   combo3Block: 0.8, attackBlock: 5, kenkiHurt: 5, bigBonus: 0.5, desperate: 0.5, combo3Strike: 0.8, attackBleed: 6, kenkiTurn: 6, comboEnergy: 4, bloodEnergy: 3, riposteTurn: 1.6,
   zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, discardBlock: 4.5, evadeStrike: 0.6, poisonSpread: 4, vulnBonus: 1.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
-  exhaustBlock: 2, manaBlock: 9, junkStrike: 0.5, exhaustDraw: 4, techStrike: 1.6, turnDoom: 1.4, exhaustStrike: 1.5, manaRegen: 0.35, shikiSlots: 3, shikiBonus: 4, turnShiki: 9, doomSpread: 0.3,
+  exhaustBlock: 2, exhaustCard: 6, skillBurn: 9, turnJunk: -1, manaBlock: 9, junkStrike: 0.5, exhaustDraw: 4, techStrike: 1.6, turnDoom: 1.4, exhaustStrike: 1.5, manaRegen: 0.35, shikiSlots: 3, shikiBonus: 4, turnShiki: 9, doomSpread: 0.3,
   emptyDraw: 2, techBlock: 1.6, techDraw: 3, keepBlockPct: 0.12, might: 3, turnDraw: 6, turnEnergy: 11, secondWind: 3,
   gunBonus: 2, loadTurn: 4, loadBlock: 2, emptyLoad: 7, shotStrike: 3.5, volley: 1.6, cannonBonus: 1.6, splashBonus: 1.1, powderTurn: 1, gunPierce: 4, gunThrough: 5, barrage: 2.1,
   kenkiKeep: 0.09, kenkiGuard: 2.6, bloodStrike: 1.5, riposteKeep: 9, riposteDraw: 6, trapKeep: 0.1, turnTrap: 1.5, turnEvade: 9, junkBlock: 0.8, junkFuel: 3.5, gunSplash: 1.7, combo3Draw: 5, bigBlock: 1.3, bigCheap: 5, bleedKeep: 9, evadeDraw: 5, manaStrike: 3.5,
 };
 /** Lasting effects that make use of states and curses. */
 const junky = (b: BattleState) => !!(b.stances.junkStrike || b.stances.junkBlock || b.stances.junkFuel);
+/** What one card used up is worth later on: a good deal to those who own a card that counts them. */
+const ashes = (b: BattleState) => ([...b.hand, ...b.draw, ...b.discard].some((c) => { const e = CARDS[c.id].effect; return e.type === 'damage' && e.per === 'exhausted'; }) ? 2.5 : 0.2);
 /** Worth of a measure of powder: more to those who own a gun that makes the most of it. */
 const hefty = (b: BattleState) => ([...b.hand, ...b.draw, ...b.discard].some((c) => { const e = CARDS[c.id].effect; return e.type === 'damage' && (e.heft ?? 1) > 1; }) ? 1.1 : 0.75);
 /** How good a position is for the party, in points of damage. Knows statuses, resources and lasting effects, not single cards. */
@@ -85,7 +87,7 @@ export function outlook(b: BattleState): number {
   for (const k of b.shiki) v += { fire: 5, water: 4.5, wind: 3, dark: 4.5 }[k] * Math.min(3, long) * 0.8 + 5;
   for (const [k, n] of Object.entries(b.stances)) v += (LASTING[k as LeaderMod] ?? 0) * n! * Math.max(0, long - 0.4) * 0.8;
   v -= [...b.draw, ...b.discard].filter((c) => isJunk(CARDS[c.id])).length * 2.5 * (junky(b) ? 0 : 1);
-  v += b.exhausted.length * 0.2 + b.freeCards * 4;
+  v += b.exhausted.length * ashes(b) + b.freeCards * 4;
   for (const c of b.hand) v += (c.bonus ?? 0) * 0.6 + (c.price === 0 ? CARDS[c.id].energy * 3 : 0);
   v += b.items.reduce((n, id) => n + KEEP[ITEMS[id].rarity], 0); // an item in the bag is worth keeping for a harder fight
   return v;
@@ -106,7 +108,7 @@ const appeal = (id: string) => { const d = CARDS[id]; return isJunk(d) ? -5 : { 
 export function answer(b: BattleState): number[] {
   const c = b.choice!, pile = c.from === 'offer' ? c.offer : b[c.from], cards = c.uids.map((u) => pile.find((x) => x.uid === u)!).sort((x, y) => appeal(y.id) - appeal(x.id));
   if (c.act === 'scry') return cards.filter((x) => appeal(x.id) < 0.5).map((x) => x.uid).slice(0, c.max);
-  if (c.act === 'toss' || c.act === 'burn') return cards.sort((x, y) => Number(!!CARDS[x.id].onDiscard && c.act === 'toss') - Number(!!CARDS[y.id].onDiscard && c.act === 'toss')).slice(-c.min).map((x) => x.uid);
+  if (c.act === 'toss' || c.act === 'burn') { const glad = (x: { id: string }) => Number(!!CARDS[x.id][c.act === 'toss' ? 'onDiscard' : 'onBurn']); return cards.sort((x, y) => glad(x) - glad(y)).slice(-c.min).map((x) => x.uid); }
   return cards.slice(0, c.min).map((x) => x.uid);
 }
 type Act = { kind: 'card' | 'tech' | 'item'; id: string; uid: number; target: number | null };

@@ -221,12 +221,16 @@ describe('places of the rivals', () => {
   });
 });
 
-it('income follows the best hand at a place, whether they defend or govern it', () => {
+it('income follows whoever governs a place and never whoever defends it', () => {
   const s = game(), pct = (w: WarriorState) => WARRIORS[w.defId].income, [a, b] = G.reserves(s, 'blue').sort((x, y) => pct(x) - pct(y)).slice(-2), g = G.guardOf(s, FIELD)!, base = G.baseIncome(s, FIELD);
-  expect(G.territoryIncome(s, FIELD)).toBe(Math.round((base * pct(g)) / 100));
-  G.assign(s, b.id, FIELD, 'admin'); void a;
-  expect(G.territoryIncome(s, FIELD)).toBe(Math.round((base * Math.max(...[b, g].map(pct))) / 100));
-  for (const w of [b, g]) G.assign(s, w.id, null);
-  expect([G.stewardOf(s, FIELD), G.territoryIncome(s, FIELD)]).toEqual([null, base]);
+  expect(pct(g)).not.toBe(100); expect([G.stewardOf(s, FIELD), G.territoryIncome(s, FIELD)]).toEqual([null, base]); // only defended
+  // Whoever defends it, gifted or not, changes nothing, with an administrator beside them or without.
+  const best = G.reserves(s, 'blue').sort((x, y) => pct(y) - pct(x))[0], all = G.forecast(s).income;
+  G.assign(s, best.id, FIELD, 'defense'); expect([G.territoryIncome(s, FIELD), G.forecast(s).income]).toEqual([base, all]);
+  G.assign(s, best.id, null); G.assign(s, g.id, FIELD, 'defense');
+  for (const w of [a, b]) { G.assign(s, w.id, FIELD, 'admin'); expect([G.stewardOf(s, FIELD)!.id, G.territoryIncome(s, FIELD)]).toEqual([w.id, Math.round((base * pct(w)) / 100)]); G.assign(s, w.id, null); }
+  G.assign(s, a.id, FIELD, 'admin'); G.assign(s, g.id, null); expect(G.territoryIncome(s, FIELD)).toBe(Math.round((base * pct(a)) / 100)); // undefended, but governed
+  G.assign(s, a.id, FIELD, 'defense'); expect(G.territoryIncome(s, FIELD)).toBe(base); // the same person at the other post
+  G.assign(s, a.id, null); expect([G.stewardOf(s, FIELD), G.territoryIncome(s, FIELD)]).toEqual([null, base]);
   expect(CONFIRMED.partySize).toBe(3);
 });

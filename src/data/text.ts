@@ -48,6 +48,8 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   regrow: { name: '再生', text: (n) => `毎合、HP${n}を取り戻す` },
   resist: { name: '霊格', text: () => '毒、裂傷、死相は半分しか効かない' },
   manabite: { name: '霊喰い', text: (n) => `傷を負わせるたび、霊力${n}を奪う` },
+  clock: { name: '刻限', text: (n) => `札を${n}枚使われるたび、その番を終わらせ、一撃のダメージ+${P.clockGrow}。番が変わっても数え続ける` },
+  beat: { name: '威圧', text: (n) => `札を使われるたび、味方全員に${n}ダメージ（防壁で防げる）` },
   battery: { name: '砲列', text: (n) => `毎合の始めに、味方全員へ${n}の砲撃（防壁で防げる）` },
 };
 /** What sort of person a warrior is, told by how they are dressed and what they carry. */
@@ -72,7 +74,7 @@ const PER: Record<Per, string> = {
   ammo: '残りの弾の数', cannons: '据えた大筒の数', doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相', riposte: '最も高い反撃', evade: '味方の身かわしの合計',
 };
 const COND: Record<Cond, string> = {
-  hurt: '大将のHPが半分以下なら', lowHand: 'ほかの手札が2枚以下なら', idle: '攻撃の構えでない敵には', evading: '味方に身かわしがあれば', fullMana: '霊力が満ちていれば',
+  hurt: '大将のHPが半分以下なら', lowHand: 'ほかの手札が2枚以下なら', idle: '攻撃の構えでない敵には', evading: '味方に身かわしがあれば',
   halfHp: 'HPが半分以下の敵には', noAmmo: '弾が残っていなければ', guarded: '防壁のある敵には', wounded: '直前の敵の番に傷を負っていれば', spirit: '妖や天の者には',
 };
 const num = (n: number) => String(Math.round(n * 10) / 10);
@@ -191,6 +193,7 @@ export function describeCard(c: CardDef, real: Real = PLAIN, bonus = 0): string 
   if (c.cheaper) out.push(`${PER[c.cheaper].replace('の数', '')}1枚ごとに気力-1`);
   if (c.onKill) out.push(c.onKill === 'back' ? '倒せば手札に戻る' : `倒せば${say(c.onKill)}`);
   if (c.onDiscard) out.push(`捨てられると、${say(c.onDiscard)}`);
+  if (c.onBurn) out.push(`放棄されると、${say(c.onBurn)}`);
   if (c.onDraw) out.push(`引くと、${say(c.onDraw)}`);
   if (c.onEnd) out.push(`番の終わりに手札にあれば、${say(c.onEnd)}`);
   if (c.limit) out.push(`手札にある間、1つの番に使える札は${c.limit}枚まで`);
@@ -442,7 +445,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   killAmmo: (n) => `敵を倒すたび、弾を${n}発込める`,
   barrage: (n) => `毎ターンの始めに、敵全体へ${n}の砲撃`,
   secondWind: (n) => `戦ごとに${n}回、倒れる味方がHP1で踏みとどまる`,
-  startCurse: (n) => `開戦時、山札に「怨念」が${n}枚混ざる`,
+  startWound: (n) => `開戦時、山札に「${CARDS.t_kizu.name}」が${n}枚混ざる`,
   winHealPct: (n) => `戦に勝つと、出陣した味方のHPが${n}%回復`,
   itemDraw: (n) => `道具を使うたび、札を${n}枚引く`,
   kenkiKeep: (n) => `剣気をすべて使っても、${n >= 100 ? 'そのまま' : `${n}%が`}残る`,
@@ -455,6 +458,9 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   turnEvade: (n) => `毎ターン、大将に身かわし${n}`,
   junkBlock: (n) => `状態札か呪い札を引くたび、味方全員に防壁${n}`,
   junkFuel: (n) => `状態札と呪い札を気力0で使える。使うと放棄し、札を${n}枚引く`,
+  turnJunk: (n) => `毎ターン、「${CARDS.t_tatari.name}」${n}枚が手札に加わる`,
+  skillBurn: () => '「守」と「策」の札は気力0になり、使うと放棄される',
+  exhaustCard: (n) => `札を放棄するたび、自国の札をでたらめに${n}枚得る`,
   gunSplash: (n) => `弾を使って1体を撃つと、爆発でほかの敵にも${n}ダメージ`,
 };
 /** Names for the parts of a sum; see `blow` in the engine. */

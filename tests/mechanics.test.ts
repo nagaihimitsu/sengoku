@@ -226,7 +226,7 @@ describe('relics in battle', () => {
     const c = withMods({ combo3Strike: 8 }); give(c.b, 'inazuma', 'inazuma', 'inazuma'); [900, 901, 902].forEach((id) => playCard(c.b, id, 3, c.r)); expect([lost(c.b, 3), lost(c.b, 4)]).toEqual([26, 8]);
     const x = withMods({ exhaustBlock: 2, exhaustStrike: 3 }); give(x.b, 'reifu'); const bl = x.b.units[0].block; playCard(x.b, 900, null, x.r); expect([x.b.units[0].block - bl, lost(x.b, 5)]).toEqual([2, 3]);
     const t = withMods({ techEnergy: 1, techDraw: 1 }); useTechnique(t.b, 1, 3, t.r); expect([t.b.energy, t.b.hand.length]).toEqual([4, 6]);
-    expect(withMods({ startEnergy: 1, firstDraw: 2, startEvade: 1 }).b).toMatchObject({ energy: 4 }); expect(withMods({ startCurse: 2 }).b.draw.concat(withMods({}).b.hand).filter((q) => q.id === 'onnen').length).toBeGreaterThanOrEqual(0);
+    expect(withMods({ startEnergy: 1, firstDraw: 2, startEvade: 1 }).b).toMatchObject({ energy: 4 }); { const { b } = withMods({ startWound: 2 }); expect([...b.draw, ...b.hand].filter((q) => q.id === 't_kizu').length).toBe(2); }
   });
   it('school bonuses lift only their own school', () => {
     const { b } = withMods({ swordBonus: 5 }); expect([cardDamage(b, 10, CARDS.naguru_red), cardDamage(b, 10, CARDS.kitsunebi)]).toEqual([15, 10]);

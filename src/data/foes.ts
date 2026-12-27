@@ -43,7 +43,7 @@ const MOBS: Record<string, FoeDef> = {
   // --- greater spirits ---
   karakasa: foe('攻撃でない札を使うたび、面白がって強くなる。', [atk('跳ね回る', hit(14)), hex('長い舌', st('weak', 'all', 1))], [0, 0, 1], { shun: 1 }),
   noppera: foe('顔を見た者は霊力を失い、捨札に「目眩」が混ざる。', [hex('顔を見せる', { type: 'drainMana', value: 30 }, litter('t_memai', 2)), atk('冷たい手', hit(15))], [0, 1, 1]),
-  kamaitachi: foe('浅い傷を重ね、捨札に「手傷」を混ぜる。同じ者が斬られ続けると危ない。', [atk('三つの風', hit(5, { hits: 3 }), litter('t_kizu', 1)), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { cutting: 2, evade: 1 }),
+  kamaitachi: foe('浅い傷を重ね、捨札に「負傷」を混ぜる。同じ者が斬られ続けると危ない。', [atk('三つの風', hit(5, { hits: 3 }), litter('t_kizu', 1)), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { cutting: 2, evade: 1 }),
   yamauba: foe('弱った者から喰い、自分の傷を癒やす。弱った者に防壁を。', [hunt('人喰い', hit(21, { drain: 60 })), buff('包丁を研ぐ', st('power', 'self', 2))], [1, 0, 0]),
   tsuchigumo: foe('牙に毒、糸は手札をふさぐ。早めに倒すこと。', [hex('糸を吐く', litter('t_ito', 1), { type: 'snare', value: 1 }), atk('毒牙', hit(12))], [0, 1, 1], { venom: 3 }),
   nurikabe: foe('毎合、防壁を積み、その厚さで押し潰す。防壁を剥がすか、貫け。', [def('立ちはだかる', guard(8)), atk('のしかかり', hit(0.8, { per: 'block' }))], [0, 0, 1], { shell: 7 }),
@@ -132,7 +132,7 @@ const MOBS: Record<string, FoeDef> = {
   d_hako_hone: foe('蓋の下の手が、傷を与えて癒える。', [atk('百の手', hit(5, { hits: 4, drain: 50 })), hex('引きずり込む', { type: 'chill', value: 1 }, st('doom', 'one', 10)), def('蓋を閉じる', guard(15))], [0, 1, 0, 2], { revive: 25 }),
   d_meiou: { ...foe('鐘が鳴るたび死相が積もる。倒した殉葬兵は、墓穴から呼び戻される。', [hex('弔いの鐘', st('doom', 'all', 6)), atk('葬りの鍬', hit(25, { drain: 40 })), buff('墓穴を掘る', { type: 'call', id: 'd_junsou', value: 1 }, guard(9, 'allies'))], [1, 0, 1, 2], { avenge: 3 }), phases: [
     { at: 66, stage: 1, name: '百の棺', tip: '固有技を封じられ、棺から手が伸びる。土に埋もれる前に崩せ。', enter: [{ type: 'call', id: 'd_hakate', value: 2 }], moves: [hex('棺に納める', st('seal', 'one', 2), { type: 'snare', value: 1 }), atk('土をかける', sweep(11), litter('t_doro', 1)), atk('冥い鐘', hit(12, { hits: 2 }), st('doom', 'one', 6))], pattern: [2, 0, 1], passive: { cutting: 1 } },
-    { at: 33, stage: 1, name: '無明長夜', tip: '倒れても、一度だけ起き上がる。名を消された札は、この戦に戻らない。', enter: [guard(18), st('doom', 'all', 5)], moves: [hex('名を消す', { type: 'scorch', value: 3 }, st('weak', 'all', 1)), atk('長い夜', sweep(16)), hunt('最後の一礼', hit(34))], pattern: [1, 0, 2], passive: { revive: 20 } }] },
+    { at: 33, stage: 1, name: '無明長夜', tip: '倒れても、一度だけ起き上がる。札を12枚使うたびに刻限の鐘が鳴り、番が終わる。数を読み、鳴る前に守りを固めよ。', enter: [guard(18), st('doom', 'all', 5)], moves: [hex('名を消す', { type: 'scorch', value: 3 }, st('weak', 'all', 1)), atk('長い夜', sweep(16)), hunt('最後の一礼', hit(34))], pattern: [1, 0, 2], passive: { revive: 20, clock: 12 } }] },
   // --- the four nations' soldiers: recruits first, then specialists, elites, and those of legend ---
   c_monjin: foe('若い門人。素振りの後は少し重くなる。', [atk('打ち込み', hit(15)), buff('素振り', grow(2))], [0, 1, 0]),
   c_aka: foe('手堅い赤ノ国の武士。', [atk('赤備えの突き', hit(18)), def('構え', guard(8))], [0, 0, 1]),
@@ -181,7 +181,7 @@ const MOBS: Record<string, FoeDef> = {
     { at: 50, stage: 3, name: '大筒・国崩し', tip: '大筒を据えた次の番、全員に倍の砲撃が来る。鉄の防壁は積もり続ける。', enter: [guard(18, 'self')], moves: [buff('大筒を据える', st('focus', 'self', 1), guard(10)), big(atk('国崩し', sweep(15))), atk('焙烙投げ', hit(19), litter('t_hinoko', 2))], pattern: [0, 1, 2], passive: { battery: 6, shell: 6 } },
     { at: 25, stage: 4, name: '天元・全砲門', tip: 'すべての砲門が開いた。硝煙で札が重くなる前に決めよ。', enter: [{ type: 'call', id: 'houshu', value: 2 }, grow(3)], moves: [big(atk('全砲門', sweep(7, { hits: 3 }))), hex('硝煙', st('weak', 'all', 2), { type: 'tax', value: 1 }), big(atk('徹甲弾', hit(34, { pierce: true })))], pattern: [0, 1, 2], passive: { battery: 8 } }] },
   // --- the last battle ---
-  tenma: { tip: '合を追うごとに力を増す。月影の兵がいる間は傷が半減する。', moves: [atk('神威', sweep(14)), hunt('裁きの光', hit(29)), hex('天の声', { type: 'drainMana', value: 30 }, litter('t_hinoko', 2))], pattern: [2, 1, 0], passive: { ritual: 1 } },
+  tenma: { tip: '合を追うごとに力を増す。札を使うたび、天の威圧が全員を打つ。防壁を張ってから動け。月影の兵がいる間は傷が半減する。', moves: [atk('神威', sweep(14)), hunt('裁きの光', hit(29)), hex('天の声', { type: 'drainMana', value: 30 }, litter('t_hinoko', 2))], pattern: [2, 1, 0], passive: { ritual: 1, beat: 1 } },
   tenhei_y: { tip: '仲間が倒れると激昂する。', moves: [atk('陽光の槍', hit(19)), buff('日輪の舞', st('power', 'allies', 2))], pattern: [0, 1, 0], passive: { avenge: 7 } },
   tenhei_i: { tip: 'この者が立つ限り、仲間の傷は半分になる。', moves: [def('月の帳', guard(12, 'allies')), atk('月光刃', hit(12), st('weak', 'one', 2))], pattern: [0, 1], passive: { guardian: 1 } },
 };
