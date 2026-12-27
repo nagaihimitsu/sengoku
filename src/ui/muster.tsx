@@ -20,7 +20,7 @@ export const DUTY: Record<G.Duty, { name: string; icon: IconName; note: string }
 /** Words, a sign and a colour together: which of them a player goes by does not matter. */
 export function DutyTag({ g, w, place = true }: { g: GameState; w: WarriorState; place?: boolean }) {
   const k = G.dutyOf(g, w), d = DUTY[k];
-  return <em class={`duty d-${k}`} title={d.note}><Icon n={d.icon} />{k === 'gone' ? (w.status === 'dead' ? '討死' : w.status === 'ronin' ? '流浪' : d.name) : d.name}{(k === 'defense' || k === 'admin') && place && <b>{TERRITORIES[w.territory!].name}</b>}{k === 'hurt' && place && <b>全快まで{G.turnsToHeal(w, g)}ターン</b>}</em>;
+  return <em class={`duty d-${k}`} title={d.note}><Icon n={w.status === 'held' ? 'hire' : d.icon} />{k === 'gone' ? (w.status === 'dead' ? '討死' : w.status === 'ronin' ? '流浪' : w.status === 'held' ? '加入待ち' : d.name) : d.name}{(k === 'defense' || k === 'admin') && place && <b>{TERRITORIES[w.territory!].name}</b>}{k === 'hurt' && place && <b>全快まで{G.turnsToHeal(w, g)}ターン</b>}</em>;
 }
 
 type Show = 'all' | 'free' | G.Role;

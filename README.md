@@ -27,7 +27,7 @@ npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fi
    A turn has **two actions** (行動, shown at the top of the map), and one more for every rival capital you have taken. An attack, a story or a descent into a labyrinth, and developing a territory (開発: more income and a stronger start in defence, three steps) cost one each, in any order. Everything else is free. Unspent actions are lost; they are refilled when your next turn begins.
 3. Every warrior is in one of three states, and changing it is free, costs no action and heals nobody:
    - **Defence** (守備): one per territory. When the place is attacked, its defender is always the commander, and **two of the defenders of places right beside it** come to help and nobody else, so it matters who stands next to whom; foot soldiers fill the gaps.
-   - **Administration** (内政): up to three per territory. They raise the block with which its defenders start a battle, notice its stories, and their talent counts for its income. They never fight for it. If the place falls, with or without a battle, they may be captured or killed.
+   - **Administration** (内政): one per territory; to change them, take the present one out first. They raise the block with which its defenders start a battle, notice its stories, and their talent counts for its income. They never fight for it. If the place falls, with or without a battle, they may be captured or killed.
    - **Undeployed** (待機): only they can be sent on a sortie. The bar at the lower edge of the map shows who they are.
 
    A territory without a defender falls without a battle, whoever governs it. Rivals defend by another rule: every place of theirs has three defenders of its own, whom an attack next door neither weakens nor calls. Its panel also shows its 備え, the block they start with. Who governs a place of a rival cannot be found out.
@@ -42,7 +42,8 @@ npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fi
 8. A 「！」 over a place of yours means that one of its administrators has noticed something: the castle, landmark or pagoda has a story to tell. Tap it to visit: this uses one action, and each place tells its story once.
    Four castles hide more than one story. Leave an administrator there after the first, and one day they may notice a way down: see [Labyrinths](#labyrinths).
 9. After a won battle and its rewards, a travelling merchant may appear with cards of your nation, a separate shelf of colourless cards, consumable items, relics and a paid card removal. Items also turn up after won battles, in stories and in vacant land you occupy. With more than fit on the belt, you choose what to leave behind.
-10. 募兵 (recruiting) is open from every screen. It offers people of your own nation and people without a lord for gold, one of each kind at a time. Nobody who belongs to a rival nation can be hired. Named warriors are never for hire; capture them.
+10. 募兵 (recruiting) is open from every screen. It offers people of your own nation and people without a lord for gold, one of each kind at a time. On the first day only townspeople, foot soldiers and peasants answer; the rest come with **the land you hold and how far it is developed**: towns, castles, roads, barren land, mountains and forests, waters, temples. 条件待ち lists everybody who does not come yet, what it takes, how far you are and where to go next. Nobody who belongs to a rival nation can be hired. Named warriors are never for hire; capture them. Spirits are never for hire either; they join in stories and labyrinths.
+11. **Thirty people** can serve you, hired, captured and your own together. 暇を出す in the list of warriors lets anybody go: ordinary people can be hired again while the conditions hold, a named warrior disappears for a while and may come back as an enemy. When a battle brings in more captives than there are places, its result screen asks who has to go (or which captive to turn away) and cannot be left before that.
 11. 図鑑 (title screen and 設定) lists every card, relic, item, enemy and term.
 12. After all three rival capitals fall, defeat the invader from the heavens to win.
 
@@ -62,6 +63,7 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `src/data/dungeons/` | The four labyrinths, one file each: floors, groups, traps, events, lord. `tale-kit.ts` has the words their stories are written with |
 | `src/engine/shop.ts` | The travelling merchant: arrival, stock, prices, card removal |
 | `src/engine/legacy.ts` | The formulas of older saves, used only to upgrade them |
+| `src/data/recruits.ts` | When each ordinary person can be hired: the kinds of land and a table of conditions |
 | `src/data/growth.ts` | What each warrior gains with their level: traits, paths, technique, last ability |
 | `src/ui/kit.tsx`, `cards.tsx`, `warriors.tsx`, `relics.tsx`, `items.tsx` | Building blocks shared by all screens: buttons, windows, counters, cards, portraits, ability lists, the belt of items |
 | `src/ui/screens/` | One file per screen; `battle.tsx`, `hand.tsx` and `map.tsx` stand beside them |
@@ -73,7 +75,7 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `tools/build_brush.py` | Cuts the brush typeface down to the characters it writes. Extend `TEXT` there when a banner needs a new one |
 | `tools/build_map.py` | Traces the painted roads and prepares the castle recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
 
-**Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. Use `hire(...)` for an ordinary person who can be recruited. **Add a card**: append one entry in `src/data/cards.ts`. **Add a relic**: `relics.ts`. **Add a consumable item**: one entry in `items.ts` and one drawing in `ui/item-art.ts`; the text comes from the effects. **Add a story**: `sites.ts`. **Add an enemy**: `foes.ts` for its moves, `encounters.ts` for its companions, `campaign.ts` for the stage at which a nation raises it or the line it belongs to. **Add a stage**: append one entry to `STAGES` and one column to `MUSTER` and `LINEAGES` in `campaign.ts`, and widen the type `Stage`.
+**Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. Use `hire(...)` for an ordinary person who can be recruited, with a line in `growth.ts` and one in `recruits.ts` ([how](#recruiting-and-the-thirty-places)). **Add a card**: append one entry in `src/data/cards.ts`. **Add a relic**: `relics.ts`. **Add a consumable item**: one entry in `items.ts` and one drawing in `ui/item-art.ts`; the text comes from the effects. **Add a story**: `sites.ts`. **Add an enemy**: `foes.ts` for its moves, `encounters.ts` for its companions, `campaign.ts` for the stage at which a nation raises it or the line it belongs to. **Add a stage**: append one entry to `STAGES` and one column to `MUSTER` and `LINEAGES` in `campaign.ts`, and widen the type `Stage`.
 Descriptions, figures, roster and combat follow from the data. **Change the map**: edit `src/data/territories.json` (spaces) and `roads.json` (connections), then `npm run map`.
 
 ## Damage and levels
@@ -158,12 +160,12 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | Consumable items | 50 | 38 for every nation and 3 for each nation alone, in seven kinds: medicine, fire and poison, tools of the ninja, charms, things of war, books and letters, energy and mana |
 | 極 cards | 20 | Four for each nation and four colourless ones, outside the 75 and 37; only from the lords of the labyrinths |
 | Stories | 40 + 44 | 40 at the places of the map; four second stories and forty events in the labyrinths, with twenty traps. Each story and event happens once per campaign |
-| Recruits | 37 | Ordinary people, modest but each with a technique of their own: 25 without a nation, 5 of them spirits, and 3 of each nation. Spirits ask for a fraction of the salary (`yokaiSalaryPct`) |
+| Recruits | 51 | Ordinary people, modest but each with a technique of their own: 34 without a nation, 3 of each nation, and 5 spirits who are met, not hired. Spirits ask for a fraction of the salary (`yokaiSalaryPct`) |
 | Named warriors | 58 | 7 of red, blue and yellow each, 9 of black, 28 without a nation. Only by capture, apart from those you start with |
 | Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
-Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn, developing and both ways of defending; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
+Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn, developing and both ways of defending; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
 
 ## Cards
 
@@ -188,11 +190,29 @@ Stories, merchant and recruiting are separate systems that share only gold, card
 - **Stories** (`sites.ts`): 40 in all, at the castles, landmarks and other notable spaces. A place is marked done the moment it is visited, and this is saved, so reloading, losing or retaking it never repeats the story. Name plates show ？ untold, ！ available, ✓ done. Consequences are applied one at a time from a saved queue; a visit costs one action.
 - **Merchant** (`shop.ts`): rolled once in `closeResult`, after a fought and won battle's card reward, never after a defeat, a bloodless capture or the final battle. The saved `shop.next` phase says where play resumes.
 - **Consumable items** (`items.ts`, `GameState.items`): a list of their own, never part of the deck and outside the limit of one new card a turn. A battle works on a copy (`BattleState.items`), and what was used is gone whoever wins. Item damage is exactly the number written: no bonus, no 会心, nobody dodges it, only block stands in its way. An item that would do nothing is refused and stays on the belt (`itemRefusal`). Effects are the same kind of data as those of cards; `Runner.consume` works through them and waits when the player has to choose a card.
-- **Recruiting** (`strategy.ts`): people marked `recruit` in `warriors.ts`; `home` ties them to a nation, and `recruitsOf` leaves out those of the rivals. The price is computed from the abilities they join with. Whether a kind is available is derived from the current roster, so a death or other loss reopens it without extra bookkeeping. They cannot be captured. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
+- **Recruiting** (`strategy.ts`, `data/recruits.ts`): see below. Named warriors who lose their nation settle on neutral land, where they can be met and captured.
 
 - **Wounds** (`WarriorState.hp`): stored on the warrior's own scale. Battles change the maximum (leader skills, relics, doubled enemy HP), so the share is converted on the way in (`hpIntoBattle`) and out (`hpAfterBattle`). `recover` runs once, when a full turn ends. `unitPower` scales with current HP, so the AI rests its wounded too.
 
-Saves from version 3 on are upgraded on load; everybody stationed in a save from before administration existed becomes a defender; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school.
+Saves from version 3 on are upgraded on load; everybody stationed in a save from before administration existed becomes a defender; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school.
+
+### Recruiting and the thirty places
+
+Ordinary people are marked `recruit` in `warriors.ts`; `home` ties them to a nation, and `recruitsOf` leaves out those of the rivals and all spirits. They cannot be captured. The price is computed from the abilities they join with. Whether somebody is available is derived from the roster and the land each time it is asked, so a death, a farewell or a lost territory needs no bookkeeping and saves hold nothing about it.
+
+**Conditions** are one table, `RECRUIT_RULES`, and are checked in one place, `handOpen`. Each line names the kind of land somebody comes from and the ways to win them; any one way will do, and everything in it has to be met:
+
+```ts
+c_shounin:  from('town',  [own('town', 4)], [built('town', 2)]),            // four towns, or two steps of development in towns
+c_sanzoku:  from('waste', [own(['road', 'waste'], 1), own('wild', 3)], …),  // a place that is both road and waste, and three of mountain or forest
+c_souhei:   from('temple', [own('temple', 3)], [all('n11', 'na')], …),      // or these very two places
+```
+
+The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` in `territories.ts` as the painting shows them. Castles follow from the map; a road is any round space that was neutral at the start. The recruiting screen, its texts, the hints and the messages about newcomers are all generated from the table. `tests/recruit.test.ts` makes sure that everybody for hire has a line, that nobody else has one and that every condition can be met.
+
+**Thirty places** (`CONFIRMED.maxWarriors`): `recruit` refuses when they are taken. Whoever joins in another way, as a captive or in a story, first gets the status `held`, and `admit` takes them in while there is room. If somebody is left waiting, `mustPart` is true: the result cannot be closed, no action taken and no turn ended before `dismiss` has made room, and the UI shows the choice (`ui/parting.tsx`) on the result screen or over the map. Nobody is ever dropped without the player's word. Losses of the same battle are counted first.
+
+**Farewell** (`dismiss`) clears the post. Records of ordinary people and spirits are deleted. A named warrior keeps their one record, becomes a wanderer and is entered in `GameState.exiles` with the turn. `returnExiles` runs once a turn: not before `exileRest` turns have passed, then with a chance that grows with the stage of the campaign, it takes them off that list and hands them to what brings enemies into the game anyway: `arrive` in `ai.ts` if their nation still stands, `settleWanderers` for everyone else. As it is always the same record, there is never a second one.
 
 ## Provisional decisions
 
@@ -212,12 +232,15 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
 | Developing | Three steps, each +200 basic income and +4 block for the defenders. Costs no gold. Losing the place costs one step |
-| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 12 with red, 20 with black, 21 with blue and 24 with yellow, mostly between turns 10 and 25, keeping its three best undeployed |
+| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 18 with red, 23 with black, 24 with blue and 24 with yellow, mostly between turns 10 and 25, keeping its three best undeployed |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
 | Defence | Whoever defends a place of the player starts with 6 block (`homeBlock`), more if it is developed or governed. A neighbour with deep wounds is not forced to come. The two beside a rival's guard are two levels below them (`garrisonLag`) |
-| Administration | Three seats a place (`adminSeats`). Each adds 4 block times their income talent, and 0.25 for each level (`adminBlock`, `adminBlockPerLevel`). When the place falls, whoever can be captured is with the chance of the battlefield (35%), the others die with that of the beaten (12%, relics help); the rest get away unhurt and are undeployed. The best talent among all stationed decides the income |
+| Conditions for hiring | All amounts in `recruits.ts`, and which place counts as what |
+| Named warriors let go | Out of sight for 4 turns (`exileRest`), then a 4% chance per turn and stage to come back (`exileChance`) |
+| Turning a captive away | Possible instead of letting somebody else go; treated like letting a named warrior go |
+| Administration | One seat a place. Its holder adds 5 block times their income talent, and 0.3 for each level (`adminBlock`, `adminBlockPerLevel`). When the place falls, whoever can be captured is with the chance of the battlefield (35%), the others die with that of the beaten (12%, relics help); the rest get away unhurt and are undeployed. The best talent among all stationed decides the income |
 | 備え of rivals | All amounts, and the progress at which ordinary places are fortified |
 | Landmarks | Which places count, their bonuses and guardians; auto-resolved AI battles ignore the bonuses |
 | Rival nations | Do not attack on turn 1. All amounts of the four stages (`campaign.ts`), chances and thresholds of the AI (`config.ts`) |
@@ -227,7 +250,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Merchant | 30% on the first win, +20 points per further win, never twice in a row; six cards of the nation (one half price), three colourless cards, three items, three relics, one removal |
 | Consumable items | Three places on the belt (`itemSlots`), 傷薬 to start with. 40% after a won battle, 10 points less after each find and more after each miss; 25% when vacant land is occupied; prices and rarity in `config.ts`, all amounts in `items.ts` |
 | Prices and story gold | Grow by 125% per conquered capital; removal costs more each time |
-| Recruits | 28 kinds for each nation, join at a level that rises with the campaign; prices also grow by 50% per conquered capital |
+| Recruits | 37 kinds for each nation, 3 of them from the first day; they join at a level that rises with the campaign; prices also grow by 50% per conquered capital |
 | Relics, omens (effects lasting some battles), states, curses | All contents and values |
 | Final boss | Simple three-unit fight; can be retried after a loss |
 | Levels | HP per level, the levels at which abilities open, the catch-up bonus, all traits and paths |

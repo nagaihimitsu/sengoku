@@ -180,13 +180,18 @@ export interface WarriorDef {
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
   mob?: 'human' | 'yokai' | 'heaven';
-  /** Ordinary person for hire. Named warriors must never have this: they are won by capture. */
+  /** Ordinary person: hired for gold if human (data/recruits.ts says when), met in stories if not. Named warriors must never have this: they are won by capture. */
   recruit?: boolean;
   /** Recruits only: serves this nation alone, so no other nation can hire them. */
   home?: MajorId;
   /** A spirit or creature: asks for hardly any salary. */
   yokai?: boolean;
 }
+/** What a place is like, apart from who holds it: it decides which people live there and can be hired (data/recruits.ts). A place can be several of them. */
+export type Ground = 'town' | 'castle' | 'road' | 'waste' | 'wild' | 'water' | 'temple';
+/** One condition for hiring somebody. `on`: places the player owns, each with all of these grounds. Either so many of them, or so many steps of development in them together; `places`: exactly these. */
+export type Need = { on: Ground[]; count: number } | { on: Ground[]; built: number } | { places: string[] };
+export interface RecruitRule { /** where such people come from: how the list is grouped */ from: Ground | 'start'; /** any one of these ways will do, and all of its conditions have to be met; none = from the beginning */ ways: Need[][] }
 export interface CardDef {
   id: string; name: string; energy: number; mana: number; effect: Effect;
   /** legend: only the lord of a labyrinth gives one up. */ rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'legend' | 'curse' | 'status' | 'token';
@@ -326,7 +331,7 @@ export interface FactionDef { id: FactionId; name: string; short: string; color:
 export interface TerritoryDef {
   id: string; name: string; owner: FactionId; capital: boolean; income: number; terrain: Terrain;
   /** circle = one of the round spaces painted on the map; castle = a castle on the road network. */
-  kind: 'circle' | 'castle' | 'landmark'; guard: string;
+  kind: 'circle' | 'castle' | 'landmark'; guard: string; grounds: Ground[];
   /** Landmarks only: applies to every battle of the player or rival that holds it. */
   bonus?: Mods;
   adjacent: string[]; x: number; y: number;
@@ -401,8 +406,9 @@ export interface WarriorState {
   /** Which of the two paths was taken at the fork; see data/growth.ts. */ path?: number;
   /** Current HP on the scale of the warrior's own maximum. Carried from battle to battle; see maxHpOf. */
   hp: number;
-  /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. away = a rival's general who has not taken the field yet. */
-  status: 'alive' | 'captured' | 'dead' | 'ronin' | 'away'; territory: string | null; role: Role;
+  /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. away = a rival's general who has not taken the field yet.
+   * held = would join the player, who has no place left for them: taken in as soon as somebody has been let go. */
+  status: 'alive' | 'captured' | 'dead' | 'ronin' | 'away' | 'held'; territory: string | null; role: Role;
   /** Neutral groups: which encounter they fight as (see data/encounters.ts). */
   band?: string;
   /** Marked by the player: always at the head of every list. */ star?: boolean;
@@ -420,6 +426,7 @@ export interface BattleResult {
   cards: string[]; cardBlocked: boolean;
   /** Curses that will stay in the deck. */
   curses: string[];
+  /** People who can be hired now and could not before this land was taken. */ hands: string[];
   /** Relics offered: one is a gift, several are a choice. */
   relics: string[]; gold: number; /** consumable items found */ items: string[];
 }
@@ -450,6 +457,8 @@ export interface GameState {
   idle: Partial<Record<MajorId, number>>; sieges: number; /** rounds the player's guarded places are still left alone by them */ respite: number; /** the rival that has already taken vacant land in its turn */ settled: MajorId | null;
   /** Levels gained by the player's warriors that have not been shown yet. */
   promotions: Array<{ warriorId: string; from: number; to: number }>;
+  /** Named warriors the player has let go, with the turn it happened: they may turn up among the enemies one day (strategy.returnExiles). */
+  exiles: Record<string, number>;
   /** Castles and landmarks whose treasury has been opened. */
   looted: string[];
   /** noticed = a stationed warrior is signalling; done = the story has happened and never returns. */

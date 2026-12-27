@@ -16,8 +16,11 @@ import { botGame } from './bot';
 /** Rules that must hold after every single step of a whole campaign. */
 function invariants(s: GameState) {
   const posts = Object.values(s.warriors).filter((w) => w.territory), guards = posts.filter((w) => w.role === 'defense');
-  expect(new Set(guards.map((w) => w.territory)).size).toBe(guards.length); // one defender a place, a few administrators, and those only with the player
-  for (const w of posts) if (w.role === 'admin') { expect(w.faction).toBe(s.player); expect(G.adminsOf(s, w.territory!).length).toBeLessThanOrEqual(3); }
+  expect(new Set(guards.map((w) => w.territory)).size).toBe(guards.length); // one defender a place, one administrator, and those only with the player
+  for (const w of posts) if (w.role === 'admin') { expect(w.faction).toBe(s.player); expect(G.adminsOf(s, w.territory!).length).toBe(1); }
+  // Never more than thirty, except while the player is being asked who has to go; nobody waits any longer than that. Those let go are where nobody can meet them.
+  if (!G.mustPart(s) && !s.dungeon && !s.event) { expect(G.roster(s, s.player).length).toBeLessThanOrEqual(30); expect(G.held(s)).toEqual([]); }
+  for (const id of Object.keys(s.exiles)) expect([s.warriors[id].status, s.warriors[id].faction, s.warriors[id].territory]).toEqual(['ronin', 'neutral', null]);
   // Sorties are for the undeployed; a place is held by its defender in command and by defenders from next door.
   if (s.battle?.kind === 'offense' || s.battle?.kind === 'defense') {
     const own = s.battle.units.filter((u) => u.side === 'ally'), who = own.filter((u) => u.warriorId).map((u) => s.warriors[u.warriorId!]);
@@ -57,7 +60,7 @@ export const campaign = (f: MajorId) => describe('whole campaign', () => {
     const ends = [1, 2, 3, 4].map((seed) => {
       const own = (g: GameState) => g.deck.filter((id) => CARDS[id].school !== 'curse').length; // curses are a burden, not a gain
       const s = G.newGame(f, seed * 101); let turn = 1, deck = own(s), size = deck, shop = false;
-      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards and what a labyrinth holds are outside the limit */ shop = g.phase === 'shop' || !!g.dungeon; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); });
+      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards and what a labyrinth holds are outside the limit */ shop = g.phase === 'shop' || !!g.dungeon; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); }, false, seed === 4 ? 40 : 16); // the last one hires whoever comes, up to the limit
       return s.phase;
     });
     expect(ends.every((e) => e === 'victory' || e === 'gameover')).toBe(true);

@@ -4,7 +4,7 @@ import { CARDS, startingDeck } from '../src/data/cards';
 import { capitalParams, expToNext, PROVISIONAL as P } from '../src/data/config';
 import { GROWTH, growthHp, ladder, maxLevel, mustChoose, techniqueAt, traitsAt } from '../src/data/growth';
 import { describeEffects, describeLeader, PART_NAME, PASSIVE_TEXT } from '../src/data/text';
-import { RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../src/data/warriors';
+import { FOLK_IDS, ROSTER_IDS, WARRIORS } from '../src/data/warriors';
 import { alive, attackPreview, cardDamage, createBattle, endTurn, foresee, leaderMod, maxHpAt, playCard, techniqueCost, techniqueDamage, useTechnique, type Part, type UnitSeed } from '../src/engine/battle';
 import { oldMaxHp } from '../src/engine/legacy';
 import * as G from '../src/engine/strategy';
@@ -29,7 +29,7 @@ describe('damage is what the card says', () => {
     const three = attackPreview(b, b.units[3]); b.units[5].state = 'down'; expect(three - attackPreview(b, b.units[3])).toBe(1); // 群れ is a plain +1 for each friend
   });
   it('a card deals its number whoever leads and whatever their level', () => {
-    for (const lead of [...ROSTER_IDS, ...RECRUIT_IDS]) for (const level of [1, maxLevel(lead)]) {
+    for (const lead of [...ROSTER_IDS, ...FOLK_IDS]) for (const level of [1, maxLevel(lead)]) {
       const { b, r } = battle({ allies: party([lead, level], 'isogai', 'shizuku'), enemies: party('ashigaru', 'ishikura_g', 'kogetsu') });
       b.units.forEach((u) => { u.leader = false; u.mods = {}; u.hp = u.maxHp; b.kenki = 0; for (const k in u.status) u.status[k as keyof typeof u.status] = 0; }); // leader skills and traits are explicit modifiers and tested elsewhere
       give(b, 'naguru_red'); playCard(b, 900, 5, r); expect(lost(b, 5), `${lead} ${level}`).toBe(10);
@@ -91,7 +91,7 @@ describe('会心 and other promises instead of luck', () => {
 describe('the road of a warrior', () => {
   const roads = Object.entries(GROWTH);
   it('everyone who can serve has one, and no two are the same', () => {
-    expect(Object.keys(GROWTH).sort()).toEqual([...ROSTER_IDS, ...RECRUIT_IDS].sort());
+    expect(Object.keys(GROWTH).sort()).toEqual([...ROSTER_IDS, ...FOLK_IDS].sort());
     const whole = roads.map(([, g]) => JSON.stringify([g.trait.mods, g.up.mods, g.paths?.map((p) => p.mods), g.rider, g.peak?.mods])); expect(new Set(whole).size).toBe(whole.length);
     const named = roads.filter(([, g]) => g.paths); expect(new Set(named.map(([, g]) => JSON.stringify(g.peak!.mods))).size).toBeGreaterThan(named.length * 0.8);
   });
@@ -178,7 +178,7 @@ describe('rising', () => {
     s.warriors.isogai.status = 'dead'; expect(G.nextPromotion(s)!.warriorId).toBe('shigure'); G.donePromotion(s); expect(G.nextPromotion(s)).toBeNull();
   });
   it('a newcomer late in a campaign is not hopelessly behind, and recruits never pass their last level', () => {
-    const s = game(); s.money = 1e6; s.turn = 80; s.progress = 79; const w = G.recruit(s, 'c_rounin')!; expect(w.level).toBeLessThanOrEqual(maxLevel('c_rounin')); expect(w.level).toBeGreaterThan(4); expect(w.hp).toBe(G.maxHpOf(w));
+    const s = game(); s.money = 1e6; s.turn = 80; s.progress = 79; const w = G.recruit(s, 'c_nouhei')!; expect(w.level).toBeLessThanOrEqual(maxLevel('c_nouhei')); expect(w.level).toBeGreaterThan(4); expect(w.hp).toBe(G.maxHpOf(w));
   });
 });
 

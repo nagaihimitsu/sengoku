@@ -57,7 +57,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '汐見城の堀で、河童たちが相撲を取っている。\n「人の大将よ、一番どうだ。勝てば宝、負ければ尻子玉だ」\n頭の皿の水が、たぷんと揺れた。',
     options: [
       { label: '正面から組み合う', outcomes: [
-        { weight: 60, text: '見事な上手投げ！ 河童たちは手を打って喜んだ。', fx: [gold(900), exp(120)] },
+        { weight: 60, text: '見事な上手投げ！ 河童たちは手を打って喜んだ。土俵で足を挫いた一匹を介抱してやると、薬壺を抱えてついてきた。', fx: [join('y_kappa'), exp(80)] },
         { weight: 40, text: '堀の底まで投げ飛ばされ、財布も流された。', fx: [gold(-700)] }] },
       { label: '胡瓜を山と積む', cost: 500, outcomes: [{ text: '「話のわかる大将だ」河童は秘伝の札を並べた。', fx: [pick('free')] }] },
       { label: 'お辞儀をして皿の水をこぼさせる', outcomes: [{ text: '動けぬ河童から皿を取り上げた。その夜から、水音が耳を離れない。', fx: [relic('sara'), omen('水の祟り', 3, { armor: -2 })] }] },
@@ -147,7 +147,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     text: '鬼ヶ窟の奥から、地鳴りのような笑い声。\n宝の山に腰かけた大鬼が、馬ほどの盃を掲げた。\n「飲め。俺より先に寝たら、有り金は置いていけ」',
     options: [
       { label: '飲み比べを受ける', outcomes: [
-        { weight: 50, text: '大鬼がいびきをかき始めた。盃は、勝者のものだ。', fx: [relic('onihai')] },
+        { weight: 50, text: '大鬼がいびきをかき始めた。盃は、勝者のものだ。角の丸い小鬼が一匹、「おめえ、つええな」とついてきた。', fx: [relic('onihai'), join('y_kooni')] },
         { weight: 50, text: '目が覚めると、身ぐるみ剥がされていた。', fx: [gold(-1000), exp(60)] }] },
       { label: '良い酒を樽で差し入れる', cost: 700, outcomes: [{ text: '「気に入った！」鬼は喧嘩の奥義を身振りで教え、飲み残しの樽まで担がせてくれた。', fx: [pick('free'), exp(60), item('sakadaru')] }] },
       { label: '酔ったところを襲い、宝を奪う', outcomes: [{ text: '「酒の席で刀を抜くか！」鬼たちが目を吊り上げた！', fx: [fight(['kooni', 'hihi', 'kooni'], 3, [gold(3000)], [gold(-600)])] }] },
@@ -158,7 +158,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '祝儀を包む', cost: 1000, outcomes: [{ text: '花嫁は面を外し、「次の旅のお守りに」と手渡した。', fx: [relic('kitsunemen')] }] },
       { label: '引き出物の小判を受け取る', outcomes: [
         { weight: 50, text: '朝になっても、小判は小判のままだった。', fx: [gold(2200)] },
-        { weight: 50, text: '朝になると、木の葉の山。その下で、何かが笑っている。', fx: [curse] }] },
+        { weight: 50, text: '朝になると、木の葉の山。その下で笑っていたのは、狐ではなく、蕎麦のつゆを口につけた狸だった。', fx: [join('y_tanuki'), curse] }] },
       { label: '目を閉じ、列が過ぎるのを待つ', outcomes: [{ text: '目を開けると、札が一枚、別の札に化けていた。', fx: [swap('any')] }] },
     ] } } },
   { site: 'kofun', title: '黄泉の入口', who: 'sunagami', nodes: { start: {
@@ -347,6 +347,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
       { label: '弦を張り替え、弾いてやる', cost: 800, outcomes: [{ text: '琵琶は嬉しそうに鳴った。もう、勝手には鳴らない。', fx: [relic('biwagami')] }] },
       { label: '古い札と取り替える', outcomes: [{ text: '道具屋の奥で、百年前の札が目を覚ました。', fx: [swap('rare')] }] },
       { label: '寺へ持ち込み、焼いてもらう', outcomes: [{ text: '炎の中で、琵琶は最後まで恋の歌を弾いていた。', fx: [gold(900), curse] }] },
+      { label: '店の奥の、ほかの古道具にも声をかける', cost: 400, outcomes: [{ text: '「……呼んだ？」埃をかぶった古傘が、ぱちりと一つ目を開けた。くるくる回って、もう離れる気はないらしい。', fx: [join('y_tsukumo')] }] },
     ] } } },
   { site: 'n38', title: '渡し守の代金', who: 'okimaru', nodes: { start: {
     text: '霧の舟寄せに、顔の見えない渡し守がいる。\n「渡し賃は、銭ではいただきません。思い出を、ひとつ」\n対岸には、死んだはずの者たちが手を振っている。',

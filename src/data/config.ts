@@ -12,6 +12,8 @@ export const CONFIRMED = {
   manaStart: 100, manaMax: 100, manaRegen: 50,
   captureHp: 10,
   cardsPerTurn: 1,
+  /** Everyone who serves the player counts, hired, captured or born into it. */ maxWarriors: 30,
+  /** Who can govern one territory. */ adminSeats: 1,
   /** What can be done on the map in one turn (marching out, a place's story or labyrinth, building up a territory), and what every rival capital taken adds. */
   actions: 2, actionsPerCapital: 1,
 
@@ -73,8 +75,7 @@ export const PROVISIONAL = {
 
   garrisonLag: 2,             // the two beside the guard of a place that is not the player's are this many levels below them; not at the seat of a nation
   homeBlock: 6,               // block for each of the player's defenders at the start: they know the ground
-  adminSeats: 3,              // people who can govern one territory at the same time
-  adminBlock: 4, adminBlockPerLevel: 0.25, // block each of them adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
+  adminBlock: 5, adminBlockPerLevel: 0.3, // block the administrator adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
 
   // --- building up a territory: one action for each step, nothing else ---
   buildMax: 3, buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
@@ -108,6 +109,7 @@ export const PROVISIONAL = {
 
   // --- named warriors without a lord ---
   wandererChance: 0.35,       // per turn and warrior: takes over a neutral space, where they can be captured
+  exileRest: 4, exileChance: 0.04, // those the player let go: turns they keep out of sight, then the chance per turn and stage of the campaign that they come back as an enemy
   cardChance: { rare: 0.12, uncommon: 0.38 },          // the rest is common
   freeRare: 0.3,              // colourless cards are uncommon or rare
   // --- spoils ---

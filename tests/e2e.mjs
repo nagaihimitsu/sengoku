@@ -192,7 +192,7 @@ async function places(name, viewport, touch) {
   await page.locator('.unit.ally').first().waitFor();
   assert(/1\d\/82/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
-  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, admins: [], cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120, items: [] } });
+  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, admins: [], hands: [], cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120, items: [] } });
   await open(t); await wide('spoils'); await page.locator('.treasures .ware').nth(1).click(); await page.locator('.pick').first().click(); await shot('27-treasure');
   await btn('札と宝を得る').click(); if (await btn('店を出る').count()) await btn('店を出る').click();
   assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the chosen treasure is kept`);
@@ -217,12 +217,12 @@ async function places(name, viewport, touch) {
   await shot('18-relic');
   await btn('募兵').last().click();
   await wide('recruiting'); await shot('19-recruit');
-  assert(await page.locator('.over .wrow', { hasText: '青ノ国の武士' }).count() === 1 && await page.locator('.over .wrow', { hasText: /赤ノ国|黄ノ国/ }).count() === 0, `${name}: only people of the own nation or of none answer the call`);
-  const row = page.locator('.over .wrow', { hasText: '町人' });
+  const row = page.locator('.over .wrow', { hasText: '町人' }), shelf = (t) => page.locator('.over .tabs button', { hasText: t }).click();
   await row.click(); await btn(/^町人を雇う/).click();
-  assert((await row.textContent()).includes('雇用中') && await page.locator('.over footer .btn.gold').isDisabled(), `${name}: the same person cannot be hired twice`);
-  await page.locator('.over .wrow', { hasText: '野武士' }).click();
-  await shot('20-hired');
+  const gold = page.locator('.over footer .btn.gold'); assert(await row.count() === 0 && await gold.isDisabled() && (await gold.textContent()).includes('雇用中'), `${name}: the same person cannot be hired twice`);
+  await shelf('雇用中'); assert(await row.count() === 1, `${name}: and is among those in service`);
+  await shelf('条件待ち'); await page.locator('.lands button', { hasText: '城' }).click(); assert(await page.locator('.over .wrow', { hasText: '青ノ国の武士' }).count() === 1 && await page.locator('.over .wrow', { hasText: /赤ノ国|黄ノ国/ }).count() === 0, `${name}: only people of the own nation or of none may ever answer the call`);
+  await wide('those who wait'); await shot('20-hired');
   await btn(/^設定/).click(); await btn('図鑑').click();
   for (const [tab, n] of [['忍術', '23-cards'], ['無色', '23b-free'], ['状態札', '23c-status'], ['呪い札', '23d-curse'], ['家宝', '24-relics'], ['敵', '25-foes'], ['言葉', '26-words']]) { await page.locator('.tabs button', { hasText: tab }).first().click(); await wide(`the book: ${tab}`); await shot(n); }
   await btn('閉じる').last().click();
@@ -431,24 +431,24 @@ async function duties(name, viewport, touch) {
   const open = async (save) => { await page.goto(url); await page.evaluate((t) => { localStorage.setItem('sengoku.settings', '{"tour":true}'); localStorage.setItem('sengoku.save.auto', t); }, G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('sengoku.save.auto'))), walls = async () => parseInt((await page.locator('.wallnum strong, .walls strong').first().textContent()).replace(/\D/g, '')) || 0;
   const row = (who) => page.locator('.modal .wrow', { hasText: who });
-  // two administrators in the seat: more block, no HP, not on a sortie
+  // an administrator in the seat: more block, no HP, not on a sortie, and no second one beside them
   const s = G.newGame('blue', 7); s.stageSeen = 1; s.warriors.isogai.hp = 40; await open(s);
-  await pin('aomine'); const before = await walls(); await btn('内政を任せる').click(); await row('磯貝').click(); await row('雫').click();
-  assert(await page.locator('.modal .wrow.on').count() === 2 && (await page.locator('.seats').textContent()).includes('2/3人'), `${name}: two of three seats are taken`); await wide('the administration'); await shot('80-govern'); await btn('閉じる').last().click();
-  const gain = G.adminBlock(s.warriors.isogai) + G.adminBlock(s.warriors.shizuku); const after = await walls(); assert(after === before + gain, `${name}: they add ${gain} to the block of the place (${before} -> ${after})`);
+  await pin('aomine'); const before = await walls(); await btn('内政を任せる').click(); await row('雫').click(); assert(await row('磯貝').isDisabled() && (await page.locator('.seats').textContent()).includes('1/1人'), `${name}: the one seat is taken, and nobody else is offered it`);
+  await row('雫').click(); await row('磯貝').click(); assert(await page.locator('.modal .wrow.on').count() === 1 && await row('雫').isDisabled(), `${name}: once it is given up, another can have it`); await wide('the administration'); await shot('80-govern'); await btn('閉じる').last().click();
+  const gain = G.adminBlock(s.warriors.isogai); const after = await walls(); assert(after === before + gain, `${name}: they add ${gain} to the block of the place (${before} -> ${after})`);
   const now = (await saved()).warriors; assert(now.isogai.role === 'admin' && now.isogai.territory === 'aomine' && now.isogai.hp === 40, `${name}: and the post heals nobody`);
   await wide('the seat'); await shot('81-seat');
   // everything that matters at a glance: nothing to scroll, every row a finger wide, and the details one touch away
   const glance = await page.evaluate(() => { const b = document.querySelector('.tpanel .body'), m = document.querySelector('.field').getBoundingClientRect(), p = document.querySelector('.tpanel').getBoundingClientRect(); return { fits: b.scrollHeight <= b.clientHeight, share: p.height / m.height, low: Math.min(...[...document.querySelectorAll('.tpanel button')].map((x) => x.getBoundingClientRect().height)), cut: [...document.querySelectorAll('.glance b, .glance strong, .glance small')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent), text: b.textContent }; });
   assert(glance.fits && glance.share < 0.6 && glance.low >= 44 && !glance.cut.length, `${name}: a place fits its panel without scrolling, on ${Math.round(glance.share * 100)}% of the map, with buttons of ${Math.round(glance.low)} pixels ${glance.cut}`);
-  for (const x of ['海堂 龍臣', 'Lv3', '名将', '76/76', '今の収入2,875', '基本2,500', '+375（+15%）', '雫・磯貝', '0/3', '未発見']) assert(glance.text.replace(/\s+/g, ' ').includes(x), `${name}: at a glance: ${x}`);
+  for (const x of ['海堂 龍臣', 'Lv3', '名将', '76/76', '今の収入2,875', '基本2,500', '+375（+15%）', '磯貝 剛右衛門', '0/3', '未発見']) assert(glance.text.replace(/\s+/g, ' ').includes(x), `${name}: at a glance: ${x}`);
   const lines = async () => Object.fromEntries((await page.locator('.account>div').evaluateAll((l) => l.map((x) => [x.querySelector('dt').textContent, parseInt(x.querySelector('dd').textContent.replace(/[^\d-]/g, ''))]))));
   await page.locator('.earn').click(); const sums = await lines(); assert(sums['土地の収入'] === 2500 && sums['海堂 龍臣の倍率 115%'] === 375 && sums['今の収入'] === 2875, `${name}: the breakdown of the income adds up (${JSON.stringify(sums)})`); await wide('the income'); await shot('81b-income');
   for (const [tab, what] of [['守備', '.neighbours'], ['内政・開発', '.works'], ['逸話', '.site'], ['概要', '.glance']]) { await page.locator('.tpanel .tabs button', { hasText: tab }).click(); assert(await page.locator(`.tpanel ${what}`).count() === 1, `${name}: the panel turns to ${tab}`); await wide(tab); }
   await page.locator('.tpanel .x').click();
-  assert(await page.locator('.gov').count() === 1 && (await page.locator('.idlehead').textContent()).includes('待機1'), `${name}: the map shows who governs and who is left`);
+  assert(await page.locator('.gov').count() === 1 && (await page.locator('.idlehead').textContent()).includes('待機2'), `${name}: the map shows who governs and who is left`);
   const target = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x)); await pin(target); await btn(/^攻め込む/).click();
-  assert(await page.locator('.modal .wrow').count() === 1 && await row('時雨').count() === 1, `${name}: only the one without a post can march`); await btn('やめる').click(); await page.locator('.tpanel .x').click();
+  assert(await page.locator('.modal .wrow').count() === 2 && await row('時雨').count() === 1 && await row('雫').count() === 1, `${name}: only those without a post can march`); await btn('やめる').click(); await page.locator('.tpanel .x').click();
   // one of them back
   await page.locator('nav').getByRole('button', { name: /武将/ }).click(); await page.locator('.wrow', { hasText: '磯貝' }).first().click(); await btn('待機へ').click(); const back = (await saved()).warriors.isogai; assert(back.territory === null && back.hp === 40, `${name}: an administrator can be called back`);
   // an attack: the defender commands, administrators are named and not offered
@@ -457,7 +457,7 @@ async function duties(name, viewport, touch) {
   const shown = await walls(); assert(shown === G.wallsOf(d, 'aomine'), `${name}: the block is told beforehand (${shown})`); await wide('the defence'); await shot('82-defence');
   await btn('守りの戦を始める').click(); await page.locator('.hc').first().waitFor(); const war = (await saved()).battle; assert(war.units[0].warriorId === 'kaidou' && war.units.slice(0, 3).every((u) => u.block >= shown), `${name}: and every defender starts with it`);
   // a place with administrators and no defender falls without a battle
-  const f = G.newGame('blue', 7); f.stageSeen = 1; G.assign(f, 'isogai', 'n4', 'admin'); G.assign(f, 'shizuku', 'n4', 'admin'); G.assign(f, G.guardOf(f, 'n4').id, null); f.owner.n3 = 'red'; Object.assign(f, { turn: 9, settled: 'red', phase: 'ai', queue: ['red'] }); f.idle.red = 99;
+  const f = G.newGame('blue', 7); f.stageSeen = 1; G.assign(f, 'isogai', 'n4', 'admin'); G.assign(f, G.guardOf(f, 'n4').id, null); f.owner.n3 = 'red'; Object.assign(f, { turn: 9, settled: 'red', phase: 'ai', queue: ['red'] }); f.idle.red = 99;
   for (let i = 0; i < 90; i++) { f.rng += 7919; const x = structuredClone(f); if (stepAi(x).territory === 'n4' && x.result.dead.length + x.result.lostCaptured.length) { stepAi(f); break; } }
   await open(f); const told = await page.locator('.modal').textContent(); assert(told.includes('岩戸浜を失った') && told.includes('戦わずに落ちた') && /(捕らわれた|討死).*（内政）/.test(told), `${name}: it falls without a battle, and what became of its administrators is told`); await wide('the loss'); await shot('83-fallen');
   await btn('進む').click(); assert((await saved()).owner.n4 === 'red', `${name}: and it belongs to the enemy`);
@@ -472,6 +472,49 @@ async function duties(name, viewport, touch) {
   assert(seen[1] > seen[0], `${name}: the bonus grows as the war goes on (${seen})`);
   const plain = G.newGame('blue', 7); plain.stageSeen = 1; await open(plain); await pin(G.territoriesOf(plain, 'red').find((x) => x !== seat)); const none = await walls(); await page.locator('.holder').click(); assert(none === 0 && (await page.locator('.walls').textContent()).includes('なし'), `${name}: an ordinary place has none yet`);
   assert(!errors.length, `${name}: no errors or warnings with deployments ${errors.join(' | ')}`);
+  await ctx.close();
+}
+/** Who can be hired and why not yet, thirty places, letting people go, and more captives than places. */
+async function people(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { RECRUIT_IDS, WARRIORS } = await server.ssrLoadModule('/src/data/warriors.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const btn = (t) => page.getByRole('button', { name: t }), nav = (t) => page.locator('nav').getByRole('button', { name: t }).click(), row = (who) => page.locator('.modal .wrow', { hasText: who }), names = (q) => page.locator(`${q} .wrow .l1 b`).allTextContents();
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => { localStorage.setItem('sengoku.settings', '{"tour":true}'); localStorage.setItem('sengoku.save.auto', t); }, G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const saved = async () => G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto'))), mine = (s) => G.roster(s, 'blue').length, shelf = (t) => page.locator('.tabs button', { hasText: t }).click(), fits = (l) => l.every((x) => x.scrollWidth <= x.clientWidth + 1);
+  const crowd = (n) => { const s = G.newGame('blue', 7), left = [...RECRUIT_IDS]; s.stageSeen = 4; s.money = 20000; while (mine(s) < n) { const id = left.shift(); if (!G.ownsKind(s, id)) G.enlist(s, id); } return s; };
+  const win = (s, prey) => { const t = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x)); G.startAttack(s, t, G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); s.battle.units.filter((u) => u.side === 'enemy').forEach((u, i) => { u.state = 'down'; u.hp = 0; if (!prey[i]) return; Object.assign(s.warriors[prey[i]], { status: 'alive', territory: null }); u.warriorId = u.defId = prey[i]; u.state = 'captured'; u.hp = 5; }); s.battle.phase = 'won'; G.finishBattle(s); return s; };
+  // the first day: three kinds, one of whom serves already; everybody else behind a lock with a reason
+  const a = G.newGame('blue', 7); a.stageSeen = 1; a.money = 20000; await open(a); await nav('募兵');
+  assert((await names('.hiring')).sort().join() === ['農兵', '町人'].sort().join(), `${name}: on the first day only the basic people answer`);
+  await shelf('条件待ち'); let locked = 0; for (const b of await page.locator('.lands button').all()) { await b.click(); locked += await page.locator('.hiring .wrow.shut').count(); assert(await page.locator('.needs .way p').count() > 0 && await page.locator('.modal footer .btn.gold').isDisabled(), `${name}: ${(await b.textContent()).trim()}: the conditions are told, and nobody can be hired`); }
+  assert(locked === G.recruitsOf('blue').length - 3, `${name}: all the others are shown as waiting (${locked})`); await page.locator('.lands button', { hasText: '街道' }).click(); assert(/街道を1つ領有する.*隣り合う地：.*0\/1/.test(await page.locator('.needs').textContent()), `${name}: a condition tells how far it is met and where to go`); await wide('the locked'); await shot('90-locked');
+  // land opens a door, and the panel of the place says what it is
+  const b = structuredClone(a), road = G.targetsOf(b, 'blue').find((x) => x === 'n19') ?? G.targetsOf(b, 'blue')[0]; G.conquer(b, road, 'blue'); b.phase = 'player'; await open(b); await nav('募兵'); assert((await names('.hiring')).includes('旅人'), `${name}: a place on the road brings travellers in`);
+  await row('旅人').click(); assert(await page.locator('.needs.open').count() === 1, `${name}: with the condition they have met`); await btn(/^旅人を雇う/).click(); assert(mine(await saved()) === mine(b) + 1, `${name}: and they can be hired`); await btn('閉じる').last().click();
+  await page.locator(`.pin[data-t="${road}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); await page.locator('.holder').click(); await shelf('土地'); assert((await page.locator('.ground').textContent()).includes('街道'), `${name}: the panel tells the kind of land`); await wide('the land');
+  // thirty: no more hiring; somebody at a post is let go, then a named warrior
+  const c = crowd(30); G.conquer(c, 'n19', 'blue'); c.phase = 'player'; const guard = G.guardOf(c, 'n4'); await open(c); await nav('募兵'); assert(await page.locator('.modal footer .btn.gold').isDisabled() && (await page.locator('.modal').textContent()).includes('30/30人'), `${name}: with thirty nobody more can be hired`); await wide('a full house'); await shot('91-full');
+  await nav(/^武将/); const who = WARRIORS[guard.defId].name; await row(who).first().click(); await btn('暇を出す').click(); const ask = await page.locator('.farewell').textContent(); assert(ask.includes(who) && ask.includes('敵として') && ask.includes('守将がいなくなる'), `${name}: it is said what parting with a named warrior means`); assert(mine(await saved()) === 30, `${name}: and nothing happens before the second word`); await wide('a farewell'); await shot('92-farewell');
+  await btn('やめる').click(); assert(await page.locator('.farewell').count() === 0, `${name}: one can think better of it`); await btn('暇を出す').click(); await page.locator('.modal footer .btn.danger').click();
+  let now = await saved(); assert(mine(now) === 29 && !G.guardOf(now, 'n4') && now.warriors[guard.id].status === 'ronin' && guard.id in now.exiles, `${name}: the post is vacant, and the named warrior may come back as an enemy`);
+  await nav('募兵'); await shelf('雇える'); await page.locator('.modal footer .btn.gold').click(); assert(mine(await saved()) === 30, `${name}: the free place can be filled again`);
+  // one captive too many: the result stays until somebody has been chosen
+  const d = win(crowd(30), ['akane']); await open(d); assert(await btn('進む').count() === 0 && await page.locator('.modal footer .btn').count() === 1 && await page.locator('.modal footer .btn').isDisabled(), `${name}: the result cannot be left with thirty-one`);
+  const list = await names('.parting'), order = G.partingOrder(d).map((w) => WARRIORS[w.defId].name); assert(list.slice(0, 30).join() === order.join() && list[30] === '茜 御前', `${name}: everybody is listed, those for hire first and the named last`); assert(await page.locator('.parting .wrow:disabled').count() === 0, `${name}: and everybody can be chosen`); await wide('the choice'); await shot('93-choice');
+  await page.keyboard.press('Escape'); assert(await page.locator('.parting').count() === 1, `${name}: there is no way around it`);
+  await page.locator('.parting .part.named .wrow').first().click(); await row(order[0]).first().click(); assert(await page.locator('.parting .wrow.on').count() === 1, `${name}: the choice can be changed`); await page.locator('.modal footer .btn.danger').click();
+  now = await saved(); assert(mine(now) === 30 && now.warriors.akane.status === 'captured' && !G.held(now).length, `${name}: one goes, the captive comes, and thirty it is`); assert((await page.locator('.notes').textContent()).includes('我が軍に加わった') && (await page.locator('.modal').last().textContent()).includes('札を1枚選べ'), `${name}: then the spoils`); await shot('94-settled');
+  await btn('札を取らずに進む').click(); await page.waitForTimeout(200); assert((await saved()).phase !== 'result', `${name}: and the war goes on`);
+  // three at once, one of them turned away
+  const e = win(crowd(30), ['akane', 'tsubame', 'rasetsu']); await open(e); const pick = page.locator('.parting .wrow'); await pick.nth(0).click(); await pick.nth(2).click(); assert(await page.locator('.modal footer .btn.danger').isDisabled() && (await page.locator('.modal footer').textContent()).includes('あと1人'), `${name}: three captives need three places`);
+  await row('羅刹丸').last().click(); assert(await pick.nth(1).isDisabled() && await page.locator('.modal footer .btn').evaluateAll(fits), `${name}: no more than needed`); await page.locator('.modal footer .btn.danger').click();
+  now = await saved(); assert(mine(now) === 30 && now.warriors.akane.faction === 'blue' && now.warriors.tsubame.faction === 'blue' && now.warriors.rasetsu.status === 'ronin' && (await page.locator('.notes').textContent()).includes('召し抱えずに放した'), `${name}: two are taken in, and the third is free`);
+  // somebody met in a story finds no place
+  const h = crowd(30); G.enlist(h, 'y_kappa'); await open(h); assert(await page.locator('.parting').count() === 1 && await page.locator('.modal .x').count() === 0, `${name}: on the map the same question is asked`); await pick.first().click(); await page.locator('.modal footer .btn.danger').click(); await page.waitForTimeout(150); assert(await page.locator('.parting').count() === 0 && mine(await saved()) === 30, `${name}: and settled the same way`);
+  assert(!errors.length, `${name}: no errors with people ${errors.join(' | ')}`);
   await ctx.close();
 }
 async function tunes(name, viewport, touch) {
@@ -520,6 +563,6 @@ async function tunes(name, viewport, touch) {
 }
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([tunes, duties, depths, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([tunes, duties, people, depths, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message); process.exitCode = 1; }
 await browser.close(); await server.close();

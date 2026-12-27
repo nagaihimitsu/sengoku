@@ -3,6 +3,7 @@ import { CONFIRMED, PROVISIONAL as P } from '../../data/config';
 import { DUNGEONS } from '../../data/dungeons';
 import { CAPITAL_BONUS, FACTIONS } from '../../data/factions';
 import { foeOf } from '../../data/foes';
+import { GROUNDS } from '../../data/recruits';
 import { SITES } from '../../data/sites';
 import { TERRITORIES } from '../../data/territories';
 import { describeLeader } from '../../data/text';
@@ -34,7 +35,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
   const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), own = f === g.player, free = G.canOccupy(g, t), can = free || G.canAttack(g, t), reach = G.targetsOf(g, g.player).includes(t), admins = G.adminsOf(g, t);
   const walls = own ? G.wallsOf(g, t) : G.fortOf(g, t), base = G.baseIncome(g, t), total = G.territoryIncome(g, t), more = total - base, pct = G.incomeRate(g, t) - 100, [label, word, look] = storyWord(g, t);
   const prize = d.capital && !own && f !== 'neutral' && !G.taken(g).includes(f) ? CAPITAL_BONUS[f] : null;
-  const views = (Object.keys(VIEWS) as View[]).filter((v) => v === 'rule' ? own : v === 'story' ? look !== 'none' : v === 'land' ? !own || d.bonus : true);
+  const views = (Object.keys(VIEWS) as View[]).filter((v) => v === 'rule' ? own : v === 'story' ? look !== 'none' : true);
   return (
     <aside class="tpanel" style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} aria-label={d.name}>
       <header style={{ '--scene': `url("${sceneUrl(d.terrain)}")` }}>
@@ -51,6 +52,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
           {view === 'land' && <>
             {d.bonus && <p class="boon"><b><Icon n="shrine" />名所の加護</b>{describeLeader({ mods: d.bonus })}<small>{own ? '自国の戦すべてで働いている' : '領有すると、自国の戦すべてで働く'}</small></p>}
             {prize && <p class="boon"><b><Icon n="flame" />{prize.name}</b>{prize.text}<small>この本拠を落とすと、ずっと働く。{FACTIONS[f].name}の全領地も手に入る</small></p>}
+            <p class="ground"><small>土地柄</small>{d.grounds.map((x) => <b key={x} title={GROUNDS[x].note}>{GROUNDS[x].name}</b>)}<small>{own ? '募兵に応じる者の顔ぶれを決めている' : '領有すると、募兵に応じる者が増えることがある'}</small></p>
             <div class="adj"><small>隣の地</small>{d.adjacent.map((a) => <button type="button" key={a} onClick={() => onLook(a)}><Crest f={g.owner[a]} size={18} />{TERRITORIES[a].name}</button>)}</div></>}
         </div></>
         : <div class="body glance">
@@ -113,7 +115,7 @@ function Yield({ g, t }: { g: GameState; t: string }) {
 function Rule({ g, t, onBuild }: { g: GameState; t: string; onBuild: () => void }) {
   const admins = G.adminsOf(g, t), built = G.builtUp(g, t);
   return <>
-    <div class={`office ${admins.length ? '' : 'bare'}`}><p><b><Icon n="book" />内政</b><Pips n={admins.length} of={P.adminSeats} /><small>{admins.length ? '備えを増やし、この地の逸話に気づく。戦には出ない' : '任せると守りの備えが増え、逸話に気づけるようになる'}</small></p>
+    <div class={`office ${admins.length ? '' : 'bare'}`}><p><b><Icon n="book" />内政</b><Pips n={admins.length} of={CONFIRMED.adminSeats} /><small>{admins.length ? '備えを増やし、この地の逸話に気づく。戦には出ない' : `1人だけ任せられる。守りの備えが増え、逸話に気づけるようになる`}</small></p>
       {admins.length > 0 && <div class="rulers">{admins.map((w) => <span key={w.id}><Face id={w.defId} f={g.player} size={34} /><span><b>{WARRIORS[w.defId].name}</b><small>防壁+{G.adminBlock(w)}</small></span></span>)}</div>}</div>
     <div class={`works ${built ? '' : 'bare'}`}><p><b><Icon n="up" />開発</b><Pips n={built} of={P.buildMax} /><small>{built ? `基本収入+${fmt(P.buildIncome * built)}・防壁+${P.buildBlock * built}` : `1段で基本収入+${fmt(P.buildIncome)}・防壁+${P.buildBlock}`}</small></p>
       {built < P.buildMax ? <Btn kind="sm" snd="stamp" disabled={!G.canBuild(g, t)} onClick={onBuild}>{G.actRefusal(g) ?? <>開発する<ActTag /></>}</Btn> : <em>これ以上は開けない</em>}</div>

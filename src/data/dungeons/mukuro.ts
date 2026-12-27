@@ -1,5 +1,5 @@
 import type { DungeonDef } from '../../engine/types';
-import { curse, end, exp, fight, gold, heal, hurt, item, lose, node, offer, omen, on, opt, paid, pick, relic, remove, struck, swap, tale, wayDown, with1 } from '../tale-kit';
+import { curse, end, exp, fight, gold, heal, hurt, item, join, lose, node, offer, omen, on, opt, paid, pick, relic, remove, struck, swap, tale, wayDown, with1 } from '../tale-kit';
 
 /** 骸城: the castle stands on its own graveyard. Below lie the forgotten dead of a hundred wars, and the one who buries them, over and over. */
 export const mukuro: DungeonDef = {
@@ -79,7 +79,7 @@ export const mukuro: DungeonDef = {
     'mukuro.7': tale('百物語', 'karakasa', node('車座の亡者たちの真ん中に、蝋燭が一本だけ燃えている。九十九の話が、もう済んだらしい。\n「百話目を。生きた者の話が聞きたい」',
       opt('自分の、いちばん怖かった戦の話をする', '最後まで語れば、灯が消える', on('dark')),
       opt('九十九話目までを、もう一度聞かせてもらう', '夜が明けるまで', end(1, '亡者たちは嬉々として語った。どの話にも、死に方の教訓があった。', exp(110, true))),
-      opt('蝋燭を持って逃げる', '灯が消えなければ、何も起きない', end(1, '背後で、九十九の怒鳴り声が上がった。蝋燭は、良い呪具になる。', item('taimafuda'), omen('九十九の恨み', 2, { armor: -2 })))),
+      opt('蝋燭を持って逃げる', '灯が消えなければ、何も起きない', end(1, '背後で、九十九の怒鳴り声が上がった。蝋燭が消えかけたとき、壁の破れ提灯が「こっち」と舌を出し、火を呑んで先を照らした。', join('y_chouchin'), omen('九十九の恨み', 2, { armor: -2 })))),
       { dark: node('語り終えると、灯が消えた。闇の中で、誰かが拍手をしている。拍手は、ひとり分ではない。すぐ耳元で、囁く声。\n「褒美を選べ。見えぬものを、手探りで」',
         opt('冷たく硬いものを取る', '指先が切れた', end(1, '灯をつけると、それは古い名刀の鍔だった。', hurt(12), relic('uncommon'))),
         opt('温かく柔らかいものを取る', 'かすかに、脈打っている', end(50, '灯をつけると、それは誰かの心の臓だった。胸に押し当てると、すっと溶けて傷が癒えた。', heal(35)), end(50, '灯をつけると、それは自分の手だった。', curse)),

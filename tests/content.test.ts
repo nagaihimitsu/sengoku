@@ -9,7 +9,7 @@ import { RELICS } from '../src/data/relics';
 import { SITE_EVENTS } from '../src/data/sites';
 import { TERRITORIES } from '../src/data/territories';
 import { briefCard, cardTags, describeCard, describeEffect, describeEffects, describeLeader, describeRelic, PASSIVE_TEXT } from '../src/data/text';
-import { BOSS_PARTY, RECRUIT_IDS, WARRIORS } from '../src/data/warriors';
+import { BOSS_PARTY, FOLK_IDS, RECRUIT_IDS, WARRIORS } from '../src/data/warriors';
 import { alive, choose, createBattle, effectsOf, endTurn, needsTarget, playCard, useTechnique } from '../src/engine/battle';
 import { newGame, relicFits } from '../src/engine/strategy';
 import type { SiteFx } from '../src/engine/types';
@@ -24,7 +24,7 @@ const BROKEN = /undefined|NaN|効果なし|null/;
 
 describe('amount and variety of content', () => {
   it('meets the targets of the design', () => {
-    for (const f of MAJORS) within(relics.filter((r) => r.rarity !== 'depth' && relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); within(RECRUIT_IDS.length, 20, 40); within(ENCOUNTERS.length, 40, 70);
+    for (const f of MAJORS) within(relics.filter((r) => r.rarity !== 'depth' && relicFits(newGame(f, 1), r)).length, 60, 80); within(SITE_EVENTS.length, 30, 50); for (const f of MAJORS) within(RECRUIT_IDS.filter((id) => !WARRIORS[id].home || WARRIORS[id].home === f).length, 20, 40); within(ENCOUNTERS.length, 40, 70);
     expect(Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && w.capturable).length).toBeGreaterThanOrEqual(15);
   });
   it('has no two cards, relics or encounters that are the same thing under another name', () => {
@@ -59,9 +59,9 @@ describe('amount and variety of content', () => {
   it('keeps recruits ordinary: weaker than the average named warrior, yet each with a technique of their own', () => {
     const sum = (id: string) => WARRIORS[id].hp;
     const named = Object.values(WARRIORS).filter((w) => !w.mob && !w.recruit && !BOSS_PARTY.includes(w.id)).map((w) => sum(w.id)), avg = named.reduce((a, b) => a + b, 0) / named.length;
-    for (const id of RECRUIT_IDS) expect([maxLevel(id), GROWTH[id].paths, GROWTH[id].peak], id).toEqual([7, undefined, undefined]);
+    for (const id of FOLK_IDS) expect([maxLevel(id), GROWTH[id].paths, GROWTH[id].peak], id).toEqual([7, undefined, undefined]);
     expect(RECRUIT_IDS.reduce((n, id) => n + sum(id), 0) / RECRUIT_IDS.length).toBeLessThan(avg);
-    distinct(RECRUIT_IDS.map((id) => WARRIORS[id].technique.effects));
+    distinct(FOLK_IDS.map((id) => WARRIORS[id].technique.effects));
   });
 });
 

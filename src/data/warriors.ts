@@ -281,7 +281,7 @@ const list: WarriorDef[] = [
   foe('d_gozu', '牛頭', '玄室へ続く道の門番', 70, { body: 'oni', main: '#6a4a5a', sub: '#c8a050', weapon: 'naginata', aura: '#a050c0' }),
   foe('d_hako_hone', '骨櫃', '供え物の顔をした骨の箱', 66, { body: 'chest', main: '#e0d8c4', sub: '#9a5ac8', weapon: 'none', tails: 4 }),
   foe('d_meiou', '冥主・無明', '死者を葬り続けて名を失った者', 104, { body: 'bell', main: '#2f2a44', sub: '#d8c890', weapon: 'staff', aura: '#8a5ae0', crown: true, faceless: true }),
-  // ===== 募兵で雇える普通の人々（固有名のない者だけ。末尾に国の名がある者は、その国でだけ雇える。同じ者は1人まで。捕縛の対象にはならない）=====
+  // ===== 募兵で雇える普通の人々（固有名のない者だけ。雇うための条件は recruits.ts。末尾に国の名がある者は、その国でだけ雇える。同じ者は1人まで。捕縛の対象にはならない）=====
   hire('c_chounin', '町人', '腕に覚えのある商家の若衆', [34, 125, 60], 70, ['石つぶて', 30, flurry(4, 3)], ['町の寄り合い', { turnHeal: 1 }],
     { body: 'robe', main: '#5a7a8a', sub: '#e8e0c8', head: 'topknot', hair: '#2a2a30', weapon: 'club' }),
   hire('c_nouhei', '農兵', '鍬を槍に持ち替えた百姓', [42, 110, 45], 70, ['畑仕込み', 35, hit(9, { drain: 50 })], ['村の結束', { maxHpPct: 4 }],
@@ -342,7 +342,35 @@ const list: WarriorDef[] = [
     { body: 'robe', main: '#4a5a4a', sub: '#d8b878', head: 'cowl', weapon: 'staff' }),
   hire('c_karuwaza', '軽業師', '綱渡りの一座の花形', [36, 100, 25], 140, ['とんぼ返り', 40, st('evade', 'self', 1), hit(8)], ['身軽な一座', { combo3Block: 2 }],
     { body: 'ninja', main: '#d86a9a', sub: '#f8e8a0', head: 'pony', hair: '#4a2a2a', weapon: 'dual' }),
-  // ===== 人里に慣れた妖（無所属。俸禄はほとんど要らない）=====
+  hire('c_shounin', '商人', '諸国に店を構える商家の主', [34, 135, 65], 110, ['袖の下', 50, st('confuse', 'one', 1)], ['蔵の蓄え', { winGold: 60 }],
+    { body: 'robe', main: '#7a3a4a', sub: '#f0d890', head: 'topknot', hair: '#2a2628', weapon: 'fan' }),
+  hire('c_yumi', '弓衆', '城の櫓を守る射手', [40, 90, 40], 170, ['二の矢', 45, hit(7, { hits: 2, pierce: true })], ['射かけよ', { openingBleed: 2 }],
+    { body: 'samurai', main: '#5a7a6a', sub: '#e0d8b0', head: 'jingasa', weapon: 'bow' }),
+  hire('c_tabibito', '旅人', '国から国へ歩く者', [36, 115, 40], 90, ['旅の知恵', 35, { type: 'draw', value: 1 }, { type: 'next', what: 'block', value: 5 }], ['道づれ', { healBonus: 1 }],
+    { body: 'robe', main: '#8a9a6a', sub: '#e8e0c0', head: 'straw', weapon: 'none' }),
+  hire('c_youjin', '用心棒', '腕一本で雇われる凄腕', [54, 75, 20], 210, ['居合の構え', 45, guard(10, 'self'), st('riposte', 'self', 8)], ['後ろに下がってな', { riposteTurn: 1, startBlock: 2 }],
+    { body: 'robe', main: '#3a3a4a', sub: '#c84a3a', head: 'pony', hair: '#1c1a22', weapon: 'katana', eyepatch: true }),
+  hire('c_tosei', '渡世人', '宿場を渡り歩く博打打ち', [42, 95, 25], 140, ['丁半勝負', 45, { type: 'gamble', value: 1 }], ['いかさま賽', { tenthEnergy: 1 }],
+    { body: 'robe', main: '#4a6a8a', sub: '#e8d0a0', head: 'straw', weapon: 'katana' }),
+  hire('c_sanzoku', '山賊', '峠に根を張る荒くれの頭', [52, 65, 10], 180, ['落石', 50, sweep(7), { type: 'strip', target: 'all' }], ['山の掟', { vulnBonus: 1 }],
+    { body: 'robe', main: '#7a5030', sub: '#5a4a3a', head: 'spike', hair: '#2a1c14', weapon: 'club', beard: true }),
+  hire('c_burai', '無頼漢', '町を追われた荒くれ', [46, 60, 10], 150, ['目潰し', 40, hit(7), st('weak', 'one', 1), st('bleed', 'one', 2)], ['喧嘩殺法', { attackBleed: 1 }],
+    { body: 'robe', main: '#8a3a30', sub: '#d8c890', head: 'spike', hair: '#4a2a20', weapon: 'dual' }),
+  hire('c_youhei', '雇い槍', '銭で動く槍の一団', [52, 70, 20], 220, ['乱れ突き', 45, hit(5, { hits: 3 })], ['銭の分だけ', { firstAttack: 3 }],
+    { body: 'samurai', main: '#6a5a6a', sub: '#c8a050', head: 'cowl', weapon: 'spear' }),
+  hire('c_musha', '武者修行の剣客', '強い相手を探して歩く', [50, 75, 25], 230, ['一騎打ち', 50, hit(10, { when: 'guarded' })], ['求道', { expPct: 15 }],
+    { body: 'robe', main: '#e0d8c8', sub: '#3a5a4a', head: 'pony', hair: '#2a2620', weapon: 'dual' }),
+  hire('c_annai', '山の案内人', '獣道まで知り尽くす', [38, 105, 40], 110, ['抜け道', 50, st('evade', 'self', 1), { type: 'next', what: 'draw', value: 1 }], ['近道', { emptyDraw: 1 }],
+    { body: 'robe', main: '#5a7a4a', sub: '#c8b088', head: 'cowl', weapon: 'staff' }),
+  hire('c_gyofu', '漁師', '夜明けの浜に網を引く', [42, 110, 35], 80, ['銛突き', 35, hit(8), st('trap', 'one', 5)], ['大漁', { winHealPct: 3 }],
+    { body: 'robe', main: '#4a8a9a', sub: '#e8d8b8', head: 'topknot', hair: '#2a2a2a', weapon: 'spear' }),
+  hire('c_sendou', '船頭', '霧の川に棹をさす', [44, 110, 40], 110, ['棹さばき', 45, { type: 'next', what: 'energy', value: 1 }, guard(3)], ['渡し舟', { keepBlockPct: 15 }],
+    { body: 'robe', main: '#3a5a6a', sub: '#d0c8a8', head: 'straw', weapon: 'staff', beard: true }),
+  hire('c_funanori', '船乗り', '荒海を渡る廻船の男衆', [48, 100, 35], 150, ['錨投げ', 45, hit(10), st('weak', 'one', 2)], ['帆を上げろ', { turnBlock: 1 }],
+    { body: 'robe', main: '#c8d8e0', sub: '#2a4a7a', head: 'hood', weapon: 'club' }),
+  hire('c_sou', '修行僧', '経を唱えて諸国を巡る', [40, 110, 65], 110, ['読経', 45, st('seal', 'one', 1), heal(4)], ['功徳', { turnHeal: 1, healBonus: 1 }],
+    { body: 'robe', main: '#d8a040', sub: '#5a3a2a', head: 'cowl', weapon: 'staff' }),
+  // ===== 人里に慣れた妖（募兵では雇えない。逸話や迷宮でだけ仲間になる。俸禄はほとんど要らない）=====
   hire('y_tanuki', '化け狸', '人に化けて蕎麦を食いに来る', [44, 115, 30], 150, ['葉っぱの化け術', 40, guard(5), st('evade', 'self', 1)], ['腹鼓', { startBlock: 4 }],
     { body: 'beast', kin: 'tanuki', main: '#9a7450', sub: '#3f2c22', weapon: 'none' }),
   hire('y_chouchin', '提灯お化け', '夜道を照らすのが生きがい', [36, 95, 20], 110, ['べろりと火', 35, hit(12), st('weak', 'one', 1)], ['夜道の灯', { firstDraw: 1 }],
@@ -368,4 +396,7 @@ export const BOSS_PARTY = ['tenma', 'tenhei_y', 'tenhei_i'];
 export const isSpirit = (id: string): boolean => !!WARRIORS[id].yokai || WARRIORS[id].mob === 'yokai' || WARRIORS[id].mob === 'heaven' || BOSS_PARTY.includes(id);
 /** Named warriors, each existing once in the world. Mobs, hired hands and boss units are created on demand. */
 export const ROSTER_IDS = list.filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id)).map((d) => d.id);
-export const RECRUIT_IDS = list.filter((d) => d.recruit).map((d) => d.id);
+/** Everyone without a name of their own who can serve: people for hire, and spirits who join in a story. */
+export const FOLK_IDS = list.filter((d) => d.recruit).map((d) => d.id);
+/** For hire: human beings only. When each of them answers the call is in recruits.ts. */
+export const RECRUIT_IDS = FOLK_IDS.filter((id) => !WARRIORS[id].yokai);

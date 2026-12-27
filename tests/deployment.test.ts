@@ -26,18 +26,22 @@ function raid(s: GameState, t: string) {
 
 describe('three deployments', () => {
   it('are told apart, and defence and administration are kept apart', () => {
-    const s = game(), [a, b, c, d, e] = G.reserves(s, 'blue'), old = G.guardOf(s, FIELD)!;
+    const s = game(), [a, b] = G.reserves(s, 'blue'), old = G.guardOf(s, FIELD)!;
     expect(G.deploymentOf(a)).toBe('undeployed');
     expect(G.assign(s, a.id, FIELD)).toBe(true);
     expect([G.deploymentOf(a), G.guardOf(s, FIELD), G.deploymentOf(old)]).toEqual(['defense', a, 'undeployed']); // one post of defence, whose holder is relieved
-    for (const w of [b, c].filter(Boolean)) expect(G.assign(s, w.id, FIELD, 'admin')).toBe(true);
-    expect([G.guardOf(s, FIELD), G.adminsOf(s, FIELD)]).toEqual([a, [b, c]]); // administrators relieve nobody
+    expect(G.assign(s, b.id, FIELD, 'admin')).toBe(true);
+    expect([G.guardOf(s, FIELD), G.adminsOf(s, FIELD)]).toEqual([a, [b]]); // an administrator relieves nobody
+  });
+  it('there is one administrator a place: another one is refused until the first has left', () => {
+    const s = game(), [a, b, c] = G.reserves(s, 'blue'); G.assign(s, a.id, FIELD); G.assign(s, b.id, FIELD, 'admin'); expect(CONFIRMED.adminSeats).toBe(1);
+    for (const w of [a, c]) { const was = [w.territory, w.role]; expect(G.canGovern(s, w, FIELD)).toBe(false); expect(G.assign(s, w.id, FIELD, 'admin')).toBe(false); expect([w.territory, w.role]).toEqual(was); } // not even the defender of the same place
+    expect(G.adminsOf(s, FIELD)).toEqual([b]);
+    expect(G.assign(s, c.id, SEAT, 'admin')).toBe(true); expect(G.assign(s, c.id, FIELD, 'admin')).toBe(false); expect([c.territory, c.role]).toEqual([SEAT, 'admin']); // elsewhere is another seat
+    G.assign(s, b.id, null);
     expect(G.assign(s, a.id, FIELD, 'admin')).toBe(true); // the same person changes sides, and is never both
-    expect([G.guardOf(s, FIELD), G.adminsOf(s, FIELD).length, P.adminSeats]).toEqual([null, 3, 3]);
-    const more = d ?? old; expect(G.assign(s, more.id, FIELD, 'admin')).toBe(false); expect(G.deploymentOf(more)).toBe('undeployed'); // all seats taken
-    expect(G.assign(s, more.id, 'n19', 'admin')).toBe(false); // not the player's land
-    expect(G.assign(s, b.id, null)).toBe(true); expect(G.deploymentOf(b)).toBe('undeployed');
-    void e;
+    expect([G.guardOf(s, FIELD), G.adminsOf(s, FIELD)]).toEqual([null, [a]]);
+    expect(G.assign(s, b.id, 'n19', 'admin')).toBe(false); expect(G.deploymentOf(b)).toBe('undeployed'); // not the player's land
   });
   it('neither defenders nor administrators can be sent on a sortie, not even next door; the undeployed can', () => {
     for (const role of ['defense', 'admin'] as const) for (const t of G.territoriesOf(game(), 'blue')) {
@@ -52,8 +56,8 @@ describe('three deployments', () => {
     }
   });
   it('foot soldiers march when nobody is free', () => {
-    const s = game(); let i = 0; const lands = G.territoriesOf(s, 'blue');
-    for (const w of G.reserves(s, 'blue')) while (!G.assign(s, w.id, lands[i], 'admin')) i++;
+    const s = game(), lands = G.territoriesOf(s, 'blue');
+    G.reserves(s, 'blue').forEach((w, i) => expect(G.assign(s, w.id, lands[i], 'admin')).toBe(true));
     expect(G.sortiePool(s)).toEqual([]);
     expect(G.startAttack(s, foe(s), [])).not.toBeNull();
     expect(s.battle!.units.slice(0, 3).every((u) => u.warriorId === null)).toBe(true);
@@ -98,7 +102,7 @@ describe('a place of the player under attack', () => {
     for (const w of [spare, there, beside]) { expect(G.reinforcements(s, SEAT)).not.toContain(w); expect(G.startDefense(s, [helper.id, w.id])).toBeNull(); expect(G.defenseParty(s, SEAT).map((u) => u.warriorId)).not.toContain(w.id); }
     expect(s.battle).toBeNull();
   });
-  it('gives every defender the block its administrators add: more for more of them, for talent and for experience', () => {
+  it('gives every defender the block its administrator adds: more for talent and for experience', () => {
     const walls = (n: number, m?: (w: WarriorState) => void) => {
       const s = game(); for (let i = 0; i < n; i++) { const w = govern(s, SEAT); m?.(w); }
       const sum = G.adminsOf(s, SEAT).reduce((x, w) => x + G.adminBlock(w), 0), expected = P.homeBlock + sum;
@@ -109,10 +113,10 @@ describe('a place of the player under attack', () => {
       expect(s.battle!.units.some((u) => G.adminsOf(s, SEAT).some((w) => w.id === u.warriorId))).toBe(false); // they do not fight
       return s.battle!.units[1].block;
     };
-    const [none, one, three] = [0, 1, 3].map((n) => walls(n)); expect(one).toBeGreaterThan(none); expect(three).toBeGreaterThan(one);
+    const [none, one] = [0, 1].map((n) => walls(n)); expect(one).toBeGreaterThanOrEqual(none + 4);
     expect(walls(1, (w) => { w.level = 9; })).toBeGreaterThan(one);
     const by = (income: (n: number) => boolean) => G.adminBlock({ defId: Object.values(WARRIORS).find((d) => d.capturable && income(d.income))!.id, level: 1 }); expect(by((n) => n >= 140)).toBeGreaterThan(by((n) => n > 0 && n <= 70));
-    for (const d of Object.values(WARRIORS)) expect(G.adminBlock({ defId: d.id, level: 12 })).toBeLessThanOrEqual(10); // a help, not a wall that nobody gets over
+    for (const d of Object.values(WARRIORS)) expect(G.adminBlock({ defId: d.id, level: 12 })).toBeLessThanOrEqual(15); // a help, not a wall that nobody gets over
   });
   it('only the place they govern profits', () => { const s = game(), was = G.wallsOf(s, FIELD); govern(s, SEAT); expect(G.wallsOf(s, FIELD)).toBe(was); });
 });
@@ -121,7 +125,7 @@ describe('administrators when their place falls', () => {
   /** What became of the administrators over many campaigns. */
   const fates = (fall: (seed: number) => { s: GameState; admins: WarriorState[]; dead: string[]; captured: string[] }) => {
     const n = { dead: 0, captured: 0, away: 0 };
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 120; seed++) {
       const { s, admins, dead, captured } = fall(seed);
       for (const w of admins) {
         if (dead.includes(w.id)) { n.dead++; expect(w.status).toBe('dead'); } else if (captured.includes(w.id)) { n.captured++; expect([w.status, w.faction]).toEqual(['captured', 'red']); } else { n.away++; expect([w.status, w.faction, w.hp]).toEqual(['alive', 'blue', G.maxHpOf(w)]); expect(G.deploymentOf(w)).toBe('undeployed'); }
@@ -135,7 +139,7 @@ describe('administrators when their place falls', () => {
     expect(n.captured / all).toBeGreaterThan(P.enemyCaptureChance - 0.14); expect(n.captured / all).toBeLessThan(P.enemyCaptureChance + 0.14); // the chances of the battlefield
     expect(n.dead).toBeGreaterThan(0); expect(n.dead / all).toBeLessThan(P.deathChance + 0.1); expect(n.away).toBeGreaterThan(all / 3);
   };
-  const named = (s: GameState) => { const two = G.reserves(s, 'blue').filter((w) => WARRIORS[w.defId].capturable).slice(0, 2); for (const w of two) G.assign(s, w.id, FIELD, 'admin'); return two; };
+  const named = (s: GameState) => { const w = G.reserves(s, 'blue').find((x) => WARRIORS[x.defId].capturable)!; G.assign(s, w.id, FIELD, 'admin'); return [w]; };
   it('without a defender there is no battle: the enemy walks in, and they are captured, killed or get away', () => {
     let told = 0;
     spread(fates((seed) => {
@@ -149,7 +153,7 @@ describe('administrators when their place falls', () => {
       G.closeResult(s, null); expect([s.phase, s.shop, s.result]).toEqual(['ai', null, null]); // and the rivals go on
       return { s, admins, dead: res.dead, captured: res.lostCaptured };
     }));
-    expect(told).toBe(60);
+    expect(told).toBe(120);
   });
   it('a lost defence has the same consequences for them, whatever became of the defenders', () => {
     spread(fates((seed) => {
@@ -220,9 +224,9 @@ describe('places of the rivals', () => {
 it('income follows the best hand at a place, whether they defend or govern it', () => {
   const s = game(), pct = (w: WarriorState) => WARRIORS[w.defId].income, [a, b] = G.reserves(s, 'blue').sort((x, y) => pct(x) - pct(y)).slice(-2), g = G.guardOf(s, FIELD)!, base = G.baseIncome(s, FIELD);
   expect(G.territoryIncome(s, FIELD)).toBe(Math.round((base * pct(g)) / 100));
-  G.assign(s, a.id, FIELD, 'admin'); G.assign(s, b.id, FIELD, 'admin');
-  expect(G.territoryIncome(s, FIELD)).toBe(Math.round((base * Math.max(...[a, b, g].map(pct))) / 100));
-  for (const w of [a, b, g]) G.assign(s, w.id, null);
+  G.assign(s, b.id, FIELD, 'admin'); void a;
+  expect(G.territoryIncome(s, FIELD)).toBe(Math.round((base * Math.max(...[b, g].map(pct))) / 100));
+  for (const w of [b, g]) G.assign(s, w.id, null);
   expect([G.stewardOf(s, FIELD), G.territoryIncome(s, FIELD)]).toEqual([null, base]);
   expect(CONFIRMED.partySize).toBe(3);
 });

@@ -24,7 +24,7 @@ export function Face({ id, f, size = 52, flip }: { id: string; f: FactionId; siz
 /** Who can only be won in battle, and who follows whoever pays. */
 export function Rank({ id }: { id: string }) {
   const d = WARRIORS[id];
-  return d.mob === undefined || d.recruit ? <span class={`rankmark ${d.recruit ? 'plain' : 'named'}`}>{d.recruit ? '雇われ' : <><Icon n="crown" />名将</>}</span> : <span class="rankmark local">{d.mob === 'heaven' ? '天の者' : '在地の者'}</span>;
+  return d.mob === undefined || d.recruit ? <span class={`rankmark ${d.recruit ? 'plain' : 'named'}`}>{d.recruit ? (d.yokai ? '妖の仲間' : '雇われ') : <><Icon n="crown" />名将</>}</span> : <span class="rankmark local">{d.mob === 'heaven' ? '天の者' : '在地の者'}</span>;
 }
 
 /** HP a warrior carries between battles. */
@@ -86,6 +86,7 @@ export function statusText(w: WarriorState): string {
   if (w.status === 'dead') return '討死';
   if (w.status === 'ronin') return '主のない流浪の身';
   if (w.status === 'away') return 'まだ戦場に出ていない';
+  if (w.status === 'held') return '加わる場所を待っている';
   const post = w.territory ? `${TERRITORIES[w.territory].name}に配置中` : '待機中';
   return w.status === 'captured' ? `${post}（元・${FACTIONS[w.homeFaction].name}）` : post;
 }
@@ -121,7 +122,7 @@ export function Post({ id, level = 1 }: { id: string; level?: number }) {
 }
 /** Compact selectable row used for parties, assignments and the roster. */
 export function WarriorRow({ w, on, badge, onClick, disabled, income, govern }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean; /** show what they are worth at a post */ income?: boolean; /** and what they add to its defence by governing it */ govern?: boolean }) {
-  const d = WARRIORS[w.defId], r = hpShare(w), alive = usable(w), traits = traitsAt(w.defId, w.level, w.path);
+  const d = WARRIORS[w.defId], r = hpShare(w), alive = usable(w) || w.status === 'held', traits = traitsAt(w.defId, w.level, w.path);
   const own = store.game?.player === w.faction;
   return (
     <button type="button" class={`wrow ${on ? 'on' : ''} ${alive ? '' : 'lost'} ${d.recruit || d.mob ? 'plain' : 'named'}`} aria-pressed={!!on} disabled={disabled} onClick={() => { sfx('click'); onClick(); }}>

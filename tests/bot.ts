@@ -207,7 +207,7 @@ function station(s: GameState, strong: ByStrength) {
   // Those of least use in a fight, the badly hurt first, govern the places whose story is still untold, and the seat.
   const all = G.roster(s, s.player).filter((w) => !(stays && w === lord)).sort(strong), untold = G.territoriesOf(s, s.player).filter((t) => SITES[t] && (!s.sites.done.includes(t) || (s.dungeons[t] && !s.dungeons[t].found)));
   for (const w of all) if (w.role === 'admin') G.assign(s, w.id, null);
-  const rulers = all.length > 7 ? all.splice(-Math.min(3, all.length - 6)) : [], offices = [...untold, seat, seat, seat];
+  const rulers = all.length > 7 ? all.splice(-Math.min(3, all.length - 6)) : [], offices = [...new Set([...untold, seat, ...posts, ...G.territoriesOf(s, s.player)])];
   rulers.forEach((w, i) => { if (!G.assign(s, w.id, offices[i], 'admin')) throw new Error('office refused'); });
   // Three stay free to march on the next turn; the others defend.
   const march = all.filter((w) => G.hpShare(w) > 0.5).slice(0, 3), fit = all.filter((w) => G.hpShare(w) > 0.35 && !march.includes(w));
@@ -217,12 +217,13 @@ function station(s: GameState, strong: ByStrength) {
   posts.slice(0, fit.length).forEach((t, i) => { if (G.guardOf(s, t)?.id !== fit[i].id) G.assign(s, fit[i].id, t); });
 }
 
-export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}, ignoreWounds = false) {
-  const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0, built: 0, descents: 0, deepFights: 0, deepWins: 0, lords: 0, lordWins: 0 };
+export function botGame(s: GameState, maxTurns: number, check: (s: GameState) => void = () => {}, ignoreWounds = false, /** how many people it cares to pay */ hands = 16) {
+  const stats = { battles: 0, wins: 0, turns: 0, bossTries: 0, battleTurns: 0, defenses: 0, defWins: 0, shops: 0, spent: 0, visits: 0, siteFights: 0, recruits: 0, wages: 0, built: 0, descents: 0, deepFights: 0, deepWins: 0, lords: 0, lordWins: 0, parted: 0 };
   const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b, ...(ignoreWounds ? { hp: undefined } : {}) }) - G.unitPower({ warriorId: null, ...a, ...(ignoreWounds ? { hp: undefined } : {}) });
   let marched = s.turn; // the longer it has sat still, the more it dares
   for (let i = 0; i < 5000 && s.turn <= maxTurns && s.phase !== 'gameover' && s.phase !== 'victory'; i++) {
     while (G.overladen(s)) { const r = s.items.map((id) => KEEP[ITEMS[id].rarity]); G.dropItem(s, r.indexOf(Math.min(...r))); }
+    if (G.mustPart(s)) { if (!G.dismissAll(s, [...G.roster(s, s.player), ...G.held(s)].sort(strong).slice(-G.surplus(s)).map((w) => w.id))) throw new Error('parting refused'); stats.parted++; check(s); }
     if (s.phase === 'player') {
       for (const w of G.roster(s, s.player)) if (mustChoose(w)) G.choosePath(s, w.id, (w.defId.length % 2) as 0 | 1);
       s.promotions = [];
@@ -230,7 +231,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       if (story && (s.turn % 2 || s.actions > 1) && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
       const { income, salary } = G.forecast(s);
       const hire = G.recruitsOf(s.player).filter((id) => G.canRecruit(s, id) && G.recruitPrice(s, id) + 1000 < s.money).sort((a, b) => G.recruitPrice(s, b) - G.recruitPrice(s, a))[0];
-      if (hire && income - salary > 300 && G.roster(s, s.player).length < 16) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }
+      if (hire && income - salary > 300 && G.roster(s, s.player).length < hands) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }
       for (let free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t)); free; free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t))) if (!G.occupy(s, free)) throw new Error('occupation refused');
       const far = distances(s), edge = Math.min(0.25, 0.012 * (s.deck.length - 11 + 2 * s.relics.length)); // cards and relics count too
       const target = G.targetsOf(s, s.player)

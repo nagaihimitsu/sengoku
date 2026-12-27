@@ -8,7 +8,7 @@ import { foeOf } from '../src/data/foes';
 import { RELICS } from '../src/data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import { cardTags, describeCard } from '../src/data/text';
-import { RECRUIT_IDS, WARRIORS } from '../src/data/warriors';
+import { FOLK_IDS, RECRUIT_IDS, WARRIORS } from '../src/data/warriors';
 import { advance, arrive, autoBattle, campaignLevel, drill, edgeOf, muster, planNeutral, staff, stageOf } from '../src/engine/ai';
 import { createBattle, endTurn, habits, playCard } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
@@ -187,7 +187,7 @@ describe('bonuses for taking a capital', () => {
 describe('people', () => {
   it('spirits ask for far less than a human of the same worth, but not all of them for nothing', () => {
     const y = Object.values(WARRIORS).filter((w) => w.yokai && !w.mob), h = Object.values(WARRIORS).filter((w) => !w.yokai && !w.mob && w.worth > 0);
-    expect(y.length).toBeGreaterThanOrEqual(8); expect(RECRUIT_IDS.filter((id) => WARRIORS[id].yokai).length).toBeGreaterThanOrEqual(4);
+    expect(y.length).toBeGreaterThanOrEqual(8); expect(FOLK_IDS.filter((id) => WARRIORS[id].yokai).length).toBeGreaterThanOrEqual(4);
     const share = (l: typeof y) => l.reduce((n, w) => n + w.salary / w.worth, 0) / l.length;
     expect(share(y)).toBeLessThan(share(h) * 0.3); expect(y.some((w) => w.salary > 0)).toBe(true);
     const pay = (l: typeof y) => l.reduce((n, w) => n + w.salary, 0) / l.length; expect(pay(h.filter((w) => !w.recruit))).toBeGreaterThan(pay(h.filter((w) => w.recruit)));

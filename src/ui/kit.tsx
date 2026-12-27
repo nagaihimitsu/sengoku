@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FACTIONS } from '../data/factions';
-import { recruitOpen } from '../engine/strategy';
+import { mustPart, recruitOpen } from '../engine/strategy';
 import type { FactionId } from '../engine/types';
 import { ICONS, type IconName } from './icons';
 import { calm } from './settings';
@@ -42,7 +42,7 @@ export function Count({ n, sign }: { n: number; sign?: boolean }) {
 }
 /** Shown in the header of every screen and window of a running campaign. */
 export function RecruitButton() {
-  if (!store.game || !recruitOpen(store.game) || recruiting.open) return null;
+  if (!store.game || !recruitOpen(store.game) || recruiting.open || mustPart(store.game)) return null;
   return <button type="button" class="btn sm recruitbtn" onClick={() => { sfx('open'); showRecruit(true); }}><Icon n="hire" />募兵</button>;
 }
 /**
