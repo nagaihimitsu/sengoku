@@ -255,22 +255,24 @@ The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` i
 
 ### Do the choices matter?
 
-`tests/choices.ts` plays whole campaigns with the bot, once as well as it can and then without something. The version before had 95 to 100% in every row. Twelve campaigns with each nation (the first row fifteen); a row moves by about five points from one set of campaigns to the next.
+`tests/choices.ts` plays whole campaigns with the bot, once as well as it can and then without something or with another plan. Fifteen campaigns with each nation, sixty in a row; a row moves by about five points from one set of campaigns to the next.
 
-| The bot plays | Wins | Turns | Attacks on seats won |
-| --- | --- | --- | --- |
-| as well as it can | 92% | 16 | 71% |
-| without accepting a surrender | 88% | 16 | 71% |
-| without administrators | 96% | 14 | 76% |
-| without recruiting | 94% | 14 | 84% |
-| without stories | 90% | 15 | 63% |
-| taking any card on offer | 85% | 18 | 58% |
-| without the merchant | 73% | 17 | 53% |
-| without taking cards | 67% | 19 | 45% |
-| without any of these | 58% | 17 | 71% |
-| twenty lands first, then the seats | 77% | 29 | 93% |
+| The bot plays | Wins | Turns | Attacks on seats won | Lost after its first capital |
+| --- | --- | --- | --- | --- |
+| as well as it can, attacking a seat once about half of its supports are down | 88% | 18 | 87% | 4% |
+| ignoring the supports | 88% | 13 | 55% | 7% |
+| only once nearly all supports are down | 52% | 21 | 87% | 11% |
+| without administrators | 68% | 19 | 82% | 20% |
+| without accepting a surrender | 93% | 17 | 95% | 0% |
+| without recruiting | 87% | 19 | 93% | 2% |
+| without stories | 77% | 16 | 85% | 6% |
+| taking any card on offer | 88% | 18 | 91% | 2% |
+| without the merchant | 80% | 19 | 84% | 0% |
+| without taking cards | 78% | 20 | 81% | 2% |
+| without any of these | 35% | 19 | 70% | 49% |
+| twenty lands first, then the seats | 58% | 22 | 89% | 8% |
 
-Cards and the merchant decide campaigns now; administration, recruiting and stories do not yet. A win against a place of a rival or the open country costs less than a tenth of the party's HP in 47% of the cases.
+Administration decides campaigns now. An assault on a seat with all supports standing succeeds in 43% of the cases, with half of them down in about 85%. What the supports do not do yet is to slow down whoever ignores them: the bot simply tries again and wins as often, five turns sooner. Recruiting does not matter to it either. A win against a place of a rival or the open country costs less than a tenth of the party's HP in 64% of the cases.
 
 ## Provisional decisions
 
@@ -294,7 +296,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
 | Development | Three steps of five turns each (`buildTurns`), each +200 basic income and +4 block for the defenders. The same pace for every administrator. Losing the place costs one step; the turns counted towards the next one stay |
-| Enemies in player battles | 2 times HP; blows grow 6% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 15 campaigns each it wins 13 with red, 13 with blue, 14 with black and 15 with yellow, half of them within 16 turns ([what the choices are worth](#do-the-choices-matter)) |
+| Enemies in player battles | 2 times HP; blows grow 6% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 15 campaigns each it wins 14 with red, 14 with blue, 13 with yellow and 12 with black, half of them within 18 turns ([what the choices are worth](#do-the-choices-matter)) |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
