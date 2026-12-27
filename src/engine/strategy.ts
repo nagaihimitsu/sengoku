@@ -15,7 +15,7 @@ import { advance, arrive, campaignLevel, drill, edgeOf, garrison, rivals, settle
 import { createBattle, freshArts, hpAfterBattle, leaderMod, maxHpAt, sumMods, upgradeBattle, type UnitSeed } from './battle';
 import { afterDungeonFight, dungeonDrop, freshDungeons, rollSigns } from './dungeon';
 import { freshFinale, settleFinale, united } from './finale';
-import { intact } from './integrity';
+import { flaw } from './integrity';
 import { modernMods, oldMaxHp } from './legacy';
 import { bodyguards, lordAt, lordDef, lordSeed, seatOf } from './lords';
 import { chance, pick, rand, shuffle } from './rng';
@@ -1022,6 +1022,8 @@ export function deserialize(text: string): GameState | null {
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     if (s.pending) s.pending.party = s.pending.party.filter((id) => s.warriors[id]); // the oldest saves: some who were on the march have no place in the world of today
-    return intact(s) ? s : null; // refuses saves that refer to content which no longer exists, or whose scene is missing
+    const wrong = flaw(s); // it refers to content which no longer exists, or its scene is missing
+    if (wrong) console.warn(`A save was refused: ${wrong}`);
+    return wrong ? null : s;
   } catch { return null; }
 }

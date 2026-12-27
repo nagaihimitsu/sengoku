@@ -34,6 +34,15 @@ describe('a save', () => {
     ['a list is missing', 'player', (s) => { delete s.stars; }],
     ['the money is no number', 'player', (s) => { s.money = null; }],
     ['the phase is not known', 'player', (s) => { s.phase = 'nothing'; }],
+    ['a rival who acts next is not known', 'ai', (s) => { s.queue.push('nothing'); }],
+    ['an omen has no effect', 'player', (s) => { s.omens.push({ name: '前触れ', battles: 2 }); }],
+    ['a labyrinth has lost its floor', 'player', (s) => { s.dungeons = Object.fromEntries(Object.entries(s.dungeons).map(([t, d]) => [t, { ...(d as Raw), floor: null }])); }],
+    ['the last battle has lost count', 'player', (s) => { s.finale = { ...G.freshFinale(), at: 3 }; }],
+    ['somebody in the battle stands in the wrong place', 'battle', (s) => { s.battle.units.reverse(); }],
+    ['an enemy aims at nobody', 'battle', (s) => { s.battle.units[4].intent = { type: 'move', move: 0, target: 9 }; }],
+    ['somebody in the battle has lost their block', 'battle', (s) => { delete s.battle.units[0].block; }],
+    ['a story goes on with a fight against nobody', 'event', (s) => { s.event.todo = [{ t: 'fight', foes: [], tier: 1, win: [], lose: [] }]; }],
+    ['the merchant leads nowhere', 'shop', (s) => { s.shop.next = 'nothing'; }],
   ])('is refused when %s', (_, phase, spoil) => { expect(G.deserialize(seen.get(phase)!)).not.toBeNull(); expect(broken(phase, spoil)).toBeNull(); });
   it('in which an attacker no longer exists leaves the attack to the others', () => {
     const s = broken('player', (x) => { x.phase = 'defenseSelect'; x.pending = { attacker: 'neutral', territory: Object.keys(x.owner).find((t) => x.owner[t] === x.player), party: ['gone'] }; })!;
