@@ -1025,5 +1025,5 @@ export function deserialize(text: string): GameState | null {
     const wrong = flaw(s); // it refers to content which no longer exists, or its scene is missing
     if (wrong) console.warn(`A save was refused: ${wrong}`);
     return wrong ? null : s;
-  } catch { return null; }
+  } catch (e) { console.warn('A save was refused:', e); return null; }
 }

@@ -6,7 +6,7 @@ import * as G from '../../engine/strategy';
 import type { GameState } from '../../engine/types';
 import { Btn, Crest, fmt, Head, Icon, Modal } from '../kit';
 import { sfx } from '../sfx';
-import { adopt, heard, lost, peek } from '../store';
+import { adopt, heard, lost, running } from '../store';
 
 /** Where the game runs inside a page of claude.ai, files are handed over by that page; anywhere else the browser saves them itself. */
 interface Saver { save(file: { filename: string; data: string }): Promise<unknown> }
@@ -72,7 +72,7 @@ export function Archive({ g, onClose, say }: { g: GameState | null; onClose: () 
   useEffect(() => { let live = true; if (hosted()) void (window as unknown as Host).claude!.use!('downloads').then((x) => { if (live) setSaver(x); }, () => {}); return () => { live = false; }; }, []);
   const read = async (t: string) => { const s = t.trim() ? await unpack(t) : null; setFound(s); setWrong(!!t.trim() && !s); if (s) sfx('open'); };
   const pickFile = async (f?: File) => { if (f) { const t = f.size < 8_000_000 ? await f.text() : '?'; setTyped(''); await read(t); } };
-  const now = peek('auto');
+  const now = running()?.g;
   return (
     <Modal title="記録の受け渡し" onClose={onClose} foot={found ? <><Btn onClick={() => { setFound(null); setTyped(''); }}>やめる</Btn><Btn kind="primary" icon="load" snd="stamp" onClick={() => { adopt(found); onClose(); say?.('記録を読み込んだ'); }}>この記録で続ける</Btn></> : <Btn onClick={onClose}>閉じる</Btn>}>
       {found ? <>

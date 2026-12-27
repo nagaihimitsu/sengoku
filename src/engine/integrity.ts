@@ -35,7 +35,7 @@ function battle(b: BattleState): boolean {
     && side(b.attacker) && side(b.defender) && (b.territory === null || Object.hasOwn(TERRITORIES, b.territory)) && [b.land?.ally, b.land?.enemy, b.stances].every((m) => numbers(m)) && numbers(b.next) && record(b.count) && record(b.echo)
     && lists(b, ['shiki', 'cannons', 'afflicted', 'fallen']) && numbers(b, ['turn', 'energy', 'mana', 'purse', 'gold', 'kenki', 'crit', 'ammo', 'powder', 'uid'])
     && b.units?.length === 6 && b.units.every((u, i) => record(u) && u.index === i && Object.hasOwn(WARRIORS, u.defId) && numbers(u, ['hp', 'maxHp', 'block', 'level']) && numbers(u.mods) && numbers(u.status, STATUSES)
-      && (u.intent === null || b.units[u.intent?.target ?? -1]));
+      && (none(u.intent) || b.units[u.intent?.target ?? -1]));
 }
 /** What has to be there for a phase to be shown. (bossSelect may still lack its finale: the player has not decided to begin it.) */
 const SCENE: Partial<Record<Phase, (s: GameState) => unknown>> = {

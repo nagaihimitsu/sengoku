@@ -4,7 +4,8 @@ import { deserialize, newGame, serialize } from '../engine/strategy';
 import type { BattleEvent, GameState, MajorId } from '../engine/types';
 import { beginGuide } from './guide-state';
 
-type Slot = 'auto' | 'manual';
+/** auto: after every step. manual: when the player says so. turn: the running campaign as its present turn began, in case the autosave cannot be read. */
+type Slot = 'auto' | 'manual' | 'turn';
 const key = (s: Slot) => `sengoku.save.${s}`;
 export const store = { game: null as GameState | null, opening: [] as BattleEvent[] };
 /** Something just gained, shown for a moment on its way to the deck, the treasury or the roster. See gained.tsx. */
@@ -26,11 +27,25 @@ export function useGame(): GameState | null {
 /** failing: the last autosave did not get through. told: the player knows; they are told once, not after every step. elsewhere: another window has gone on. */
 export const keeping = { failing: false, told: false, elsewhere: false };
 /** Call after any change to the game state: redraws the UI and autosaves. */
-export function commit() { if (store.game) { steady = serialize(store.game); const kept = save('auto', steady); if (!keeping.elsewhere) keeping.failing = !kept; } redraw(); }
+export function commit() { if (store.game) { steady = serialize(store.game); const kept = save('auto', steady); if (!keeping.elsewhere) keeping.failing = !kept; if (kept) markTurn(steady); } redraw(); }
 export function heard() { keeping.told = true; redraw(); }
-export function save(slot: Slot, t = serialize(store.game!)): boolean {
+export function save(slot: 'auto' | 'manual', t = serialize(store.game!)): boolean {
   if (behind() || (slot === 'auto' ? barred : !putAside(slot))) return false;
-  try { localStorage.setItem(key(slot), t); if (slot === 'auto') mine = t; return true; } catch { return false; }
+  const put = () => { try { localStorage.setItem(key(slot), t); return true; } catch { return false; } };
+  if (!put() && !(dropTurn() && put())) return false;
+  if (slot === 'auto') mine = t;
+  return true;
+}
+/** Which turn of which campaign the spare copy belongs to. */
+let marked = '';
+const turnOf = (g: Pick<GameState, 'born' | 'turn'>) => `${g.born}:${g.turn}`;
+function markTurn(t: string) {
+  const g = store.game!; if (g.phase !== 'player' || marked === turnOf(g)) return;
+  try { localStorage.setItem(key('turn'), t); marked = turnOf(g); } catch { /* the autosave got through, and that is what counts */ }
+}
+/** Room is made for the saves themselves first. True if there was something to drop. */
+function dropTurn(): boolean {
+  try { const had = localStorage.getItem(key('turn')) !== null; localStorage.removeItem(key('turn')); return had; } catch { return false; }
 }
 /** The campaign as the last step left it, whether or not the browser would keep it. */
 let steady = '';
@@ -60,8 +75,8 @@ function behind(): boolean {
 }
 const look = () => { if (behind()) redraw(); };
 addEventListener('storage', () => { behind(); redraw(); }); addEventListener('pageshow', look); document.addEventListener('visibilitychange', look);
-/** This window takes the running campaign over, whoever wrote it last. */
-function take() { barred = !putAside('auto'); mine = standing(); keeping.elsewhere = false; }
+/** This window takes the running campaign over, whoever wrote it last. `mark`: the spare copy is of the campaign that begins now, and of this turn; otherwise it goes. */
+function take(mark = '') { barred = !putAside('auto'); mine = standing(); keeping.elsewhere = false; if (!(marked = mark)) dropTurn(); }
 export function peek(slot: Slot): GameState | null {
   try { const t = localStorage.getItem(key(slot)); return t ? deserialize(t) : null; } catch { return null; }
 }
@@ -89,15 +104,20 @@ function putAside(slot: Slot): boolean {
   } catch { /* storage unavailable */ }
   return false;
 }
-export function load(slot: Slot): boolean {
-  const g = peek(slot);
+/** What there is to go on with: the running campaign or, if that cannot be read, the beginning of its last turn (`early`). */
+export function running(): { g: GameState; early: boolean } | null {
+  const g = peek('auto'), spare = !g && unread('auto') ? peek('turn') : null;
+  return g ? { g, early: false } : spare && { g: spare, early: true };
+}
+export function load(slot: 'auto' | 'manual'): boolean {
+  const g = slot === 'auto' ? running()?.g : peek(slot), spare = slot === 'auto' ? peek('turn') : null;
   if (!g) return false;
-  adopt(g);
+  adopt(g, spare?.born === g.born ? turnOf(spare) : '');
   return true;
 }
-/** Goes on with a campaign that was brought in from outside; it takes the place of the running one. */
-export function adopt(g: GameState) { take(); store.game = g; store.opening = []; commit(); }
-export function start(f: MajorId) { beginGuide(!!peek('auto') || !!peek('manual')); take(); store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
+/** Goes on with a campaign that was written down or brought in from outside; it takes the place of the running one. */
+export function adopt(g: GameState, mark?: string) { take(mark); store.game = g; store.opening = []; commit(); }
+export function start(f: MajorId) { beginGuide(!!running() || !!peek('manual')); take(); store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
 /** Asks the map to bring a place into view and open it. Nobody listens while the map is not on the screen. */
 export const LOOK = 'sengoku:look';
 export const lookAt = (t: string) => dispatchEvent(new CustomEvent(LOOK, { detail: t }));

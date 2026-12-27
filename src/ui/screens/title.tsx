@@ -8,7 +8,7 @@ import type { GameState, MajorId } from '../../engine/types';
 import { Btn, Crest, Icon } from '../kit';
 import { sfx } from '../sfx';
 import { scrolls } from '../scrolls';
-import { load, peek, start, unreadable, written } from '../store';
+import { load, peek, running, start, unreadable, written } from '../store';
 import { Sprite } from '../warriors';
 import { Codex } from './codex';
 import { Help } from './help';
@@ -19,18 +19,18 @@ import { Settings } from './settings';
 const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], blue: ['shizuku', 'kaidou', 'isogai'], yellow: ['kohaku', 'kinjou', 'raizan'], black: ['suzume', 'tenzen', 'goroza'] };
 const nation = (f: MajorId) => ({ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark });
 export function Title() {
-  const auto = peek('auto'), manual = peek('manual'), going = auto && auto.phase !== 'gameover' && auto.phase !== 'victory' ? auto : null;
+  const last = running(), manual = peek('manual'), going = last && last.g.phase !== 'gameover' && last.g.phase !== 'victory' ? last.g : null, early = !!last?.early;
   const [f, setF] = useState<MajorId>('blue'), [open, setOpen] = useState<null | 'help' | 'codex' | 'settings' | 'archive' | 'scrolls'>(null), [told] = useState(() => scrolls().length), [broken] = useState(unreadable);
   const [ask, setAsk] = useState<{ by: string; go: () => void } | null>(null), stake = going && !written(going) ? going : null;
   /** Whatever takes the place of a campaign that is written down nowhere else is asked about first. */
   const over = (by: string, go: () => void) => (stake ? setAsk({ by, go }) : go());
-  const label = (s: GameState) => <small>{FACTIONS[s.player].name}・第{s.turn}ターン</small>;
+  const label = (s: GameState, from = '') => <small>{FACTIONS[s.player].name}・第{s.turn}ターン{from}</small>;
   return (
     <main class="title" style={{ '--art': `url(${mapUrl})`, ...nation(f) }}>
       <div class="logo"><h1>天下布札</h1><p>国を獲り、将を束ね、札で討て</p></div>
       <section class="picker">
-        {(going || manual) && <div class="resume">{going && <Btn kind="primary" icon="flame" snd="drum" onClick={() => load('auto')}>続きから{label(going)}</Btn>}{manual && <Btn icon="load" onClick={() => over('記録を読む', () => load('manual'))}>記録を読む{label(manual)}</Btn>}</div>}
-        {broken && <p class="bad alarm" role="alert"><Icon n="skull" /><span>前の記録を読み取れなかった。消さずに取ってある。</span></p>}
+        {(going || manual) && <div class="resume">{going && <Btn kind="primary" icon="flame" snd="drum" onClick={() => load('auto')}>続きから{label(going, early ? 'の始め' : '')}</Btn>}{manual && <Btn icon="load" onClick={() => over('記録を読む', () => load('manual'))}>記録を読む{label(manual)}</Btn>}</div>}
+        {broken && <p class="bad alarm" role="alert"><Icon n="skull" /><span>前の記録を読み取れなかった。消さずに取ってある。{early && 'そのターンの始めからなら、続けられる。'}</span></p>}
         {(broken || (!going && !manual)) && <button type="button" class="bringin" onClick={() => { sfx('open'); setOpen('archive'); }}>{broken ? '読み取れなかった記録を取り出す' : '書き出した記録を読み込む'}</button>}
         <h2>どの国を率いる？</h2>
         <div class="banners">
