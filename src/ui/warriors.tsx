@@ -4,7 +4,7 @@ import { GROWTH, ladder, maxLevel, mustChoose, techniqueAt, traitsAt, type Rung 
 import { TERRITORIES } from '../data/territories';
 import { describeEffect, describeEffects, describeLeader, PERSON_KIND, personKind } from '../data/text';
 import { WARRIORS } from '../data/warriors';
-import { adminBlock, calmTurns, choosePath, hpShare, maxHpOf, turnsToHeal, usable } from '../engine/strategy';
+import { adminBlock, choosePath, hpShare, maxHpOf, turnsToHeal, usable } from '../engine/strategy';
 import type { FactionId, Trait, WarriorState } from '../engine/types';
 import { figureUrl } from './art';
 import { Bar, Chip, fmt, Head, Icon } from './kit';
@@ -118,10 +118,10 @@ export function Hero({ id, f, level, dead, children }: { id: string; f: FactionI
 /** What a warrior is worth at a post, and what they cost. */
 export function Post({ id, level = 1 }: { id: string; level?: number }) {
   const d = WARRIORS[id];
-  return <p class="post"><span title="内政を任せた領地の収入にかかる倍率。守将に就けても働かない"><Icon n="gold" />内政での収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span title="内政を任せた地の、守りの戦の始めの防壁"><Icon n="shield" />内政での備え <b>+{adminBlock({ defId: id, level })}</b></span><span title="内政を任せた不穏の地が、平穏になるまでのターン。元の国の地なら半分で済む"><Icon n="flame" />不穏を鎮めるまで <b class={calmTurns(d.governance) < 3 ? 'good' : calmTurns(d.governance) > 4 ? 'bad' : ''}>{calmTurns(d.governance)}ターン</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン{personKind(d) === 'yokai' && !d.mob && <small>妖は銭を求めない</small>}</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
+  return <p class="post"><span title="内政を任せた領地の収入にかかる倍率。守将に就けても働かない"><Icon n="gold" />内政での収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span title="内政を任せた地の、守りの戦の始めの防壁"><Icon n="shield" />内政での備え <b>+{adminBlock({ defId: id, level })}</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン{personKind(d) === 'yokai' && !d.mob && <small>妖は銭を求めない</small>}</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
 }
 /** Compact selectable row used for parties, assignments and the roster. */
-export function WarriorRow({ w, on, badge, onClick, disabled, income, govern, calm }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean; /** what they are worth in the government of a place */ income?: boolean; /** and what they add to its defence there */ govern?: boolean; /** turns until a restless place is calm in their hands */ calm?: number }) {
+export function WarriorRow({ w, on, badge, onClick, disabled, income, govern }: { w: WarriorState; on?: boolean; badge?: string; onClick: () => void; disabled?: boolean; /** what they are worth in the government of a place */ income?: boolean; /** and what they add to its defence there */ govern?: boolean }) {
   const d = WARRIORS[w.defId], r = hpShare(w), alive = usable(w) || w.status === 'held', traits = traitsAt(w.defId, w.level, w.path);
   const own = store.game?.player === w.faction;
   return (
@@ -129,7 +129,7 @@ export function WarriorRow({ w, on, badge, onClick, disabled, income, govern, ca
       <Face id={w.defId} f={w.faction} />
       <span class="winfo"><span class="l1">{w.star && <Icon n="star" class="starred" />}<b>{d.name}</b><em class="lv">Lv{w.level}</em></span>
         {alive && <HpBar w={w} />}
-        <small class="l3">{own && alive ? <DutyTag g={store.game!} w={w} /> : w.territory ? <><Icon n="land" />{TERRITORIES[w.territory].name}</> : traits.length ? traits[traits.length - 1].name : ''}{own && alive && !govern && <span class="kindof">{PERSON_KIND[personKind(d)]}</span>}{calm !== undefined && <span class={calm < 3 ? 'good' : ''}><Icon n="flame" />平穏まで{calm}</span>}{income && <span class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}><Icon n="gold" />{d.income}%</span>}{govern && <span class="good"><Icon n="shield" />+{adminBlock(w)}</span>}</small></span>
+        <small class="l3">{own && alive ? <DutyTag g={store.game!} w={w} /> : w.territory ? <><Icon n="land" />{TERRITORIES[w.territory].name}</> : traits.length ? traits[traits.length - 1].name : ''}{own && alive && !govern && <span class="kindof">{PERSON_KIND[personKind(d)]}</span>}{income && <span class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}><Icon n="gold" />{d.income}%</span>}{govern && <span class="good"><Icon n="shield" />+{adminBlock(w)}</span>}</small></span>
       {badge ? <em class="badge">{badge}</em> : own && mustChoose(w) ? <em class="badge new">道を選べ</em> : alive && r < P.deepWound ? <em class="badge hurt">深手</em> : null}
     </button>
   );

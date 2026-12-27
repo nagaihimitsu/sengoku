@@ -10,7 +10,6 @@ import { startSiteFight } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState, WarriorState } from '../../engine/types';
 import { Neighbours, Pips, Walls, Works } from '../acts';
-import { Mood } from '../holds';
 import { Btn, Chip, Icon, Modal } from '../kit';
 import { useMuster } from '../muster';
 import { strongest } from '../order';
@@ -23,16 +22,15 @@ import { Lineup } from './territory';
 export function GovernModal({ g, t, onClose }: { g: GameState; t: string; onClose: () => void }) {
   const now = G.adminsOf(g, t), full = now.length >= CONFIRMED.adminSeats, guard = G.guardOf(g, t), gain = now.reduce((n, w) => n + G.adminBlock(w), 0);
   const { shown, bar } = useMuster(g, G.roster(g, g.player), G.reserves(g, g.player).length ? 'free' : 'all');
-  const restless = !!G.unrestAt(g, t), calm = (w: WarriorState) => (restless ? G.calmIn(g, w, t) : undefined), rest = shown.filter((w) => !now.includes(w));
-  const list = [...now, ...(restless ? [...rest].sort((a, b) => calm(a)! - calm(b)!) : rest)];
+  const list = [...now, ...shown.filter((w) => !now.includes(w))];
   return (
     <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}>
       <p class="seats"><Pips n={now.length} of={CONFIRMED.adminSeats} /><b>{now.length}/{CONFIRMED.adminSeats}人</b><span>守りの備え <b class={gain ? 'good' : ''}>+{gain}</b></span></p>
       {full && <p class="note">内政を任せられるのは1つの地に{CONFIRMED.adminSeats}人だけ。替えるには、先に今の者に触れて外す。</p>}
       <p class="note">内政の者は、領地の収入に自分の倍率をかけ、ターンごとに開発を進め、守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。</p>
-      {restless ? <><Mood g={g} t={t} /><p class="note">統治の才がある者ほど、早く平穏になる。{FACTIONS[g.unrest[t].from].name}から降った者なら半分で済む。早い順に並べている。</p></> : <Works g={g} t={t} />}
+      <Works g={g} t={t} />
       {!guard && <p class="bad alarm"><Icon n="skull" /><span>この地には守将がいない。攻められると戦わずに落ちる。</span></p>}{bar}
-      <div class="wlist one">{list.map((w) => { const on = now.includes(w); return <WarriorRow key={w.id} w={w} income={!restless} govern calm={on ? undefined : calm(w)} on={on} disabled={full && !on} badge={on ? '内政' : w.id === guard?.id ? '守将' : ''} onClick={() => { if (G.assign(g, w.id, on ? null : t, on ? 'defense' : 'admin')) { sfx('stamp'); commit(); } }} />; })}</div>
+      <div class="wlist one">{list.map((w) => { const on = now.includes(w); return <WarriorRow key={w.id} w={w} income govern on={on} disabled={full && !on} badge={on ? '内政' : w.id === guard?.id ? '守将' : ''} onClick={() => { if (G.assign(g, w.id, on ? null : t, on ? 'defense' : 'admin')) { sfx('stamp'); commit(); } }} />; })}</div>
     </Modal>
   );
 }
@@ -63,7 +61,7 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, foe, intr
       {intro && <p class="story">{intro}</p>}
       <div class="ranks">
         <div class="col">
-          {foes && <div class="versus">{foe?.guard && <p class="foe"><Chip f={foe.f} /><HpBar w={foe.guard} /></p>}<Lineup ids={foes} name={band?.name} tip={band?.tip || foeOf(foes[0]).tip} lead={foe?.guard ? describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy') : undefined} head={foe?.guard ? { f: foe.f, level: foe.guard.level } : undefined} /></div>}
+          {foes && <div class="versus">{foe?.guard && <p class="foe"><Chip f={foe.f} />{G.lordAt(g, foe.guard.territory ?? '') ? null : <HpBar w={foe.guard} />}</p>}<Lineup ids={foes} name={band?.name} tip={band?.tip || foeOf(foes[0]).tip} lead={foe?.guard ? describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy') : undefined} head={foe?.guard ? { f: foe.f, level: foe.guard.level } : undefined} /></div>}
           {!foes && foe?.guard && <div class="versus"><p class="foe"><Chip f={foe.f} /><HpBar w={foe.guard} /></p><Lineup ids={[foe.guard.defId]} tip={foeOf(foe.guard.defId).tip} lead={describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy')} head={{ f: foe.f, level: foe.guard.level }} /></div>}
           {leader && <ul class="partyskills"><li class="lead"><i>大将技</i><b>{WARRIORS[leader.defId].leaderSkill.name}</b>{describeLeader(WARRIORS[leader.defId].leaderSkill)}</li>
             {party.flatMap((w) => traitsAt(w.defId, w.level, w.path).map((t) => <li key={w.id + t.name}><i>特性</i><b>{t.name}</b>{describeLeader(t)}</li>))}</ul>}

@@ -129,7 +129,7 @@ describe('capital conquest', () => {
     G.closeResult(s, null); expect(s.phase).toBe('player');
     fall('tengen', 'n16'); expect(G.params(s)).toEqual({ energy: 4, draw: 5, manaRegen: 90 }); expect(G.playerMods(s).barrage).toBeGreaterThan(0);
     G.closeResult(s, null); expect(s.phase).toBe('bossSelect'); // the capitals alone do not finish the game
-    expect(s.finale).toMatchObject({ teams: null, at: 0, tries: 0 });
+    expect(s.finale).toBeNull(); G.openFinale(s); expect(s.finale).toMatchObject({ teams: null, at: 0, tries: 0 }); // the player says when
     expect(G.beginFinale(s, G.suggestTeams(s))).toBe(true);
     for (const phase of ['bossSelect', 'bossSelect', 'victory']) { expect(G.fightFinale(s)).toBeTruthy(); settle(s, true); G.closeResult(s, null); expect(s.phase).toBe(phase); }
   });
@@ -147,7 +147,7 @@ describe('capital conquest', () => {
 });
 
 describe('faction turns', () => {
-  it('run in order; each takes vacant land for free, may take one step towards its ambition, and then changes at most one place by attack', () => {
+  it('run in order; each takes vacant land for free and then changes at most one place by attack', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const s = game(seed); s.turn = 5; G.endPlayerTurn(s);
       expect(s.queue).toEqual(['red', 'yellow', 'black', 'neutral']);

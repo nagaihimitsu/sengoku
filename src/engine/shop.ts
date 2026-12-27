@@ -1,14 +1,11 @@
 import { CARDS, FREE_POOL } from '../data/cards';
 import { PROVISIONAL as P } from '../data/config';
-import { FACTIONS } from '../data/factions';
 import { ITEMS, itemsFor } from '../data/items';
 import { RELICS } from '../data/relics';
-import { rivals } from './ai';
 import { isAttack } from './battle';
 import { chance, pick, rand, shuffle } from './rng';
 import { beltFull, findable, gainItem, gainRelic, log, perk, priceScale, relicFits, rollRarity } from './strategy';
-import { supportsOf } from './supports';
-import type { GameState, ItemDef, MajorId, Phase, RelicDef, ShopItem } from './types';
+import type { GameState, ItemDef, Phase, RelicDef, ShopItem } from './types';
 
 /**
  * The travelling merchant: may arrive after a won battle, once its rewards are settled. Unlike the stories of places
@@ -79,17 +76,6 @@ export function buyRemoval(s: GameState, deckIndex: number): boolean {
   s.merchant.removals++;
   const [old] = s.deck.splice(deckIndex, 1);
   log(s, `旅商人に札「${CARDS[old].name}」を引き取らせた`, s.player);
-  return true;
-}
-// ---------- rice ----------
-/** Nations whose rice could still be bought up, which takes a support from under their lord (supports.ts). */
-export const riceToBuy = (s: GameState): MajorId[] => rivals(s).filter((f) => !supportsOf(s, f).rice.down);
-export const ricePrice = (s: GameState) => priced(s, P.ricePrice);
-export function buyRice(s: GameState, f: MajorId): boolean {
-  if (s.phase !== 'shop' || !riceToBuy(s).includes(f) || s.money < ricePrice(s)) return false;
-  s.money -= ricePrice(s);
-  s.rice.push(f);
-  log(s, `旅商人に金を払い、${FACTIONS[f].name}の米を買い占めた`, s.player, true);
   return true;
 }
 export function leaveShop(s: GameState): boolean {

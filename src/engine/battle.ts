@@ -7,7 +7,7 @@ import { SHIKI } from '../data/shiki';
 import { isSpirit, WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle, type HasRng } from './rng';
 import type {
-  BattleEvent, BattleState, CardDef, Choice, Cond, Effect, HandCard, LeaderMod, Mods, Move, PassiveId, Per, PhaseDef, School, Shiki, Side, Stage, StatusId, Technique, Terrain, Unit,
+  BattleEvent, BattleState, CardDef, Choice, Cond, Effect, Fate, HandCard, LeaderMod, Mods, Move, PassiveId, Per, PhaseDef, School, Shiki, Side, Stage, StatusId, Technique, Terrain, Unit,
 } from './types';
 
 export interface UnitSeed { warriorId: string | null; defId: string; level: number; /** current HP out of maxHpAt(...); full when left out */ hp?: number; /** the path taken at the fork */ path?: number; /** share of the HP a great foe has at this stage */ bulk?: number; /** how many later forms it can take, whatever the stage says */ forms?: number }
@@ -300,7 +300,7 @@ export function shikiPower(b: BattleState, k: Shiki, released: boolean): number 
 // ---------- state changes ----------
 class Runner {
   events: BattleEvent[] = [];
-  private foesMove = false;
+  private foesMove = false; /** the technique under way */ private art: string | null = null;
   constructor(public b: BattleState, public rng: HasRng) {}
 
   emit(e: Omit<BattleEvent, 'snap'>) {
@@ -518,6 +518,7 @@ class Runner {
         this.emit({ type: 'revive', to: u.index, amount: u.hp });
         return;
       }
+      u.end = this.blame(u);
       u.state = 'down'; u.block = 0; u.intent = null;
       this.emit({ type: 'down', to: u.index });
       if (u.side === 'enemy') {
@@ -537,6 +538,13 @@ class Runner {
       }
     }
     this.checkEnd();
+  }
+  /** What has struck somebody down, as it will be told: the last thing that happened to them says it. Poison and the like count for whoever leads the other side. */
+  private blame(u: Unit): Fate {
+    const b = this.b, last = this.events.filter((e) => e.to === u.index && e.type !== 'status').at(-1), card = b.playing ? CARDS[b.playing.used.id] : null;
+    const by = last?.from !== undefined && b.units[last.from].side !== u.side ? b.units[last.from] : u.side === 'enemy' ? payer(b) : b.units.find((x) => x.side === 'enemy' && x.leader) ?? alive(b, 'enemy')[0];
+    const slow = last && SLOW[last.type];
+    return { how: slow ?? card?.name ?? this.art ?? (b.using ? ITEMS[b.using.id].name : '一撃'), ...(card && !slow ? { card: card.id } : {}), ...(by ? { by: by.index, whose: by.defId } : {}) };
   }
   checkEnd() {
     const b = this.b;
@@ -838,10 +846,12 @@ class Runner {
   technique(u: Unit, target: Unit | null) {
     const t = techniqueOf(u);
     this.emit({ type: 'technique', from: u.index, text: t.name });
+    this.art = t.name;
     for (const e of t.effects) {
       if (u.state !== 'up' || this.b.phase !== 'player') break;
       this.apply(e, { side: u.side, unit: u.index, technique: u }, target);
     }
+    this.art = null;
   }
   bite(u: Unit, n: number) {
     n = Math.min(u.hp, n);
@@ -984,7 +994,7 @@ class Runner {
   }
   capture(from: number, t: Unit) {
     const ok = rand(this.rng) * 100 < captureChance(t.hp);
-    if (ok) { t.state = 'captured'; t.block = 0; t.intent = null; }
+    if (ok) { t.state = 'captured'; t.block = 0; t.intent = null; t.end = { how: '捕縛', by: from, whose: this.b.units[from].defId }; }
     this.emit({ type: ok ? 'captureOk' : 'captureFail', from, to: t.index, amount: captureChance(t.hp) });
     if (ok) this.checkEnd();
   }
@@ -1047,6 +1057,8 @@ export const freshArts = (): Pick<BattleState, 'crit' | 'kenki' | 'shiki' | 'ech
   crit: 0, kenki: 0, shiki: [], ammo: 0, powder: 0, cannons: [], stage: 1, fallen: [], echo: { any: 0, attack: 0, skill: 0 }, freeTech: 0, choice: null, playing: null, gold: 0, afflicted: [], next: { energy: 0, draw: 0, block: 0, mana: 0, tax: 0 },
   count: { attacks: 0, skills: 0, bigs: 0, cards: 0, turnCards: 0, discarded: 0, shots: 0, reloaded: false, wounded: false, firstAttack: false, emptied: false, tech: false, shuffled: false, tenth: false, secondWind: 0 },
 });
+/** Harm that comes by itself, whatever is going on when it takes effect. */
+const SLOW: Partial<Record<BattleEvent['type'], string>> = { poison: '毒', doom: '死相', trap: '罠', shiki: '式神', beat: '威圧' };
 function makeUnit(seed: UnitSeed, side: Side, index: number, leader: boolean): Unit {
   const def = WARRIORS[seed.defId], hp = Math.round(maxHpAt(seed.defId, seed.level) * (seed.bulk ?? 1));
   return {
@@ -1094,6 +1106,12 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
   if (battle.school === 'gun' || r.mod('startAmmo')) r.load((battle.school === 'gun' ? P.startAmmo : 0) + r.mod('startAmmo'));
   if (r.mod('startCannon')) r.setCannon(r.mod('startCannon'), 1);
   for (let i = 0; i < leaderMod(battle, 'ally', 'startShiki'); i++) r.summon(pick(rng, KINDS));
+  // A lord who has been here before with less HP left stands in the form they were beaten into, without what comes with entering it.
+  for (const u of alive(battle, 'enemy')) {
+    let form = '';
+    for (let p = nextPhase(battle, u); p && u.hp <= gateOf(battle, u); p = nextPhase(battle, u)) { u.phase = (u.phase ?? 0) + 1; form = p.name; }
+    if (form) r.emit({ type: 'phase', to: u.index, text: form });
+  }
   r.startPlayerTurn();
   return { battle, events: r.events };
 }

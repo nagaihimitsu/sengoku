@@ -5,6 +5,7 @@ import { ITEMS, itemsFor } from '../data/items';
 import { RELICS } from '../data/relics';
 import { TERRITORIES } from '../data/territories';
 import { WARRIORS } from '../data/warriors';
+import { note } from './annals';
 import { chance, pick, rand, shuffle } from './rng';
 import { beginInDungeon, gainItem, gainRelic, adminsOf, log, refuses, tellerOf, maxHpOf, randomItem, randomRelic, rollCards, roster, usable } from './strategy';
 import type { BattleEvent, DungeonLoot, DungeonOpen, DungeonState, GameState, ItemDef, StepKind, WarriorState } from './types';
@@ -230,7 +231,7 @@ export function takeLoot(s: GameState, kind: 'item' | 'relic' | 'card', id: stri
   if (kind === 'card' ? !l.cards.includes(id) : l[kind] !== id) return false;
   if (kind === 'item') gainItem(s, id); else if (kind === 'relic') gainRelic(s, id); else findCard(s, id);
   const d = s.dungeons[r.site];
-  if (r.stage === 'spoils') { d.rewarded = true; r.spoils = null; r.stage = 'out'; log(s, `「${DUNGEONS[r.site].name}」を踏破した`, s.player, true); } else { d.open = null; r.stage = 'walk'; }
+  if (r.stage === 'spoils') { d.rewarded = true; r.spoils = null; r.stage = 'out'; note(s, { k: 'deep', at: r.site }); log(s, `「${DUNGEONS[r.site].name}」を踏破した`, s.player, true); } else { d.open = null; r.stage = 'walk'; }
   return true;
 }
 /** A card found in a labyrinth: apart from the one new card a turn, like those bought from the merchant. */

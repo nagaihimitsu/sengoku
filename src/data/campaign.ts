@@ -19,22 +19,20 @@ export interface StageDef {
   /** chance that a rival with a promising target marches */ boldness: number;
   /** chance that the independent groups act */ unrest: number;
   /** spaces up to which a rival takes land from the independent groups; beyond, it turns on its fellow nations */ reach: number;
-  /** a lord defending the seat of the nation has this many times the HP */ bulk: number;
-  /** levels by which the lords are ahead of their people: a seat is worth one more action a turn for good, so an early raid on it must be a feat */ lead: number;
 }
 export const STAGES: StageDef[] = [
   { id: 1, name: '群雄割拠', from: 0, text: '各国は足軽を集め、野には若い妖と獣がうろつく。今のうちに足場を固めよう。',
-    signs: ['敵国の兵は足軽と一般武士', '野には小鬼、子狐、小河童、山犬', '敵の大名はまだ本気を見せない'],
-    generals: 2, levy: 2, sieges: 1, respite: 1, boldness: 0.75, unrest: 0.4, reach: 9, bulk: 2, lead: 4 },
+    signs: ['敵国の兵は足軽と一般武士', '野には小鬼、子狐、小河童、山犬', 'ただし、本拠の大名だけは初めから手ごわい'],
+    generals: 2, levy: 2, sieges: 1, respite: 1, boldness: 0.75, unrest: 0.4, reach: 9 },
   { id: 2, name: '戦火拡大', from: 6, text: '名のある将が戦場に現れ、各国が得意の兵種を繰り出す。妖も群れの頭を持ち始めた。',
-    signs: ['敵国の武将が次々に参陣する', '抜刀隊、罠師、呪符師、鉄砲衆など専門の兵', '妖狐、大河童、赤鬼、狼、骸武者', '敵の大名が二つ目の構えを使う'],
-    generals: 4, levy: 3, sieges: 1, respite: 1, boldness: 0.8, unrest: 0.5, reach: 11, bulk: 2, lead: 3 },
+    signs: ['敵国の武将が次々に参陣する', '抜刀隊、罠師、呪符師、鉄砲衆など専門の兵', '妖狐、大河童、赤鬼、狼、骸武者'],
+    generals: 4, levy: 3, sieges: 1, respite: 1, boldness: 0.8, unrest: 0.5, reach: 11 },
   { id: 3, name: '妖魔跳梁', from: 13, text: '各国の精鋭が前に立ち、札そのものを狙う技が増える。深山からは古い妖が下りてきた。',
-    signs: ['剣豪、上忍、陰陽師、大筒組などの精鋭', '札を重くする、山札を奪う、斬り返す技', '白狐、黒河童、獄卒鬼、千疋狼、骸将', '敵の大名が三つ目の構えを使う'],
-    generals: 6, levy: 3, sieges: 1, respite: 1, boldness: 0.85, unrest: 0.6, reach: 12, bulk: 2.2, lead: 2 },
-  { id: 4, name: '天下争乱', from: 21, text: '伝説の者たちが目を覚ました。各国の大名は奥義のすべてを振るって本拠を守る。',
-    signs: ['剣聖の高弟、影衆、護法神将、神雷組', '天狐、地獄河童、大嶽丸、大蛇、がしゃどくろ', '敵の大名が奥義の構えを使う'],
-    generals: 9, levy: 4, sieges: 2, respite: 1, boldness: 0.9, unrest: 0.7, reach: 13, bulk: 2.3, lead: 2 },
+    signs: ['剣豪、上忍、陰陽師、大筒組などの精鋭', '札を重くする、山札を奪う、斬り返す技', '白狐、黒河童、獄卒鬼、千疋狼、骸将'],
+    generals: 6, levy: 3, sieges: 1, respite: 1, boldness: 0.85, unrest: 0.6, reach: 12 },
+  { id: 4, name: '天下争乱', from: 21, text: '伝説の者たちが目を覚ました。どの国も、残る力のすべてを戦場へ送り出す。',
+    signs: ['剣聖の高弟、影衆、護法神将、神雷組', '天狐、地獄河童、大嶽丸、大蛇、がしゃどくろ', '敵国の軍勢が、自国を一度に何か所も攻める'],
+    generals: 9, levy: 4, sieges: 2, respite: 1, boldness: 0.9, unrest: 0.7, reach: 13 },
 ];
 export const CONSOLIDATION = 4;
 /** One level for everyone under arms for this much progress: independent groups, rivals, and the people for hire. */
@@ -47,10 +45,22 @@ export const LEVEL_CAP = 12;
  * stage. Castles and landmarks always have some, whoever holds them. Ordinary places of a nation begin without; each is fortified once the
  * campaign has come far enough, at its own time between `from` and `to` (points of progress, spread over the map), so some never are.
  */
-export const FORTS: Record<'seat' | 'castle' | 'landmark' | 'circle', [number, number, number, number]> = {
-  seat: [28, 32, 36, 42], castle: [7, 10, 13, 16], landmark: [5, 8, 11, 14], circle: [4, 7, 10, 12],
+export const FORTS: Record<'castle' | 'landmark' | 'circle', [number, number, number, number]> = {
+  castle: [7, 10, 13, 16], landmark: [5, 8, 11, 14], circle: [4, 7, 10, 12],
 };
 export const FORTIFIED = { from: 2, to: 30 };
+
+/**
+ * The lord at the seat of a rival nation: the first the player goes against, the second and the third. Time does not change them, and neither
+ * does the land the player holds: they are as strong on the first turn as on the thirtieth. A nation of six places finds them all but
+ * unbeatable, one that has grown on the way finds them hard.
+ */
+export interface LordDef { level: number; /** this many times the HP of their level */ bulk: number; /** later forms they can take */ forms: number; /** the stage the two beside them are from */ guard: Stage; /** block for each of the three at the start */ fort: number }
+export const LORDS: LordDef[] = [
+  { level: 8, bulk: 3.8, forms: 2, guard: 2, fort: 44 },
+  { level: 10, bulk: 4.4, forms: 3, guard: 3, fort: 46 },
+  { level: 10, bulk: 8, forms: 3, guard: 4, fort: 62 },
+];
 
 export const stageAt = (progress: number): StageDef => [...STAGES].reverse().find((x) => progress >= x.from) ?? STAGES[0];
 export const nextStage = (progress: number): StageDef | null => STAGES.find((x) => x.from > progress) ?? null;
@@ -59,7 +69,9 @@ export const nextStage = (progress: number): StageDef | null => STAGES.find((x) 
 export interface Edge { /** the bodyguards of its lord are those of this many stages later */ guard: number; level: number; levy: number; generals: number; bulk: number }
 export const EDGE: Partial<Record<MajorId, Edge>> = { black: { guard: 1, level: 2, levy: 1, generals: 1, bulk: 1.1 } };
 /** Whoever leads that nation meets rivals who are a little stronger in turn, or a little weaker, so that the campaign is much the same contest for all four. */
-export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = { yellow: { guard: 0, level: 2, levy: 0, generals: 0, bulk: 1.3 }, black: { guard: 0, level: -1, levy: 0, generals: 0, bulk: 0.7 } };
+export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = {
+  blue: { guard: 0, level: 0, levy: 0, generals: 0, bulk: 0.75 }, yellow: { guard: 0, level: 2, levy: 0, generals: 0, bulk: 0.95 }, black: { guard: 0, level: -2, levy: 0, generals: 0, bulk: 0.65 },
+};
 export const NO_EDGE: Edge = { guard: 0, level: 0, levy: 0, generals: 0, bulk: 1 };
 
 /** A rival's named warriors in the order they take the field. The lord comes first and never leaves the seat of the nation. */

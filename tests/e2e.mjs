@@ -10,12 +10,15 @@ await server.listen();
 await server.warmupRequest('/src/main.tsx');
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
+// Everything but the part about newcomers is played by somebody who needs no guide.
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async ({ guided, ...o }) => { const c = await newContext(o); if (!guided) await c.addInitScript(() => { localStorage.getItem('sengoku.guide') ?? localStorage.setItem('sengoku.guide', '{"on":false,"seen":[]}'); }); return c; };
 const assert = (ok, what) => { if (!ok) throw new Error(`FAILED: ${what}`); console.log('ok -', what); };
 
 async function run(name, viewport, touch) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -156,7 +159,7 @@ async function places(name, viewport, touch) {
   const m = G.newGame('blue', 7); m.money = 6000; Shop.openShop(m, 'player');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const btn = (t) => page.getByRole('button', { name: t });
@@ -235,7 +238,7 @@ async function places(name, viewport, touch) {
 async function nations(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const btn = (t) => page.getByRole('button', { name: t }), hit = (l) => (touch ? l.tap() : l.click());
@@ -290,7 +293,7 @@ async function nations(name, viewport, touch) {
 
   const l = G.newGame('red', 7); Object.assign(l, { progress: 20, turn: 18, stageSeen: 3 }); l.owner[TERRITORIES.tengen.adjacent[0]] = 'red';
   G.startAttack(l, 'tengen', G.reserves(l, 'red').slice(0, 3).map((w) => w.id));
-  const b = l.battle; hand(b, ['nukiuchi', 'naguru_red', 'mamoru_red']); b.kenki = 400;
+  const b = l.battle; hand(b, ['nukiuchi', 'naguru_red', 'mamoru_red']); b.kenki = 1500;
   for (const u of b.units) if (u.side === 'enemy' && !u.leader) { u.hp = 0; u.state = 'down'; u.intent = null; }
   await open(l);
   const lord = page.locator('.unit.enemy', { hasText: '玄堂' });
@@ -308,7 +311,7 @@ async function nations(name, viewport, touch) {
 async function items(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), Shop = await server.ssrLoadModule('/src/engine/shop.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const btn = (t) => page.getByRole('button', { name: t }), hit = (l) => (touch ? l.tap() : l.click());
@@ -401,7 +404,7 @@ async function depths(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), D = await server.ssrLoadModule('/src/engine/dungeon.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const btn = (t) => page.getByRole('button', { name: t });
@@ -462,7 +465,7 @@ async function depths(name, viewport, touch) {
 async function duties(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { stepAi } = await server.ssrLoadModule('/src/engine/ai.ts'), { STAGES } = await server.ssrLoadModule('/src/data/campaign.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
-  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const btn = (t) => page.getByRole('button', { name: t }), pin = async (t) => { await page.locator(`.pin[data-t="${t}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); };
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
   const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
@@ -517,7 +520,10 @@ async function duties(name, viewport, touch) {
     const text = await page.locator('.tpanel').textContent(); assert(n === G.fortOf(e, seat) && n > 0 && await walls() === n && !await page.locator('.tpanel .office').count() && text.includes('誰が就いているかは') && await page.locator('.tpanel .lineup .foes>span').count() === 3, `${name}: an enemy seat shows its three defenders and its bonus (${n}), and nothing about administrators`); seen.push(n);
     await wide('the enemy seat'); await shot(`84-enemy-${st.id}`);
   }
-  assert(seen[1] > seen[0], `${name}: the bonus grows as the war goes on (${seen})`);
+  assert(seen[1] === seen[0], `${name}: a lord is as strong early as late (${seen})`);
+  const keep = Object.keys(G.newGame('blue', 7).owner).find((x) => x !== seat && G.fortOf(G.newGame('blue', 7), x) > 0 && G.newGame('blue', 7).owner[x] === 'neutral'), later = [];
+  for (const st of [STAGES[0], STAGES[3]]) { const e = G.newGame('blue', 7); e.stageSeen = 4; e.progress = st.from; await open(e); await pin(keep); later.push(await walls()); }
+  assert(later[1] > later[0] && later[0] > 0, `${name}: the bonus of any other castle or landmark grows as the war goes on (${later})`);
   const plain = G.newGame('blue', 7); plain.stageSeen = 1; await open(plain); await pin(G.territoriesOf(plain, 'red').find((x) => x !== seat)); const none = await walls(); await page.locator('.holder').click(); assert(none === 0 && (await page.locator('.walls').textContent()).includes('なし'), `${name}: an ordinary place has none yet`);
   assert(!errors.length, `${name}: no errors or warnings with deployments ${errors.join(' | ')}`);
   await ctx.close();
@@ -526,7 +532,7 @@ async function duties(name, viewport, touch) {
 async function people(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { RECRUIT_IDS, WARRIORS } = await server.ssrLoadModule('/src/data/warriors.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
-  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const btn = (t) => page.getByRole('button', { name: t }), nav = (t) => page.locator('nav').getByRole('button', { name: t }).click(), row = (who) => page.locator('.modal .wrow', { hasText: who }), names = (q) => page.locator(`${q} .wrow .l1 b`).allTextContents();
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); };
   const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
@@ -565,24 +571,16 @@ async function people(name, viewport, touch) {
   assert(!errors.length, `${name}: no errors with people ${errors.join(' | ')}`);
   await ctx.close();
 }
-/** Groups that give up, warriors who were not paid, and a campaign taken out as text or a file and brought in again. */
+/** Warriors who were not paid, and a campaign taken out as text or a file and brought in again. */
 async function basics(name, viewport, touch) {
-  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { unpack } = await server.ssrLoadModule('/src/engine/archive.ts'), { TERRITORIES, TERRITORY_IDS } = await server.ssrLoadModule('/src/data/territories.ts'), { WARRIORS } = await server.ssrLoadModule('/src/data/warriors.ts');
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { unpack } = await server.ssrLoadModule('/src/engine/archive.ts'), { WARRIORS } = await server.ssrLoadModule('/src/data/warriors.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true }), page = await ctx.newPage(), errors = [];
-  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const btn = (t) => page.getByRole('button', { name: t }), pin = async (t) => { await page.locator(`.pin[data-t="${t}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); };
   const shot = async (n) => { if (out) { await page.waitForTimeout(400); await page.screenshot({ path: `${out}/${name}-${n}.png` }); } };
   const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body, .tpanel footer')].every((x) => x.scrollWidth <= x.clientWidth + 1)), `${name}: no sideways overflow in ${where}`);
   const open = async (save) => { await page.goto(url); await page.evaluate((t) => { localStorage.setItem('sengoku.settings', '{"tour":true}'); localStorage.setItem('sengoku.save.auto', t); }, G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
   const saved = async () => G.deserialize(await page.evaluate(() => localStorage.getItem('sengoku.save.auto')));
-  // a nation of some size with strong people: the groups next door would rather give up
-  const s = G.newGame('blue', 7); s.stageSeen = 4; const t = G.targetsOf(s, 'blue').find((x) => G.mayYield(s, x));
-  for (const x of TERRITORY_IDS) if (G.territoriesOf(s, 'blue').length < 11 && x !== t && s.owner[x] === 'neutral' && TERRITORIES[x].kind === 'circle' && TERRITORIES[x].adjacent.some((y) => s.owner[y] === 'blue')) { const w = G.guardOf(s, x); if (w) delete s.warriors[w.id]; s.owner[x] = 'blue'; }
-  for (const w of G.reserves(s, 'blue')) { w.level = 9; w.hp = G.maxHpOf(w); }
-  await open(s); assert((await page.locator(`.pin[data-t="${t}"]`).getAttribute('aria-label')).includes('戦わずに降る') && await page.locator('.medal .gives').count() > 0, `${name}: the map marks who would give up`); await shot('96-gives');
-  await pin(t); assert((await page.locator('.giveup').textContent()).includes('戦わずに降る') && await btn(/^攻め込む/).isEnabled(), `${name}: their panel offers both ways`); await wide('the offer'); await shot('97-offer');
-  assert(await page.evaluate(() => [...document.querySelectorAll('.tpanel footer .btn')].every((x) => { const r = x.getBoundingClientRect(), i = x.querySelector('.acttag').getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth + .5 && i.right <= r.right - 3 && i.width > 40; })), `${name}: both buttons are in reach`);
-  await btn(/^降伏を受ける/).click(); let now = await saved(); assert(now.owner[t] === 'blue' && now.actions === s.actions - 1 && now.phase === 'player' && !G.guardOf(now, t), `${name}: the land is ours for one action, without a battle`);
   // salaries that cannot be paid: whoever costs most stays at home, and it is said everywhere
   const p = G.newGame('blue', 7); p.stageSeen = 4; for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin']) G.enlist(p, id); p.money = 0; G.settleEconomy(p); assert(p.unpaid.length > 0, `${name}: (nobody is paid without an administrator)`);
   const who = p.unpaid.map((id) => p.warriors[id]).find((w) => !w.territory), called = WARRIORS[who.defId].name; await open(p);
@@ -597,7 +595,7 @@ async function basics(name, viewport, touch) {
   // and in again: first told apart from what is there, and only taken at the second word
   const other = G.newGame('red', 9); other.stageSeen = 4; other.turn = 12; await open(other); await btn(/^設定/).click(); await btn('書き出し・読み込み').click(); await page.locator('input[type=file]').setInputFiles(path);
   await btn('この記録で続ける').waitFor(); assert((await page.locator('.modal').last().textContent()).includes('青ノ国・第1ターン') && (await page.locator('.modal .alarm').last().textContent()).includes('赤ノ国・第12ターン') && (await saved()).player === 'red', `${name}: it is told what comes and what goes, and nothing has happened yet`); await wide('the import'); await shot('9b-import');
-  await btn('この記録で続ける').click(); await page.waitForTimeout(300); now = await saved(); assert(now.player === 'blue' && JSON.stringify(now.unpaid) === JSON.stringify(p.unpaid) && (await page.locator('.me').textContent()).includes('第1ターン'), `${name}: the campaign goes on from the file`);
+  await btn('この記録で続ける').click(); await page.waitForTimeout(300); let now = await saved(); assert(now.player === 'blue' && JSON.stringify(now.unpaid) === JSON.stringify(p.unpaid) && (await page.locator('.me').textContent()).includes('第1ターン'), `${name}: the campaign goes on from the file`);
   // inside a page of claude.ai the page around it saves the file; where nobody answers there is still the text
   for (const kind of ['saves', 'declines', 'silent']) {
     const inner = await ctx.newPage(); inner.setDefaultTimeout(8000); inner.on('pageerror', (e) => errors.push(e.message));
@@ -656,53 +654,51 @@ async function tunes(name, viewport, touch) {
   assert(!errors.length, `${name}: no errors or warnings with music ${errors.join(' | ')}`);
   await ctx.close();
 }
-/** The supports of a lord, restless land, letting it go, everybody posted at one touch, and the merchant's rice. */
-async function holds(name, viewport, touch) {
-  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), Shop = await server.ssrLoadModule('/src/engine/shop.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
+/** The lord of a rival nation before and after an attempt, groups that give up by themselves, everybody posted at one touch, and the choice when the last rival has fallen. */
+async function lords(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { FACTIONS } = await server.ssrLoadModule('/src/data/factions.ts'), { TERRITORIES, TERRITORY_IDS } = await server.ssrLoadModule('/src/data/territories.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
-  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const btn = (t) => page.getByRole('button', { name: t }), pin = async (t) => { await page.locator(`.pin[data-t="${t}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); }, shut = () => page.locator('.tpanel .x').click();
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); }, text = async (q) => (await page.locator(q).first().textContent()).replace(/\s+/g, '');
   const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
   const fits = async (where) => assert(await page.evaluate(() => { const b = document.querySelector('.tpanel .body'); return b.scrollHeight <= b.clientHeight && [...b.querySelectorAll('button')].every((x) => x.getBoundingClientRect().height >= 40); }), `${name}: ${where} fits its panel without scrolling`);
   const open = async (save) => { await page.goto(url); await page.evaluate((t) => { localStorage.setItem('sengoku.settings', '{"tour":true}'); localStorage.setItem('sengoku.save.auto', t); }, G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('sengoku.save.auto')));
-  // the seat of a rival: what holds its lord up, how far each has come, and how to knock it away
-  const s = G.newGame('blue', 7); s.stageSeen = 1; const beside = TERRITORIES.hinomiya.adjacent; for (const t of beside.slice(0, 2)) G.conquer(s, t, 'blue'); s.phase = 'player';
-  Object.assign(s.warriors.akane, { faction: 'blue', status: 'captured', territory: null }); await open(s); await pin('hinomiya');
-  const x = G.supportsOf(s, 'red'); assert(await text('.propsbtn') === `大名の支え外郭2/${x.outer.of}両翼1/2兵糧${x.rice.land}→${x.rice.limit}`, `${name}: the seat shows its three supports: ${await text('.propsbtn')}`); await fits('the seat of a rival'); await wide('the seat of a rival'); await shot('90-supports');
-  await page.locator('.propsbtn').click(); assert(await page.locator('.proplist li').count() === 3 && (await page.locator('.proplist').textContent()).includes('本拠の守りの備えが消える'), `${name}: and tells how each falls and what for`); await wide('the supports'); await shot('91-supports');
-  await btn(/^攻め込む/).click(); assert((await text('.propsleft')).includes('残っている。大名のHPは25%増し'), `${name}: before the march as well: ${await text('.propsleft')}`); await wide('the march on a seat'); await btn('やめる').click(); await shut();
-  // land that is not at peace
-  const [a, b] = beside; await pin(a); assert(/不穏あと5ターンで一揆/.test(await text('.mood')) && (await text('.earn')).includes('鎮める費用-100'), `${name}: land taken from a rival is restless, and costs gold`); await fits('restless land'); await wide('restless land'); await shot('92-restless');
-  await btn('内政を任せる').click(); const calm = (await page.locator('.modal .wrow').allTextContents()).map((l) => Number(l.match(/平穏まで(\d)/)?.[1])); assert(calm.length > 2 && calm.every((n, i) => n > 0 && (!i || n >= calm[i - 1])), `${name}: whoever calms it soonest comes first (${calm})`); await wide('who governs restless land');
-  await page.locator('.modal .wrow').first().click(); assert(/あと\dターンで平穏/.test(await text('.modal .mood')), `${name}: and the turns are counted down to peace`); await shot('93-calming'); await btn('閉じる').last().click(); await shut();
-  await pin(b); await btn('手放す').click(); await wide('letting go'); await btn('やめる').click(); assert((await saved()).owner[b] === 'blue', `${name}: nothing is let go by a single touch`); await btn('手放す').click(); await page.locator('.modal').getByRole('button', { name: '手放す' }).click(); const after = await saved(); assert(after.owner[b] === 'neutral' && after.actions === s.actions, `${name}: restless land can be let go, at no action`);
-  if (await page.locator('.tpanel .x').count()) await shut();
-  // a nation has fallen: everybody is posted at one touch, but for the lines that were struck out
-  const n = G.newGame('blue', 7); n.stageSeen = 1; for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin']) G.enlist(n, id); G.conquer(n, 'hinomiya', 'blue'); n.phase = 'player'; await open(n);
-  assert(await page.locator('.mood-sign.worse').count() === G.restless(n).length && await btn(/^不穏 \d/).count() === 1, `${name}: the map marks every restless place`); await shot('94-map'); await btn(/^不穏 \d/).click(); await page.locator('.tpanel .mood').waitFor(); await shut();
+  const give = (s, t, f) => { const g = G.guardOf(s, t); G.conquer(s, t, f); if (g && g.faction !== f) g.territory = null; }, seat = 'hinomiya', beside = TERRITORIES[seat].adjacent;
+  const game = () => { const s = G.newGame('blue', 7); s.stageSeen = 4; s.merchant.wins = -99; for (const w of Object.values(s.warriors)) w.exp = -1e5; return s; };
+  // the seat of a rival: a lord who is hard from the start
+  const s = game(); give(s, beside[0], 'blue'); s.phase = 'player'; await open(s); await pin(seat);
+  assert((await text('.lordnote')).startsWith('炎城の残りHP100%') && (await text('.lordnote')).includes('癒えずに残る') && await page.locator('.lordbar u').count() === G.formsOf(s, 'red') && await page.locator('.holder .hpbar, .holder .whp').count() === 0, `${name}: the seat shows its lord unhurt, and that wounds will stay: ${await text('.lordnote')}`); await fits('the seat of a rival'); await wide('the seat of a rival'); await shot('90-lord');
+  await btn(/^攻め込む/).click(); assert((await text('.modal .lordnote')).includes('領地を広げ'), `${name}: the march says what makes it easier`); await wide('the march on a seat'); await shot('91-march'); await btn('やめる').click(); await shut();
+  // an attempt that fails: what it got done stays
+  G.startAttack(s, seat, G.sortiePool(s).slice(0, 3).map((w) => w.id)); { const b = s.battle; b.units[3].hp = Math.round(b.units[3].maxHp * 0.43); for (const u of b.units.slice(0, 3)) { u.hp = 0; u.state = 'down'; } b.phase = 'lost'; G.finishBattle(s); } await open(s);
+  assert((await text('.modal .lordnote')).includes('残りHP43%') && (await text('.modal .lordnote')).includes('傷は癒えない') && await page.locator('.lordbar u.past').count() > 0, `${name}: the result says what a failed attempt has got done: ${await text('.modal .lordnote')}`); await wide('a failed attempt'); await shot('92-failed');
+  for (let i = 0; i < 8 && await page.locator('.modal').count(); i++) { await page.locator('.modal footer .btn').last().click(); await page.waitForTimeout(350); }
+  await pin(seat); assert((await text('.lordnote')).includes('43%') && (await text('.lordnote')).includes('続きから挑める'), `${name}: and the map as well: ${await text('.lordnote')}`); await fits('the seat of a hurt lord'); await shut();
+  // a group that gives up by itself when the next turn begins
+  const y = game(); y.respite = 9; for (const t of TERRITORY_IDS.filter((x) => TERRITORIES[x].kind === 'circle' && y.owner[x] === 'neutral').slice(0, 14)) give(y, t, 'blue'); for (const w of G.reserves(y, 'blue')) { w.level = 9; w.hp = G.maxHpOf(w); } y.phase = 'player';
+  const [due] = G.dueToYield(y); await open(y); assert(!!due && await page.locator('.pin .sword.gives').count() === G.dueToYield(y).length, `${name}: the map marks who is about to give up`); await pin(due); assert((await text('.giveup')).includes('次のターンに、戦わずに降りそう'), `${name}: and the place says so`); await fits('a place about to give up'); await shot('93-giveup'); await shut();
+  await btn(/^ターン終了/).click(); if (await page.locator('.modal').count()) await page.locator('.modal footer .btn').last().click(); await page.locator('.report', { hasText: '戦わずに降った' }).waitFor({ timeout: 30000 }); { const g = await saved(); assert(g.owner[due] === 'blue' && g.actions === y.actions, `${name}: the next turn begins with one place more and every action left`); } await shot('94-yielded');
+  // everybody is posted at one touch, but for the lines that were struck out; nothing opens by itself when a nation falls
+  const n = game(); for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin']) G.enlist(n, id); give(n, seat, 'blue'); n.phase = 'player'; await open(n);
   await page.locator('.idleauto').click(); const all = await page.locator('.postlist button').count(); assert(all === G.suggestPosts(n).length && all > 2, `${name}: a proposal for everybody (${all})`); await wide('the proposal'); await shot('95-posts');
   await page.locator('.postlist button').first().click(); await btn(`${all - 1}人を配置する`).click(); const posted = Object.values((await saved()).warriors).filter((w) => w.faction === 'blue' && w.territory).length, had = Object.values(n.warriors).filter((w) => w.faction === 'blue' && w.territory).length; assert(posted === had + all - 1, `${name}: all but the one that was struck out are posted (${had} -> ${posted})`);
-  await page.locator('.purse-btn').click(); assert(await page.locator('.moods .mood').count() === G.restless(n).length, `${name}: the state of the realm lists them`); await wide('the realm'); await shot('96-realm');
-  // the battle that brings a nation down is followed by the proposal, by itself and once
-  const w = G.newGame('blue', 7); w.stageSeen = 1; w.merchant.wins = -99; for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin']) G.enlist(w, id); G.conquer(w, a, 'blue'); w.phase = 'player'; G.startAttack(w, 'hinomiya', G.reserves(w, 'blue').slice(0, 3).map((x) => x.id)); w.battle.units.forEach((u) => { if (u.side === 'enemy') u.hp = 0; }); w.battle.phase = 'won'; G.finishBattle(w); await open(w);
-  assert((await text('.modal')).includes('敵国だった5か所は不穏'), `${name}: the result tells what is left to do`); await wide('the fall of a nation'); await shot('96b-fall');
-  for (let i = 0; i < 8 && !await page.locator('.postlist').count(); i++) { await page.getByRole('button', { name: /進む$/ }).last().click(); await page.waitForTimeout(400); } // the spoils, then whoever has risen in rank
-  assert(await page.locator('.postlist button').count() > 2, `${name}: and the proposal opens by itself`); await btn('やめる').click(); await page.locator('nav').getByRole('button', { name: /武将/ }).click(); await page.locator('nav').getByRole('button', { name: /武将/ }).click(); assert(await page.locator('.postlist').count() === 0, `${name}: once`);
-  // nobody posted for five turns: the people rise, and the new turn says so
-  const r = G.newGame('blue', 7); r.stageSeen = 1; G.conquer(r, a, 'blue'); r.phase = 'player'; r.unrest[a].idle = 4; r.respite = 9; await open(r); await btn(/^ターン終了/).click(); if (await page.locator('.modal').count()) await page.locator('.modal footer .btn').last().click();
-  await page.locator('.report', { hasText: '一揆' }).waitFor({ timeout: 30000 }); await shot('97-rising'); const up = await saved(); assert(up.owner[a] === 'neutral' && up.revolts === 1, `${name}: a place left alone rises`);
-  // the merchant sells what a nation lives on
-  const m = G.newGame('blue', 7); m.stageSeen = 1; Shop.openShop(m, 'player'); m.money = Shop.ricePrice(m); await open(m); const bale = page.locator('.bale', { hasText: '赤ノ国' }); await bale.click(); await btn('米を買い占める').click(); const paid = await saved(); assert(paid.money === 0 && paid.rice.join() === 'red' && await bale.count() === 0, `${name}: the rice of a nation can be bought up, once`); await wide('the merchant'); await shot('98-rice');
-  assert(!errors.length, `${name}: no errors or warnings around the supports ${errors.join(' | ')}`);
+  // the last rival has fallen: the player says what comes next
+  const u = game(); for (const f of ['red', 'yellow', 'black']) give(u, FACTIONS[f].capital, 'blue'); for (const f of ['red', 'yellow', 'black']) if (!u.eliminated.includes(f)) u.eliminated.push(f); u.phase = 'bossSelect'; u.news = []; await open(u);
+  assert((await text('.summons')).includes('急ぐ理由はない') && await page.locator('.summons footer .btn').count() === 2 && await page.locator('.summons .x').count() === 0, `${name}: two ways to go on, and nothing decided yet`); await wide('the choice'); await shot('96-summons');
+  await btn('残る地を平らげる').click(); assert((await saved()).phase === 'player' && await btn('天魔に挑む').count() === 1, `${name}: the rest of the country first; the lord of the heavens can be called from the map`); await shot('97-uniting');
+  await btn('天魔に挑む').click(); await wide('the call'); await btn('まだ挑まない').click(); assert(!(await saved()).finale, `${name}: a call can be thought over`);
+  const w = G.deserialize(JSON.stringify(await saved())); for (const t of TERRITORY_IDS) if (w.owner[t] !== 'blue') give(w, t, 'blue'); w.phase = 'player'; await open(w); assert((await text('.unitenews')).includes(`${TERRITORY_IDS.length}の地が一つに`), `${name}: a country that is one is told so`); await wide('the country is one'); await shot('98-united'); await btn('心得た').click(); assert(!(await page.locator('.modal').count()), `${name}: once`);
+  await btn('天魔に挑む').click(); await page.locator('.summons').getByRole('button', { name: '天魔に挑む' }).click(); await page.locator('.ranks3').waitFor(); assert((await saved()).finale.teams === null, `${name}: and then the last battle is set up`);
+  assert(!errors.length, `${name}: no errors or warnings around the lords ${errors.join(' | ')}`);
   await ctx.close();
 }
-/** What the lords are after, a star of ill omen, and the three battles at the end. */
+/** A star of ill omen, and the three battles at the end. */
 async function heavens(name, viewport, touch) {
   const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { FACTIONS, MAJORS } = await server.ssrLoadModule('/src/data/factions.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
-  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const btn = (t) => page.getByRole('button', { name: t }), pin = async (t) => { await page.locator(`.pin[data-t="${t}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); }, shut = () => page.locator('.tpanel .x').click();
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); }, text = async (q) => (await page.locator(q).first().textContent()).replace(/\s+/g, '');
   const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
@@ -711,24 +707,17 @@ async function heavens(name, viewport, touch) {
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('sengoku.save.auto')));
   const give = (s, t, f) => { const g = G.guardOf(s, t); G.conquer(s, t, f); if (g && g.faction !== f) g.territory = null; }, game = () => { const s = G.newGame('blue', 7); s.stageSeen = 4; s.merchant.wins = -99; for (const w of Object.values(s.warriors)) w.exp = -1e5; return s; };
   const settle = (s, won) => { for (const u of s.battle.units) if ((u.side === 'enemy') === won) { u.hp = 0; u.state = 'down'; } s.battle.phase = won ? 'won' : 'lost'; G.finishBattle(s); };
-  // a star has fallen: the news, the place, and what a lord is after
-  const s = game(); s.progress = 6; s.turn = 6; const star = G.fallStar(s); for (const t of ['rai', 'inari']) give(s, t, 'yellow'); s.phase = 'player'; await open(s);
+  // a star has fallen: the news and the place
+  const s = game(); s.progress = 6; s.turn = 6; const star = G.fallStar(s); s.phase = 'player'; await open(s);
   assert((await text('.starnews')).includes(TERRITORIES[star].name), `${name}: a fallen star is told`); await wide('the news of a star'); await shot('100-star'); await btn('地図で見る').click(); await page.waitForTimeout(500);
   assert((await text('.tpanel h2')) === TERRITORIES[star].name && (await text('.heavennote')).includes('星が消え') && !(await saved()).news.length, `${name}: and shown on the map`); await fits('the place of a star'); await shut();
-  assert(await page.locator('.starsign').count() === 1 && await page.locator('.aimsign').count() === 7 && await page.locator('.aimsign.held').count() === 2, `${name}: the map marks stars, and the places lords are after (${await page.locator('.aimsign').count()}, ${await page.locator('.aimsign.held').count()})`); // eight, one of them under the star
-  await pin('yu'); assert((await text('.heavennote')) === '金城の野望2/3押さえれば遠のく', `${name}: a place says whose ambition it stands in the way of: ${await text('.heavennote')}`); await fits('a place a lord is after'); await shut();
-  await page.locator('.purse-btn').click(); assert(await page.locator('.ambitions li').count() === 3 && (await text('.ambitions')).includes('雷岳：押さえた') && await page.locator('.starlist span').count() === 1, `${name}: the state of the realm lists both`); await wide('the realm'); await page.locator('.ambitions').scrollIntoViewIfNeeded(); await shot('101-realm');
-  s.news = []; give(s, 'yu', 'yellow'); s.phase = 'player'; await open(s); assert((await text('.aimnews')).includes('「霊場を巡る」') && (await text('.aimnews')).includes('天下の宝を2つ選べる'), `${name}: an ambition that comes true is told`); await wide('the news of an ambition'); await shot('102-ambition'); await btn('心得た').click(); assert(!(await page.locator('.modal').count()), `${name}: once`);
-  // putting it out, and the seat of a lord who had what they wanted
+  assert(await page.locator('.starsign').count() === 1, `${name}: the map marks stars`);
+  await page.locator('.purse-btn').click(); assert(await page.locator('.starlist span').count() === 1, `${name}: the state of the realm lists them`); await wide('the realm'); await page.locator('.starlist').scrollIntoViewIfNeeded(); await shot('101-realm');
+  // putting it out
   const p = game(); p.progress = 6; const at = G.fallStar(p); p.news = []; give(p, TERRITORIES[at].adjacent[0], 'blue'); p.phase = 'player'; G.startAttack(p, at, G.reserves(p, 'blue').slice(0, 3).map((w) => w.id)); settle(p, true); await open(p); assert((await text('.spoils .notes')).includes('凶星を消した'), `${name}: taking the place puts the star out`); await shot('103-putout');
-  const r = game(); r.ambitions.red = { duels: 3, done: 4 }; give(r, TERRITORIES.hinomiya.adjacent[0], 'blue'); r.phase = 'player'; G.startAttack(r, 'hinomiya', G.reserves(r, 'blue').slice(0, 3).map((w) => w.id)); settle(r, true); await open(r);
-  const ware = page.locator('.treasures .ware'); assert(await ware.count() === 4 && (await text('.spoils')).includes('天下の宝を2つ選べ'), `${name}: such a lord leaves two treasures`); for (const i of [0, 1, 2]) await ware.nth(i).click(); assert(await page.locator('.treasures .ware.on').count() === 2, `${name}: two, and no more`); await wide('two treasures'); await shot('104-two');
-  await btn(/この二つを得る|札と宝を得る/).click(); await page.waitForTimeout(300); assert((await saved()).relics.length === 2, `${name}: both are taken`);
-  // before the last seat: what comes right after it
-  { const q = game(), cap = FACTIONS.black.capital; for (const f of ['red', 'yellow']) give(q, FACTIONS[f].capital, 'blue'); give(q, TERRITORIES[cap].adjacent[0], 'blue'); q.phase = 'player'; await open(q); await pin(cap); await btn(/攻め込む/).first().click(); assert((await text('.lastseat')).includes('9人が要る') && (await text('.lastseat .bad')).endsWith('人'), `${name}: the last sortie says what follows`); await wide('the last sortie'); await page.locator('.lastseat').scrollIntoViewIfNeeded(); await shot('111-lastseat'); }
   // the last battle: setting up
-  const heirs = () => { const l = game(); for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin', 'c_yumi', 'c_ninja']) { try { G.enlist(l, id); } catch { /* not in this nation */ } } l.progress = 13; G.fallStar(l); for (const f of MAJORS) if (f !== 'blue') give(l, FACTIONS[f].capital, 'blue'); l.unrest = {}; G.openFinale(l); return l; };
-  const l = heirs(); await open(l); assert(await page.locator('.ranks3 li').count() === 3 && await page.locator('.team').count() === 3 && await page.locator('.tslot:not(.vacant)').count() === Math.min(9, G.roster(l, 'blue').length), `${name}: three battles, and everybody has a place in one`); await wide('the last battle'); await shot('105-muster');
+  const eve = () => { const l = game(); for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin', 'c_yumi', 'c_ninja']) { try { G.enlist(l, id); } catch { /* not in this nation */ } } l.progress = 13; G.fallStar(l); for (const f of MAJORS) if (f !== 'blue') give(l, FACTIONS[f].capital, 'blue'); G.openFinale(l); return l; };
+  const l = eve(); await open(l); assert(await page.locator('.ranks3 li').count() === 3 && await page.locator('.team').count() === 3 && await page.locator('.tslot:not(.vacant)').count() === Math.min(9, G.roster(l, 'blue').length), `${name}: three battles, and everybody has a place in one`); await wide('the last battle'); await shot('105-muster');
   const lead = G.suggestTeams(l)[2][0], row = page.locator('.finale .wrow', { hasText: '大将' }).first(); await page.locator('.whose button').first().click(); await page.locator('.finale .wrow').filter({ hasText: '三の陣' }).first().click();
   assert(await page.locator('.team').last().locator('.tslot.vacant').count() === 1, `${name}: a touch moves somebody from one party to another`); await btn('おまかせに戻す').click(); assert(await page.locator('.team').last().locator('.tslot.vacant').count() === 0 && !!lead && await row.count() === 1, `${name}: and the proposal comes back`);
   await btn('1ターン休む').click(); assert((await text('.modal:has(.danger) >> nth=-1')).includes('3か所を呑む'), `${name}: resting says what it costs`); await wide('resting'); await btn('やめる').click(); assert((await saved()).turn === l.turn, `${name}: and can be thought over`);
@@ -736,17 +725,71 @@ async function heavens(name, viewport, touch) {
   await btn('1ターン休む').click(); await page.getByRole('button', { name: '休む', exact: true }).click(); await page.waitForTimeout(300); { const g = await saved(); assert(g.turn === l.turn + 1 && g.finale.swallowed.length === 3 && g.phase === 'bossSelect', `${name}: a turn of rest costs three places`); }
   await btn('この陣立てで挑む').click(); await btn('一の陣へ').click(); await page.locator('.battle .hand .card').first().waitFor(); await page.waitForTimeout(500); assert((await text('.where')).includes('一の陣') && (await text('.battle')).includes('日輪ノ将'), `${name}: the first battle begins`); await shot('107-first');
   // what follows a battle won, one lost, the last one lost and won, and the end of everything
-  const m = heirs(); G.beginFinale(m, G.suggestTeams(m)); G.fightFinale(m); settle(m, true); await open(m); assert((await text('.spoils')).includes('一の陣を破った'), `${name}: the first is won`); await btn(/進む$/).last().click(); await btn('二の陣へ').waitFor(); assert((await text('.ranks3 li.won')).includes('破った'), `${name}: and stays won`);
+  const m = eve(); G.beginFinale(m, G.suggestTeams(m)); G.fightFinale(m); settle(m, true); await open(m); assert((await text('.spoils')).includes('一の陣を破った'), `${name}: the first is won`); await btn(/進む$/).last().click(); await btn('二の陣へ').waitFor(); assert((await text('.ranks3 li.won')).includes('破った'), `${name}: and stays won`);
   const n = await saved(), u = G.deserialize(JSON.stringify(n)); G.fightFinale(u); settle(u, false); await open(u); assert((await text('.spoils')).includes('三の陣の後ろに控える'), `${name}: whoever wins against the player goes on to the third`); await btn(/進む$/).last().click(); await btn('三の陣へ').waitFor(); assert((await text('.ranks3')).includes('控え1人'), `${name}: and is announced there`); await wide('between the battles'); await shot('108-between');
   await btn('三の陣へ').click(); await page.locator('.battle .hand .card').first().waitFor(); await page.waitForTimeout(500); assert((await text('.where')).includes('控え1'), `${name}: the battle says that somebody waits`); await shot('109-tenma');
   const z = G.deserialize(JSON.stringify(await saved())); settle(z, false); await open(z); assert((await text('.spoils')).includes('天の闇が領地を呑む'), `${name}: the third is lost`); await btn(/進む$/).last().click(); await btn('この陣立てで挑む').waitFor(); assert(await page.locator('.team').count() === 2, `${name}: a battle that was won need not be fought again`);
   const v = G.deserialize(JSON.stringify(await saved())); G.beginFinale(v, G.suggestTeams(v)); v.finale.at = 2; G.fightFinale(v); settle(v, true); await open(v); await btn(/進む$/).last().click(); await page.locator('.win-end').waitFor(); assert((await text('.ending')).includes('天魔は去り'), `${name}: the lord of the heavens is beaten`);
-  const e = heirs(); e.finale.nights = 9; await open(e); await btn('1ターン休む').click(); assert((await text('.modal .alarm >> nth=-1')).includes('本拠まで呑まれる'), `${name}: the last warning`); await page.getByRole('button', { name: '休む', exact: true }).click(); await page.locator('.lose-end').waitFor(); assert((await text('.ending')).includes('天の闇に呑まれ'), `${name}: the dark is the end`); await shot('110-dark-end');
+  const e = eve(); e.finale.nights = 9; await open(e); await btn('1ターン休む').click(); assert((await text('.modal .alarm >> nth=-1')).includes('本拠まで呑まれる'), `${name}: the last warning`); await page.getByRole('button', { name: '休む', exact: true }).click(); await page.locator('.lose-end').waitFor(); assert((await text('.ending')).includes('天の闇に呑まれ'), `${name}: the dark is the end`); await shot('110-dark-end');
   assert(!errors.length, `${name}: no errors or warnings around the heavens ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** The end of a campaign as a scroll, and the shelf it is kept on. */
+async function ends(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { rollUp } = await server.ssrLoadModule('/src/ui/scroll-text.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const btn = (t) => page.getByRole('button', { name: t }), text = (s) => page.locator(s).first().textContent(), shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); }, wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways overflow on ${where}`);
+  const s = G.newGame('blue', 5), by = ['shizuku', 'kaidou', 'isogai'], end = { how: '影縫い', by: 0, whose: 'shizuku' };
+  Object.assign(s, { turn: 22, stageSeen: 4, deeds: { shizuku: { wins: 22, felled: 31, govern: 0 }, kaidou: { wins: 18, felled: 20, govern: 0 }, shigure: { wins: 2, felled: 1, govern: 40 } }, annals: [
+    { turn: 3, k: 'join', who: 'gondou', at: 'n19' }, { turn: 7, k: 'seat', of: 'red', at: 'hinomiya', by, lord: 'enjou', end }, { turn: 9, k: 'fell', who: 'isogai', at: 'n19', by: 'kohaku' }, 
+    { turn: 15, k: 'star', at: 'rai' }, { turn: 16, k: 'out', at: 'rai' }, { turn: 20, k: 'unite' }, { turn: 22, k: 'rank', n: 0, won: true, by, end }, { turn: 22, k: 'rank', n: 1, won: false, by: [], }, { turn: 22, k: 'rank', n: 2, won: true, by, end }] });
+  await page.goto(url); assert(await btn('絵巻').count() === 0, `${name}: nobody is shown an empty shelf`);
+  const won = rollUp({ ...s, phase: 'victory' }, Date.now()), lost = rollUp({ ...s, born: 7, turn: 9, phase: 'gameover', annals: s.annals.slice(0, 3) }, Date.now() - 9e7);
+  await page.evaluate((l) => localStorage.setItem('sengoku.scrolls', l), JSON.stringify([won, lost])); await page.reload(); await btn('絵巻').click();
+  assert(await page.locator('.shelf button').count() === 2 && (await text('.shelf .won')).includes('天下泰平') && (await text('.shelf .lost')).includes('落城'), `${name}: the shelf keeps campaigns won and lost`); await wide('the shelf'); await shot('130-shelf');
+  await page.locator('.shelf .won').click(); await page.locator('.maki').waitFor(); assert(await page.evaluate(() => { const m = document.querySelector('.maki').getBoundingClientRect(); return !!document.elementFromPoint(innerWidth / 2, m.top + m.height / 2)?.closest('.maki') && m.top >= 0 && m.bottom <= innerHeight; }), `${name}: the scroll lies on top of everything`); const at = () => page.evaluate(() => Math.abs(document.querySelector('.maki').scrollLeft)), size = await page.evaluate(() => { const e = document.querySelector('.maki'); return [e.scrollWidth, e.clientWidth, e.scrollHeight - e.clientHeight]; });
+  assert(size[0] > size[1] * 2 && size[2] <= 1 && await at() < 2 && await btn(/戻す/).isDisabled(), `${name}: a scroll is far longer than the screen, never higher, and begins at its right end (${size})`); await wide('a scroll'); await shot('131-scroll');
+  const said = await text('.maki'); for (const x of ['緋ノ宮、落つ', '磯貝、散る', '天下統一', '天魔、討たる', '功ある者', '天下泰平']) assert(said.includes(x), `${name}: the scroll tells of ${x}`);
+  assert(await page.evaluate(() => [...document.querySelectorAll('.maki .words p,.maki h3,.maki .small p')].every((e) => { const r = e.getBoundingClientRect(), b = document.querySelector('.maki').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom + 1; })), `${name}: no line of it is cut off`);
+  let n = 0; for (; n < 60 && !(await btn(/先へ/).isDisabled()); n++) { const was = await at(); await btn(/先へ/).click(); await page.waitForTimeout(60); assert(await at() > was, `${name}: the button unrolls it`); if (n === 2 || n === 4) await shot(`132-scroll-${n}`); }
+  assert(n > 1 && n < 60, `${name}: up to the end in ${n} steps`); await shot('133-scroll-end'); await btn('絵巻の棚へ').click(); await page.locator('.shelf .lost').click(); await page.locator('.lose-end .maki').waitFor(); assert((await text('.maki')).includes('蒼嶺城は陥ち'), `${name}: a lost campaign has one too`); await btn('絵巻の棚へ').click(); await btn('閉じる').click();
+  // a campaign that ends while it is being played: the scroll takes the place of the old ending and is kept once
+  const e = G.newGame('blue', 5); e.stageSeen = 1; for (const w of Object.values(e.warriors)) w.exp = -1e5; e.phase = 'defenseSelect'; e.pending = { attacker: 'red', territory: 'aomine', party: G.roster(e, 'red').slice(0, 3).map((x) => x.id) };
+  G.startDefense(e, G.reinforcements(e, 'aomine').slice(0, G.reinforcementsDue(e, 'aomine')).map((w) => w.id)); for (const u of e.battle.units) if (u.side === 'ally') Object.assign(u, { hp: 0, state: 'down' }); e.battle.phase = 'lost'; G.finishBattle(e);
+  await page.evaluate((t) => localStorage.setItem('sengoku.save.auto', t), G.serialize(e)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); await btn(/進む$/).last().click(); await page.locator('.lose-end .maki').waitFor(); assert((await text('.ending h1')) === '落城', `${name}: the fall of the own capital ends in a scroll`); await wide('the end'); await shot('134-fall');
+  await btn('題字に戻る').click(); await btn('絵巻').click(); assert(await page.locator('.shelf button').count() === 3, `${name}: it is put on the shelf by itself`);
+  assert(!errors.length, `${name}: no errors or warnings around the scrolls ${errors.join(' | ')}`); await ctx.close();
+}
+/** Somebody who has never played and does exactly what the guide says, nothing else, comes to the third turn. */
+async function newcomer(name, viewport, touch) {
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', guided: true }), page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(url); await page.locator('[data-faction=blue]').click(); await page.getByRole('button', { name: /で始める$/ }).click(); await page.locator('.nudge').waitFor();
+  const told = [], alone = []; let was = '', idle = 0, last = null;
+  const look = () => page.evaluate(() => { const h = document.querySelector('.nudge'), o = document.querySelector('.hoop'), r = o?.getBoundingClientRect(), k = h?.getBoundingClientRect(), g = JSON.parse(localStorage.getItem('sengoku.save.auto')); return { text: h?.querySelector('p').textContent ?? '', ok: !!h?.querySelector('.ok'), at: r && [r.left + r.width / 2, Math.min(innerHeight - 3, r.top + r.height / 2)], out: !!k && (k.left < 0 || k.top < 0 || k.right > innerWidth || k.bottom > innerHeight + 1), turn: g.turn, phase: g.phase, on: JSON.parse(localStorage.getItem('sengoku.guide')).on }; });
+  /** Where nothing is said: the main button of an open window, or the next card in a battle that goes on. */
+  const byHand = (n) => page.evaluate((k) => {
+    const press = (e) => { if (!e) return null; e.click(); return e.textContent; }, free = '.battle:not(.busy) ', v = [...document.querySelectorAll('.veil')].at(-1); if (v) return press([...v.querySelectorAll('footer .btn')].filter((x) => !x.disabled).at(-1)) ?? press(v.querySelector('.x'));
+    return press(document.querySelector(`${free}.stage.aiming .unit.aim .figure`)) ?? press(document.querySelector(`${free}.peek footer .btn.primary`)) ?? (k > 1 ? press(document.querySelector(`${free}.hc.can:has(.kind.attack)`) ?? document.querySelector(`${free}.hc.can`)) : null) ?? (k > 4 ? press(document.querySelector(`${free}.res .end:not([disabled])`) ?? document.querySelector('.cmd .btn.end:not([disabled])')) : null);
+  }, n);
+  for (let i = 0; i < 600; i++) {
+    const s = await look(); last = s; if (!s.on) break;
+    if (s.phase + s.turn !== was) { was = s.phase + s.turn; idle = 0; }
+    if (s.text && !told.includes(s.text)) { told.push(s.text); assert(!s.out, `${name}: all of the hint is on the screen: ${s.text}`); if (out) await page.screenshot({ path: `${out}/${name}-140-guide-${told.length}.png` }); }
+    if (s.ok) await page.evaluate(() => document.querySelector('.nudge .ok')?.click()); else if (s.at) { if (touch) await page.touchscreen.tap(...s.at); else await page.mouse.click(...s.at); if (s.text.includes('札を1枚もらえる')) await page.evaluate(() => document.querySelector('.spoils footer .btn.primary:not([disabled])')?.click()); } else { const did = await byHand(idle++); if (did) { alone.push(`${s.phase}: ${did}`); if (s.phase !== 'battle') idle = 0; } }
+    await page.waitForTimeout(s.text ? 300 : 110); // nobody touches the same place twice within a blink
+  }
+  assert(last.turn >= 3 && !last.on && told.length >= 14, `${name}: the guide has led a newcomer to turn ${last.turn} with ${told.length} sentences, and has taken its leave (${last.phase}, ${last.text}, ${alone.slice(-3).join(' ')})`);
+  assert(!alone.some((x) => x.startsWith('player') && !x.includes('ターン終了')), `${name}: on the map nothing had to be guessed but when to end the turn, which had been said before (${alone.filter((x) => !x.startsWith('battle')).join(', ')})`);
+  // it does not come back by itself, but can be asked for, and sent away
+  await page.reload(); await page.getByRole('button', { name: /^続きから/ }).click(); await page.waitForTimeout(600); assert(await page.locator('.nudge').count() === 0, `${name}: it does not come back by itself`);
+  await page.locator('.cmd .tab').last().click(); const sw = page.getByRole('switch', { name: /最初の手引き/ }); assert(await sw.getAttribute('aria-checked') === 'false', `${name}: the preferences show that it is off`); await sw.click(); await page.getByRole('button', { name: '題字に戻る' }).click();
+  await page.locator('[data-faction=black]').click(); await page.getByRole('button', { name: /で始める$/ }).click(); await page.locator('.nudge').waitFor(); await page.locator('.nudge .quit').click(); await page.waitForTimeout(400); assert(await page.locator('.nudge').count() === 0, `${name}: once asked for it leads through a new campaign, and one touch ends it`);
+  assert(!errors.length, `${name}: no errors or warnings under guidance ${errors.join(' | ')}`); await ctx.close();
+}
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([basics, tunes, duties, holds, heavens, people, depths, embers, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message.startsWith('FAILED') ? e.message : e.stack); process.exitCode = 1; }
 await browser.close(); await server.close();

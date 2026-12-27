@@ -9,11 +9,6 @@ import type { EncounterDef, Stage, Terrain } from '../engine/types';
 const en = (id: string, tier: Stage, name: string, foes: [string, string, string], terrain: Terrain[], tip: string, grows?: string): EncounterDef => ({ id, name, foes, tier, terrain, tip, ...(grows ? { grows } : {}) });
 const LAND: Terrain[] = ['plain', 'forest', 'waste', 'castle'];
 export const ENCOUNTERS: EncounterDef[] = [
-  // Farmers who have risen: only where land taken from a rival nation was left to itself (engine/unrest.ts), so no ground of their own. They turn on whoever drove them to it.
-  en('ikki1', 1, '一揆勢', ['nobushi', 'taikouchi', 'nusubito'], [], '太鼓が鳴るたびに勢いを増す。打ち手から黙らせよ。', 'ikki2'),
-  en('ikki2', 2, '筵旗の一揆', ['tatemochi', 'taikouchi', 'houkahei'], [], '楯の陰で太鼓が鳴る。楯持ちから崩せ。', 'ikki3'),
-  en('ikki3', 3, '国一揆', ['hitokiri', 'taikouchi', 'houkahei'], [], '腕の立つ浪人が加わった。火薬と太鼓、どちらを先に止めるか。', 'ikki4'),
-  en('ikki4', 4, '惣国一揆', ['gedou', 'taikouchi', 'tatemochi'], [], '国中の恨みが集まった。長引くほど手がつけられない。'),
   // Those who came down with a star of ill omen (engine/stars.ts): no ground of their own either, for they come from above. The first star falls at the second stage.
   en('hoshi2', 2, '凶星の見張り', ['hoshimori', 'hoshikuzu', 'hoshikuzu'], [], '星屑は、瞬いた次の番に降り注ぐ。先に払え。', 'hoshi3'),
   en('hoshi3', 3, '天兵の先陣', ['tenpeichou', 'hoshimori', 'hoshiyomi'], [], '札を使うたびに全員が打たれる。札の数を絞れ。', 'hoshi4'),

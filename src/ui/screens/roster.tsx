@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CONFIRMED } from '../../data/config';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { mustChoose } from '../../data/growth';
@@ -21,6 +21,9 @@ export function Roster({ g, first = null, onClose }: { g: GameState; /** opened 
   const everyone = Object.values(g.warriors).filter((w) => w.faction === f && (w.status !== 'dead' || G.isNamed(w.defId))), own = f === g.player, { shown, bar } = useMuster(g, everyone);
   const list = own ? [...shown].sort((a, b) => Number(!G.usable(a)) - Number(!G.usable(b)) || Number(mustChoose(b)) - Number(mustChoose(a))) : [...everyone].sort((a, b) => Number(!G.usable(a)) - Number(!G.usable(b)) || strongest(a, b));
   const w = list.find((x) => x.id === id) ?? (narrow ? undefined : list[0]);
+  // On a phone the list and the warrior share one page: a warrior opens at the top, and going back finds the list where it was left.
+  const split = useRef<HTMLDivElement>(null), kept = useRef(0), alone = narrow && !!w, page = () => split.current?.parentElement;
+  useLayoutEffect(() => { const p = page(); if (p && narrow) p.scrollTop = alone ? 0 : kept.current; }, [alone]);
   const free = w && own && G.usable(w) && g.phase === 'player', count = G.roster(g, g.player).length, part = () => { G.dismiss(g, w!.id); setPlace(null); setId(null); commit(); };
   const back = narrow && w ? () => { sfx('close'); setId(null); setPlace(null); } : undefined;
   const duties = (['ready', 'hurt', 'defense', 'admin'] as G.Duty[]).map((k) => [k, everyone.filter((x) => G.dutyOf(g, x) === k).length] as const);
@@ -30,9 +33,9 @@ export function Roster({ g, first = null, onClose }: { g: GameState; /** opened 
       {!back && <Tabs items={([g.player, ...MAJORS.filter((m) => m !== g.player), 'neutral'] as FactionId[]).map((m) => [m, <><Crest f={m} size={20} />{FACTIONS[m].name}</>])} value={f} onPick={(m) => { setF(m); setId(null); setPlace(null); }} />}
       {!back && own && <><div class="duties">{duties.map(([k, n]) => <span key={k} class={`duty d-${k} ${n ? '' : 'none'}`} title={DUTY[k].note}><Icon n={DUTY[k].icon} />{DUTY[k].name}<b>{n}</b></span>)}</div>{bar}</>}
       {!list.length ? <p>武将はいない。</p> : (
-        <div class="split roster">
-          {!back && <div class="wlist one">{list.map((x) => <WarriorRow key={x.id} w={x} on={x.id === w?.id} badge={x.status === 'dead' ? '討死' : x.status === 'ronin' ? '流浪' : ''} onClick={() => { setId(x.id); setPlace(null); }} />)}</div>}
-          {w && <div key={w.id} class="onestage">{place === 'part' && free ? <Farewell g={g} w={w} /> : place && place !== 'part' && free ? <div class="places"><p class="note">{place === 'defense' ? '守備に就ける地を選ぶ（すでに守将がいれば交代する）。' : `内政を任せる地を選ぶ（1つの地に${CONFIRMED.adminSeats}人だけ。ほかの者が就いている地は、先にその者を外す）。ターンごとに開発が進む。`}HPは回復しない。</p>{G.territoriesOf(g, g.player).map((t) => { const q = G.guardOf(g, t); return <Btn key={t} snd="stamp" disabled={(w.territory === t && w.role === place) || (place === 'admin' && !G.canGovern(g, w, t))} onClick={() => { G.assign(g, w.id, t, place); setPlace(null); commit(); }}>{TERRITORIES[t].name}{place === 'admin' && G.unrestAt(g, t) ? `　平穏まで${G.calmIn(g, w, t)}` : ''}<small>{place === 'admin' ? (G.adminsOf(g, t).map((x) => WARRIORS[x.defId].name).join('、') || '空き') : q ? WARRIORS[q.defId].name : '空き'}</small>{place === 'admin' && <small class="dev">{worksWord(g, t)}</small>}</Btn>; })}</div> : <WarriorDetail w={w} />}</div>}
+        <div class="split roster" ref={split}>
+          {!back && <div class="wlist one">{list.map((x) => <WarriorRow key={x.id} w={x} on={x.id === w?.id} badge={x.status === 'dead' ? '討死' : x.status === 'ronin' ? '流浪' : ''} onClick={() => { kept.current = page()?.scrollTop ?? 0; setId(x.id); setPlace(null); }} />)}</div>}
+          {w && <div key={w.id} class="onestage">{place === 'part' && free ? <Farewell g={g} w={w} /> : place && place !== 'part' && free ? <div class="places"><p class="note">{place === 'defense' ? '守備に就ける地を選ぶ（すでに守将がいれば交代する）。' : `内政を任せる地を選ぶ（1つの地に${CONFIRMED.adminSeats}人だけ。ほかの者が就いている地は、先にその者を外す）。ターンごとに開発が進む。`}HPは回復しない。</p>{G.territoriesOf(g, g.player).map((t) => { const q = G.guardOf(g, t); return <Btn key={t} snd="stamp" disabled={(w.territory === t && w.role === place) || (place === 'admin' && !G.canGovern(g, w, t))} onClick={() => { G.assign(g, w.id, t, place); setPlace(null); commit(); }}>{TERRITORIES[t].name}<small>{place === 'admin' ? (G.adminsOf(g, t).map((x) => WARRIORS[x.defId].name).join('、') || '空き') : q ? WARRIORS[q.defId].name : '空き'}</small>{place === 'admin' && <small class="dev">{worksWord(g, t)}</small>}</Btn>; })}</div> : <WarriorDetail w={w} />}</div>}
         </div>
       )}
     </Modal>

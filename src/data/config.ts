@@ -67,26 +67,15 @@ export const PROVISIONAL = {
   aiCapitalWinChance: 0.45,   // but never on the player's capital with less than this
   raidMinWinChance: 0.25,     // independent groups bother nations other than the player only with this chance to win
   growChance: 0.3,            // per round: a group of a lower stage grows into its elder form
-  calmTurns: [[80, 2], [60, 3], [40, 4], [0, 5]] as Array<[from: number, turns: number]>, // land taken from a rival: turns somebody with at least so much of a gift for government needs to calm it; half for those who come from that nation
-  unrestCost: 100,            // gold such land costs a turn until it is calm, instead of paying any
-  revoltTurns: 5,             // such land with nobody posted rises after so many turns
-  risingMoves: 2,             // moves a round the independent groups make at most beyond their one, when people have risen against the player: one for every three such places
   landPerSiege: 8,            // for so many places the player holds, the rivals together may attack one more of them in a round
-  supportBulk: 0.1,           // every support that still stands gives the lord so much more HP
-  ricePrice: 3600,            // buying up the rice of a rival nation, before the merchant's prices rise with the campaign
-  // --- what the rival lords are after (engine/ambition.ts) ---
-  questFrom: 5, questChance: 0.6, questMinWinChance: 0.2, // a round's extra step towards it: the first turn, how often it is tried, and the least chance to win
-  aimPull: 0.15,              // how much a place on the way to it is preferred for the march of the round
-  ambitionForms: 1, ambitionBulk: 1.25, ambitionLevel: 0, ambitionSieges: 1, ambitionPull: 0.2, ambitionPicks: 2, // once it has come true: forms and HP of the lord, levels of the people, places of the player the rivals may attack more in a round, how much they prefer them, and treasures to be had at the seat
-
   // --- stars of ill omen, and the last battle (engine/stars.ts, engine/finale.ts) ---
   starSpread: 3,              // a star falls on one of so many places nearest to the player's land; the first on one fewer
   starBulk: 0.15,             // HP the lord of the heavens gains for every star that still burns
   finaleLevel: 6, finaleHp: 0.7, // who counts as ready for the last battle, in the warning before the last seat
-  finaleAgainst: { blue: 1.15, black: 0.75 } as Partial<Record<MajorId, number>>, // HP of everybody in the last battle, by the nation of the player
+  finaleAgainst: { red: 1.55, blue: 1.7, yellow: 1.55, black: 1 } as Partial<Record<MajorId, number>>, // HP of everybody in the last battle, by the nation of the player
   darkFirst: 3, darkGrowth: 2, // places the dark swallows the first time, and how many times as many each time after
 
-  yieldOdds: 1.5, yieldLand: 8, // a nameless group on open ground gives up its place to a party this many times as strong, once the player's nation holds so many places
+  yieldOdds: 1.5, yieldLand: 8, // a nameless group on open ground gives up its place to a party this many times as strong; one group a turn for every so many places the player's nation holds
   resettleChance: 0.3,        // per round: a new group moves into land nobody has claimed
   remoteFrom: 5,              // road steps from every great castle: groups there are one stage ahead from the second stage on
   autoBattleExponent: 4,      // higher = fewer upsets when nations fight each other

@@ -1,12 +1,12 @@
-import { ARRIVALS, CONSOLIDATION, EDGE, EDGE_AGAINST, LEVEL_CAP, LEVEL_EVERY, MUSTER, NO_EDGE, stageAt, STAGES, type Edge, type StageDef } from '../data/campaign';
+import { ARRIVALS, CONSOLIDATION, EDGE, EDGE_AGAINST, LEVEL_CAP, LEVEL_EVERY, MUSTER, NO_EDGE, stageAt, type Edge, type StageDef } from '../data/campaign';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { ENCOUNTER, ENCOUNTERS } from '../data/encounters';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { maxLevel } from '../data/growth';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { WARRIORS } from '../data/warriors';
-import { ambitionOf, creditDuel, emboldened, fulfilled, quest, strideOf } from './ambition';
 import { maxHpAt } from './battle';
+import { lordDef } from './lords';
 import { chance, pick, rand, shuffle } from './rng';
 import { starAt } from './stars';
 import {
@@ -24,11 +24,8 @@ export const stageOf = (s: GameState): StageDef => stageAt(s.progress);
 export const campaignLevel = (s: GameState) => Math.min(LEVEL_CAP, 1 + Math.floor(s.progress / LEVEL_EVERY));
 export function edgeOf(s: GameState, f: FactionId): Edge {
   if (f === s.player || f === 'neutral') return NO_EDGE;
-  const e = EDGE[f] ?? EDGE_AGAINST[s.player] ?? NO_EDGE;
-  return fulfilled(s, f) ? { ...e, level: e.level + P.ambitionLevel, bulk: e.bulk * P.ambitionBulk } : e;
+  return EDGE[f] ?? EDGE_AGAINST[s.player] ?? NO_EDGE;
 }
-/** The two beside the lord at the seat of a nation. */
-export const bodyguards = (s: GameState, f: MajorId) => MUSTER[f][Math.min(STAGES.length, stageOf(s).id + edgeOf(s, f).guard) as Stage].guard;
 const HELD = TERRITORY_IDS.filter((t) => TERRITORIES[t].owner !== 'neutral').length;
 /** Rounds that have passed, and how much of the open country the nations have divided among themselves at its highest. */
 export function advance(s: GameState) {
@@ -52,7 +49,7 @@ export function arrive(s: GameState, f: MajorId, most: number) {
 export function drill(s: GameState, f: FactionId) {
   const extra = Math.max(0, campaignLevel(s) - 1 + edgeOf(s, f).level);
   for (const w of roster(s, f)) {
-    const to = isNamed(w.defId) ? Math.min(maxLevel(w.defId), WARRIORS[w.defId].startLevel + Math.floor(extra * (f === 'neutral' ? 0.75 : 1)) + (f !== 'neutral' && w.defId === lordOf(f) ? stageOf(s).lead : 0)) : 1 + extra;
+    const to = isNamed(w.defId) ? f !== 'neutral' && w.defId === lordOf(f) ? Math.min(maxLevel(w.defId), lordDef(s).level) : Math.min(maxLevel(w.defId), WARRIORS[w.defId].startLevel + Math.floor(extra * (f === 'neutral' ? 0.75 : 1))) : 1 + extra;
     if (to <= w.level) continue;
     const share = hpShare(w);
     w.level = to; w.exp = 0; w.hp = Math.max(1, Math.round(maxHpOf(w) * share));
@@ -92,10 +89,6 @@ export function settleBands(s: GameState) {
     spawnBand(s, e, t);
   }
 }
-/** Bands of people who have risen against the player, and the one that rises at this stage. */
-export const risen = (band?: string) => !!band?.startsWith('ikki');
-export const risingNow = (s: GameState) => `ikki${stageOf(s).id}`;
-export const risings = (s: GameState) => Object.values(s.warriors).filter((w) => risen(w.band) && w.territory).length;
 /** Those who came down with a star. They hold the place where it fell. */
 export const heavenly = (band?: string) => !!band?.startsWith('hoshi');
 const isBand = (w: WarriorState | null): w is WarriorState => !!w && w.faction === 'neutral' && !!w.band && !isNamed(w.defId);
@@ -170,7 +163,7 @@ export interface AiReport { faction: FactionId | null; text: string; territory: 
 interface Plan { target: string; party: WarriorState[] }
 /** The three who would march now. The badly wounded stay behind. */
 const fieldParty = (s: GameState, f: FactionId) => reserves(s, f).filter((w) => hpShare(w) >= P.fitToMarch).sort(byStrength).slice(0, CONFIRMED.partySize);
-const siegeOpen = (s: GameState, t: string) => s.owner[t] !== s.player || !guardOf(s, t) || (!s.respite && s.sieges < stageOf(s).sieges + Math.floor(territoriesOf(s, s.player).length / P.landPerSiege) + emboldened(s)); // a wide realm is open to attack at more than one point
+const siegeOpen = (s: GameState, t: string) => s.owner[t] !== s.player || !guardOf(s, t) || (!s.respite && s.sieges < stageOf(s).sieges + Math.floor(territoriesOf(s, s.player).length / P.landPerSiege)); // a wide realm is open to attack at more than one point
 /** Scores every place next door by the chance to win it and what it is worth; the longer a rival has sat still, the more it dares. */
 export function planMajor(s: GameState, f: MajorId): Plan | null {
   const st = stageOf(s), idle = s.idle[f] ?? 0;
@@ -179,16 +172,15 @@ export function planMajor(s: GameState, f: MajorId): Plan | null {
   if (!party.length) return null;
   const seeds = fillParty(s, f, party), home = FACTIONS[f].capital!, land = territoriesOf(s, f).length;
   const least = Math.max(P.aiMinWinFloor, P.aiMinWinChance - idle * P.idleDares);
-  const stride = strideOf(s, f), pull = fulfilled(s, f) ? P.ambitionPull : 0;
   let best: { target: string; score: number } | null = null;
   for (const target of targetsOf(s, f)) {
     const t = TERRITORIES[target], owner = s.owner[target];
     if (isVacant(s, target) || !siegeOpen(s, target) || starAt(s, target)) continue; // no nation touches the soldiers of the heavens
     if (t.capital && owner !== s.player) continue; // rivals fight over land, but the seat of a nation falls only to the player
-    if (owner === 'neutral' && land >= st.reach && idle < P.idleMax && !stride.has(target)) continue;
+    if (owner === 'neutral' && land >= st.reach && idle < P.idleMax) continue;
     const p = guardOf(s, target) ? winChance(seeds, defenseParty(s, target)) : 1;
     if (p < (t.capital ? Math.max(least, P.aiCapitalWinChance) : least)) continue;
-    const score = p + t.income / 4000 + (t.capital ? 0.3 : 0) + (t.adjacent.includes(home) ? 0.3 : 0) + (t.kind === 'circle' ? 0 : 0.15) + (owner === 'neutral' ? 0 : 0.05 * st.id) + (stride.has(target) ? P.aimPull : 0) + (owner === s.player ? pull : 0) + rand(s) * 0.4;
+    const score = p + t.income / 4000 + (t.capital ? 0.3 : 0) + (t.adjacent.includes(home) ? 0.3 : 0) + (t.kind === 'circle' ? 0 : 0.15) + (owner === 'neutral' ? 0 : 0.05 * st.id) + rand(s) * 0.4;
     if (!best || score > best.score) best = { target, score };
   }
   return best && { target: best.target, party };
@@ -196,11 +188,10 @@ export function planMajor(s: GameState, f: MajorId): Plan | null {
 /**
  * All independent groups together get one action a round: a group leaves its own space for the one beside it. They hate whoever is about to
  * unite the country, which is the player: first the player's places in their reach, the unguarded and weakly held before the strong, those
- * that matter before those that do not. Only when none is in reach do they turn on another nation. People who have risen (unrest.ts) come first
- * and never hesitate, and the more of them there are the more often the groups move (strategy.endPlayerTurn).
+ * that matter before those that do not. Only when none is in reach do they turn on another nation.
  */
 export function planNeutral(s: GameState): (Plan & { from: string }) | null {
-  if (s.turn <= P.graceTurns || !(risings(s) || chance(s, stageOf(s).unrest))) return null;
+  if (s.turn <= P.graceTurns || !chance(s, stageOf(s).unrest)) return null;
   const raids: Array<{ target: string; from: string; score: number }> = [];
   for (const from of territoriesOf(s, 'neutral')) {
     const w = guardOf(s, from);
@@ -210,7 +201,7 @@ export function planNeutral(s: GameState): (Plan & { from: string }) | null {
       if (owner === 'neutral' || (t.capital && owner !== s.player)) continue;
       const g = guardOf(s, target), p = g ? winChance(fillParty(s, 'neutral', [w]), defenseParty(s, target)) : 1;
       if (g && p < P.raidMinWinChance && owner !== s.player) continue;
-      raids.push({ target, from, score: (owner === s.player ? 10 + (risen(w.band) ? 5 : 0) : 0) + (g ? p * 2 : 4) + t.income / 1500 + (t.capital ? -0.5 : 0) + rand(s) * 0.5 });
+      raids.push({ target, from, score: (owner === s.player ? 10 : 0) + (g ? p * 2 : 4) + t.income / 1500 + (t.capital ? -0.5 : 0) + rand(s) * 0.5 });
     }
   }
   const best = raids.sort((a, b) => b.score - a.score)[0];
@@ -224,9 +215,7 @@ export function planNeutral(s: GameState): (Plan & { from: string }) | null {
 export function autoBattle(s: GameState, f: FactionId, target: string, party: WarriorState[]): boolean {
   const defender = s.owner[target], g = guardOf(s, target), won = chance(s, winChance(fillParty(s, f, party), defenseParty(s, target)));
   if (won) {
-    const named = !!g && isNamed(g.defId);
     conquer(s, target, f);
-    if (named && f !== 'neutral' && defender !== 'neutral') creditDuel(s, f);
     if (defender === 'neutral' && g) scatter(s, g, target);
     garrison(s, f, target, party.map((w) => w.id));
   } else log(s, `${FACTIONS[defender].name}が${TERRITORIES[target].name}を守り抜いた`, defender);
@@ -245,10 +234,10 @@ export function tidyRaiders(s: GameState) {
 }
 
 /** The morning report of the player: what was lost first, then what was gained, never more than fits on two lines. */
-function dawn(s: GameState, { built, calmed, risen }: Tidings): AiReport {
+function dawn(s: GameState, { built, yielded }: Tidings): AiReport {
   const place = (l: string[], one: string, many: string) => (l.length ? [l.length > 1 ? `${l.length}か所${many}` : `${TERRITORIES[l[0]].name}${one}`] : []);
-  const bad = [...place(risen, 'で一揆が起きた', 'で一揆が起きた'), ...(s.unpaid.length ? [`俸禄が足りず、${s.unpaid.length}人が出陣を拒んだ`] : [])];
-  const good = [...place(calmed, 'が平穏になった', 'が平穏になった'), ...place(built, `の開発が${s.built[built[0]]}段に`, 'で開発が進んだ')];
+  const bad = [...(s.unpaid.length ? [`俸禄が足りず、${s.unpaid.length}人が出陣を拒んだ`] : [])];
+  const good = [...place(yielded, 'が戦わずに降った', 'が戦わずに降った'), ...place(built, `の開発が${s.built[built[0]]}段に`, 'で開発が進んだ')];
   return { faction: null, text: [`第${s.turn}ターン`, ...[...bad, ...good].slice(0, 2)].join('　'), territory: null, conquered: false, ...(bad.length || good.length ? { news: bad.length ? 'bad' : 'good' } : {}) };
 }
 /** Runs one faction's turn step by step: first the land that is free for the taking, then at most one attack. Call repeatedly while phase === 'ai'. */
@@ -263,13 +252,6 @@ export function stepAi(s: GameState): AiReport | null {
     staff(s, f);
     const took: string[] = [];
     for (let v = vacantFor(s, f); v.length; v = vacantFor(s, f)) for (const t of v) { conquer(s, t, f); took.push(t); }
-    const known = s.news.length, stepped = quest(s, f, fieldParty(s, f));
-    if (stepped || s.news.length > known) {
-      const a = ambitionOf(s, f)!, lord = WARRIORS[lordOf(f)].name, prize = stepped && (a.places.some((x) => x.id === stepped) || !a.def.places), text = a.done && s.news.length > known ? `${lord}の野望「${a.def.name}」が成った！` : prize ? `${lord}が${TERRITORIES[stepped!].name}を落とした　野望 ${a.have}/${a.want}` : `${who}が${TERRITORIES[stepped!].name}を攻め落とした`;
-      staff(s, f);
-      s.settled = f; s.queue.unshift(f);
-      return { faction: f, text, territory: stepped ?? null, conquered: true };
-    }
     if (took.length) {
       staff(s, f);
       s.settled = f; s.queue.unshift(f); s.idle[f] = 0;

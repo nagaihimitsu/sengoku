@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { CONFIRMED, PROVISIONAL as P } from '../../data/config';
 import { RANKS } from '../../data/finale';
 import { foeOf } from '../../data/foes';
-import { TERRITORIES } from '../../data/territories';
+import { TERRITORIES, TERRITORY_IDS } from '../../data/territories';
 import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
 import type { GameState } from '../../engine/types';
@@ -19,6 +19,23 @@ import { HpBar, Sprite, WarriorRow } from '../warriors';
 const KANJI = ['一', '二', '三'];
 export function Finale({ g, onAside }: { g: GameState; onAside: () => void }) {
   return g.finale!.teams ? <March g={g} /> : <Muster g={g} onAside={onAside} />;
+}
+/** The last rival is gone: whether the lord of the heavens is called now, or the rest of the country is united first. Asked once, and again whenever the player calls. */
+export function Summons({ g, onClose }: { g: GameState; onClose: () => void }) {
+  const first = g.phase === 'bossSelect', left = TERRITORY_IDS.length - G.territoriesOf(g, g.player).length, fit = G.heavenFit(g).length, need = CONFIRMED.partySize * RANKS.length, stars = G.burning(g);
+  const go = () => { sfx('drum'); G.openFinale(g); commit(); onClose(); };
+  const later = <Btn icon="land" onClick={() => { if (first) G.uniteFirst(g); commit(); onClose(); }}>{first ? '残る地を平らげる' : 'まだ挑まない'}</Btn>;
+  return (
+    <Modal title={first ? '三国、ここに滅ぶ' : '天魔に挑む'} wide kind="news summons" onClose={first ? undefined : onClose} foot={<>{(left > 0 || !first) && later}<Btn kind="danger" icon="swords" snd="drum" onClick={go}>天魔に挑む</Btn></>}>
+      <p class="story">{first ? '争う国は、もうない。だが空の高みで、何かがこちらを見下ろしている。' : '空の高みに、天魔アマツカミがいる。'}</p>
+      <ul class="signs">
+        <li class={fit < need ? '' : 'calm'}>天魔とは、{CONFIRMED.partySize}人ずつ三つの陣で戦う。Lv{P.finaleLevel}以上でHPが{Math.round(P.finaleHp * 10)}割以上の者は、今<b class={fit < need ? 'bad' : 'good'}>{fit}/{need}人</b></li>
+        <li class={stars.length ? '' : 'calm'}>{stars.length ? <>燃えている凶星が<b class="bad">{stars.length}つ</b>ある（{stars.map((x) => TERRITORIES[x.site].name).join('、')}）。その数だけ、天魔は強くなる</> : '凶星は一つも燃えていない。天魔は最も弱い姿で降りてくる'}</li>
+        <li class="calm">{left ? <>まだ<b>{left}か所</b>が、誰にも従っていない。急ぐ理由はない。すべて平らげて、天下統一を果たしてから挑んでもよい</> : `${TERRITORY_IDS.length}の地のすべてが、一つになっている`}</li>
+      </ul>
+      <p class="note">挑むと、もう地図の戦には戻れない。</p>
+    </Modal>
+  );
 }
 /** The three battles from first to last: who waits there, and how it went. */
 function Road({ g }: { g: GameState }) {
@@ -46,7 +63,7 @@ function Muster({ g, onAside }: { g: GameState; onAside: () => void }) {
   return (<>
     <Modal title="総力戦" wide kind="muster finale" sub={<button type="button" class="btn sm aside" onClick={() => { sfx('close'); onAside(); }}><Icon n="land" />地図を見る</button>}
       foot={<><Btn icon="rest" onClick={() => setRest(true)}>1ターン休む</Btn><Btn kind="danger" icon="swords" snd="drum" disabled={!of(2).length} onClick={go}>{of(2).length ? 'この陣立てで挑む' : '三の陣に人がいない'}</Btn></>}>
-      <p class="story">{f.tries ? `天魔はなお天にある。${f.beaten.some(Boolean) ? '破った陣は、破れたまま。' : ''}闇はもう${f.swallowed.length}か所を呑んだ。` : '諸国を平らげたその時、天が裂け、異形の神が降りてきた。三つの陣を続けて戦う。同じ者は、一つの陣にしか出られない。'}</p>
+      <p class="story">{f.tries ? `天魔はなお天にある。${f.beaten.some(Boolean) ? '破った陣は、破れたまま。' : ''}闇はもう${f.swallowed.length}か所を呑んだ。` : '天が裂け、異形の神が降りてきた。三つの陣を続けて戦う。同じ者は、一つの陣にしか出られない。'}</p>
       <Road g={g} />
       <p class="note">一と二の陣で敗れると、その将が三の陣の後ろに控える。三の陣で敗れるか、1ターン休むと、天の闇が国の端から領地を呑んでいく。次は{G.nextNight(g)}か所。本拠まで呑まれたら終わり。この総力戦では、力尽きても討死しない。</p>
       <div class="ranks">

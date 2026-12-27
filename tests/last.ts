@@ -16,7 +16,7 @@ const files = process.env.FILES!.split(',');
 if (process.env.GATHER) {
   const out: string[] = [];
   for (let k = 0; k < Number(process.env.N ?? 10); k++) {
-    try { botGame(G.newGame(process.env.F as MajorId, 9000 + k * 77), 40, (g) => { if (g.phase === 'bossSelect') { out.push(G.serialize(g)); throw 'there'; } }, { supports: 1.5 }); } catch (e) { if (e !== 'there') throw e; }
+    try { botGame(G.newGame(process.env.F as MajorId, 9000 + k * 77), 40, (g) => { if (g.phase === 'bossSelect') { out.push(G.serialize(g)); throw 'there'; } }); } catch (e) { if (e !== 'there') throw e; }
   }
   writeFileSync(files[0], JSON.stringify(out)); console.log(files[0], out.length);
 } else {
@@ -25,7 +25,7 @@ if (process.env.GATHER) {
     const s = G.deserialize(raw)!, ranks: (typeof all)[number]['ranks'] = [];
     s.rng = (s.rng + (i + 1) * 7919 + Number(process.env.K ?? 0) * 104729) | 0;
     if (stars) s.stars = ['koto', 'taki', 'rai'].slice(0, Number(stars)).map((site) => ({ site, turn: 1 }));
-    const st = botGame(s, s.turn + 30, () => {}, { supports: 1.5, fought: (g) => { const b = g.battle!, us = b.units.filter((u) => u.side === 'ally'); ranks.push({ at: g.finale!.at, won: b.phase === 'won', turns: b.turn, hp: us.reduce((n, u) => n + (u.state === 'up' ? u.hp / u.maxHp : 0), 0) / us.length, tried: g.finale!.tries }); } });
+    const st = botGame(s, s.turn + 30, () => {}, { fought: (g) => { const b = g.battle!, us = b.units.filter((u) => u.side === 'ally'); ranks.push({ at: g.finale!.at, won: b.phase === 'won', turns: b.turn, hp: us.reduce((n, u) => n + (u.state === 'up' ? u.hp / u.maxHp : 0), 0) / us.length, tried: g.finale!.tries }); } });
     all.push({ won: s.phase === 'victory', ranks, tries: st.bossTries, rests: st.rests, gone: s.finale?.swallowed.length ?? 0 });
   }
   const pct = (l: unknown[], of: unknown[]) => (of.length ? `${Math.round((100 * l.length) / of.length)}%` : '-'), avg = (l: number[]) => (l.reduce((a, b) => a + b, 0) / Math.max(1, l.length)).toFixed(1);

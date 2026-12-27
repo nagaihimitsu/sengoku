@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { deserialize, newGame, serialize } from '../engine/strategy';
 import type { BattleEvent, GameState, MajorId } from '../engine/types';
+import { beginGuide } from './guide-state';
 
 type Slot = 'auto' | 'manual';
 const key = (s: Slot) => `sengoku.save.${s}`;
@@ -37,7 +38,10 @@ export function load(slot: Slot): boolean {
 }
 /** Goes on with a campaign that was brought in from outside; it takes the place of the running one. */
 export function adopt(g: GameState) { store.game = g; store.opening = []; commit(); }
-export function start(f: MajorId) { store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
+export function start(f: MajorId) { beginGuide(!!peek('auto') || !!peek('manual')); store.game = newGame(f, Math.floor(Math.random() * 2 ** 31)); commit(); }
+/** Asks the map to bring a place into view and open it. Nobody listens while the map is not on the screen. */
+export const LOOK = 'sengoku:look';
+export const lookAt = (t: string) => dispatchEvent(new CustomEvent(LOOK, { detail: t }));
 export function toTitle() { store.game = null; recruiting.open = false; redraw(); }
 /** Stores the opening events of a battle so the battle screen can animate them. */
 export function beginBattle(ev: BattleEvent[] | null): boolean { if (!ev) return false; store.opening = ev; commit(); return true; }

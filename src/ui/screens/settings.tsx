@@ -3,6 +3,7 @@ import type { GameState } from '../../engine/types';
 import { Btn, Head, Icon, Modal } from '../kit';
 import { pieceName, retune } from '../bgm';
 import type { IconName } from '../icons';
+import { guide, GUIDED_TURNS, setGuide } from '../guide-state';
 import { calm, canVibrate, change, settings } from '../settings';
 import { sfx } from '../sfx';
 import { load, peek, save, toTitle } from '../store';
@@ -42,7 +43,9 @@ export function Settings({ g, page, onClose, onArchive, onHelp, onCodex, say }: 
         <Switch icon="buzz" label="振動" note={canVibrate ? '打撃や昇格を手に伝える' : 'この端末のブラウザでは使えない'} on={canVibrate && settings.haptics} disabled={!canVibrate} set={(haptics) => set({ haptics })} />
         <Switch icon="motion" label="動きを控えめに" note={system ? '端末の設定に従い、控えめにしている' : '画面の揺れや飛ぶ札を省き、待ち時間も短くする'} on={calm()} disabled={system} set={(v) => set({ calm: v })} />
       </div>
-      {g && <><Head icon="book">手引き</Head><div class="menu"><Btn icon="help" onClick={onHelp!}>遊び方</Btn><Btn icon="book" onClick={onCodex!}>図鑑</Btn><Btn kind="danger" icon="exit" onClick={toTitle}>題字に戻る</Btn></div></>}
+      <Head icon="book">手引き</Head>
+      <div class="switches"><Switch icon="bubble" label="最初の手引き" note={g && g.turn > GUIDED_TURNS ? `次に始める旅路の、最初の${GUIDED_TURNS}ターンを案内する` : `最初の${GUIDED_TURNS}ターンを、吹き出しで案内する`} on={guide.on} set={(on) => { setGuide(on); redraw((n) => n + 1); }} /></div>
+      {g && <div class="menu"><Btn icon="help" onClick={onHelp!}>遊び方</Btn><Btn icon="book" onClick={onCodex!}>図鑑</Btn><Btn kind="danger" icon="exit" onClick={toTitle}>題字に戻る</Btn></div>}
       <p class="credits">図記号：game-icons.net（Lorc、Delapouite ほか、CC BY 3.0）　書体：しっぽり明朝、Yuji Boku（SIL OFL 1.1）</p>
     </Modal>
   );

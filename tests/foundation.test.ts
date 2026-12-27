@@ -24,26 +24,29 @@ describe('giving up without a fight', () => {
     for (const f of MAJORS) { const s = G.newGame(f, 3); for (const w of G.reserves(s, f)) w.level = 10; expect(G.targetsOf(s, f).filter((t) => G.yields(s, t)), f).toEqual([]); }
     const s = game(), t = nextDoor(s); raise(s, 10, P.yieldLand - 1); expect([G.territoriesOf(s, 'blue').length, G.yields(s, t)]).toEqual([P.yieldLand - 1, false]); raise(s, 10); expect(G.yields(s, t)).toBe(true);
   });
-  it('is offered once the best three who are free are far stronger than the group, and not before', () => {
+  it('happens once the best three who are free are far stronger than the group, and not before', () => {
     const s = game(), t = nextDoor(s); expect(t).toBeTruthy(); raise(s, 1);
     for (const w of G.reserves(s, 'blue')) w.hp = 1;
-    expect(G.oddsAt(s, t)).toBeLessThan(P.yieldOdds); expect(G.yields(s, t)).toBe(false); expect(G.acceptYield(s, t)).toBe(false); expect(s.owner[t]).toBe('neutral');
-    raise(s, 10); expect(G.oddsAt(s, t)).toBeGreaterThan(P.yieldOdds); expect(G.yields(s, t)).toBe(true);
+    expect(G.oddsAt(s, t)).toBeLessThan(P.yieldOdds); expect(G.dueToYield(s)).toEqual([]); expect(G.takeYields(s)).toEqual([]); expect(s.owner[t]).toBe('neutral');
+    raise(s, 10); expect(G.oddsAt(s, t)).toBeGreaterThan(P.yieldOdds); expect(G.dueToYield(s).length).toBe(1);
     const before = G.oddsAt(s, t); G.assign(s, G.sortiePool(s)[0].id, 'aomine', 'admin'); expect(G.oddsAt(s, t)).toBeLessThan(before); // it counts who could march, not who sits in a castle
   });
-  it('costs one action and brings the land, no experience and no spoils; the group is gone', () => {
-    const s = game(), t = nextDoor(s), guard = G.guardOf(s, t)!; raise(s, 10);
-    const exp = G.roster(s, 'blue').map((w) => [w.level, w.exp, w.hp]), { items, deck, money, actions } = structuredClone(s);
-    expect(G.acceptYield(s, t)).toBe(true);
-    expect([s.owner[t], s.actions, s.phase, s.result, s.battle]).toEqual(['blue', actions - 1, 'player', null, null]);
+  it('comes by itself when the next turn begins: the land and nothing else, and no action spent', () => {
+    const s = game(); raise(s, 10); const [t] = G.dueToYield(s), guard = G.guardOf(s, t)!; expect(t).toBeTruthy();
+    const { items, deck } = structuredClone(s), exp = G.roster(s, 'blue').map((w) => [w.id, w.level, w.exp]);
+    s.phase = 'ai'; s.queue = []; G.stepAi(s);
+    expect([s.owner[t], s.phase, s.actions, s.result, s.battle]).toEqual(['blue', 'player', G.maxActions(s), null, null]);
     expect(s.warriors[guard.id]).toBeUndefined(); expect(G.guardOf(s, t)).toBeNull();
-    expect([G.roster(s, 'blue').map((w) => [w.level, w.exp, w.hp]), s.items, s.deck, s.money, s.cardGained]).toEqual([exp, items, deck, money, false]);
+    expect([G.roster(s, 'blue').map((w) => [w.id, w.level, w.exp]), s.items, s.deck, s.cardGained]).toEqual([exp, items, deck, false]);
     expect(s.log.some((l) => l.important && l.text.includes('戦わずに降った'))).toBe(true);
     expect(G.deserialize(G.serialize(s))).toEqual(s);
   });
-  it('needs an action, and a road to the place', () => {
-    const s = game(), t = nextDoor(s); raise(s, 10); s.actions = 0; expect(G.yields(s, t)).toBe(true); expect(G.acceptYield(s, t)).toBe(false);
-    s.actions = 2; const far = TERRITORY_IDS.find((x) => G.mayYield(s, x) && !G.targetsOf(s, 'blue').includes(x))!; expect(G.yields(s, far)).toBe(false); expect(G.acceptYield(s, far)).toBe(false); expect(s.actions).toBe(2);
+  it('one group for every so many places the nation holds, the weakest first, and only next door', () => {
+    for (const n of [1, 2, 3]) {
+      const s = game(); raise(s, 10, P.yieldLand * n); const due = G.dueToYield(s), able = G.targetsOf(s, 'blue').filter((t) => G.yields(s, t)); expect(due.length).toBe(Math.min(n, able.length)); expect(due.length).toBeGreaterThan(0);
+      for (const t of able) if (!due.includes(t)) expect(G.oddsAt(s, t)).toBeLessThanOrEqual(Math.min(...due.map((x) => G.oddsAt(s, x))));
+      const lands = G.territoriesOf(s, 'blue').length; expect(G.takeYields(s)).toEqual(due); expect(G.territoriesOf(s, 'blue').length).toBe(lands + due.length);
+    }
   });
   it('is never thought of by castles, landmarks, other nations or named warriors; they can all still be attacked, and so can the group', () => {
     const s = game(); raise(s, 12);

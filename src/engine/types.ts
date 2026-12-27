@@ -184,7 +184,7 @@ export interface SpriteSpec {
 }
 export interface WarriorDef {
   id: string; name: string; title: string; faction: FactionId; /** gold per turn */ salary: number; /** what a human of this standing would be paid: how much they count for in a battle nobody plays, and the price of a hire */ worth: number;
-  /** Maximum HP at level 1. income: percent of a territory's income while they govern it (as its defender they earn nothing). */ hp: number; income: number; governance: number;
+  /** Maximum HP at level 1. income: percent of a territory's income while they govern it (as its defender they earn nothing). */ hp: number; income: number;
   technique: Technique; leaderSkill: LeaderSkill;
   capturable: boolean; startLevel: number; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
@@ -358,8 +358,11 @@ export interface Unit {
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
+  /** How they fell or were captured. */ end?: Fate;
   /** Which later form it has taken; 0 = none. */ phase?: number; /** how many it knows, where that is not for the stage of the campaign to say */ forms?: number;
 }
+/** What struck somebody down: a word for it, the card if it was one, and who did it. */
+export interface Fate { how: string; card?: string; /** index in the battle, and who stood there */ by?: number; whose?: string }
 export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** price for the rest of the battle */ price?: number; /** made dearer for this turn */ tax?: number }
 /** A card waits for the player to pick cards. `rest` still has to happen afterwards. */
 export interface Choice {
@@ -424,6 +427,18 @@ export interface WarriorState {
   band?: string;
   /** Marked by the player: always at the head of every list. */ star?: boolean;
 }
+/** What one of the player's people has done: battles won, enemies struck down, turns of administration. */
+export interface Deed { wins: number; felled: number; govern: number }
+/** One event worth telling at the end (engine/annals.ts). People are given as defId, places as territory id. Turn 0: nobody remembers when. */
+export type Annal = { turn: number } & (
+  | { k: 'seat'; of: MajorId; at: string; by?: string[]; lord?: string; end?: Fate }
+  | { k: 'ruin'; of: MajorId; by: FactionId }
+  | { k: 'fell'; who: string; at: string | null; by?: string; deep?: boolean }
+  | { k: 'join' | 'lost'; who: string; at: string | null }
+  | { k: 'star' | 'out' | 'deep'; at: string }
+  | { k: 'unite' }
+  | { k: 'rank'; n: number; won: boolean; by: string[]; end?: Fate }
+  | { k: 'dark'; places: string[] });
 export type Phase =
   | 'player' | 'event' | 'dungeon' | 'shop' | 'ai' | 'defenseSelect' | 'battle' | 'result' | 'bossSelect' | 'victory' | 'gameover';
 export interface BattleResult {
@@ -439,7 +454,7 @@ export interface BattleResult {
   curses: string[];
   /** People who can be hired now and could not before this land was taken. */ hands: string[];
   /** Relics offered: one is a gift, several are a choice. */
-  relics: string[]; /** how many of them may be taken, where they are a choice; one if left out */ picks?: number; gold: number; /** consumable items found */ items: string[];
+  relics: string[]; gold: number; /** consumable items found */ items: string[];
   /** A star of ill omen was put out with this. */ star?: boolean;
   /** The last battle: HP the leader on the other side came out with. */ left?: number;
 }
@@ -451,12 +466,10 @@ export interface SiteVisit {
 }
 export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
 export interface ShopState { cards: ShopItem[]; /** colourless cards */ free: ShopItem[]; relics: ShopItem[]; /** consumables */ items: ShopItem[]; removed: boolean; next: Phase }
-/** from: the nation the place was taken from. done: how far it has been calmed. idle: turns nobody has been posted there. */
-export interface Unrest { from: MajorId; done: number; idle: number }
 /** A star of ill omen: where and when it fell, and when the player put it out (engine/stars.ts). */
 export interface Star { site: string; turn: number; out?: number }
 /** What the player still has to be told about the world. */
-export type News = { kind: 'ambition'; of: MajorId } | { kind: 'star'; of: string };
+export type News = { kind: 'star'; of: string } | { kind: 'unite' };
 /** The last battle (engine/finale.ts). It is saved between its three battles like everything else. */
 export interface Finale {
   /** Who fights which battle; null while the player is still setting up. */ teams: [string[], string[], string[]] | null;
@@ -469,11 +482,10 @@ export interface LogEntry { turn: number; text: string; faction?: FactionId; imp
 export interface GameState {
   version: number; rng: number; turn: number; phase: Phase; player: MajorId; money: number;
   owner: Record<string, FactionId>;
-  /** Places whose people are not at peace: only land taken from a rival nation, until somebody has governed it (engine/unrest.ts). */ unrest: Record<string, Unrest>; /** risings so far */ revolts: number;
-  /** The most land each nation ever had, and those whose rice the player has bought up (engine/supports.ts). */ peak: Partial<Record<MajorId, number>>; rice: MajorId[];
-  /** What the rival lords have done for their ambitions, and the turn they came true (engine/ambition.ts). */ ambitions: Partial<Record<MajorId, { duels: number; done?: number }>>;
-  stars: Star[]; news: News[]; /** from the fall of the last rival on */ finale: Finale | null;
+  stars: Star[]; news: News[]; /** from the fall of the last rival on */ finale: Finale | null; /** the last rival has fallen, and the player unites the rest of the country before calling the lord of the heavens (engine/finale.ts) */ uniting: boolean;
   eliminated: FactionId[]; warriors: Record<string, WarriorState>; nextId: number;
+  /** The same number for the whole campaign, to tell its scroll from others. */ born: number;
+  /** by defId */ deeds: Record<string, Deed>; annals: Annal[];
   deck: string[]; cardGained: boolean; /** what can still be done on the map this turn; see maxActions */ actions: number; conqueredCapitals: string[];
   /** How far the player has built up a territory; whoever takes it from them destroys one step. */ built: Record<string, number>;
   /** Turns that administrators have worked there towards the next step. They stay when the administrator goes. */ works: Record<string, number>;

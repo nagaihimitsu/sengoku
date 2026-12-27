@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORTIFIED, STAGES } from '../src/data/campaign';
+import { FORTIFIED, LORDS, STAGES } from '../src/data/campaign';
 import { CONFIRMED, PROVISIONAL as P } from '../src/data/config';
 import { FACTIONS, MAJORS } from '../src/data/factions';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
@@ -186,10 +186,11 @@ describe('administrators when their place falls', () => {
 
 describe('places of the rivals', () => {
   const at = (stage: number, player: 'blue' | 'red' = 'blue') => { const s = G.newGame(player, 11); s.progress = STAGES[stage - 1].from; return s; };
-  it('castles, seats and landmarks always have a defensive bonus, whoever holds them, and it grows with every stage', () => {
+  it('castles and landmarks always have a defensive bonus, whoever holds them, and it grows with every stage; that of a seat grows with the seats taken instead', () => {
     for (const t of TERRITORY_IDS.filter((x) => TERRITORIES[x].kind !== 'circle')) {
       const f = STAGES.map((st) => { const s = at(st.id, t === SEAT ? 'red' : 'blue'); return G.fortOf(s, t); });
-      expect(f[0], t).toBeGreaterThan(0); f.slice(1).forEach((n, i) => expect(n, t).toBeGreaterThan(f[i]));
+      expect(f[0], t).toBeGreaterThan(0); if (G.seatOf(at(1, t === SEAT ? 'red' : 'blue'), t)) { expect(f, t).toEqual(STAGES.map(() => LORDS[0].fort)); continue; }
+      f.slice(1).forEach((n, i) => expect(n, t).toBeGreaterThan(f[i]));
     }
   });
   it('ordinary ones start without and gain one here and there as the war goes on; none is as strong as a castle or landmark', () => {

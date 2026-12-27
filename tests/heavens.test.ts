@@ -1,6 +1,5 @@
-/** What the rival lords are after, the stars of ill omen, the three battles at the end, and the saves from before all that. */
+/** The stars of ill omen, when the player calls the lord of the heavens, the three battles at the end, and the saves from before all that. */
 import { describe, expect, it } from 'vitest';
-import { AMBITIONS } from '../src/data/ambitions';
 import { PROVISIONAL as P } from '../src/data/config';
 import { DUNGEON_SITES } from '../src/data/dungeons';
 import { ENCOUNTER } from '../src/data/encounters';
@@ -9,7 +8,7 @@ import { RANKS } from '../src/data/finale';
 import { foeOf } from '../src/data/foes';
 import { stepsFrom, TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
-import { autoBattle, planMajor, planNeutral } from '../src/engine/ai';
+import { planMajor, planNeutral } from '../src/engine/ai';
 import { attemptCapture, canCapture, endTurn } from '../src/engine/battle';
 import { doorOpen, enterDungeon, dungeonPool, entryCost, entryRefusal } from '../src/engine/dungeon';
 import { siteStatus } from '../src/engine/sites';
@@ -21,45 +20,6 @@ const game = (f: MajorId = 'blue', seed = 5) => { const s = G.newGame(f, seed); 
 const give = (s: GameState, t: string, f: MajorId) => { const g = G.guardOf(s, t); G.conquer(s, t, f); if (g && g.faction !== f) g.territory = null; };
 const settle = (s: GameState, won: boolean) => { for (const u of s.battle!.units) if ((u.side === 'enemy') === won) { u.hp = 0; u.state = 'down'; } s.battle!.phase = won ? 'won' : 'lost'; G.finishBattle(s); };
 const last = (f: MajorId = 'blue', seed = 5) => { const s = game(f, seed); for (const x of MAJORS) if (x !== f) give(s, FACTIONS[x].capital!, f); G.openFinale(s); return s; };
-
-describe('what the lords are after', () => {
-  it('each lord wants something of their own, in places that can be reached and belong to nobody at first', () => {
-    const all = MAJORS.flatMap((f) => AMBITIONS[f].places ?? []); expect(new Set(all).size).toBe(all.length);
-    for (const f of MAJORS) { const a = AMBITIONS[f]; expect([a.name, a.aim, a.done].every(Boolean)).toBe(true); for (const t of a.places ?? []) expect([TERRITORIES[t].kind === 'circle', !!TERRITORIES[t].capital, game().owner[t]]).toEqual([false, false, 'neutral']); if (a.places) expect(a.places.length).toBeGreaterThan(a.want); }
-  });
-  it('comes true when enough of the places are held at once, and stays true', () => {
-    const s = game(), [a, b, c] = AMBITIONS.yellow.places!;
-    give(s, a, 'yellow'); give(s, b, 'yellow'); expect(G.ambitionOf(s, 'yellow')).toMatchObject({ have: 2, want: 3, done: false }); expect(s.news).toEqual([]);
-    give(s, a, 'blue'); give(s, c, 'yellow'); expect(G.ambitionOf(s, 'yellow')).toMatchObject({ have: 2, done: false }); // the player holds one of them
-    give(s, a, 'yellow'); expect(G.fulfilled(s, 'yellow')).toBe(true); expect(s.news).toEqual([{ kind: 'ambition', of: 'yellow' }]);
-    give(s, a, 'blue'); expect(G.ambitionOf(s, 'yellow')).toMatchObject({ have: 3, done: true }); G.seeNews(s); expect(s.news).toEqual([]);
-    expect(G.ambitionOf(s, 'blue')).toBeNull(); // the player has none
-  });
-  it('the red lord counts places of other nations that a named warrior held', () => {
-    const s = game(), t = TERRITORIES.kinrei.adjacent.find((x) => s.owner[x] === 'yellow')!, party = () => G.roster(s, 'red').sort(G.byStrength).slice(0, 3), named = G.roster(s, 'yellow').find((w) => G.isNamed(w.defId) && w.territory !== 'kinrei')!;
-    for (const w of Object.values(s.warriors)) if (w.territory === t) w.territory = null;
-    named.territory = t; named.hp = 1;
-    for (let i = 0; i < 40 && s.owner[t] === 'yellow'; i++) autoBattle(s, 'red', t, party());
-    expect([s.owner[t], G.ambitionOf(s, 'red')!.have]).toEqual(['red', 1]);
-    const free = TERRITORY_IDS.find((x) => s.owner[x] === 'neutral' && G.guardOf(s, x))!; for (let i = 0; i < 40 && s.owner[free] === 'neutral'; i++) autoBattle(s, 'red', free, party());
-    expect(G.ambitionOf(s, 'red')!.have).toBe(1); // the wild ones do not count
-  });
-  it('a lord who has it is harder to beat, and leaves two treasures instead of one', () => {
-    const seat = FACTIONS.red.capital!, s = game(), before = G.defenseParty(s, seat)[0], sieges = G.emboldened(s);
-    s.ambitions.red = { duels: 3, done: 4 }; const after = G.defenseParty(s, seat)[0];
-    expect(after.bulk! / before.bulk!).toBeCloseTo(P.ambitionBulk); expect(after.forms! - before.forms!).toBe(P.ambitionForms); expect([sieges, G.emboldened(s)]).toEqual([0, P.ambitionSieges]);
-    give(s, TERRITORIES[seat].adjacent[0], 'blue'); G.startAttack(s, seat, G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); settle(s, true);
-    expect([s.result!.picks, s.result!.relics.length]).toEqual([2, P.treasureChoices + 1]);
-    const [a, b, c] = s.result!.relics; G.closeResult(s, null, [a, b, c]); expect([a, b, c].map((x) => s.relics.includes(x))).toEqual([true, true, false]);
-  });
-  it('only heads for it by land of others, and never takes a step against the player on the way', () => {
-    for (let seed = 1; seed < 8; seed++) {
-      const s = game('blue', seed), mine = G.territoriesOf(s, 'blue').join(); s.turn = 5;
-      for (let i = 0; i < 6; i++) for (const f of ['red', 'yellow', 'black'] as const) { for (const t of G.strideOf(s, f)) expect(s.owner[t]).not.toBe(f); G.quest(s, f, G.roster(s, f).sort(G.byStrength).slice(0, 3)); }
-      expect(G.territoriesOf(s, 'blue').join()).toBe(mine);
-    }
-  });
-});
 
 describe('stars of ill omen', () => {
   it('fall on a castle or landmark nobody of the player holds; the first on one with a labyrinth', () => {
@@ -89,6 +49,30 @@ describe('stars of ill omen', () => {
     expect(entryRefusal(s, t)).toBeNull(); expect(enterDungeon(s, t, dungeonPool(s, t).slice(0, 3).map((x) => x.id))).toBe(true);
   });
   it('taken by anybody else it burns on', () => { const s = game(); s.progress = 6; const t = G.fallStar(s)!; give(s, t, 'red'); expect(G.burning(s).length).toBe(1); });
+});
+
+describe('when the last rival has fallen', () => {
+  /** The last seat is stormed and the spoils have been put away. */
+  const alone = () => { const s = game(); for (const x of ['red', 'yellow'] as const) give(s, FACTIONS[x].capital!, 'blue'); const seat = FACTIONS.black.capital!; s.owner[TERRITORIES[seat].adjacent[0]] = 'blue'; s.phase = 'player'; s.actions = 2; expect(G.startAttack(s, seat, G.sortiePool(s).slice(0, 3).map((w) => w.id))).toBeTruthy(); settle(s, true); G.closeResult(s, null); return s; };
+  it('the player says when the lord of the heavens comes; until then nothing is lost', () => {
+    const s = alone(); expect([s.phase, s.finale, G.mayCall(s)]).toEqual(['bossSelect', null, true]); expect(G.beginFinale(s, G.suggestTeams(s))).toBe(false); expect(G.restBeforeFinale(s)).toBe(false);
+    const t = G.deserialize(G.serialize(s))!; expect(t).toEqual(s); // it can be put down before it is decided
+    G.openFinale(t); expect([t.phase, t.finale?.nights, G.mayCall(t)]).toEqual(['bossSelect', 0, false]); expect(G.uniteFirst(t)).toBe(false); expect(G.beginFinale(t, G.suggestTeams(t))).toBe(true);
+  });
+  it('the rest of the country can be united first, on the map as always and without hurry', () => {
+    const s = alone(); expect(G.uniteFirst(s)).toBe(true); expect([s.phase, s.uniting, s.finale]).toEqual(['player', true, null]); expect(G.uniteFirst(s)).toBe(false);
+    const lands = G.territoriesOf(s, 'blue').length; for (let i = 0; i < 3; i++) { s.phase = 'ai'; s.queue = []; G.stepAi(s); expect([s.phase, s.finale]).toEqual(['player', null]); } expect(G.territoriesOf(s, 'blue').length).toBeGreaterThanOrEqual(lands);
+    const t = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x) && G.canAttack(s, x))!; s.actions = 2; s.merchant.wins = -99; expect(G.startAttack(s, t, G.sortiePool(s).slice(0, 3).map((w) => w.id))).toBeTruthy(); settle(s, true); G.closeResult(s, null);
+    expect(['player', 'event', 'shop']).toContain(s.phase); s.phase = 'player'; expect(G.deserialize(G.serialize(s))).toEqual(s); // a victory out there does not bring the question back
+    expect(G.mayCall(s)).toBe(true); G.openFinale(s); expect([s.phase, !!s.finale]).toEqual(['bossSelect', true]);
+  });
+  it('holding every single place is told once, and written into the scroll', () => {
+    const s = alone(); G.uniteFirst(s); const rest = TERRITORY_IDS.filter((t) => s.owner[t] !== 'blue'); expect(rest.length).toBeGreaterThan(3);
+    for (const t of rest.slice(1)) give(s, t, 'blue'); expect([G.united(s), s.news.some((n) => n.kind === 'unite')]).toEqual([false, false]);
+    give(s, rest[0], 'blue'); expect(G.united(s)).toBe(true); expect(s.news.filter((n) => n.kind === 'unite').length).toBe(1); expect(s.annals.filter((a) => a.k === 'unite').length).toBe(1);
+    G.seeNews(s); expect(s.news).toEqual([]);
+  });
+  it('is not asked as long as a rival stands', () => { const s = game(); expect(G.mayCall(s)).toBe(false); expect(G.uniteFirst(s)).toBe(false); for (const x of ['red', 'yellow'] as const) give(s, FACTIONS[x].capital!, 'blue'); expect(G.mayCall(s)).toBe(false); });
 });
 
 describe('the last battle', () => {
@@ -121,10 +105,8 @@ describe('the last battle', () => {
     const base = boss(0); expect(base.forms).toBe(1); for (const n of [1, 2, 3]) { const u = boss(n); expect(u.forms).toBe(1 + n); expect(u.maxHp / base.maxHp).toBeCloseTo(1 + P.starBulk * n, 2); }
     expect(foeOf('tenma').phases!.length).toBe(4);
   });
-  it('is announced before the last seat, with a count of those who are ready for it', () => {
-    const s = game(), seat = (f: MajorId) => FACTIONS[f].capital!; give(s, seat('red'), 'blue'); expect([seat('yellow'), seat('black'), 'yu'].some((t) => G.lastSeat(s, t))).toBe(false);
-    give(s, seat('yellow'), 'blue'); expect([G.lastSeat(s, seat('black')), G.lastSeat(s, 'yu'), G.lastSeat(s, seat('red'))]).toEqual([true, false, false]); expect(G.lastSeat(last(), seat('black'))).toBe(false);
-    const [a, b, c] = G.roster(s, 'blue'); for (const w of G.roster(s, 'blue')) w.level = 1; expect(G.heavenFit(s)).toEqual([]);
+  it('is only for those who are ready for it', () => {
+    const s = game(), [a, b, c] = G.roster(s, 'blue'); for (const w of G.roster(s, 'blue')) w.level = 1; expect(G.heavenFit(s)).toEqual([]);
     for (const w of [a, b, c]) { w.level = P.finaleLevel; w.hp = G.maxHpOf(w); } b.hp = 1; c.level--; expect(G.heavenFit(s)).toEqual([a]);
   });
   it('is evened out between the nations, for everybody in it, and a general who joins stays who they were', () => {
@@ -142,15 +124,15 @@ describe('the last battle', () => {
     }
     expect([s.phase, s.owner[seat]]).toEqual(['gameover', 'neutral']); expect(w.hp).toBeGreaterThan(1);
   });
-  it('under a torn sky nobody rises and no star falls', () => {
-    const s = last(); for (const t of G.restless(s)) s.unrest[t].idle = 99; const n = s.revolts; s.progress = 12; G.restBeforeFinale(s); expect([s.revolts, s.stars.length, s.news.length]).toEqual([n, 0, 0]);
+  it('under a torn sky no star falls and nobody gives up their land', () => {
+    const s = last(); s.progress = 12; for (const w of G.roster(s, 'blue')) { w.level = 10; w.hp = G.maxHpOf(w); } expect(G.restBeforeFinale(s)).toBe(true); expect([s.stars.length, s.news.length, s.log.some((l) => l.text.includes('戦わずに降った'))]).toEqual([0, 0, false]);
   });
 });
 
 describe('older saves', () => {
-  const old = (s: GameState) => { const o = JSON.parse(G.serialize(s)); o.version = 18; for (const k of ['ambitions', 'stars', 'news', 'finale']) delete o[k]; return o; };
-  it('go on without stars that fell before, and with ambitions that begin now', () => {
-    const s = game(); s.progress = 14; s.stageSeen = 3; const n = G.deserialize(JSON.stringify(old(s)))!; expect([n.version, n.ambitions, n.stars, n.news, n.finale]).toEqual([G.SAVE_VERSION, {}, [], [], null]);
+  const old = (s: GameState) => { const o = JSON.parse(G.serialize(s)); o.version = 18; for (const k of ['stars', 'news', 'finale', 'uniting']) delete o[k]; return o; };
+  it('go on without stars that fell before', () => {
+    const s = game(); s.progress = 14; s.stageSeen = 3; const n = G.deserialize(JSON.stringify(old(s)))!; expect([n.version, n.stars, n.news, n.finale]).toEqual([G.SAVE_VERSION, [], [], null]);
     n.phase = 'ai'; n.queue = []; G.stepAi(n); expect(n.stars).toEqual([]);
   });
   it('before the last battle they come to the new one', () => {

@@ -6,7 +6,7 @@ import { itemsFor } from '../src/data/items';
 import { SITE_EVENTS } from '../src/data/sites';
 import { MAJORS } from '../src/data/factions';
 import { stylesOf } from '../src/data/styles';
-import { ARRIVALS, EDGE, LEVEL_EVERY, MUSTER, STAGES } from '../src/data/campaign';
+import { ARRIVALS, EDGE, LEVEL_EVERY, LORDS, MUSTER, STAGES } from '../src/data/campaign';
 import { maxLevel } from '../src/data/growth';
 import { RANKS } from '../src/data/finale';
 import { WARRIORS } from '../src/data/warriors';
@@ -78,10 +78,10 @@ if (mode === 'decks') {
     console.log(f[0], k.padEnd(8, '　'), 'avg', Math.round(r.reduce((n, x) => n + x.hp, 0) / 5), r.map((x) => `${x.n} ${String(x.win).padStart(3)}%/${String(x.hp).padStart(3)} ${x.turns}`).join('  '));
   }
 }
-if (mode === 'lords') { // the seats of the nations at every stage, met by a party of the attacker's own people as they are around that time
+if (mode === 'lords') { // the lords at the seats of the nations, unhurt, met at every stage by a party of the attacker's own people as they are around that time
   const OWN: Record<MajorId, string[]> = { red: ['gondou', 'rasetsu', 'tsubame'], blue: ['isogai', 'shigure', 'shizuku'], yellow: ['raizan', 'kohaku', 'tsubaki'], black: ['goroza', 'hibiki', 'izayoi'] };
   for (const st of STAGES) for (const lord of MAJORS) {
-    const at = st.from + (st.id === 1 ? 4 : 5), edge = EDGE[lord], level = 1 + Math.floor(at / LEVEL_EVERY) + (edge?.level ?? 0);
+    const at = st.from + (st.id === 1 ? 4 : 5), edge = EDGE[lord], level = 1 + Math.floor(at / LEVEL_EVERY) + (edge?.level ?? 0), def = LORDS[Math.max(0, st.id - 2)]; // the first at stages 1 and 2, then one after the other
     const mine = { 1: 3, 2: 5, 3: 8, 4: 9 }[st.id];
     const out = nations.filter((f) => f !== lord).map((f) => {
       const d = st.id === 1 ? [...startingDeck(f), ...MID[f].slice(-2)] : st.id === 2 ? MID[f] : DECKS[f][Object.keys(DECKS[f])[st.id - 1]];
@@ -89,7 +89,7 @@ if (mode === 'lords') { // the seats of the nations at every stage, met by a par
       for (let i = 0; i < N; i++) {
         const rng = { rng: i * 7717 + 13 }, boss = WARRIORS[ARRIVALS[lord][0]];
         const { battle: b } = createBattle({ kind: 'offense', attacker: f, defender: lord, territory: null, terrain: 'plain', deck: d, school: SCHOOL_OF[f], purse: 5000, params: capitalParams(MAJORS.filter((x) => x !== f && x !== lord).slice(0, Math.max(0, st.id - 2))), allies: OWN[f].map((x) => seed(x, mine)),
-          enemies: [{ ...seed(boss.id, Math.min(maxLevel(boss.id), boss.startLevel + level - 1 + st.lead)), bulk: st.bulk * (edge?.bulk ?? 1) }, ...MUSTER[lord][Math.min(4, st.id + (edge?.guard ?? 0)) as 1].guard.map((x) => seed(x, level))], stage: st.id }, rng);
+          enemies: [{ ...seed(boss.id, Math.min(maxLevel(boss.id), def.level)), bulk: def.bulk * (edge?.bulk ?? 1), forms: def.forms }, ...MUSTER[lord][Math.min(4, def.guard + (edge?.guard ?? 0)) as 1].guard.map((x) => seed(x, level))], stage: st.id, land: { ally: {}, enemy: { startBlock: def.fort } } }, rng);
         botBattle(b, rng); win += +(b.phase === 'won'); turns += b.turn; hp += b.units.slice(0, 3).reduce((q, u) => q + (u.state === 'up' ? u.hp / u.maxHp : 0), 0) / 3;
       }
       return `${f} ${String(Math.round(100 * win / N)).padStart(3)}% hp${String(Math.round(100 * hp / N)).padStart(3)} t${(turns / N).toFixed(1)}`;

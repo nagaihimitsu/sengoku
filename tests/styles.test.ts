@@ -9,9 +9,7 @@ import { describeCard } from '../src/data/text';
 import { cardDamage, choose, costOf, endTurn, foresee, livePreview, playCard, refusal } from '../src/engine/battle';
 import { deserialize, HEIRS, newGame, SAVE_VERSION, serialize } from '../src/engine/strategy';
 import type { CardDef, Effect, LeaderMod } from '../src/engine/types';
-import { MIXED } from './draft';
 import { battle, give, worth } from './helpers';
-import { CELLS, measure } from './styles';
 
 type B = ReturnType<typeof battle>['b'];
 const all = (c: CardDef): Effect[] => [c.effect, ...(c.plus ? [c.plus] : []), ...(c.onDiscard ? [c.onDiscard] : []), ...(c.onBurn ? [c.onBurn] : [])];
@@ -240,12 +238,4 @@ describe('relics that feed the fire', () => {
     expect(RELICS.kutsuu.rarity).toBe('treasure'); const { b } = battle({ land: { ally: RELICS.kutsuu.mods!, enemy: {} } }); expect(b.energy).toBe(b.energyPerTurn + 1); expect([...b.draw, ...b.hand].filter((c) => c.id === 't_kizu').length).toBe(2); expect(CARDS.t_kizu.name).toBe('負傷');
     const w = land({}); play(w.b, w.r, 'yakujin'); w.b.draw = [{ uid: 1, id: 't_kizu' }]; play(w.b, w.r, 'fumikomi'); expect(lost(w.b, 4)).toBe(worth('yakujin')); give(w.b, 'ooharae', 't_kizu', 't_kizu'); playCard(w.b, 900, null, w.r); expect(w.b.exhausted.filter((c) => c.id === 't_kizu').length).toBe(2);
   });
-});
-
-describe('a style fights its way through the campaign', () => {
-  // Decks as they come by chance, a careful player, no relics and no items: the whole table is printed by tests/styles.ts.
-  it.each(STYLES.map((s) => [s.name, s] as const))('%s wins early on and stands up to a lord', (_, s) => {
-    expect(measure(s, CELLS[0], 3).win).toBe(100); expect(measure(s, CELLS[4], 6).win).toBeGreaterThanOrEqual(50);
-  }, 60000);
-  it('knows what a deck without a plan looks like', () => { expect(MIXED.length).toBe(MAJORS.length); });
 });

@@ -1,30 +1,38 @@
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
-import { FACTIONS, MAJORS } from '../data/factions';
+import { FACTIONS } from '../data/factions';
 import { RANKS } from '../data/finale';
-import { stepsFrom, TERRITORIES } from '../data/territories';
+import { stepsFrom, TERRITORIES, TERRITORY_IDS } from '../data/territories';
+import { note } from './annals';
 import { createBattle } from './battle';
 import { burning } from './stars';
-import { arts, byStrength, fillParty, hpShare, log, params, playerLost, playerMods, roster, startNextTurn, territoriesOf } from './strategy';
+import { arts, byStrength, fillParty, finalReady, hpShare, log, mustPart, params, playerLost, playerMods, roster, startNextTurn, territoriesOf } from './strategy';
 import type { BattleEvent, Finale, GameState, MajorId } from './types';
 
 /**
- * The last battle. When the last rival has fallen the lord of the heavens comes down, and nobody in the country can be spared: three battles
+ * The last battle. When the last rival has fallen the lord of the heavens is due, and the player says when: at once, or once the rest of the
+ * country is united as well, which nothing forces and nothing hurries. When the lord comes, nobody in the country can be spared: three battles
  * in a row, three warriors in each, nobody twice. Whoever wins one of the first two on the other side joins the third and stands in the second
  * line there. A battle that is won stays won. When the third is lost, or the player waits a turn for wounds to heal, the dark comes over the
  * land and swallows more of it every time, from the borders inwards; when it reaches the seat of the nation everything is over.
  */
 export const freshFinale = (): Finale => ({ teams: null, at: 0, beaten: [false, false], joined: [], tries: 0, nights: 0, swallowed: [] });
-/** Called when the last rival has fallen. */
+/** The last rival has fallen, and the lord of the heavens has not been called yet. */
+export const mayCall = (s: GameState) => !s.finale && finalReady(s) && (s.phase === 'bossSelect' || s.phase === 'player') && !mustPart(s);
+/** The player goes on uniting the country first: the map as usual, with only the independent groups left. */
+export function uniteFirst(s: GameState): boolean {
+  if (s.phase !== 'bossSelect' || !mayCall(s)) return false;
+  s.uniting = true; s.phase = 'player';
+  log(s, '天魔に挑む前に、残る地を平らげることにした', s.player);
+  return true;
+}
+/** Every single place belongs to the player. */
+export const united = (s: GameState) => TERRITORY_IDS.every((t) => s.owner[t] === s.player);
+/** The lord of the heavens comes down. There is no way back to the map from here. */
 export function openFinale(s: GameState) {
   s.phase = 'bossSelect';
   if (s.finale) return;
   s.finale = freshFinale(); s.unpaid = []; s.news = [];
   log(s, '天が裂け、天魔アマツカミが降りてきた', undefined, true);
-}
-/** Taking this place brings the lord of the heavens down at once: it is the seat of the last rival. */
-export function lastSeat(s: GameState, t: string): boolean {
-  const left = MAJORS.filter((f) => f !== s.player && !(s.eliminated.includes(f) && s.conqueredCapitals.includes(FACTIONS[f].capital!)));
-  return !s.finale && left.length === 1 && FACTIONS[left[0]].capital === t;
 }
 /** Those of the nation who are a match for the heavens: grown, and not badly hurt. */
 export const heavenFit = (s: GameState) => roster(s, s.player).filter((w) => w.level >= P.finaleLevel && hpShare(w) >= P.finaleHp);
@@ -90,8 +98,9 @@ export function doomed(s: GameState): string[] {
 export function nightfall(s: GameState) {
   const f = s.finale!, gone = doomed(s);
   f.nights++;
+  note(s, { k: 'dark', places: gone });
   for (const t of gone) {
-    s.owner[t] = 'neutral'; f.swallowed.push(t); delete s.unrest[t]; delete s.works[t];
+    s.owner[t] = 'neutral'; f.swallowed.push(t); delete s.works[t];
     for (const w of Object.values(s.warriors)) if (w.territory === t) w.territory = null;
   }
   if (gone.length) log(s, `天の闇が${gone.slice(0, 3).map((t) => TERRITORIES[t].name).join('、')}${gone.length > 3 ? `など${gone.length}か所` : ''}を呑んだ`, undefined, true);

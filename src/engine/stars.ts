@@ -1,6 +1,7 @@
 import { PROVISIONAL as P } from '../data/config';
 import { DUNGEONS } from '../data/dungeons';
 import { stepsFrom, TERRITORIES, TERRITORY_IDS } from '../data/territories';
+import { note } from './annals';
 import { scatter, spawnBand } from './ai';
 import { openDoor } from './dungeon';
 import { pick } from './rng';
@@ -24,12 +25,13 @@ function landing(s: GameState): string | null {
 export function fallStar(s: GameState): string | null {
   const t = landing(s), g = t && guardOf(s, t);
   if (!t) return null;
-  s.owner[t] = 'neutral'; delete s.unrest[t];
+  s.owner[t] = 'neutral';
   for (const w of Object.values(s.warriors)) if (w !== g && w.territory === t) w.territory = null;
   if (g) { if (g.faction === 'neutral') scatter(s, g, t); else g.territory = null; }
   spawnBand(s, `hoshi${stageOf(s).id}`, t);
   s.stars.push({ site: t, turn: s.turn });
   s.news.push({ kind: 'star', of: t });
+  note(s, { k: 'star', at: t });
   log(s, `凶星が${TERRITORIES[t].name}に落ち、天兵が居座った`, 'neutral', true);
   return t;
 }
@@ -40,6 +42,7 @@ export function putOut(s: GameState, tid: string): boolean {
   const x = starAt(s, tid);
   if (!x) return false;
   x.out = s.turn;
+  note(s, { k: 'out', at: tid });
   log(s, `${TERRITORIES[tid].name}の天兵を討ち、凶星を消した`, s.player, true);
   if (dungeonSealed(s, tid)) openDoor(s, tid);
   return true;
