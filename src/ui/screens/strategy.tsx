@@ -85,7 +85,7 @@ export function Strategy({ g }: { g: GameState }) {
         <RelicBar g={g} />
         {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} />}
         {stories.length > 0 && !sel && <button type="button" class="storypill" onClick={nextStory}><b>！</b>逸話の気配 {stories.length}</button>}
-        {sel && <TerritoryPanel g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onBuild={() => develop(sel)} onDescend={() => setDown(sel)} />}
+        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onBuild={() => develop(sel)} onDescend={() => setDown(sel)} />}
         {report?.text && !toast && <div class="report" role="status" key={report.text} style={{ '--c': report.faction ? FACTIONS[report.faction].color : '#8d7fa8' }}>{report.faction && <Crest f={report.faction} size={26} />}{report.text}</div>}
         {toast && <div class="report" role="status" style={{ '--c': FACTIONS[g.player].color }}>{toast}</div>}
         {page === 'roster' && <Roster g={g} first={who} onClose={close} />}

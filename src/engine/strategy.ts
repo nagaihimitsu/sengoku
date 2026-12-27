@@ -118,10 +118,9 @@ export const sortiePool = (s: GameState) => reserves(s, s.player);
 export const baseIncome = (s: GameState, tid: string) => TERRITORIES[tid].income + P.buildIncome * builtUp(s, tid);
 /** Whose hand its income depends on: of everybody stationed there, whoever knows best how to run it. */
 export const stewardOf = (s: GameState, tid: string): WarriorState | null => [guardOf(s, tid), ...adminsOf(s, tid)].filter((w) => !!w).sort((a, b) => WARRIORS[b.defId].income - WARRIORS[a.defId].income)[0] ?? null;
-export const territoryIncome = (s: GameState, tid: string) => {
-  const w = stewardOf(s, tid);
-  return Math.round(baseIncome(s, tid) * (w ? WARRIORS[w.defId].income / 100 : 1));
-};
+/** Per cent of it that is really earned: the gift of that one person. */
+export const incomeRate = (s: GameState, tid: string) => { const w = stewardOf(s, tid); return w ? WARRIORS[w.defId].income : 100; };
+export const territoryIncome = (s: GameState, tid: string) => Math.round(baseIncome(s, tid) * (incomeRate(s, tid) / 100));
 export function forecast(s: GameState) {
   return {
     income: Math.round(territoriesOf(s, s.player).reduce((n, t) => n + territoryIncome(s, t), 0) * (1 + perk(s, 'incomePct') / 100)),

@@ -89,11 +89,18 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
     return () => { ro.disconnect(); cancelAnimationFrame(drag.current.frame); b.removeEventListener('wheel', wheel); b.removeEventListener('touchmove', still); };
   }, []);
   useLayoutEffect(show); // drawing anew must not bring an older position back
-  useLayoutEffect(() => { // a place chosen under the panel that opens at the lower edge comes into view
+  useLayoutEffect(() => { // a place chosen under the panel that opens at the lower edge comes into view, and stays there when the panel grows
     const b = box.current!, p = selected ? b.parentElement?.querySelector<HTMLElement>('.tpanel') : null;
-    const under = p && p.offsetWidth > b.clientWidth * 0.8 ? p.offsetHeight : 0, was = hidden.current;
-    hidden.current = under;
-    if (under && selected) { const y = TERRITORIES[selected].y * view.current.k + view.current.y; if (y > b.clientHeight - under - 34 || y < 56) glideTo(selected); else move(view.current); } else if (was) { if (!calm()) setGlide(true); move(view.current); }
+    const fit = () => {
+      const under = p && p.offsetWidth > b.clientWidth * 0.8 ? p.offsetHeight : 0, was = hidden.current;
+      hidden.current = under;
+      if (under && selected) { const y = TERRITORIES[selected].y * view.current.k + view.current.y; if (y > b.clientHeight - under - 34 || y < 56) glideTo(selected); else move(view.current); } else if (was) { if (!calm()) setGlide(true); move(view.current); }
+    };
+    fit();
+    if (!p) return;
+    let h = p.offsetHeight; const ro = new ResizeObserver(() => { if (p.offsetHeight > h) fit(); h = p.offsetHeight; });
+    ro.observe(p);
+    return () => ro.disconnect();
   }, [selected]);
   useEffect(() => { let live = true; void loadImages().then((i) => { if (live && canvas.current) paint(canvas.current, i, g.owner); }).catch(() => {}); return () => { live = false; }; }, [ownerKey]);
   useEffect(() => { if (focus) glideTo(focus); }, [focus]);
