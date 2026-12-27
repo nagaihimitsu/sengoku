@@ -604,9 +604,11 @@ export function finishBattle(s: GameState): BattleResult | null {
     } else if (b.attacker === 'neutral') for (const id of s.pending?.party ?? []) { const w = s.warriors[id]; if (w && !isNamed(w.defId) && w.status !== 'dead') delete s.warriors[id]; } // beaten raiders do not come back: the space they left lies open
     if (!attackerWon) log(s, `${FACTIONS[b.defender as FactionId].name}が${TERRITORIES[b.territory].name}を守り抜いた`, b.defender as FactionId);
   }
+  /** What can still be taken: gold spent in the battle is gone already, although it is only settled further down (after the last battle not at all). */
+  const left = () => Math.max(0, s.money + (b.kind === 'boss' ? 0 : Math.min(0, b.gold)));
   // Thieves keep what they stole unless they were felled or captured in a won battle.
   const lost = all.filter((u) => u.side === 'enemy' && (u.fled || !won)).reduce((n, u) => n + u.stolen, 0);
-  if (lost) { const n = Math.min(Math.max(0, s.money), Math.round((lost * priceScale(s)) / 10) * 10); s.money -= n; res.gold -= n; }
+  if (lost) { const n = Math.min(left(), Math.round((lost * priceScale(s)) / 10) * 10); s.money -= n; res.gold -= n; }
   if (won && b.kind !== 'boss') {
     const bonus = Math.round((winGold * priceScale(s)) / 10) * 10;
     s.money += bonus; res.gold += bonus;
@@ -625,8 +627,7 @@ export function finishBattle(s: GameState): BattleResult | null {
     s.itemLuck = Math.min(1, Math.max(0, s.itemLuck + (found ? -P.itemChanceStep : P.itemChanceStep)));
   }
   if (b.kind !== 'boss') {
-    const left = Math.max(0, s.money + Math.min(0, b.gold)); // what was spent in the battle is gone already
-    const tithe = Math.min(left, Math.round((s.deck.reduce((n, id) => n + (CARDS[id].tithe ?? 0), 0) * priceScale(s)) / 10) * 10);
+    const tithe = Math.min(left(), Math.round((s.deck.reduce((n, id) => n + (CARDS[id].tithe ?? 0), 0) * priceScale(s)) / 10) * 10);
     s.money += b.gold - tithe; res.gold += b.gold - tithe;
     res.curses = [...b.afflicted];
     for (const id of b.afflicted) gainCurse(s, id);
