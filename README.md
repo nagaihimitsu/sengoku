@@ -248,7 +248,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
 | Development | Three steps of ten turns each (`buildTurns`), each +200 basic income and +4 block for the defenders. The same pace for every administrator. Losing the place costs one step; the turns counted towards the next one stay |
-| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 14 with red, 22 with black, 24 with blue and 24 with yellow, mostly between turns 10 and 25, keeping its three best undeployed |
+| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 13 with red, 23 with black, 24 with blue and 24 with yellow, mostly between turns 10 and 25, keeping its three best undeployed |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |

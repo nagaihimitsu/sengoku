@@ -126,8 +126,8 @@ describe('the arts of the three nations', () => {
     const { b, r } = battle(); give(b, 'nagareya', 'nagesute', 'kakushiba', 'sutebachi'); b.energy = 9; b.units.slice(4).forEach((x) => { x.state = 'down'; });
     playCard(b, 900, null, r); playCard(b, 901, 3, r); expect(b.choice).toMatchObject({ act: 'toss', min: 1 });
     expect([playCard(b, 903, null, r), endTurn(b, r)]).toEqual([null, null]); // nothing else until it is decided
-    pick(b, r, 'kakushiba'); expect([b.choice, lost(b, 3)]).toEqual([null, 13 + 12 + 6]);
-    playCard(b, 903, null, r); expect(lost(b, 3)).toBe(31 + worth('sutebachi'));
+    pick(b, r, 'kakushiba'); expect([b.choice, lost(b, 3)]).toEqual([null, worth('nagesute') + 12 + 6]);
+    playCard(b, 903, null, r); expect(lost(b, 3)).toBe(worth('nagesute') + 18 + worth('sutebachi'));
   });
   it('青 clones: the next card works twice; 手裏剣 are blows of their own', () => {
     const { b, r } = battle(); give(b, 'bunshin', 'tezuma', 'anki'); b.energy = 9; playCard(b, 900, null, r); playCard(b, 901, null, r);

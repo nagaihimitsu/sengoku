@@ -72,9 +72,9 @@ describe('the chains that make a style', () => {
     const n = b.units[3].status.bleed; expect(n).toBeGreaterThan(0); endTurn(b, r); expect(b.units[3].status.bleed).toBe(n);
   });
   it('後の先: ripostes double, strike without waiting, and stay with 不動心', () => {
-    const { b, r } = fresh(); play(b, r, 'fudoushin', 'suigetsu', 'kaeshigokui'); expect(b.units.slice(0, 3).map((u) => u.status.riposte)).toEqual([14, 14, 14]);
-    play(b, r, 'gonosen'); expect([3, 4, 5].map((i) => lost(b, i))).toEqual([14, 14, 14]); expect(b.units[0].status.riposte).toBe(14);
-    b.units.slice(3).forEach((u) => { u.status.stun = 1; }); endTurn(b, r); expect(b.units[1].status.riposte).toBe(14);
+    const { b, r } = fresh(); play(b, r, 'fudoushin', 'suigetsu', 'kaeshigokui'); const n = 2 * worth('suigetsu'); expect(b.units.slice(0, 3).map((u) => u.status.riposte)).toEqual([n, n, n]);
+    play(b, r, 'gonosen'); expect([3, 4, 5].map((i) => lost(b, i))).toEqual([n, n, n]); expect(b.units[0].status.riposte).toBe(n);
+    b.units.slice(3).forEach((u) => { u.status.stun = 1; }); endTurn(b, r); expect(b.units[1].status.riposte).toBe(n);
     const w = fresh(); play(w.b, w.r, 'suigetsu'); w.b.units.slice(3).forEach((u) => { u.status.stun = 1; }); endTurn(w.b, w.r); expect(w.b.units[0].status.riposte).toBe(0);
   });
   it('一刀必殺: heavy cards get cheaper, heavier and cover their own opening', () => {
