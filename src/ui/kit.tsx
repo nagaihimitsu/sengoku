@@ -43,7 +43,7 @@ export function Count({ n, sign }: { n: number; sign?: boolean }) {
 }
 /** In the header of the windows of a running campaign, but for those that ask to confirm something, and never in a battle. */
 export function RecruitButton() {
-  if (!store.game || store.game.phase === 'battle' || !recruitOpen(store.game) || recruiting.open || mustPart(store.game)) return null;
+  if (!store.game || !recruitOpen(store.game) || recruiting.open || mustPart(store.game)) return null;
   return <button type="button" class="btn sm recruitbtn" onClick={() => { sfx('open'); showRecruit(true); }}><Icon n="hire" />募兵</button>;
 }
 /**

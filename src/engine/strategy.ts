@@ -711,14 +711,14 @@ export function seeNews(s: GameState) { s.news.shift(); }
 // ---------- recruiting ----------
 /** Who may ever answer the call: people without a nation, and the player's own countrymen. Nobody serving a rival, and no spirits. When they do is a matter of the land: see handOpen. */
 export const recruitsOf = (f: MajorId) => RECRUIT_IDS.filter((id) => !WARRIORS[id].home || WARRIORS[id].home === f);
-/** Only ordinary people, at any moment of a running campaign. One of each kind; losing them frees the place again. */
+/** Only ordinary people, at any moment of a running campaign but in the middle of a battle. One of each kind; losing them frees the place again. */
 export const recruitLevel = (s: GameState, defId: string) => Math.min(maxLevel(defId), campaignLevel(s));
 export const ownsKind = (s: GameState, defId: string) => [...roster(s, s.player), ...held(s)].some((w) => w.defId === defId);
 export function recruitPrice(s: GameState, defId: string): number {
   const d = WARRIORS[defId], worth = (P.recruitBase + P.recruitPerSalary * d.worth) * (1 + P.recruitPerLevel * (recruitLevel(s, defId) - 1)) + P.recruitPerIncome * Math.max(0, d.income - P.recruitIncomeFrom);
   return Math.round((worth * (1 + P.recruitGrowthPerCapital * s.conqueredCapitals.length) * (1 - perk(s, 'recruitPct') / 100)) / 10) * 10;
 }
-export const recruitOpen = (s: GameState) => s.phase !== 'gameover' && s.phase !== 'victory';
+export const recruitOpen = (s: GameState) => !['battle', 'gameover', 'victory'].includes(s.phase);
 /** How far the player has come with one condition. */
 export function needNow(s: GameState, n: Need): { have: number; want: number } {
   if ('places' in n) return { have: n.places.filter((t) => s.owner[t] === s.player).length, want: n.places.length };
@@ -736,16 +736,12 @@ function newHands(s: GameState, known: string[]): string[] {
   return now;
 }
 /** What stands in the way of hiring somebody, the most lasting reason first. */
-/** What can be paid with right now: gold spent in a battle that is still going on is gone already, although the books are only settled after it. */
-export const goldAtHand = (s: GameState) => s.money + (s.phase === 'battle' ? Math.min(0, s.battle?.gold ?? 0) : 0);
 export const recruitRefusal = (s: GameState, defId: string): 'owned' | 'locked' | 'full' | 'money' | null =>
-  ownsKind(s, defId) ? 'owned' : !handOpen(s, defId) ? 'locked' : openPlaces(s) < 1 ? 'full' : goldAtHand(s) < recruitPrice(s, defId) ? 'money' : null;
+  ownsKind(s, defId) ? 'owned' : !handOpen(s, defId) ? 'locked' : openPlaces(s) < 1 ? 'full' : s.money < recruitPrice(s, defId) ? 'money' : null;
 export const canRecruit = (s: GameState, defId: string) => recruitOpen(s) && recruitsOf(s.player).includes(defId) && !recruitRefusal(s, defId);
 export function recruit(s: GameState, defId: string): WarriorState | null {
   if (!canRecruit(s, defId)) return null;
-  const price = recruitPrice(s, defId);
-  s.money -= price;
-  if (s.battle) s.battle.purse = Math.max(0, s.battle.purse - price); // the same coins cannot be thrown at the enemy as well
+  s.money -= recruitPrice(s, defId);
   return enlist(s, defId);
 }
 /** Somebody without a name joins: hired, or won over in a story. If every place is taken, they wait until the player has decided. */
