@@ -4,6 +4,7 @@ import { foeOf } from '../src/data/foes';
 import { mustChoose } from '../src/data/growth';
 import { DUNGEONS, DUNGEON_SITES } from '../src/data/dungeons';
 import { ITEMS } from '../src/data/items';
+import { SITES } from '../src/data/sites';
 import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique } from '../src/engine/battle';
 import * as D from '../src/engine/dungeon';
 import * as Shop from '../src/engine/shop';
@@ -149,7 +150,7 @@ export function botSite(s: GameState): boolean {
   else if (e.stage === 'remove' || e.stage === 'swap') Sites.giveUpCard(s, weakest());
   else if (e.stage === 'offer') Sites.giveUpItem(s, 0);
   else if (e.stage === 'party' && s.dungeon) { if (!D.fightInDungeon(s)) throw new Error('labyrinth fight refused'); return true; } else if (e.stage === 'party') {
-    const g = G.guardOf(s, e.site)!;
+    const g = G.tellerOf(s, e.site)!;
     const strong = (a: { defId: string; level: number; hp: number }, b: typeof a) => G.unitPower({ warriorId: null, ...b }) - G.unitPower({ warriorId: null, ...a });
     if (!Sites.startSiteFight(s, G.roster(s, s.player).filter((w) => w.id !== g.id).sort(strong).slice(0, 2).map((w) => w.id))) throw new Error('site fight refused');
     return true;
@@ -192,9 +193,9 @@ export function botDungeon(s: GameState): boolean {
 }
 
 type ByStrength = (a: { defId: string; level: number; hp: number }, b: { defId: string; level: number; hp: number }) => number;
-/** The three to march on a place: anyone free or stationed next door, but not the guard of the capital, and nobody close to falling. */
-const marchers = (s: GameState, t: string, strong: ByStrength) => {
-  const pool = G.sortiePool(s, t).filter((w) => w.territory !== FACTIONS[s.player].capital).sort(strong), fit = pool.filter((w) => G.hpShare(w) > 0.6);
+/** The three to march: of the undeployed, nobody close to falling. */
+const marchers = (s: GameState, strong: ByStrength) => {
+  const pool = G.sortiePool(s).sort(strong), fit = pool.filter((w) => G.hpShare(w) > 0.6);
   return (fit.length >= 3 ? fit : pool).slice(0, 3);
 };
 /** Before the rivals move: only neighbours come to help, so the best stand where the front is, side by side, and the worn rest behind it. */
@@ -203,9 +204,16 @@ function station(s: GameState, strong: ByStrength) {
   const seat = FACTIONS[s.player].capital!, rank = (t: string) => (t === seat ? 2 : TERRITORIES[seat].adjacent.includes(t) ? 1 : 0); // the seat is the one place that must not fall
   const posts = G.territoriesOf(s, s.player).filter((t) => front(t) || rank(t)).sort((a, b) => rank(b) - rank(a) || foe(b) * 2 - far[b] - (foe(a) * 2 - far[a]));
   const lord = G.guardOf(s, seat), stays = !!lord && G.hpShare(lord) > 0.5; // whoever holds the seat stays there and does not march
-  const fit = G.roster(s, s.player).filter((w) => G.hpShare(w) > 0.35 && !(stays && w === lord)).sort(strong);
+  // Those of least use in a fight, the badly hurt first, govern the places whose story is still untold, and the seat.
+  const all = G.roster(s, s.player).filter((w) => !(stays && w === lord)).sort(strong), untold = G.territoriesOf(s, s.player).filter((t) => SITES[t] && (!s.sites.done.includes(t) || (s.dungeons[t] && !s.dungeons[t].found)));
+  for (const w of all) if (w.role === 'admin') G.assign(s, w.id, null);
+  const rulers = all.length > 7 ? all.splice(-Math.min(3, all.length - 6)) : [], offices = [...untold, seat, seat, seat];
+  rulers.forEach((w, i) => { if (!G.assign(s, w.id, offices[i], 'admin')) throw new Error('office refused'); });
+  // Three stay free to march on the next turn; the others defend.
+  const march = all.filter((w) => G.hpShare(w) > 0.5).slice(0, 3), fit = all.filter((w) => G.hpShare(w) > 0.35 && !march.includes(w));
+  for (const w of march) G.assign(s, w.id, null);
   if (stays) fit.unshift(lord);
-  for (const w of G.roster(s, s.player)) if (w.territory && G.hpShare(w) <= 0.35 && fit.length > posts.length) G.assign(s, w.id, null);
+  for (const w of all) if (w.territory && G.hpShare(w) <= 0.35 && fit.length > posts.length) G.assign(s, w.id, null);
   posts.slice(0, fit.length).forEach((t, i) => { if (G.guardOf(s, t)?.id !== fit[i].id) G.assign(s, fit[i].id, t); });
 }
 
@@ -226,7 +234,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       for (let free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t)); free; free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t))) if (!G.occupy(s, free)) throw new Error('occupation refused');
       const far = distances(s), edge = Math.min(0.25, 0.012 * (s.deck.length - 11 + 2 * s.relics.length)); // cards and relics count too
       const target = G.targetsOf(s, s.player)
-        .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(marchers(s, t, strong).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + edge + (TERRITORIES[t].capital ? 0.1 : 0) : 1 }))
+        .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(marchers(s, strong).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + edge + (TERRITORIES[t].capital ? 0.1 : 0) : 1 }))
         .filter((x) => x.p > 0.42 - 0.02 * Math.max(0, s.turn - marched - 2))
         .sort((x, y) => y.p - far[y.t] * 0.25 - (x.p - far[x.t] * 0.25))[0]; // march on the nearest rival capital
       const deep = DUNGEON_SITES.find((t) => !D.entryRefusal(s, t));
@@ -235,7 +243,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
         if (three.length === 3 && depthOdds(s, deep, three) > 0.5 && D.enterDungeon(s, deep, three.map((w) => w.id))) { stats.descents++; check(s); continue; }
       }
       if (G.canAct(s) && target) {
-        const party = marchers(s, target.t, strong).map((w) => w.id);
+        const party = marchers(s, strong).map((w) => w.id);
         marched = s.turn;
         if (!G.startAttack(s, target.t, party)) throw new Error('attack refused');
       } else {

@@ -1,7 +1,8 @@
 import { createBattle, type BattleSetup } from '../src/engine/battle';
 import { capitalParams } from '../src/data/config';
 import { startingDeck } from '../src/data/cards';
-import type { MajorId } from '../src/engine/types';
+import { assign, reserves } from '../src/engine/strategy';
+import type { GameState, MajorId, WarriorState } from '../src/engine/types';
 
 export const rng = { rng: 1 };
 export function battle(o: Partial<BattleSetup> = {}, taken: MajorId[] = [], traits = false) {
@@ -13,6 +14,12 @@ export function battle(o: Partial<BattleSetup> = {}, taken: MajorId[] = [], trai
   }, r);
   if (!traits) for (const x of b.units) x.mods = {}; // exact numbers; tests about traits ask for them
   return { b, r, events };
+}
+/** Somebody undeployed takes over the administration of a place of the player's. */
+export function govern(s: GameState, tid: string): WarriorState {
+  const w = reserves(s, s.player)[0];
+  if (!assign(s, w.id, tid, 'admin')) throw new Error(`nobody can govern ${tid}`);
+  return w;
 }
 /** Puts specific cards into the hand. */
 export function give(b: ReturnType<typeof battle>['b'], ...ids: string[]) { b.hand = ids.map((id, i) => ({ uid: 900 + i, id })); }

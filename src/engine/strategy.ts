@@ -1,4 +1,4 @@
-import { ARRIVALS, grownForm, MUSTER, stageAt } from '../data/campaign';
+import { ARRIVALS, FORTIFIED, FORTS, grownForm, MUSTER, stageAt } from '../data/campaign';
 import { CARDS, CURSES, FREE_POOL, poolOf, SCHOOL_OF, startingDeck } from '../data/cards';
 import { bossLevel, capitalParams, CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
 import { maxLevel, mustChoose, traitsAt } from '../data/growth';
@@ -15,11 +15,12 @@ import { modernMods, oldMaxHp } from './legacy';
 import { chance, pick, rand, shuffle } from './rng';
 import { rollMerchant } from './shop';
 import { afterSiteFight, rollNotices } from './sites';
-import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, HandCard, ItemDef, Mods, RelicDef, RelicPerk, MajorId, Stage, Terrain, WarriorState } from './types';
+import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, HandCard, ItemDef, Mods, RelicDef, RelicPerk, MajorId, Role, Stage, Terrain, WarriorState } from './types';
 
+export type { Role } from './types';
 export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
-export const SAVE_VERSION = 11; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 12; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. Saves from version 3 on are upgraded
 
 /** Named warriors a nation starts with when the player leads it. */
 const FOUNDERS = 7;
@@ -31,11 +32,11 @@ export function newGame(player: MajorId, seed: number): GameState {
     // Named warriors who serve nobody yet; those of a nation who come late join a rival in time, but are out in the world when the player leads it.
     const late = d.faction !== 'neutral' && ARRIVALS[d.faction].indexOf(id) >= FOUNDERS;
     const ronin = (d.faction === 'neutral' && !posts.has(id)) || (late && d.faction === player);
-    if (ronin) { warriors[id] = { id, defId: id, faction: 'neutral', homeFaction: d.faction, level: d.startLevel, exp: 0, hp: maxHpAt(id, d.startLevel), status: 'ronin', territory: null }; continue; }
+    if (ronin) { warriors[id] = { id, defId: id, faction: 'neutral', homeFaction: d.faction, level: d.startLevel, exp: 0, hp: maxHpAt(id, d.startLevel), status: 'ronin', territory: null, role: 'defense' }; continue; }
     const away = d.faction !== 'neutral' && d.faction !== player;
     warriors[id] = {
       id, defId: id, faction: d.faction, homeFaction: d.faction, level: d.startLevel, exp: 0, hp: maxHpAt(id, d.startLevel),
-      status: away ? 'away' : 'alive', territory: away ? null : posts.get(id) ?? null,
+      status: away ? 'away' : 'alive', territory: away ? null : posts.get(id) ?? null, role: 'defense',
     };
   }
   const s: GameState = {
@@ -57,10 +58,10 @@ export function newGame(player: MajorId, seed: number): GameState {
   return s;
 }
 
-const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'posts' | 'progress' | 'stageSeen' | 'idle' | 'sieges' | 'respite' | 'settled' | 'items' | 'itemLuck' | 'dungeons' | 'dungeon'> => ({
+const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'progress' | 'stageSeen' | 'idle' | 'sieges' | 'respite' | 'settled' | 'items' | 'itemLuck' | 'dungeons' | 'dungeon'> => ({
   dungeons: freshDungeons(), dungeon: null,
   items: [...P.startItems], itemLuck: P.itemChance,
-  promotions: [], posts: {}, progress: 0, stageSeen: 1, idle: {}, sieges: 0, respite: 0, settled: null, shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
+  promotions: [], progress: 0, stageSeen: 1, idle: {}, sieges: 0, respite: 0, settled: null, shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
 });
 
 // ---------- queries ----------
@@ -72,8 +73,13 @@ export const turnsToHeal = (w: WarriorState, s?: GameState) => Math.ceil((maxHpO
 export const roster = (s: GameState, f: FactionId) => Object.values(s.warriors).filter((w) => w.faction === f && usable(w));
 /** Named warriors exist once; everyone else is an ordinary hand or a mob. */
 export const isNamed = (defId: string) => !WARRIORS[defId].mob && !WARRIORS[defId].recruit;
-export const reserves = (s: GameState, f: FactionId) => roster(s, f).filter((w) => !w.territory);
-export const guardOf = (s: GameState, tid: string) => Object.values(s.warriors).find((w) => w.territory === tid && usable(w)) ?? null;
+/** The three states a warrior can be in. Defence and administration are never the same person, and only the undeployed march out. */
+export const deploymentOf = (w: WarriorState): Role | 'undeployed' => (w.territory ? w.role : 'undeployed');
+export const reserves = (s: GameState, f: FactionId) => roster(s, f).filter((w) => deploymentOf(w) === 'undeployed');
+/** Whoever is assigned to the defence of a place. There is one such post for each (see place), and its holder always commands there. */
+export const guardOf = (s: GameState, tid: string): WarriorState | null => Object.values(s.warriors).find((w) => w.territory === tid && w.role === 'defense' && usable(w)) ?? null;
+/** Those who govern a place. They never fight for it. Rivals have theirs as well, but nobody can find out who they are: they are only felt as fortOf. */
+export const adminsOf = (s: GameState, tid: string) => Object.values(s.warriors).filter((w) => w.territory === tid && w.role === 'admin' && usable(w));
 export const territoriesOf = (s: GameState, f: FactionId) => TERRITORY_IDS.filter((t) => s.owner[t] === f);
 export const targetsOf = (s: GameState, f: FactionId) =>
   TERRITORY_IDS.filter((t) => s.owner[t] !== f && TERRITORIES[t].adjacent.some((a) => s.owner[a] === f));
@@ -99,20 +105,22 @@ export const isVacant = (s: GameState, tid: string) => s.owner[tid] === 'neutral
 export const canOccupy = (s: GameState, tid: string) => s.phase === 'player' && isVacant(s, tid) && targetsOf(s, s.player).includes(tid);
 /** Vacant land a nation could walk into right now. */
 export const vacantFor = (s: GameState, f: FactionId) => targetsOf(s, f).filter((t) => isVacant(s, t));
-/** What a warrior is doing, in the words the player needs: free to go, nursing deep wounds, at a post, in battle, or out of reach. */
-export type Duty = 'ready' | 'hurt' | 'post' | 'field' | 'gone';
+/** What a warrior is doing, in the words the player needs: free to go, nursing deep wounds, defending or governing a place, in battle, or out of reach. */
+export type Duty = 'ready' | 'hurt' | Role | 'field' | 'gone';
 export function dutyOf(s: GameState, w: WarriorState): Duty {
   if (!usable(w)) return 'gone';
   if (s.battle?.units.some((u) => u.warriorId === w.id)) return 'field';
-  return w.territory ? 'post' : hpShare(w) < P.deepWound ? 'hurt' : 'ready';
+  return w.territory ? w.role : hpShare(w) < P.deepWound ? 'hurt' : 'ready';
 }
-/** Who can march on a place: everyone without a post, and those stationed right beside it. */
-export const sortiePool = (s: GameState, tid: string) => roster(s, s.player).filter((w) => !w.territory || TERRITORIES[tid].adjacent.includes(w.territory));
-/** What a place yields before its guard has any say in it. */
+/** Who can march on a place: the undeployed, and nobody else. */
+export const sortiePool = (s: GameState) => reserves(s, s.player);
+/** What a place yields before those stationed there have any say in it. */
 export const baseIncome = (s: GameState, tid: string) => TERRITORIES[tid].income + P.buildIncome * builtUp(s, tid);
+/** Whose hand its income depends on: of everybody stationed there, whoever knows best how to run it. */
+export const stewardOf = (s: GameState, tid: string): WarriorState | null => [guardOf(s, tid), ...adminsOf(s, tid)].filter((w) => !!w).sort((a, b) => WARRIORS[b.defId].income - WARRIORS[a.defId].income)[0] ?? null;
 export const territoryIncome = (s: GameState, tid: string) => {
-  const g = guardOf(s, tid);
-  return Math.round(baseIncome(s, tid) * (g ? WARRIORS[g.defId].income / 100 : 1));
+  const w = stewardOf(s, tid);
+  return Math.round(baseIncome(s, tid) * (w ? WARRIORS[w.defId].income / 100 : 1));
 };
 export function forecast(s: GameState) {
   return {
@@ -212,33 +220,55 @@ export function defenseParty(s: GameState, tid: string): UnitSeed[] {
 }
 /** The two who stand beside the guard of a rival's place. They belong to it alone: neither its neighbours nor the field army send anyone, so an attack next door never weakens it. */
 export function garrisonOf(s: GameState, f: MajorId, tid: string): string[] {
-  const pool = MUSTER[f][stageOf(s).id].soldiers, n = [...tid].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+  const pool = MUSTER[f][stageOf(s).id].soldiers, n = spread(tid);
   return [pool[n % pool.length], pool[(n + 1 + (n % (pool.length - 1))) % pool.length]];
 }
-/** Player only: who can hurry to a place under attack. Those stationed right beside it, and nobody else. */
+/** The same number for a place in every campaign, from 0 to 9972. */
+const spread = (tid: string) => [...tid].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+/** The progress at which a rival nation fortifies an ordinary place of its own; stirred once more, for the ids of the places follow each other. */
+const fortifiedAt = (tid: string) => FORTIFIED.from + ((FORTIFIED.to - FORTIFIED.from) * ((spread(tid) * 7919) % 9973)) / 9973;
+/** Block with which every defender of a place that is not the player's starts: what its unseen administrators have prepared (data/campaign.ts). */
+export function fortOf(s: GameState, tid: string): number {
+  const t = TERRITORIES[tid], kind = t.capital ? 'seat' : t.kind;
+  if (s.owner[tid] === s.player) return 0;
+  if (kind === 'circle' && (s.owner[tid] === 'neutral' || s.progress < fortifiedAt(tid))) return 0;
+  return FORTS[kind][stageOf(s).id - 1];
+}
+/** Player only: who can hurry to a place under attack. Those assigned to the defence of a place right beside it, and nobody else. */
 export const reinforcements = (s: GameState, tid: string): WarriorState[] =>
   TERRITORIES[tid].adjacent.filter((a) => s.owner[a] === s.player).map((a) => guardOf(s, a)).filter((w): w is WarriorState => !!w && w.faction === s.player);
 /** Block with which every defender of a place of the player starts. */
-export const wallsOf = (s: GameState, tid: string) => P.homeBlock + builtUp(s, tid) * P.buildBlock;
+export const wallsOf = (s: GameState, tid: string) => P.homeBlock + builtUp(s, tid) * P.buildBlock + adminsOf(s, tid).reduce((n, w) => n + adminBlock(w), 0);
+/** What one administrator adds to it: a gift for running a territory counts as much here as for its income, and so does experience. */
+export const adminBlock = (w: Pick<WarriorState, 'defId' | 'level'>) => Math.max(1, Math.round((P.adminBlock * WARRIORS[w.defId].income) / 100 + P.adminBlockPerLevel * (w.level - 1)));
 /** How many of them have to come: two if there are two, but nobody with deep wounds is forced to. Nameless foot soldiers fill the gap. */
 export const reinforcementsDue = (s: GameState, tid: string) => Math.min(CONFIRMED.partySize - 1, reinforcements(s, tid).filter((w) => hpShare(w) >= P.deepWound).length);
 // ---------- assignment ----------
-export function assign(s: GameState, warriorId: string, tid: string | null): boolean {
+/** `tid` null: undeployed. The defence of a place is one post, whose holder is relieved; administrators share a few seats. */
+export function assign(s: GameState, warriorId: string, tid: string | null, role: Role = 'defense'): boolean {
   const w = s.warriors[warriorId];
   if (s.phase !== 'player' || !w || w.faction !== s.player || !usable(w)) return false;
-  if (tid !== null && s.owner[tid] !== s.player) return false;
-  place(s, w, tid);
+  if (tid !== null && (s.owner[tid] !== s.player || (role === 'admin' && !canGovern(s, w, tid)))) return false;
+  place(s, w, tid, role);
   return true;
 }
-export function place(s: GameState, w: WarriorState, tid: string | null) {
-  if (tid) { const old = guardOf(s, tid); if (old) old.territory = null; }
-  w.territory = tid;
+export const canGovern = (s: GameState, w: WarriorState, tid: string) => adminsOf(s, tid).filter((x) => x !== w).length < P.adminSeats;
+/** The only way anyone changes places. It moves people and does nothing else: wounds stay what they are. */
+export function place(s: GameState, w: WarriorState, tid: string | null, role: Role = 'defense') {
+  if (tid && role === 'defense') { const old = guardOf(s, tid); if (old) old.territory = null; }
+  w.territory = tid; w.role = role;
 }
 
 // ---------- conquest ----------
-export function conquer(s: GameState, tid: string, by: FactionId): { eliminated: FactionId | null; bonus: boolean } {
-  const prev = s.owner[tid];
+interface Conquest { eliminated: FactionId | null; bonus: boolean; /** the player's administrators who were there; the next two say who of them did not get away */ admins: string[]; dead: string[]; captured: string[] }
+export function conquer(s: GameState, tid: string, by: FactionId): Conquest {
+  const prev = s.owner[tid], admins: string[] = [], dead: string[] = [], captured: string[] = [];
   const take = (t: string) => {
+    if (s.owner[t] === s.player && by !== s.player) for (const w of adminsOf(s, t)) { // however the place was lost: they did not fight, and are at the mercy of whoever walks in
+      admins.push(w.id);
+      if (WARRIORS[w.defId].capturable && chance(s, P.enemyCaptureChance)) { captureWarrior(w, by); captured.push(w.id); log(s, `内政の${WARRIORS[w.defId].name}が${FACTIONS[by].name}に捕らわれた`, by, true); }
+      else if (succumbs(s, true)) { kill(s, w); dead.push(w.id); }
+    }
     if (s.owner[t] === s.player && by !== s.player && s.built[t] && !--s.built[t]) delete s.built[t]; // fields and walls suffer
     s.owner[t] = by;
     s.governance[t] = 100;
@@ -266,7 +296,7 @@ export function conquer(s: GameState, tid: string, by: FactionId): { eliminated:
       if (f !== s.player && s.owner[cap] === s.player && !s.conqueredCapitals.includes(cap)) { s.conqueredCapitals.push(cap); bonus = true; }
     }
   }
-  return { eliminated, bonus };
+  return { eliminated, bonus, admins, dead, captured };
 }
 export const finalReady = (s: GameState) => {
   const rivals = MAJORS.filter((f) => f !== s.player);
@@ -288,23 +318,12 @@ export function startAttack(s: GameState, tid: string, partyIds: string[]): Batt
     }
     return [];
   }
-  const pool = sortiePool(s, tid), least = Math.min(CONFIRMED.partySize, reserves(s, s.player).length);
+  const pool = sortiePool(s), least = Math.min(CONFIRMED.partySize, pool.length);
   if (new Set(partyIds).size !== partyIds.length || partyIds.length < least || partyIds.length > CONFIRMED.partySize) return null;
   const party = partyIds.map((id) => pool.find((w) => w.id === id));
   if (party.some((w) => !w)) return null;
   s.actions--;
-  const foes = defenseParty(s, tid);
-  for (const w of party as WarriorState[]) if (w.territory) { s.posts[w.id] = w.territory; w.territory = null; } // they leave the post they held
-  return begin(s, 'offense', tid, s.player, fillParty(s, s.player, party as WarriorState[]), foes);
-}
-/** Survivors of a sortie go back to the posts they left, unless someone else holds them by now. */
-function comeHome(s: GameState, res: BattleResult) {
-  for (const [id, post] of Object.entries(s.posts)) {
-    const w = s.warriors[id];
-    if (w && usable(w) && w.faction === s.player && !w.territory && s.owner[post] === s.player && !guardOf(s, post)) { w.territory = post; res.returned.push(id); }
-    else if (s.owner[post] === s.player && !guardOf(s, post)) res.vacated.push(post);
-  }
-  s.posts = {};
+  return begin(s, 'offense', tid, s.player, fillParty(s, s.player, party as WarriorState[]), defenseParty(s, tid));
 }
 /** Takes vacant land beside one's own. Free: it can be done any number of times and costs no action. */
 export function occupy(s: GameState, tid: string): boolean {
@@ -320,7 +339,7 @@ export function occupy(s: GameState, tid: string): boolean {
 export function startDefense(s: GameState, helperIds: string[]): BattleEvent[] | null {
   const p = s.pending;
   if (s.phase !== 'defenseSelect' || !p) return null;
-  const guard = guardOf(s, p.territory)!;
+  const guard = guardOf(s, p.territory)!; // commands, whoever comes to help: without one there is no battle (see stepAi)
   const pool = reinforcements(s, p.territory), helpers = helperIds.map((id) => pool.find((w) => w.id === id));
   if (helpers.some((w) => !w) || new Set(helperIds).size !== helperIds.length || helpers.length >= CONFIRMED.partySize || helpers.length < reinforcementsDue(s, p.territory)) return null;
   const enemies = fillParty(s, p.attacker, p.party.map((id) => s.warriors[id]));
@@ -340,14 +359,16 @@ export function startBoss(s: GameState, partyIds: string[]): BattleEvent[] | nul
   s.phase = 'battle';
   return events;
 }
+/** Who has found out about the story of a place and leads the way in it: an administrator. (The guard only where a story was begun in an older save.) */
+export const tellerOf = (s: GameState, tid: string): WarriorState | null => adminsOf(s, tid)[0] ?? guardOf(s, tid);
 /** A battle inside a place's story. It never changes who owns the place. */
 export function fightAtSite(s: GameState, tid: string, helperIds: string[], foes: UnitSeed[]): BattleEvent[] | null {
-  const guard = guardOf(s, tid);
-  if (!guard) return null;
-  const pool = roster(s, s.player).filter((w) => w.id !== guard.id);
+  const lead = tellerOf(s, tid);
+  if (!lead) return null;
+  const pool = roster(s, s.player).filter((w) => w.id !== lead.id);
   const helpers = [...new Set(helperIds)].map((id) => pool.find((w) => w.id === id));
   if (helpers.some((w) => !w) || helpers.length !== Math.min(CONFIRMED.partySize - 1, pool.length)) return null;
-  const events = begin(s, 'event', tid, 'neutral', fillParty(s, s.player, [guard, ...(helpers as WarriorState[])]), foes);
+  const events = begin(s, 'event', tid, 'neutral', fillParty(s, s.player, [lead, ...(helpers as WarriorState[])]), foes);
   for (const u of s.battle!.units) if (u.side === 'enemy') u.capturable = false; // nameless foes, not members of any roster
   return events;
 }
@@ -358,17 +379,19 @@ export function beginInDungeon(s: GameState, party: WarriorState[], foes: UnitSe
   return events;
 }
 function begin(s: GameState, kind: 'offense' | 'defense' | 'event' | 'dungeon', tid: string, attacker: FactionId, allies: UnitSeed[], enemies: UnitSeed[], extra: Mods = {}, terrain: Terrain = TERRITORIES[tid].terrain) {
+  const fort = kind === 'offense' ? fortOf(s, tid) : 0;
   const { battle, events } = createBattle({
     kind, attacker, defender: s.owner[tid], territory: tid, terrain, allies, enemies, deck: s.deck, params: params(s),
-    land: { ally: sumMods([playerMods(s), extra]), enemy: landBonus(s, kind === 'offense' ? s.owner[tid] : attacker) }, ...arts(s), stage: stageOf(s).id,
+    land: { ally: sumMods([playerMods(s), extra]), enemy: sumMods([landBonus(s, kind === 'offense' ? s.owner[tid] : attacker), fort ? { startBlock: fort } : {}]) }, ...arts(s), stage: stageOf(s).id,
   }, s);
   s.battle = battle;
   s.phase = 'battle';
   return events;
 }
-const emptyResult = (tid: string | null, attacker: FactionId, r: { eliminated: FactionId | null; bonus: boolean }): BattleResult => ({
-  fought: false, won: true, kind: 'offense', territory: tid, ownerChanged: true, attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-  eliminated: r.eliminated, capitalBonus: r.bonus, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0, items: [],
+/** Land that changed hands without a battle: taken by the player, or lost with only administrators there. */
+export const emptyResult = (tid: string | null, attacker: FactionId, r: Conquest): BattleResult => ({
+  fought: false, won: true, kind: 'offense', territory: tid, ownerChanged: true, attacker, exp: [], dead: r.dead, captured: [], lostCaptured: r.captured,
+  eliminated: r.eliminated, capitalBonus: r.bonus, admins: r.admins, cards: [], cardBlocked: false, curses: [], relics: [], gold: 0, items: [],
 });
 
 /** Experience raises maximum HP and abilities. `s` is given for the player's side, whose rises are kept to be shown. */
@@ -403,10 +426,12 @@ function battleExp(won: boolean, enemyLevel: number, leader: boolean, bonusPct =
 /** Provisional treatment: a captured warrior serves the captor; recapturing one of your own restores them. */
 export function captureWarrior(w: WarriorState, by: FactionId) {
   w.faction = by;
-  w.territory = null;
+  w.territory = null; w.role = 'defense';
   w.status = by === w.homeFaction ? 'alive' : 'captured';
 }
-function kill(w: WarriorState) { w.status = 'dead'; w.territory = null; }
+function kill(s: GameState, w: WarriorState) { w.status = 'dead'; w.territory = null; log(s, `${WARRIORS[w.defId].name}、討死`, w.faction, true); }
+/** Whether someone who was struck down dies of it. */
+const succumbs = (s: GameState, own: boolean) => chance(s, P.deathChance * (own ? 1 - Math.min(100, perk(s, 'deathPct')) / 100 : 1));
 
 /** Cards the player may find: those of their own nation, or the colourless ones. Never another nation's. */
 export const findable = (s: GameState, pool: 'any' | 'rare' | 'free') =>
@@ -463,7 +488,7 @@ export function finishBattle(s: GameState): BattleResult | null {
   const won = b.phase === 'won';
   const res: BattleResult = {
     fought: true, won, kind: b.kind, territory: b.territory, ownerChanged: false, attacker: b.attacker, exp: [], dead: [], captured: [], lostCaptured: [],
-    eliminated: null, capitalBonus: false, returned: [], vacated: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0, items: [],
+    eliminated: null, capitalBonus: false, admins: [], cards: [], cardBlocked: false, curses: [], relics: [], gold: 0, items: [],
   };
   s.items = [...b.items]; // what was used is gone, whoever won
   const all = [...b.units, ...b.fallen]; // also those whose place was taken by someone called in
@@ -480,10 +505,9 @@ export function finishBattle(s: GameState): BattleResult | null {
     if (u.state === 'captured' && !sideWon) {
       captureWarrior(w, ally ? (b.attacker === s.player ? b.defender : b.attacker) as FactionId : s.player);
       (ally ? res.lostCaptured : res.captured).push(w.id);
-    } else if (u.state === 'down' && !u.fled && b.kind !== 'boss' && !(sideWon && !ally && ARRIVALS[w.faction as MajorId]?.[0] === w.defId) && chance(s, P.deathChance * (ally ? 1 - Math.min(100, perk(s, 'deathPct')) / 100 : 1))) {
-      kill(w);
+    } else if (u.state === 'down' && !u.fled && b.kind !== 'boss' && !(sideWon && !ally && ARRIVALS[w.faction as MajorId]?.[0] === w.defId) && succumbs(s, ally)) {
+      kill(s, w);
       res.dead.push(w.id);
-      log(s, `${WARRIORS[w.defId].name}、討死`, w.faction, true);
       continue;
     }
     const gained = battleExp(sideWon, levels[ally ? 'enemy' : 'ally'], u.leader, behind[w.id] + (ally ? expBonus : 0));
@@ -495,7 +519,8 @@ export function finishBattle(s: GameState): BattleResult | null {
     if (attackerWon) {
       const by = b.attacker as FactionId;
       const r = conquer(s, b.territory, by);
-      Object.assign(res, { ownerChanged: true, eliminated: r.eliminated, capitalBonus: r.bonus });
+      Object.assign(res, { ownerChanged: true, eliminated: r.eliminated, capitalBonus: r.bonus, admins: r.admins });
+      res.dead.push(...r.dead); res.lostCaptured.push(...r.captured);
       if (by !== s.player) garrison(s, by, b.territory, s.pending?.party ?? []);
     } else if (b.attacker === 'neutral') for (const id of s.pending?.party ?? []) { const w = s.warriors[id]; if (w && !isNamed(w.defId) && w.status !== 'dead') delete s.warriors[id]; } // beaten raiders do not come back: the space they left lies open
     if (!attackerWon) log(s, `${FACTIONS[b.defender as FactionId].name}が${TERRITORIES[b.territory].name}を守り抜いた`, b.defender as FactionId);
@@ -526,7 +551,6 @@ export function finishBattle(s: GameState): BattleResult | null {
     res.curses = [...b.afflicted];
     for (const id of b.afflicted) gainCurse(s, id);
   }
-  comeHome(s, res);
   s.omens = s.omens.map((o) => ({ ...o, battles: o.battles - 1 })).filter((o) => o.battles > 0);
   tidyRaiders(s);
   s.pending = null;
@@ -618,7 +642,7 @@ export function recruit(s: GameState, defId: string): WarriorState | null {
 /** An ordinary person joins: hired, or won over in a story. */
 export function enlist(s: GameState, defId: string): WarriorState {
   const w: WarriorState = {
-    id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s, defId), exp: 0, hp: maxHpAt(defId, recruitLevel(s, defId)), status: 'alive', territory: null,
+    id: `${defId}#${s.nextId++}`, defId, faction: s.player, homeFaction: s.player, level: recruitLevel(s, defId), exp: 0, hp: maxHpAt(defId, recruitLevel(s, defId)), status: 'alive', territory: null, role: 'defense',
   };
   s.warriors[w.id] = w;
   log(s, `${WARRIORS[defId].name}が仲間に加わった`, s.player);
@@ -668,7 +692,7 @@ function foundBlack(s: GameState) {
     if (w && !(d.faction === f && w.faction !== s.player && w.status !== 'dead')) continue;
     const own = d.faction === s.player, joins = own || (d.faction === f ? stands : !s.eliminated.includes(d.faction));
     if (w) { w.homeFaction = d.faction; if (s.battle?.units.some((u) => u.warriorId === id) || s.pending?.party.includes(id)) continue; }
-    s.warriors[id] = { ...(w ?? { id, defId: id, level: d.startLevel, exp: 0, hp: maxHpAt(id, d.startLevel) }), homeFaction: d.faction, faction: joins ? d.faction : 'neutral', status: !joins ? 'ronin' : d.faction === f ? 'away' : 'alive', territory: null };
+    s.warriors[id] = { ...(w ?? { id, defId: id, level: d.startLevel, exp: 0, hp: maxHpAt(id, d.startLevel) }), homeFaction: d.faction, faction: joins ? d.faction : 'neutral', status: !joins ? 'ronin' : d.faction === f ? 'away' : 'alive', territory: null, role: 'defense' };
   }
   if (stands) {
     for (const t of TERRITORY_IDS) if (TERRITORIES[t].owner === f && s.owner[t] === 'neutral' && s.battle?.territory !== t && s.event?.site !== t) {
@@ -696,6 +720,7 @@ function foundBlack(s: GameState) {
 export function deserialize(text: string): GameState | null {
   try {
     const s = JSON.parse(text) as GameState;
+    if (s.version < 12) for (const w of Object.values(s.warriors)) w.role = 'defense'; // whoever held a place so far was its guard
     if ((s.version as number) === 3) { // same map and warriors; only the newer systems are missing
       Object.assign(s, freshExtras(), { version: 4, event: null, phase: s.phase === 'event' ? 'player' : s.phase });
       if (s.result) s.result.fought = true;
@@ -744,8 +769,6 @@ export function deserialize(text: string): GameState | null {
       s.version = 8;
     }
     if ((s.version as number) === 8) {
-      s.posts = {};
-      if (s.result) Object.assign(s.result, { returned: [], vacated: [] });
       foundBlack(s);
       s.version = 9;
     }
@@ -760,6 +783,13 @@ export function deserialize(text: string): GameState | null {
       const old = s as unknown as { attacked?: boolean };
       Object.assign(s, { actions: maxActions(s) - (old.attacked ? 1 : 0), built: {}, dungeons: freshDungeons(), dungeon: null });
       delete old.attacked;
+      s.version = 11;
+    }
+    if ((s.version as number) === 11) { // only the undeployed march out by now; those who had left a post for a sortie keep it
+      const old = s as unknown as { posts?: Record<string, string> };
+      for (const [id, post] of Object.entries(old.posts ?? {})) { const w = s.warriors[id]; if (w && usable(w) && w.faction === s.player && s.owner[post] === s.player && !guardOf(s, post)) w.territory = post; }
+      delete old.posts;
+      if (s.result) s.result.admins = [];
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

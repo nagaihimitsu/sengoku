@@ -496,7 +496,7 @@ const POOL = { any: '', rare: '稀な', free: '無色の' };
 /** What a consequence means, in words. `money` turns a listed gold amount into the current one. */
 /** `party`: told in a labyrinth, where `all` means those three and everything else whoever walks ahead. */
 export function describeFx(x: SiteFx, money: (n: number) => number, party = false): { text: string; good: boolean } {
-  const all = party ? '一行' : '武将全員', one = party ? '先頭の者' : '守将';
+  const all = party ? '一行' : '武将全員', one = party ? '先頭の者' : '内政の者';
   switch (x.t) {
     case 'gold': return { text: `金${x.n < 0 ? '-' : '+'}${money(Math.abs(x.n)).toLocaleString('ja-JP')}`, good: x.n > 0 };
     case 'pick': return { text: `${POOL[x.pool]}札を3枚から1枚得る`, good: true };

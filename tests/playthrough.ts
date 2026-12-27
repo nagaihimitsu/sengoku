@@ -15,8 +15,15 @@ import { botGame } from './bot';
 
 /** Rules that must hold after every single step of a whole campaign. */
 function invariants(s: GameState) {
-  const posts = Object.values(s.warriors).filter((w) => w.territory);
-  expect(new Set(posts.map((w) => w.territory)).size).toBe(posts.length);
+  const posts = Object.values(s.warriors).filter((w) => w.territory), guards = posts.filter((w) => w.role === 'defense');
+  expect(new Set(guards.map((w) => w.territory)).size).toBe(guards.length); // one defender a place, a few administrators, and those only with the player
+  for (const w of posts) if (w.role === 'admin') { expect(w.faction).toBe(s.player); expect(G.adminsOf(s, w.territory!).length).toBeLessThanOrEqual(3); }
+  // Sorties are for the undeployed; a place is held by its defender in command and by defenders from next door.
+  if (s.battle?.kind === 'offense' || s.battle?.kind === 'defense') {
+    const own = s.battle.units.filter((u) => u.side === 'ally'), who = own.filter((u) => u.warriorId).map((u) => s.warriors[u.warriorId!]);
+    if (s.battle.kind === 'offense') expect(who.every((w) => !w.territory)).toBe(true);
+    else { expect(own[0].leader && who[0].territory).toBe(s.battle.territory); expect(who.every((w) => w.territory && w.role === 'defense')).toBe(true); }
+  }
   for (const w of posts) { expect(s.owner[w.territory!]).toBe(w.faction); expect(G.usable(w)).toBe(true); }
   for (const w of Object.values(s.warriors)) { expect(Number.isInteger(w.hp)).toBe(true); expect(w.hp).toBeGreaterThanOrEqual(1); expect(w.hp).toBeLessThanOrEqual(G.maxHpOf(w)); }
   for (const f of s.eliminated) expect(TERRITORY_IDS.filter((t) => s.owner[t] === f)).toEqual([]);

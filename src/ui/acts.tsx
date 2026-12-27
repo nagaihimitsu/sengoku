@@ -29,14 +29,20 @@ export function ActsInfo({ g, onClose }: { g: GameState; onClose: () => void }) 
       <ul class="effects">
         <li><b>出陣</b>隣り合う敵地や、無の地へ攻め込む</li>
         <li><b>逸話</b>領地の逸話を確かめる。見つけた地下迷宮へ入る</li>
-        <li><b>開発</b>領地を一段ずつ開く。基本収入が{fmt(P.buildIncome)}増え、守りの戦の始めの防壁が{P.buildBlock}増える（{P.buildMax}段まで）</li>
+        <li><b>開発</b>領地を一段ずつ開く。基本収入が{fmt(P.buildIncome)}増え、守りの備えが防壁{P.buildBlock}増える（{P.buildMax}段まで）</li>
       </ul>
-      <p class="note">空き地の占領、守将の配置、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
+      <p class="note">空き地の占領、守備や内政の配置、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
       <Head icon="crown">1ターンの行動の数</Head>
       <div class="actsrc"><p class="got"><Icon n="home" /><span>はじめから</span><b>{CONFIRMED.actions}</b></p>
         {rivals.map((f) => <p key={f} class={got.includes(f) ? 'got' : ''}><Crest f={f} size={24} /><span>{FACTIONS[f].name}の本拠{got.includes(f) ? 'を落とした' : 'を落とせば'}</span><b>+{CONFIRMED.actionsPerCapital}</b></p>)}</div>
     </Modal>
   );
+}
+/** What the defenders of a place have ready before the first blow, and where it comes from. Of the rivals only this is known, not who governs there. */
+export function Walls({ g, t }: { g: GameState; t: string }) {
+  const own = g.owner[t] === g.player, n = own ? G.wallsOf(g, t) : G.fortOf(g, t), d = TERRITORIES[t], built = G.builtUp(g, t) * P.buildBlock, ruled = G.adminsOf(g, t).reduce((x, w) => x + G.adminBlock(w), 0);
+  const from = own ? [`地の利${P.homeBlock}`, built ? `開発${built}` : '', ruled ? `内政${ruled}` : ''].filter(Boolean).join('＋') : d.capital ? '本拠の備え' : d.kind === 'castle' ? '城の備え' : d.kind === 'landmark' ? '名所の備え' : '砦が築かれている';
+  return <p class={`walls ${n ? '' : 'bare'}`}><b><Icon n="shield" />守りの備え</b><strong>{n ? `防壁${n}` : 'なし'}</strong><small>{n ? `${from}。守る三人とも、この防壁で始まる${own ? '' : '。戦局が進むと厚くなる'}` : g.owner[t] === 'neutral' ? '野の者の地に、備えはない' : '今は何もない。戦が長引くと、敵が砦を築くことがある'}</small></p>;
 }
 /** Everything around one of the player's places: who would come if it were attacked, and where they stand. */
 export function Neighbours({ g, t, onLook }: { g: GameState; t: string; onLook?: (t: string) => void }) {

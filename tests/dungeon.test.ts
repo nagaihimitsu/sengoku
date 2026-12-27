@@ -14,13 +14,13 @@ import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
 import type { DungeonState, GameState, MajorId, SiteFx, StepKind } from '../src/engine/types';
 
-/** The player holds the castle, one of theirs stands there, and its first story has been told. */
+/** The player holds the castle, one of theirs governs it, and its first story has been told. */
 function castle(site: string, seed = 5, f: MajorId = 'blue'): GameState {
   const s = G.newGame(f, seed);
   s.merchant.wins = -99;
   if (s.owner[site] !== f) G.conquer(s, site, f);
   s.phase = 'player';
-  G.assign(s, G.reserves(s, f)[0].id, site);
+  G.assign(s, G.reserves(s, f)[0].id, site, 'admin');
   s.sites.done.push(site);
   return s;
 }
@@ -46,7 +46,7 @@ function settle(s: GameState, won: boolean, hp?: number[]) {
 function regroup(s: GameState, site: string): void {
   for (const w of Object.values(s.warriors)) if (w.faction === 'blue' && w.status === 'dead') Object.assign(w, { status: 'alive', territory: null });
   for (const w of G.roster(s, 'blue')) w.hp = G.maxHpOf(w);
-  if (!G.guardOf(s, site)) expect(G.assign(s, G.reserves(s, 'blue')[0].id, site)).toBe(true);
+  if (!G.tellerOf(s, site)) expect(G.assign(s, G.reserves(s, 'blue')[0].id, site)).toBe(true);
   s.actions = 2;
   expect(D.enterDungeon(s, site, three(s, site))).toBe(true);
 }
@@ -84,15 +84,18 @@ describe('labyrinths: finding the way down', () => {
     expect(DUNGEON_SITES.map((t) => TERRITORIES[t].name).sort()).toEqual(['汐見城', '蒼海城', '骸城', '黒鉄山城'].sort());
     for (const t of DUNGEON_SITES) expect(TERRITORIES[t].kind).toBe('castle');
   });
-  it.each(DUNGEON_SITES)('%s: only after the first story, only while someone is stationed, and not at once', (site) => {
+  it.each(DUNGEON_SITES)('%s: only after the first story, only while someone governs the castle, and not at once', (site) => {
     const s = castle(site); s.sites.done = [];
     for (let i = 0; i < 40; i++) D.rollSigns(s);
     expect(s.dungeons[site].noticed).toBe(false); // the first story has not been told
     s.sites.done = [site];
-    const g = G.guardOf(s, site)!; g.territory = null;
-    for (let i = 0; i < 40; i++) D.rollSigns(s);
-    expect(s.dungeons[site].noticed).toBe(false); // nobody is there
-    g.territory = site; s.owner[site] = 'red';
+    const g = G.adminsOf(s, site)[0];
+    for (const [to, role] of [[null, 'defense'], [site, 'defense']] as const) { // nobody is there, or only a defender
+      G.assign(s, g.id, to, role);
+      for (let i = 0; i < 40; i++) D.rollSigns(s);
+      expect(s.dungeons[site].noticed).toBe(false);
+    }
+    G.assign(s, g.id, site, 'admin'); s.owner[site] = 'red';
     for (let i = 0; i < 40; i++) D.rollSigns(s);
     expect(s.dungeons[site].noticed).toBe(false); // nor is it the player's
     s.owner[site] = 'blue';
@@ -139,7 +142,7 @@ describe('labyrinths: the party', () => {
     const s = castle('soukai'); s.dungeons.soukai.found = true;
     const t = G.deserialize(G.serialize(s))!; for (const w of D.dungeonPool(t, 'soukai').slice(2)) w.status = 'dead';
     expect(D.entryRefusal(t, 'soukai')).toContain('3人');
-    const u = G.deserialize(G.serialize(s))!; G.guardOf(u, 'soukai')!.territory = null; expect(D.entryRefusal(u, 'soukai')).not.toBeNull();
+    const u = G.deserialize(G.serialize(s))!; G.adminsOf(u, 'soukai')[0].territory = null; expect(D.entryRefusal(u, 'soukai')).not.toBeNull();
     const v = G.deserialize(G.serialize(s))!; v.owner.soukai = 'red'; expect(D.entryRefusal(v, 'soukai')).not.toBeNull();
     s.actions = 0; expect(D.entryRefusal(s, 'soukai')).toContain('行動');
   });

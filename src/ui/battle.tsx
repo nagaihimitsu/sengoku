@@ -349,8 +349,8 @@ export function BattleScreen({ g }: { g: GameState }) {
           <Head icon="stance">この戦で得た構え</Head>{stances ? <ul class="effects">{Object.entries(b.stances).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">「構え」と記された札を使うと、ここに積み重なる。</p>}
           <Head icon="crown">大将技</Head><ul class="effects"><li><b>{shortName(lead.name)}</b>{describeLeader(WARRIORS[lead.defId].leaderSkill)}</li>{b.units[3].leader && describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy') !== '効果なし' && <li class="foeside"><b>敵将 {shortName(b.units[3].name)}</b>{describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy')}</li>}</ul>
           <Head icon="star" note="立っている間だけ働く">特性</Head>{helpers.length ? <ul class="effects">{helpers.map(({ u, t }) => <li key={u.index + t.name}><b>{shortName(u.name)}・{t.name}</b>{describeLeader(t)}</li>)}</ul> : <p class="note">なし</p>}
-          <Head icon="shrine">家宝・名所・前触れ</Head>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
-          {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
+          <Head icon="shrine">家宝・名所・前触れ・守りの備え</Head>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
+          {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の備えと名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
           <p class="note">{P.furyFrom}合目から、敵は激昂して合ごとに一撃が{P.furyStep}ずつ重くなる。</p>
           <Head icon="music">音</Head><div class="switches"><SoundSwitches /></div>
         </Modal>

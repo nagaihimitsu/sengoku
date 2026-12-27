@@ -8,7 +8,7 @@ import { WARRIORS } from '../data/warriors';
 import { maxHpAt } from './battle';
 import { chance, pick, rand, shuffle } from './rng';
 import {
-  byStrength, conquer, defenseParty, fillParty, guardOf, hpShare, isNamed, isVacant, log, maxHpOf, place, playerLost, reserves, roster, startNextTurn, targetsOf, territoriesOf, vacantFor, winChance,
+  byStrength, conquer, defenseParty, emptyResult, fillParty, guardOf, hpShare, isNamed, isVacant, log, maxHpOf, place, playerLost, reserves, roster, startNextTurn, targetsOf, territoriesOf, vacantFor, winChance,
 } from './strategy';
 import type { EncounterDef, FactionId, GameState, MajorId, Stage, WarriorState } from './types';
 
@@ -65,7 +65,7 @@ export const REMOTENESS: Record<string, number> = (() => {
 export const tierOf = (s: GameState, tid: string): Stage => { const n = stageOf(s).id; return (n > 1 && REMOTENESS[tid] >= P.remoteFrom ? Math.min(4, n + 1) : n) as Stage; };
 export function spawn(s: GameState, defId: string, f: FactionId): WarriorState {
   const level = Math.max(1, campaignLevel(s) + edgeOf(s, f).level);
-  const w: WarriorState = { id: `${defId}#${s.nextId++}`, defId, faction: f, homeFaction: f, level, exp: 0, hp: maxHpAt(defId, level), status: 'alive', territory: null };
+  const w: WarriorState = { id: `${defId}#${s.nextId++}`, defId, faction: f, homeFaction: f, level, exp: 0, hp: maxHpAt(defId, level), status: 'alive', territory: null, role: 'defense' };
   s.warriors[w.id] = w;
   return w;
 }
@@ -250,11 +250,12 @@ export function stepAi(s: GameState): AiReport | null {
   if (!plan) { if (f !== 'neutral' && s.turn > P.graceTurns) s.idle[f] = (s.idle[f] ?? 0) + 1; return { faction: f, text: `${who}は動かず`, territory: null, conquered: false }; }
   const { target, party } = plan, name = TERRITORIES[target].name, defender = s.owner[target];
   if (f !== 'neutral') s.idle[f] = 0;
-  if (!guardOf(s, target)) {
-    conquer(s, target, f);
+  if (!guardOf(s, target)) { // nobody to fight: administrators do not, and neighbours have no commander to join
+    const r = conquer(s, target, f);
     garrison(s, f, target, party.map((w) => w.id));
     tidyRaiders(s);
     if (playerLost(s)) s.phase = 'gameover';
+    else if (r.admins.length) { s.result = { ...emptyResult(target, f, r), won: false, kind: 'defense' }; s.phase = 'result'; } // what became of them has to be told
     return { faction: f, text: `${who}が守りのない${name}を占領！`, territory: target, conquered: true };
   }
   if (defender === s.player) {

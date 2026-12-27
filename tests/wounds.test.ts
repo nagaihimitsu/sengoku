@@ -117,7 +117,7 @@ describe('recovery', () => {
   });
   it('moving between posts, saving and closing windows heal nobody; the dead stay dead', () => {
     const s = game(), w = s.warriors.isogai; w.hp = 9;
-    G.assign(s, w.id, 'n5'); G.assign(s, w.id, null);
+    for (const role of ['defense', 'admin'] as const) { G.assign(s, w.id, 'n5', role); expect(w.hp).toBe(9); G.assign(s, w.id, null); expect(w.hp).toBe(9); }
     expect(G.deserialize(G.serialize(s))!.warriors.isogai.hp).toBe(9);
     w.status = 'dead'; nextTurn(s); expect(w.hp).toBe(9);
   });

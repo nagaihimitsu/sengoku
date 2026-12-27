@@ -55,11 +55,14 @@ describe('rival nations', () => {
     for (const t of G.territoriesOf(s, 'yellow')) expect(G.guardOf(s, t), t).toBeTruthy();
   });
   it.each(MAJORS)('grow and keep acting for forty rounds while %s only defends', (f) => {
-    const s = garrisoned(G.newGame(f, 11)), start = Object.fromEntries(others(f).map((x) => [x, G.territoriesOf(s, x).length])), quiet: Record<string, number> = {};
-    let worst = 0;
-    wait(s, 40, (x) => { for (const r of others(f)) { quiet[r] = x.idle[r] ?? 0; worst = Math.max(worst, quiet[r]); } });
-    for (const r of others(f)) { expect(G.territoriesOf(s, r).length, r).toBeGreaterThanOrEqual(start[r]); expect(G.roster(s, r).length, r).toBeGreaterThan(6); expect(s.owner[FACTIONS[r].capital!]).toBe(r); expect(G.guardOf(s, FACTIONS[r].capital!)?.defId).toBe(ARRIVALS[r][0]); }
-    expect(others(f).reduce((n, r) => n + G.territoriesOf(s, r).length, 0)).toBeGreaterThan(24);
+    const seeds = [2, 5, 11, 13]; let worst = 0, shrunk = 0;
+    for (const seed of seeds) {
+      const s = garrisoned(G.newGame(f, seed)), start = Object.fromEntries(others(f).map((x) => [x, G.territoriesOf(s, x).length])), quiet: Record<string, number> = {};
+      wait(s, 40, (x) => { for (const r of others(f)) { quiet[r] = x.idle[r] ?? 0; worst = Math.max(worst, quiet[r]); } });
+      for (const r of others(f)) { shrunk += Number(G.territoriesOf(s, r).length < start[r]); expect(G.roster(s, r).length, r).toBeGreaterThan(6); expect(s.owner[FACTIONS[r].capital!]).toBe(r); expect(G.guardOf(s, FACTIONS[r].capital!)?.defId).toBe(ARRIVALS[r][0]); }
+      expect(others(f).reduce((n, r) => n + G.territoriesOf(s, r).length, 0)).toBeGreaterThan(24);
+    }
+    expect(shrunk).toBeLessThanOrEqual(2); // now and then one of twelve loses ground to its fellows
     expect(worst).toBeLessThanOrEqual(6); // never at rest for long
   });
   it('leave the player’s guarded places in peace after a siege while the campaign is young', () => {

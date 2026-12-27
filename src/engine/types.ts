@@ -391,13 +391,18 @@ export interface BattleEvent {
 }
 
 // ---------- strategic state ----------
+/**
+ * What a warrior is at their territory for: to fight for it, or to govern it. The third state, undeployed, is having no territory at all;
+ * strategy.ts tells the three apart in deploymentOf and moves people only through place(), which never touches their HP.
+ */
+export type Role = 'defense' | 'admin';
 export interface WarriorState {
   id: string; defId: string; faction: FactionId; homeFaction: FactionId; level: number; exp: number;
   /** Which of the two paths was taken at the fork; see data/growth.ts. */ path?: number;
   /** Current HP on the scale of the warrior's own maximum. Carried from battle to battle; see maxHpOf. */
   hp: number;
   /** captured = alive but serving the faction that captured them. ronin = a named warrior wandering without a lord. away = a rival's general who has not taken the field yet. */
-  status: 'alive' | 'captured' | 'dead' | 'ronin' | 'away'; territory: string | null;
+  status: 'alive' | 'captured' | 'dead' | 'ronin' | 'away'; territory: string | null; role: Role;
   /** Neutral groups: which encounter they fight as (see data/encounters.ts). */
   band?: string;
   /** Marked by the player: always at the head of every list. */ star?: boolean;
@@ -410,8 +415,8 @@ export interface BattleResult {
   won: boolean; kind: BattleState['kind']; territory: string | null; ownerChanged: boolean; attacker: BattleState['attacker'];
   exp: Array<{ warriorId: string; gained: number; levels: number; level: number; /** extra share for those who lag behind, in percent */ catchUp: number }>;
   dead: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
-  /** Stationed warriors who joined the sortie: back at their posts, or posts that stand empty because they did not come back. */
-  returned: string[]; vacated: string[];
+  /** The player's administrators at a place that fell: they did not fight, but share its fate. Whoever is neither in `dead` nor in `lostCaptured` got away. */
+  admins: string[];
   cards: string[]; cardBlocked: boolean;
   /** Curses that will stay in the deck. */
   curses: string[];
@@ -443,8 +448,6 @@ export interface GameState {
   progress: number; stageSeen: Stage;
   /** Rivals: rounds since each last marched, and how often the player's land was attacked in this round. */
   idle: Partial<Record<MajorId, number>>; sieges: number; /** rounds the player's guarded places are still left alone by them */ respite: number; /** the rival that has already taken vacant land in its turn */ settled: MajorId | null;
-  /** While a sortie is under way: the posts its stationed members left, by warrior. */
-  posts: Record<string, string>;
   /** Levels gained by the player's warriors that have not been shown yet. */
   promotions: Array<{ warriorId: string; from: number; to: number }>;
   /** Castles and landmarks whose treasury has been opened. */

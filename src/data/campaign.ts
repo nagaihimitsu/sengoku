@@ -42,6 +42,16 @@ export const LEVEL_EVERY = 4;
 /** Those without a name stop here; the named have their own last level (growth.ts). */
 export const LEVEL_CAP = 12;
 
+/**
+ * What the defenders of a place that is not the player's have made ready: block for each of them at the start, by the kind of place and the
+ * stage. Castles and landmarks always have some, whoever holds them. Ordinary places of a nation begin without; each is fortified once the
+ * campaign has come far enough, at its own time between `from` and `to` (points of progress, spread over the map), so some never are.
+ */
+export const FORTS: Record<'seat' | 'castle' | 'landmark' | 'circle', [number, number, number, number]> = {
+  seat: [10, 13, 16, 20], castle: [7, 10, 13, 16], landmark: [5, 8, 11, 14], circle: [3, 5, 7, 9],
+};
+export const FORTIFIED = { from: 6, to: 60 };
+
 export const stageAt = (progress: number): StageDef => [...STAGES].reverse().find((x) => progress >= x.from) ?? STAGES[0];
 export const nextStage = (progress: number): StageDef | null => STAGES.find((x) => x.from > progress) ?? null;
 

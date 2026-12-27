@@ -9,7 +9,7 @@ import { WARRIORS } from '../../data/warriors';
 import { startSiteFight } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState, WarriorState } from '../../engine/types';
-import { Neighbours } from '../acts';
+import { Neighbours, Pips, Walls } from '../acts';
 import { Btn, Chip, Icon, Modal } from '../kit';
 import { useMuster } from '../muster';
 import { strongest } from '../order';
@@ -18,12 +18,26 @@ import { beginBattle, commit } from '../store';
 import { HpBar, Sprite, WarriorRow } from '../warriors';
 import { Lineup } from './territory';
 
+/** Who governs a place. Up to a few can, so the window stays open; a touch sends someone there or back. */
+export function GovernModal({ g, t, onClose }: { g: GameState; t: string; onClose: () => void }) {
+  const now = G.adminsOf(g, t), full = now.length >= P.adminSeats, guard = G.guardOf(g, t), gain = now.reduce((n, w) => n + G.adminBlock(w), 0);
+  const { shown, bar } = useMuster(g, G.roster(g, g.player), G.reserves(g, g.player).length ? 'free' : 'all');
+  const list = [...now, ...shown.filter((w) => !now.includes(w))];
+  return (
+    <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}>
+      <p class="seats"><Pips n={now.length} of={P.adminSeats} /><b>{now.length}/{P.adminSeats}人</b><span>守りの備え <b class={gain ? 'good' : ''}>+{gain}</b></span></p>
+      <p class="note">内政の者は、その地を守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。</p>
+      {!guard && <p class="bad alarm"><Icon n="skull" /><span>この地には守将がいない。攻められると戦わずに落ちる。</span></p>}{bar}
+      <div class="wlist one">{list.map((w) => { const on = now.includes(w); return <WarriorRow key={w.id} w={w} income govern on={on} disabled={full && !on} badge={on ? '内政' : w.id === guard?.id ? '守将' : ''} onClick={() => { if (G.assign(g, w.id, on ? null : t, on ? 'defense' : 'admin')) { sfx('stamp'); commit(); } }} />; })}</div>
+    </Modal>
+  );
+}
 export function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClose: () => void }) {
   const cur = G.guardOf(g, t), set = (id: string, tid: string | null) => { G.assign(g, id, tid); sfx('stamp'); commit(); onClose(); };
   const { shown, bar } = useMuster(g, G.roster(g, g.player), G.reserves(g, g.player).length ? 'free' : 'all');
   return (
     <Modal title={`${TERRITORIES[t].name}の守将`} onClose={onClose} foot={cur && <Btn onClick={() => set(cur.id, null)}>守将を外す</Btn>}>
-      <p class="note">守将は収入を左右し、攻められると大将として戦う。ほかの地の守将を選ぶと、そこは空く。</p>{bar}
+      <p class="note">守備に就いた者は、攻められると必ず大将となり、隣の地の守りにも加勢できる。出陣はできない。ほかの地に就いている者を選ぶと、そこは空く。HPは回復しない。</p>{bar}
       <div class="wlist one">{shown.map((w) => <WarriorRow key={w.id} w={w} income on={w.id === cur?.id} badge={w.id === cur?.id ? '現在' : ''} onClick={() => set(w.id, t)} />)}</div>
     </Modal>
   );
@@ -35,9 +49,9 @@ interface PartyProps {
 /** Who goes to battle. The enemy above, the own three below, everybody available underneath. */
 export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss, intro, foes, go, extra, onGo, onClose, onRest }: PartyProps) {
   const need = Math.min(size, pool.length), enough = Math.min(need, least ?? need), { shown, bar } = useMuster(g, pool);
-  const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (fixed ? Number(G.hpShare(a) < P.deepWound) - Number(G.hpShare(b) < P.deepWound) : least === undefined ? 0 : Number(!!a.territory) - Number(!!b.territory)) || strongest(a, b)).slice(0, enough).map((w) => w.id));
+  const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (fixed ? Number(G.hpShare(a) < P.deepWound) - Number(G.hpShare(b) < P.deepWound) : 0) || strongest(a, b)).slice(0, enough).map((w) => w.id));
   const picked = ids.map((id) => pool.find((w) => w.id === id)!).filter(Boolean), party = fixed ? [fixed, ...picked] : picked;
-  const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < P.deepWound), leaving = least === undefined || fixed ? [] : picked.filter((w) => w.territory);
+  const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < P.deepWound);
   const toggle = (id: string) => setIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length < need ? [...o, id] : [...o.slice(0, -1), id]));
   const band = foe?.guard ? G.bandOf(foe.guard) : null;
   return (
@@ -60,7 +74,6 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss
             })}
           </div>
           {hurt.length > 0 && <p class="bad alarm"><Icon n="skull" /><span>深手を負っている：{hurt.map((w) => WARRIORS[w.defId].name).join('、')}。このまま戦うと、力尽きて討死するおそれがある。</span></p>}
-          {leaving.length > 0 && <p class="alarm leaving"><Icon n="castle" /><span>持ち場を離れて出陣：{leaving.map((w) => `${WARRIORS[w.defId].name}（${TERRITORIES[w.territory!].name}）`).join('、')}。無事に戻れば、また持ち場に着く。</span></p>}
           {extra}{note && <p class="note">{note}</p>}{pool.length > 0 && bar}
           <div class="wlist">{shown.map((w) => <WarriorRow key={w.id} w={w} on={ids.includes(w.id)} badge={!fixed && ids[0] === w.id ? '大将' : ids.includes(w.id) ? '選択' : ''} onClick={() => toggle(w.id)} />)}</div>
         </div>
@@ -70,14 +83,14 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss
 }
 /** Only those stationed right beside a place can reach it in time; the guard of the place leads. */
 export function Defense({ g }: { g: GameState }) {
-  const p = g.pending!, t = p.territory, guard = G.guardOf(g, t)!, help = G.reinforcements(g, t), due = G.reinforcementsDue(g, t), walls = G.wallsOf(g, t);
+  const p = g.pending!, t = p.territory, guard = G.guardOf(g, t)!, help = G.reinforcements(g, t), due = G.reinforcementsDue(g, t), admins = G.adminsOf(g, t);
   return <PartyModal g={g} title={`${TERRITORIES[t].name}を守れ！`} fixed={guard} size={CONFIRMED.partySize - 1} least={due} pool={help} foe={{ f: p.attacker, guard: g.warriors[p.party[0]] }} go="守りの戦を始める" onGo={(ids) => beginBattle(G.startDefense(g, ids))}
-    extra={<div class="adj"><small>{TERRITORIES[t].name}の隣　加勢できるのは、ここに守将として詰めている者だけ</small><Neighbours g={g} t={t} /></div>}
-    note={`${FACTIONS[p.attacker].name}が攻めてきた。守将${WARRIORS[guard.defId].name}が大将となる。${help.length ? `隣から駆けつける者を${CONFIRMED.partySize - 1}人まで選べ。` : '隣に守将がいないため、誰も駆けつけられない。'}${help.length < CONFIRMED.partySize - 1 || due < Math.min(help.length, CONFIRMED.partySize - 1) ? '足りない分は足軽が補う。' : ''}地の利${G.builtUp(g, t) ? 'と開発の備え' : ''}で、三人とも防壁${walls}で始まる。`} />;
+    extra={<div class="adj"><Walls g={g} t={t} /><small>{TERRITORIES[t].name}の隣　加勢できるのは、ここで守備に就いている者だけ</small><Neighbours g={g} t={t} /></div>}
+    note={`${FACTIONS[p.attacker].name}が攻めてきた。守将${WARRIORS[guard.defId].name}が必ず大将となる。${help.length ? `隣から駆けつける者を${CONFIRMED.partySize - 1}人まで選べ。` : '隣に守将がいないため、誰も駆けつけられない。'}${help.length < CONFIRMED.partySize - 1 || due < Math.min(help.length, CONFIRMED.partySize - 1) ? '足りない分は足軽が補う。' : ''}${admins.length ? `内政の${admins.map((w) => WARRIORS[w.defId].name).join('と')}は戦わない。敗れると、捕縛や討死のおそれがある。` : ''}`} />;
 }
 export function SiteFight({ g }: { g: GameState }) {
-  const e = g.event!, x = e.todo[0], guard = G.guardOf(g, e.site)!;
+  const e = g.event!, x = e.todo[0], lead = G.tellerOf(g, e.site)!;
   if (x?.t !== 'fight') return null;
-  return <PartyModal g={g} title={`${TERRITORIES[e.site].name}の変事`} fixed={guard} size={CONFIRMED.partySize - 1} intro={e.text} foes={x.foes} note="この地の守将が大将となる。加勢する2人を選べ。負けても領地は失わない。"
-    pool={G.roster(g, g.player).filter((w) => w.id !== guard.id)} onGo={(ids) => beginBattle(startSiteFight(g, ids))} />;
+  return <PartyModal g={g} title={`${TERRITORIES[e.site].name}の変事`} fixed={lead} size={CONFIRMED.partySize - 1} intro={e.text} foes={x.foes} note="逸話に気づいた者が大将となる。加勢する2人を選べ。負けても領地は失わない。"
+    pool={G.roster(g, g.player).filter((w) => w.id !== lead.id)} onGo={(ids) => beginBattle(startSiteFight(g, ids))} />;
 }

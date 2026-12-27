@@ -12,18 +12,18 @@ import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
 import type { GameState, SiteFx } from '../src/engine/types';
-import { battle, give } from './helpers';
+import { battle, give, govern } from './helpers';
 
 const game = (seed = 5) => { const s = G.newGame('blue', seed); s.money = 9000; return s; };
-/** The player holds the place, a warrior stands there and has noticed something. */
+/** The player holds the place, somebody governs it and has noticed something. */
 function ready(s: GameState, site: string) {
   if (s.owner[site] !== 'blue') G.conquer(s, site, 'blue');
   s.phase = 'player';
-  if (!G.guardOf(s, site)) G.assign(s, G.reserves(s, 'blue')[0].id, site);
+  if (!G.adminsOf(s, site).length) govern(s, site);
   s.sites.noticed = [site];
   return s;
 }
-const party = (s: GameState, tid: string) => G.roster(s, 'blue').filter((w) => w.id !== G.guardOf(s, tid)!.id).slice(0, 2).map((w) => w.id);
+const party = (s: GameState, tid: string) => G.roster(s, 'blue').filter((w) => w !== G.adminsOf(s, tid)[0]).slice(0, 2).map((w) => w.id);
 function settle(s: GameState, won: boolean) {
   s.battle!.units.filter((u) => u.side === (won ? 'enemy' : 'ally')).forEach((u) => { u.state = 'down'; u.hp = 0; });
   s.battle!.phase = won ? 'won' : 'lost';
@@ -66,14 +66,15 @@ describe('stories of places: data', () => {
 });
 
 describe('stories of places: rules', () => {
-  it('are noticed only by warriors of the player stationed at such a place', () => {
+  it('are noticed only by administrators of the place: not by its defender, not by the undeployed, not by those who govern elsewhere', () => {
     for (let seed = 1; seed <= 30; seed++) {
-      const s = game(seed);
-      G.conquer(s, 'yu', 'blue'); // held but empty
-      for (let i = 0; i < 12; i++) Sites.rollNotices(s);
-      expect(s.sites.noticed).not.toContain('yu');
-      expect(s.sites.noticed.length).toBeGreaterThan(0);
-      expect(s.sites.noticed.every((t) => G.guardOf(s, t)?.faction === 'blue')).toBe(true);
+      const s = game(seed), roll = () => { for (let i = 0; i < 12; i++) Sites.rollNotices(s); return s.sites.noticed; };
+      expect(roll()).toEqual([]); // the seat has a story and a defender, and nobody who governs
+      G.conquer(s, 'yu', 'blue'); expect(roll()).toEqual([]); // held but empty, with people at hand
+      G.assign(s, G.reserves(s, 'blue')[0].id, 'yu'); expect(roll()).toEqual([]); // a defender does not find out either
+      const w = govern(s, 'yu'); expect(roll()).toEqual(['yu']);
+      expect([s.sites.noticed, Sites.siteStatus(s, 'yu'), w.role]).toEqual([['yu'], 'available', 'admin']);
+      G.assign(s, w.id, 'aomine'); expect([Sites.siteStatus(s, 'yu'), Sites.canVisit(s, 'yu')]).toEqual(['dormant', false]); // the same person as a defender: no
     }
   });
   it('signal at most a few at a time and not at once', () => {
@@ -81,19 +82,19 @@ describe('stories of places: rules', () => {
     for (let seed = 1; seed <= 100; seed++) {
       const s = game(seed);
       expect(s.sites.noticed).toEqual([]);
-      Sites.rollNotices(s); first += Number(s.sites.noticed.includes('aomine'));
-      ['yu', 'yuki', 'taki'].forEach((t, i) => { G.conquer(s, t, 'blue'); G.assign(s, G.reserves(s, 'blue')[i ? 0 : 0].id, t); });
+      const w = govern(s, 'aomine'); Sites.rollNotices(s); first += Number(s.sites.noticed.includes('aomine')); G.assign(s, w.id, null);
+      ['yu', 'yuki', 'taki'].forEach((t) => { G.conquer(s, t, 'blue'); govern(s, t); });
       for (let i = 0; i < 20; i++) Sites.rollNotices(s);
-      expect(s.sites.noticed.length).toBe(P.noticeMax);
+      expect(Sites.availableSites(s).length).toBe(P.noticeMax); // what was noticed in the seat waits until somebody governs there again
     }
     expect(first).toBeGreaterThan(30); expect(first).toBeLessThan(70);
   });
   it('need the warrior to be there, and the turn’s action to be unspent', () => {
     const s = ready(game(), 'yu');
     expect(Sites.siteStatus(s, 'yu')).toBe('available');
-    const w = G.guardOf(s, 'yu')!; G.assign(s, w.id, null);
+    const w = G.adminsOf(s, 'yu')[0]; G.assign(s, w.id, null);
     expect([Sites.siteStatus(s, 'yu'), Sites.visitSite(s, 'yu')]).toEqual(['dormant', false]);
-    G.assign(s, w.id, 'yu'); s.actions = 0;
+    G.assign(s, w.id, 'yu', 'admin'); s.actions = 0;
     expect(Sites.visitSite(s, 'yu')).toBe(false);
     s.actions = 2; s.owner.yu = 'red';
     expect(Sites.visitSite(s, 'yu')).toBe(false);
@@ -113,7 +114,7 @@ describe('stories of places: rules', () => {
     expect([s.actions, G.canAttack(s, 'n19')]).toEqual([1, true]); // and then the turn goes on
     s = G.deserialize(G.serialize(s))!;
     G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.actions = 2;
-    G.assign(s, G.reserves(s, 'blue')[0].id, 'yu');
+    govern(s, 'yu');
     for (let i = 0; i < 30; i++) Sites.rollNotices(s);
     expect(Sites.siteStatus(s, 'yu')).toBe('done');
     expect(s.sites.noticed).not.toContain('yu');
@@ -129,7 +130,7 @@ describe('stories of places: rules', () => {
         if (st === 'choose') expect(Sites.chooseOption(s, Math.min(choice, Sites.currentOptions(s).length - 1))).toBe(true);
         else if (st === 'pick') expect(Sites.pickSiteCard(s, s.event!.cards[0])).toBe(true);
         else if (st === 'remove' || st === 'swap') expect(Sites.giveUpCard(s, 0)).toBe(true);
-        else if (st === 'party') { expect(Sites.startSiteFight(s, party(s, e.site))).not.toBeNull(); expect(s.battle!.units[0].warriorId).toBe(G.guardOf(s, e.site)!.id); settle(s, seed % 2 === 0); }
+        else if (st === 'party') { expect(Sites.startSiteFight(s, party(s, e.site))).not.toBeNull(); expect(s.battle!.units[0].warriorId).toBe(G.adminsOf(s, e.site)[0].id); settle(s, seed % 2 === 0); }
         else if (s.phase === 'result') G.closeResult(s, s.result!.cards[0] ?? null);
         else { expect(s.event!.notes.length + s.event!.text.length).toBeGreaterThan(0); expect(Sites.leaveSite(s)).toBe(true); }
       }

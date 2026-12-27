@@ -7,7 +7,7 @@ import { TERRITORIES } from '../data/territories';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle } from './rng';
 import { siteStatus } from './sites';
-import { beginInDungeon, gainItem, gainRelic, guardOf, log, maxHpOf, randomItem, randomRelic, rollCards, roster, usable } from './strategy';
+import { beginInDungeon, gainItem, gainRelic, adminsOf, log, tellerOf, maxHpOf, randomItem, randomRelic, rollCards, roster, usable } from './strategy';
 import type { BattleEvent, DungeonLoot, DungeonOpen, DungeonState, GameState, ItemDef, StepKind, WarriorState } from './types';
 
 /**
@@ -20,10 +20,10 @@ export const freshDungeon = (): DungeonState => ({ hunch: P.signChance, noticed:
 export const freshDungeons = (): GameState['dungeons'] => Object.fromEntries(DUNGEON_SITES.map((t) => [t, freshDungeon()]));
 
 // ---------- finding the way down ----------
-/** Start of a turn. Only where the first story has been told and somebody is stationed; the longer they stay, the likelier. */
+/** Start of a turn. Only where the first story has been told and somebody governs the castle; the longer they stay, the likelier. */
 export function rollSigns(s: GameState): void {
   for (const t of DUNGEON_SITES) {
-    const d = s.dungeons[t], g = guardOf(s, t);
+    const d = s.dungeons[t], g = adminsOf(s, t)[0];
     if (d.found || d.noticed || !s.sites.done.includes(t) || s.owner[t] !== s.player || !g) continue;
     if (chance(s, d.hunch)) {
       d.noticed = true;
@@ -38,7 +38,7 @@ export function openDoor(s: GameState, site: string): void {
 }
 
 // ---------- going in ----------
-/** Who can go down: whoever is free, whoever holds the castle, and whoever is stationed right beside it, as for any sortie. */
+/** Who can go down: whoever is free, whoever is stationed in the castle or right beside it. This is no attack on anyone, so nobody has to give up a post for it. */
 export const dungeonPool = (s: GameState, site: string): WarriorState[] =>
   roster(s, s.player).filter((w) => !w.territory || w.territory === site || TERRITORIES[site].adjacent.includes(w.territory));
 export const entryCost = (s: GameState, site: string) => (s.dungeons[site].door === s.turn ? 0 : 1);
@@ -47,7 +47,7 @@ export function entryRefusal(s: GameState, site: string): string | null {
   if (s.phase !== 'player') return '他国の番';
   if (siteStatus(s, site) !== 'open') return '入れない';
   if (s.owner[site] !== s.player) return '城が他国のものになっている';
-  if (!guardOf(s, site)) return '城に武将を置くと入れる';
+  if (!tellerOf(s, site)) return '城に武将を置くと入れる';
   if (dungeonPool(s, site).length < CONFIRMED.dungeonParty) return `動ける武将が${CONFIRMED.dungeonParty}人いない`;
   if (s.actions < entryCost(s, site)) return '行動が残っていない';
   return null;

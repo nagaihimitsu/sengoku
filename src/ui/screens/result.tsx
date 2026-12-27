@@ -38,7 +38,7 @@ function Learned({ g, e, i }: { g: GameState; e: BattleResult['exp'][number]; i:
 export function Result({ g }: { g: GameState }) {
   const r = g.result!, [card, setCard] = useState<string | null>(null), [relic, setRelic] = useState<string | null>(null);
   const choice = r.capitalBonus && r.relics.length > 0, offers = r.cards.length > 0 || choice;
-  const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name, place = r.territory ? TERRITORIES[r.territory].name : '', deep = g.dungeon ? DUNGEONS[g.dungeon.site] : null, lord = g.dungeon?.stage === 'boss';
+  const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name + (r.admins.includes(id) ? '（内政）' : ''), away = r.admins.filter((id) => !r.dead.includes(id) && !r.lostCaptured.includes(id)), place = r.territory ? TERRITORIES[r.territory].name : '', deep = g.dungeon ? DUNGEONS[g.dungeon.site] : null, lord = g.dungeon?.stage === 'boss';
   const title = deep ? (r.won ? (lord ? `「${deep.name}」の主を討った！` : '道は開けた！') : '力尽きた…') : r.kind === 'event' ? (r.won ? `${place}で勝利！` : `${place}で敗れた…`) : r.kind === 'boss' ? (r.won ? '天魔、討伐！' : '敗北…') : r.won ? (r.kind === 'offense' ? `${place}を制圧！` : `${place}を守り抜いた！`) : r.kind === 'offense' ? '攻略失敗…' : `${place}を失った…`;
   const p = G.params(g), bag = useBelongings(g);
   useEffect(() => { if (r.exp.some((e) => e.levels)) { const t = setTimeout(() => sfx('level'), 500); return () => clearTimeout(t); } }, []);
@@ -62,10 +62,10 @@ export function Result({ g }: { g: GameState }) {
       <ul class="notes">
         {r.captured.length > 0 && <li class="good"><Icon n="seal" /><span>捕縛：{r.captured.map(name).join('、')}　<small>我が軍に加わった</small></span></li>}
         {r.gold !== 0 && <li class={r.gold > 0 ? 'good' : 'bad'}><Icon n="gold" /><span>{r.gold > 0 ? `金${fmt(r.gold)}を得た` : `金${fmt(-r.gold)}を盗まれた`}</span></li>}
-        {r.returned.length > 0 && <li class="good"><Icon n="castle" /><span>持ち場へ戻った：{r.returned.map((id) => `${name(id)}（${TERRITORIES[g.warriors[id].territory!]?.name ?? ''}）`).join('、')}</span></li>}
-        {r.vacated.length > 0 && <li class="bad"><Icon n="castle" /><span>守将が戻らず、空いた地：{r.vacated.map((t) => TERRITORIES[t].name).join('、')}</span></li>}
+        {!r.fought && !r.won && <li class="bad"><Icon n="castle" /><span>守将がおらず、戦わずに落ちた。内政の者は守りの戦には出られない</span></li>}
         {r.lostCaptured.length > 0 && <li class="bad"><Icon n="seal" /><span>敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</span></li>}
         {r.dead.length > 0 && <li class="bad"><Icon n="skull" /><span>討死：{r.dead.map(name).join('、')}</span></li>}
+        {away.length > 0 && <li><Icon n="run" /><span>難を逃れた：{away.map(name).join('、')}　<small>待機に戻った</small></span></li>}
         {r.curses.length > 0 && <li class="bad"><Icon n="curse" /><span>呪い札が束に加わった：{r.curses.map((id) => CARDS[id].name).join('、')}</span></li>}
       </ul>
       {!choice && r.relics.length > 0 && <><Head icon="star">戦利品</Head><div class="reliclist">{r.relics.map((id) => <RelicLine key={id} id={id} />)}</div></>}

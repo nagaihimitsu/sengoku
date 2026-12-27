@@ -20,15 +20,15 @@ import { useBelongings } from './belongings';
 import { PartyStrip } from './labyrinth';
 
 export function VisitModal({ g, t, onClose, onDetail }: { g: GameState; t: string; onClose: () => void; onDetail: () => void }) {
-  const guard = G.guardOf(g, t);
-  if (!guard) return null;
+  const ruler = G.adminsOf(g, t)[0];
+  if (!ruler) return null;
   const cap = FACTIONS[g.player].capital!, open = !G.guardOf(g, cap), second = g.sites.done.includes(t);
   return (
     <Modal title={`${TERRITORIES[t].name}の${second ? 'もう一つの' : ''}気配`} onClose={onClose} foot={<><Btn onClick={onDetail}>領地の詳細</Btn><Btn kind="primary" icon="bubble" snd="drum" disabled={!Sites.canVisit(g, t)} onClick={() => { if (Sites.visitSite(g, t)) { commit(); onClose(); } }}>{G.actRefusal(g) ?? <>訪れる<ActTag /></>}</Btn></>}>
-      <div class="scout"><Face id={guard.defId} f={g.player} size={76} /><p class="speech">{second ? `「長く詰めているうちに、${TERRITORIES[t].name}にはまだ誰も知らないものがあると気づきました。人払いをして、共に確かめてはくださらぬか」` : `「この${TERRITORIES[t].name}で、気になるものを見つけました。確かめに参りますか？」`}</p></div>
+      <div class="scout"><Face id={ruler.defId} f={g.player} size={76} /><p class="speech">{second ? `「長く治めているうちに、${TERRITORIES[t].name}にはまだ誰も知らないものがあると気づきました。人払いをして、共に確かめてはくださらぬか」` : `「この${TERRITORIES[t].name}で、気になるものを見つけました。確かめに参りますか？」`}</p></div>
       <p>訪れると行動を1使う（残り{g.actions}／{G.maxActions(g)}）。<b>逸話は一度きり</b>で、選んだ結果は取り消せない。</p>
       {open && <p class="bad alarm"><Icon n="skull" /><span>{TERRITORIES[cap].name}に守将がいない。このターンのうちに置かないと、攻められた時に戦わずに落ち、敗北となる。</span></p>}
-      <p class="note">急がなくても、武将を置いている間は気配は消えない。</p>
+      <p class="note">急がなくても、内政を任せている間は気配は消えない。</p>
     </Modal>
   );
 }

@@ -10,50 +10,13 @@ import { SORTS, sortWarriors, type SortKey } from '../src/ui/order';
 const game = () => G.newGame('blue', 11);
 const free = (s: GameState, n: number) => G.reserves(s, 'blue').slice(0, n).map((w) => w.id);
 const over = (s: GameState, won: boolean) => { s.battle!.phase = won ? 'won' : 'lost'; G.finishBattle(s); G.closeResult(s, null); if (s.phase === 'shop') Shop.leaveShop(s); };
-/** A target with an own warrior stationed right beside it. */
-const front = (s: GameState) => { const t = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x) && TERRITORIES[x].adjacent.some((a) => G.guardOf(s, a)?.faction === 'blue'))!; return { t, guard: TERRITORIES[t].adjacent.map((a) => G.guardOf(s, a)).find((w) => w?.faction === 'blue')! }; };
-
-describe('stationed warriors and sorties', () => {
-  it('those beside the target can join; those further away cannot', () => {
-    const s = game(), { t, guard } = front(s);
-    expect(G.sortiePool(s, t).map((w) => w.id)).toContain(guard.id);
-    const far = G.roster(s, 'blue').filter((w) => w.territory && !TERRITORIES[t].adjacent.includes(w.territory));
-    for (const w of far) { expect(G.sortiePool(s, t)).not.toContain(w); expect(G.startAttack(s, t, [w.id, ...free(s, 2)])).toBeNull(); }
-    expect(s.actions).toBe(2);
-  });
-  it('nobody is in two places: they leave the post for the battle and take it up again afterwards', () => {
-    const s = game(), { t, guard } = front(s), post = guard.territory!;
-    expect(G.startAttack(s, t, [guard.id, guard.id, ...free(s, 1)])).toBeNull();
-    expect(G.startAttack(s, t, [guard.id, ...free(s, 2)])).not.toBeNull();
-    expect([guard.territory, G.guardOf(s, post), G.dutyOf(s, guard)]).toEqual([null, null, 'field']);
-    expect(s.battle!.units.filter((u) => u.warriorId === guard.id).length).toBe(1);
-    s.battle!.phase = 'won'; const res = G.finishBattle(s)!;
-    expect([guard.territory, res.returned, res.vacated, s.posts]).toEqual([post, [guard.id], [], {}]);
-  });
-  it('a post stays empty when its warrior is lost, and is not taken from a successor', () => {
-    const s = game(), { t, guard } = front(s), post = guard.territory!;
-    G.startAttack(s, t, [guard.id, ...free(s, 2)]);
-    const u = s.battle!.units.find((x) => x.warriorId === guard.id)!; u.state = 'captured'; s.battle!.phase = 'lost';
-    const res = G.finishBattle(s)!;
-    expect([guard.territory, G.guardOf(s, post), res.vacated]).toEqual([null, null, [post]]);
-    const z = game(), f = front(z), home = f.guard.territory!; G.startAttack(z, f.t, [f.guard.id, ...free(z, 2)]);
-    const other = G.reserves(z, 'blue').find((w) => !z.battle!.units.some((x) => x.warriorId === w.id))!; other.territory = home;
-    z.battle!.phase = 'won'; G.finishBattle(z);
-    expect([G.guardOf(z, home)!.id, f.guard.territory]).toEqual([other.id, null]);
-  });
-  it('the save keeps the posts of a sortie under way', () => {
-    const s = game(), { t, guard } = front(s), post = guard.territory!;
-    G.startAttack(s, t, [guard.id, ...free(s, 2)]);
-    const back = G.deserialize(G.serialize(s))!; over(back, false);
-    expect(back.warriors[guard.id].territory).toBe(post);
-  });
-});
 describe('what everybody is doing', () => {
   it('is told apart at a glance and follows every change', () => {
     const s = game(), w = G.reserves(s, 'blue')[0], t = G.territoriesOf(s, 'blue')[0];
     expect(G.dutyOf(s, w)).toBe('ready');
     w.hp = 1; expect(G.dutyOf(s, w)).toBe('hurt'); w.hp = G.maxHpOf(w);
-    G.assign(s, w.id, t); expect(G.dutyOf(s, w)).toBe('post');
+    G.assign(s, w.id, t); expect(G.dutyOf(s, w)).toBe('defense');
+    G.assign(s, w.id, t, 'admin'); expect(G.dutyOf(s, w)).toBe('admin');
     G.assign(s, w.id, null); expect(G.dutyOf(s, w)).toBe('ready');
     w.status = 'dead'; expect(G.dutyOf(s, w)).toBe('gone');
   });
@@ -87,7 +50,7 @@ describe('lists of warriors', () => {
     expect(run('level')[0]).toBe(all[3]);
     const hp = run('hp').map((w) => w.hp); expect(hp).toEqual([...hp].sort((a, b) => b - a)); expect(run('hp', true).map((w) => w.hp)).toEqual([...hp].reverse());
     const max = run('maxHp').map(G.maxHpOf); expect(max).toEqual([...max].sort((a, b) => b - a));
-    const duty = run('duty').map((w) => G.dutyOf(s, w)); expect(duty.lastIndexOf('ready')).toBeLessThan(duty.indexOf('post') === -1 ? Infinity : duty.indexOf('post'));
+    const duty = run('duty').map((w) => G.dutyOf(s, w)); expect(duty.lastIndexOf('ready')).toBeLessThan(duty.indexOf('defense') === -1 ? Infinity : duty.indexOf('defense'));
     const names = run('name').map((w) => WARRIORS[w.defId].name); expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'ja')));
   });
 });

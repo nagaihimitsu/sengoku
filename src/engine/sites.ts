@@ -9,12 +9,12 @@ import { WARRIORS } from '../data/warriors';
 import { afterTale, findCard, openDoor, partyOf } from './dungeon';
 import { chance, pick, rand, shuffle } from './rng';
 import {
-  canAct, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, guardOf, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster,
+  canAct, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster, adminsOf, tellerOf,
 } from './strategy';
 import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome, SiteVisit, TaleDef, WarriorState } from './types';
 
 /**
- * Stories tied to one place. Flow: a stationed warrior signals (noticed) -> the player visits, which costs an action
+ * Stories tied to one place. Flow: an administrator of the place signals (noticed) -> the player visits, which costs an action
  * -> choices -> consequences one at a time -> back to the map. The place is marked done the moment it is visited, so
  * neither reloading nor losing and retaking the land can start it again. Four castles have a second story, which opens
  * the way into their labyrinth (dungeon.ts); from then on the place stays 'open' until its hoard has been taken. What
@@ -31,19 +31,20 @@ export function siteStatus(s: GameState, tid: string): SiteStatus {
 export const taleOf = (e: SiteVisit): TaleDef => (e.tale ? TALES[e.tale] : SITES[e.site]);
 /** Told among the three who are below ground, not at the place above. */
 const below = (s: GameState) => !!s.dungeon;
-const staffed = (s: GameState, tid: string) => s.owner[tid] === s.player && !!guardOf(s, tid);
+/** Only those who govern a place find out about it; its defenders and the undeployed do not. */
+const staffed = (s: GameState, tid: string) => s.owner[tid] === s.player && adminsOf(s, tid).length > 0;
 export const availableSites = (s: GameState) => SITE_EVENTS.map((x) => x.site).filter((t) => siteStatus(s, t) === 'available');
 /** A visit costs one action, like marching out. */
 export const canVisit = (s: GameState, tid: string) => canAct(s) && siteStatus(s, tid) === 'available';
 
-/** Start of a turn: stationed warriors may notice something about the place they hold. */
+/** Start of a turn: administrators may notice something about the place they govern. */
 export function rollNotices(s: GameState) {
   for (const { site } of shuffle(s, SITE_EVENTS)) {
     if (availableSites(s).length >= P.noticeMax) return;
     if (siteStatus(s, site) !== 'dormant' || !staffed(s, site) || s.sites.noticed.includes(site)) continue;
     if (chance(s, P.noticeChance)) {
       s.sites.noticed.push(site);
-      log(s, `${WARRIORS[guardOf(s, site)!.defId].name}が${TERRITORIES[site].name}で何かに気づいた`, s.player);
+      log(s, `${WARRIORS[adminsOf(s, site)[0].defId].name}が${TERRITORIES[site].name}で何かに気づいた`, s.player);
     }
   }
 }
@@ -97,10 +98,10 @@ function advance(s: GameState): void {
     apply(s, x);
   }
 }
-/** Whom a consequence touches: the stationed warrior or everybody, and in a labyrinth whoever walks ahead, anyone, or all three. */
+/** Whom a consequence touches: the administrator who tells it or everybody, and in a labyrinth whoever walks ahead, anyone, or all three. */
 function touched(s: GameState, x: { all: boolean; any?: boolean }): WarriorState[] {
   if (below(s)) { const p = partyOf(s); return x.all ? p : x.any && p.length ? [pick(s, p)] : p.slice(0, 1); }
-  const g = guardOf(s, s.event!.site);
+  const g = tellerOf(s, s.event!.site);
   return x.all ? roster(s, s.player) : g ? [g] : [];
 }
 export const removable = (s: GameState) => s.deck.length > P.minDeck && s.deck.some((id) => !CARDS[id].bound);

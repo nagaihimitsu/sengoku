@@ -24,10 +24,10 @@ function nextTurn(s: GameState) {
     if (s.phase === 'defenseSelect') { G.startDefense(s, G.reinforcements(s, s.pending!.territory).slice(0, 2).map((w) => w.id)); settle(s, true); } else if (s.phase === 'result') G.closeResult(s, null); else G.stepAi(s);
   }
 }
-/** A place with a story whose guard can hear it. */
+/** A place with a story whose administrator can hear it. */
 function told(s: GameState): string {
   const t = Object.keys(SITES).find((x) => TERRITORIES[x].kind !== 'castle' && s.owner[x] !== s.player && !TERRITORIES[x].capital)!;
-  G.conquer(s, t, s.player); s.phase = 'player'; G.assign(s, ids(s, 1)[0], t); s.sites.noticed.push(t);
+  G.conquer(s, t, s.player); s.phase = 'player'; G.assign(s, ids(s, 1)[0], t, 'admin'); s.sites.noticed.push(t);
   return t;
 }
 

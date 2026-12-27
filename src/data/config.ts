@@ -73,6 +73,8 @@ export const PROVISIONAL = {
 
   garrisonLag: 2,             // the two beside the guard of a place that is not the player's are this many levels below them; not at the seat of a nation
   homeBlock: 6,               // block for each of the player's defenders at the start: they know the ground
+  adminSeats: 3,              // people who can govern one territory at the same time
+  adminBlock: 4, adminBlockPerLevel: 0.25, // block each of them adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
 
   // --- building up a territory: one action for each step, nothing else ---
   buildMax: 3, buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
