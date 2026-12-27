@@ -473,8 +473,8 @@ class Runner {
   spendMana(n: number) {
     if (n <= 0) return;
     this.b.mana = Math.max(0, this.b.mana - n);
-    this.blockAll(Math.floor((n / 10) * this.mod('manaBlock')));
-    this.strayHit(Math.floor((n / 10) * this.mod('manaStrike')));
+    this.blockAll(Math.floor((n / 5) * this.mod('manaBlock')));
+    this.strayHit(Math.floor((n / 5) * this.mod('manaStrike')));
   }
   summon(k: Shiki) {
     const b = this.b;

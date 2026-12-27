@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from '../src/data/cards';
-import { PROVISIONAL as P, capitalParams } from '../src/data/config';
+import { CONFIRMED, PROVISIONAL as P, capitalParams } from '../src/data/config';
 import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
-import { attemptCapture, captureChance, endTurn, leaderMod, playCard, techniqueCost, techniqueRefusal, useTechnique } from '../src/engine/battle';
+import { attemptCapture, canPlay, captureChance, endTurn, leaderMod, playCard, techniqueCost, techniqueRefusal, useTechnique } from '../src/engine/battle';
 import type { MajorId } from '../src/engine/types';
 import { battle, give, worth } from './helpers';
 
@@ -53,7 +53,7 @@ describe('shared deck', () => {
     give(b, 'drawattack');
     const hp = b.units[4].hp;
     playCard(b, 900, 4, r);
-    expect([b.energy, b.mana, b.hand.length]).toEqual([2, 80, 2]);
+    expect([b.energy, b.mana, b.hand.length]).toEqual([2, 100 - CARDS.drawattack.mana, 2]);
     expect(b.units[4].hp).toBe(hp - 11);
   });
   it('asks for a target instead of guessing when several are possible', () => {
@@ -62,12 +62,16 @@ describe('shared deck', () => {
     expect(playCard(b, 900, null, r)).toBeNull();
     expect(b.energy).toBe(3);
   });
-  it('confirmed example cards keep their cost structure and mana cards stay rare', () => {
+  it('keeps mana small change: four cards ask for 20 to 30 of the 50 a turn brings, and no card for more than it brings', () => {
     expect(CARDS.kenbu).toMatchObject({ energy: 3, mana: 0 });
-    expect(CARDS.ryouiki.energy).toBe(1);
-    expect(CARDS.ryouiki.mana).toBeGreaterThanOrEqual(60);
-    const all = Object.values(CARDS);
-    expect(all.filter((c) => c.mana > 0).length / all.length).toBeLessThan(0.25);
+    const all = Object.values(CARDS), paid = all.filter((c) => c.mana > 0), mean = (l: typeof all) => l.reduce((n, c) => n + c.mana, 0) / l.length;
+    expect(paid.length / all.length).toBeLessThan(0.25); expect(Math.max(...paid.map((c) => c.mana))).toBeLessThan(CONFIRMED.manaRegen);
+    const usual = paid.filter((c) => c.rarity === 'common' || c.rarity === 'uncommon'); expect(4 * mean(usual)).toBeGreaterThan(20); expect(4 * mean(usual)).toBeLessThan(30);
+    for (const s of ['sword', 'ninja', 'magic', 'gun', 'free'] as const) { // even the dearest four of the usual cards of a nation can be played in one turn
+      expect(usual.filter((c) => c.school === s).map((c) => c.mana).sort((a, b) => b - a).slice(0, 4).reduce((a, b) => a + b, 0), s).toBeLessThanOrEqual(CONFIRMED.manaRegen);
+    }
+    const { b, r } = battle(); give(b, 'nagareya', 'kagenui', 'ishin', 'anki', 'l_kaibyaku'); b.mana = 45; // a hand the user could not play: every card of it can be chosen now
+    expect(b.hand.every((c) => canPlay(b, c))).toBe(true); for (const uid of [900, 902, 903, 901]) expect(playCard(b, uid, uid === 901 ? 3 : null, r), String(uid)).not.toBeNull();
   });
 });
 

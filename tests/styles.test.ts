@@ -98,7 +98,7 @@ describe('the chains that make a style', () => {
     const { b, r } = fresh(); play(b, r, 'nagareya'); give(b, 'karuwaza', 'kisaku'); b.draw = []; b.discard = []; const e = b.energy; playCard(b, 900, null, r); choose(b, [901], r); expect(b.energy).toBe(e); expect([3, 4, 5].reduce((n, i) => n + lost(b, i), 0)).toBe(worth('nagareya'));
   });
   it('霊力注ぎ: mana spent is damage and block', () => {
-    const { b, r } = fresh(); play(b, r, 'reiki', 'gofuuheki'); b.mana = 100; play(b, r, 'ryouiki'); expect(b.units[0].block).toBe((CARDS.ryouiki.mana / 10) * worth('gofuuheki')); expect([3, 4, 5].reduce((n, i) => n + lost(b, i), 0)).toBe(3 * cardDamage(b, worth('ryouiki')) + (CARDS.ryouiki.mana / 10) * worth('reiki'));
+    const { b, r } = fresh(); play(b, r, 'reiki', 'gofuuheki'); b.mana = 100; play(b, r, 'ryouiki'); expect(b.units[0].block).toBe((CARDS.ryouiki.mana / 5) * worth('gofuuheki')); expect([3, 4, 5].reduce((n, i) => n + lost(b, i), 0)).toBe(3 * cardDamage(b, worth('ryouiki')) + (CARDS.ryouiki.mana / 5) * worth('reiki'));
   });
   it('厄神: burdens are called, guarded against, played as fuel and burned', () => {
     const { b, r } = fresh(); play(b, r, 'kinju'); expect(b.hand.map((c) => c.id)).toEqual(['t_tatari']); play(b, r, 'maen'); expect(b.discard.filter((c) => c.id === 't_tatari').length).toBe(1);

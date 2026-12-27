@@ -176,8 +176,8 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 - **Key cards.** 瞑想・霊撃
 - **Supporting cards.** 魂縛り・霊符・身削ぎの祈祷・供養・座敷童・写経・言霊縛り・護符壁・霊壁・正夢・龍脈・神懸かり・霊気の迸り・時止め・神隠し・天照の加護; colourless: 以心伝心・技の冴え・2ドロー＆攻撃
 - **Payoff cards.** 狐火の術・巫女の舞・呪術・領域切断・霊脈解放・天地開闢
-- **Combat flow.** 瞑想, 龍脈, 霊符 fill it; 霊撃, 座敷童, 写経 spend a little at no cost in energy; 護符壁 turns spent mana into block, 霊壁 standing mana.
-- **Win condition.** 霊気の迸り hurts all foes for every 10 mana spent, 呪術・領域切断 and the techniques (巫女の舞) spend it, 霊脈解放 empties what is left into one foe. 時止め and 神隠し answer a lord’s great move.
+- **Combat flow.** 瞑想, 龍脈, 霊符 fill it; 霊撃 and the other cheap cards spend it at no cost in energy; 護符壁 turns spent mana into block, 霊壁 standing mana.
+- **Win condition.** 霊気の迸り strikes for every 5 mana spent, 呪術・領域切断 and the techniques (巫女の舞) spend it, 霊脈解放 empties what is left into one foe. 時止め and 神隠し answer a lord’s great move.
 - **Weaknesses.** Foes that drain mana; weak hands until it flows.
 
 ### 護摩 — Burnt Offering
