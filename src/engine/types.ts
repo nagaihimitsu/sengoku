@@ -358,7 +358,7 @@ export interface Unit {
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number;
-  /** Which later form it has taken; 0 = none. */ phase?: number;
+  /** Which later form it has taken; 0 = none. */ phase?: number; /** how many it knows, where that is not for the stage of the campaign to say */ forms?: number;
 }
 export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** price for the rest of the battle */ price?: number; /** made dearer for this turn */ tax?: number }
 /** A card waits for the player to pick cards. `rest` still has to happen afterwards. */
@@ -449,11 +449,15 @@ export interface SiteVisit {
 }
 export interface ShopItem { id: string; base: number; sold: boolean; sale: boolean }
 export interface ShopState { cards: ShopItem[]; /** colourless cards */ free: ShopItem[]; relics: ShopItem[]; /** consumables */ items: ShopItem[]; removed: boolean; next: Phase }
+/** from: the nation the place was taken from. done: how far it has been calmed. idle: turns nobody has been posted there. */
+export interface Unrest { from: MajorId; done: number; idle: number }
 export interface Omen { name: string; battles: number; mods: Mods }
 export interface LogEntry { turn: number; text: string; faction?: FactionId; important?: boolean }
 export interface GameState {
   version: number; rng: number; turn: number; phase: Phase; player: MajorId; money: number;
-  owner: Record<string, FactionId>; governance: Record<string, number>;
+  owner: Record<string, FactionId>;
+  /** Places whose people are not at peace: only land taken from a rival nation, until somebody has governed it (engine/unrest.ts). */ unrest: Record<string, Unrest>; /** risings so far */ revolts: number;
+  /** The most land each nation ever had, and those whose rice the player has bought up (engine/supports.ts). */ peak: Partial<Record<MajorId, number>>; rice: MajorId[];
   eliminated: FactionId[]; warriors: Record<string, WarriorState>; nextId: number;
   deck: string[]; cardGained: boolean; /** what can still be done on the map this turn; see maxActions */ actions: number; conqueredCapitals: string[];
   /** How far the player has built up a territory; whoever takes it from them destroys one step. */ built: Record<string, number>;

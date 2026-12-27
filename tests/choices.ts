@@ -22,27 +22,30 @@ if (process.env.SET) new Function('P', 'C', `with (C) { ${process.env.SET} }`)(P
 const ALL: Pastime[] = ['cards', 'shop', 'stories', 'recruits', 'admins', 'items', 'dungeon'];
 const ROWS: Record<string, BotWays> = {
   base: {}, admins: { without: ['admins'] }, recruits: { without: ['recruits'] }, stories: { without: ['stories'] }, dungeon: { without: ['dungeon'] }, cards: { without: ['cards'] }, shop: { without: ['shop'] },
-  yield: { without: ['yield'] }, bare: { without: ALL }, anycard: { anyCard: true }, wide: { landsFirst: 20 },
+  yield: { without: ['yield'] }, bare: { without: ALL }, anycard: { anyCard: true }, wide: { landsFirst: 20 }, rush: { supports: 0 }, siege: { supports: 2.5 }, rice: { without: ['rice'] },
 };
-interface Fight { turn: number; kind: string; place: string; won: boolean; lost: number; odds: number; rounds: number; cards: number }
-export interface Run { f: MajorId; seed: number; end: string; turn: number; stage: number; first: number | null; bossTries: number; fights: Fight[]; unpaid: number; yields: number; steps: number; stories: number; descents: number; lands: number; money: number }
+interface Fight { down: number; turn: number; kind: string; place: string; won: boolean; lost: number; odds: number; rounds: number; cards: number }
+export interface Run { f: MajorId; seed: number; end: string; turn: number; stage: number; first: number | null; bossTries: number; fights: Fight[]; unpaid: number; yields: number; revolts: number; calmed: number; rice: number; steps: number; stories: number; descents: number; lands: number; money: number }
 export function campaign(f: MajorId, seed: number, ways: BotWays, most = 80): Run {
-  const s = G.newGame(f, seed * 7919 + 1), fights: Fight[] = []; let first: number | null = null, unpaid = 0, turn = 0;
+  const s = G.newGame(f, seed * 7919 + 1), fights: Fight[] = []; let first: number | null = null, unpaid = 0, turn = 0, calmed = 0, before: string[] = [];
   const st = botGame(s, most, (g) => {
     if (first === null && g.conqueredCapitals.length) first = g.turn;
+    const now = G.restless(g); calmed += before.filter((t) => !g.unrest[t] && g.owner[t] === f).length; before = now;
     if (g.turn !== turn) { turn = g.turn; unpaid += Number(g.unpaid.length > 0); }
   }, { ...ways, fought: (g, b) => {
     const x = g.battle!, t = x.territory ? TERRITORIES[x.territory] : null, own = [...x.units, ...x.fallen].filter((u) => u.side === 'ally');
     const left = own.reduce((n, u) => n + (u.state === 'up' ? u.hp / u.maxHp : 0), 0) / own.length;
-    fights.push({ turn: b.turn, kind: x.kind, won: x.phase === 'won', lost: +(b.hp - left).toFixed(3), odds: +b.odds.toFixed(2), rounds: x.turn, cards: b.cards, place: x.kind !== 'offense' || !t ? '' : t.capital ? 'seat' : t.kind !== 'circle' ? t.kind : b.owner === 'neutral' ? 'wild' : 'land' });
+    fights.push({ down: b.down, turn: b.turn, kind: x.kind, won: x.phase === 'won', lost: +(b.hp - left).toFixed(3), odds: +b.odds.toFixed(2), rounds: x.turn, cards: b.cards, place: x.kind !== 'offense' || !t ? '' : t.capital && b.owner === t.owner ? 'seat' : t.kind !== 'circle' ? 'castle' : b.owner === 'neutral' ? 'wild' : 'land' });
   } });
-  return { f, seed, end: s.phase, turn: s.turn, stage: stageAt(s.progress).id, first, bossTries: st.bossTries, fights, unpaid, yields: st.yields, steps: st.built, stories: st.visits, descents: st.descents, lands: G.territoriesOf(s, f).length, money: s.money };
+  return { f, seed, end: s.phase, turn: s.turn, stage: stageAt(s.progress).id, first, bossTries: st.bossTries, fights, unpaid, yields: st.yields, revolts: s.revolts, calmed, rice: st.rice, steps: st.built, stories: st.visits, descents: st.descents, lands: G.territoriesOf(s, f).length, money: s.money };
 }
 const share = (l: unknown[], of: unknown[]) => (of.length ? `${Math.round((100 * l.length) / of.length)}%` : '-'), median = (l: number[]) => (l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : NaN);
 export function describe(name: string, runs: Run[]): string {
   const won = runs.filter((r) => r.end === 'victory'), fights = runs.flatMap((r) => r.fights), land = fights.filter((x) => x.kind === 'offense' && x.place !== 'seat'), seats = fights.filter((x) => x.place === 'seat'), def = fights.filter((x) => x.kind === 'defense'), boss = fights.filter((x) => x.kind === 'boss'), fell = runs.filter((r) => r.first !== null);
   const parts: Array<[string, string | number]> = [['win', share(won, runs)], ['turn', median(won.map((r) => r.turn))], ['fights', Math.round(fights.length / runs.length)], ['light', share(land.filter((x) => x.won && x.lost < 0.1), land)], ['land', share(land.filter((x) => x.won), land)], ['seat', share(seats.filter((x) => x.won), seats)], ['def', share(def.filter((x) => x.won), def)],
     ['first', median(fell.map((r) => r.first!))], ['lost after', share(fell.filter((r) => r.end !== 'victory'), fell)], ['stage3', share(won.filter((r) => r.stage >= 3), won)], ['stage4', share(won.filter((r) => r.stage >= 4), won)], ['steps', (runs.reduce((n, r) => n + r.steps, 0) / runs.length).toFixed(1)], ['labyrinth', share(runs.filter((r) => r.descents), runs)], ['yields', (runs.reduce((n, r) => n + r.yields, 0) / runs.length).toFixed(1)], ['unpaid', (runs.reduce((n, r) => n + r.unpaid, 0) / runs.length).toFixed(1)], ['boss at once', share(won.filter((r) => r.bossTries === 1), won)], ['money', Math.round(median(won.map((r) => r.money)))]];
+  for (const [k, n] of [['revolts', 'revolts'], ['calmed', 'calmed'], ['rice', 'rice']] as const) parts.push([k, (runs.reduce((m, r) => m + r[n], 0) / runs.length).toFixed(1)]);
+  parts.push(['seat by supports down', [0, 0.5, 1, 1.5, 2, 2.5, 3].map((d) => { const l = seats.filter((x) => x.down === d); return l.length ? `${d}:${share(l.filter((x) => x.won), l)}/${l.length}` : ''; }).filter(Boolean).join(' ')]);
   void boss;
   return `${name.padEnd(9)} n${String(runs.length).padStart(3)}  ` + parts.map(([k, v]) => `${k} ${v}`).join('  ');
 }

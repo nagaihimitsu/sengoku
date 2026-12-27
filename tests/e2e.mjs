@@ -638,7 +638,7 @@ async function tunes(name, viewport, touch) {
   assert((await bgm.textContent()).includes(PIECES.title.name), `${name}: the preferences name the piece`);
   await page.getByLabel('BGMの音量').fill('20'); await page.waitForTimeout(1200); const soft = await loud(); await page.getByLabel('BGMの音量').fill('100'); await page.waitForTimeout(1200); const full = await loud();
   assert(full > soft * 2 && full < 0.35, `${name}: the slider changes the loudness (${soft.toFixed(4)} -> ${full.toFixed(4)})`);
-  await bgm.click(); await page.waitForTimeout(2900); assert(await loud() < 1e-4 && await piece() === '', `${name}: switched off, it is silent`);
+  await bgm.click(); await page.waitForFunction(() => window.loud() < 1e-4, null, { timeout: 12000 }); await page.waitForTimeout(500); assert(await loud() < 1e-4 && await piece() === '', `${name}: switched off, it is silent`);
   await page.reload(); await btn('設定').click(); await page.waitForTimeout(700); assert(await bgm.getAttribute('aria-checked') === 'false' && await piece() === '', `${name}: and stays so after a reload`);
   await bgm.click(); await plays('title', 'switched on, it comes back');
   // a map, then a labyrinth and a battle in it
@@ -656,8 +656,50 @@ async function tunes(name, viewport, touch) {
   assert(!errors.length, `${name}: no errors or warnings with music ${errors.join(' | ')}`);
   await ctx.close();
 }
+/** The supports of a lord, restless land, letting it go, everybody posted at one touch, and the merchant's rice. */
+async function holds(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), Shop = await server.ssrLoadModule('/src/engine/shop.ts'), { TERRITORIES } = await server.ssrLoadModule('/src/data/territories.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const btn = (t) => page.getByRole('button', { name: t }), pin = async (t) => { await page.locator(`.pin[data-t="${t}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); }, shut = () => page.locator('.tpanel .x').click();
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); }, text = async (q) => (await page.locator(q).first().textContent()).replace(/\s+/g, '');
+  const wide = async (where) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.modal>.body')].every((x) => x.scrollWidth <= x.clientWidth)), `${name}: no sideways overflow in ${where}`);
+  const fits = async (where) => assert(await page.evaluate(() => { const b = document.querySelector('.tpanel .body'); return b.scrollHeight <= b.clientHeight && [...b.querySelectorAll('button')].every((x) => x.getBoundingClientRect().height >= 40); }), `${name}: ${where} fits its panel without scrolling`);
+  const open = async (save) => { await page.goto(url); await page.evaluate((t) => { localStorage.setItem('sengoku.settings', '{"tour":true}'); localStorage.setItem('sengoku.save.auto', t); }, G.serialize(save)); await page.reload(); await btn(/^続きから/).click(); await page.waitForTimeout(400); };
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('sengoku.save.auto')));
+  // the seat of a rival: what holds its lord up, how far each has come, and how to knock it away
+  const s = G.newGame('blue', 7); s.stageSeen = 1; const beside = TERRITORIES.hinomiya.adjacent; for (const t of beside.slice(0, 2)) G.conquer(s, t, 'blue'); s.phase = 'player';
+  Object.assign(s.warriors.akane, { faction: 'blue', status: 'captured', territory: null }); await open(s); await pin('hinomiya');
+  const x = G.supportsOf(s, 'red'); assert(await text('.propsbtn') === `大名の支え外郭2/${x.outer.of}両翼1/2兵糧${x.rice.land}→${x.rice.limit}`, `${name}: the seat shows its three supports: ${await text('.propsbtn')}`); await fits('the seat of a rival'); await wide('the seat of a rival'); await shot('90-supports');
+  await page.locator('.propsbtn').click(); assert(await page.locator('.proplist li').count() === 3 && (await page.locator('.proplist').textContent()).includes('本拠の守りの備えが消える'), `${name}: and tells how each falls and what for`); await wide('the supports'); await shot('91-supports');
+  await btn(/^攻め込む/).click(); assert((await text('.propsleft')).includes('残っている。大名のHPは25%増し'), `${name}: before the march as well: ${await text('.propsleft')}`); await wide('the march on a seat'); await btn('やめる').click(); await shut();
+  // land that is not at peace
+  const [a, b] = beside; await pin(a); assert(/不穏あと5ターンで一揆/.test(await text('.mood')) && (await text('.earn')).includes('鎮める費用-100'), `${name}: land taken from a rival is restless, and costs gold`); await fits('restless land'); await wide('restless land'); await shot('92-restless');
+  await btn('内政を任せる').click(); const calm = (await page.locator('.modal .wrow').allTextContents()).map((l) => Number(l.match(/平穏まで(\d)/)?.[1])); assert(calm.length > 2 && calm.every((n, i) => n > 0 && (!i || n >= calm[i - 1])), `${name}: whoever calms it soonest comes first (${calm})`); await wide('who governs restless land');
+  await page.locator('.modal .wrow').first().click(); assert(/あと\dターンで平穏/.test(await text('.modal .mood')), `${name}: and the turns are counted down to peace`); await shot('93-calming'); await btn('閉じる').last().click(); await shut();
+  await pin(b); await btn('手放す').click(); await wide('letting go'); await btn('やめる').click(); assert((await saved()).owner[b] === 'blue', `${name}: nothing is let go by a single touch`); await btn('手放す').click(); await page.locator('.modal').getByRole('button', { name: '手放す' }).click(); const after = await saved(); assert(after.owner[b] === 'neutral' && after.actions === s.actions, `${name}: restless land can be let go, at no action`);
+  if (await page.locator('.tpanel .x').count()) await shut();
+  // a nation has fallen: everybody is posted at one touch, but for the lines that were struck out
+  const n = G.newGame('blue', 7); n.stageSeen = 1; for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin']) G.enlist(n, id); G.conquer(n, 'hinomiya', 'blue'); n.phase = 'player'; await open(n);
+  assert(await page.locator('.mood-sign.worse').count() === G.restless(n).length && await btn(/^不穏 \d/).count() === 1, `${name}: the map marks every restless place`); await shot('94-map'); await btn(/^不穏 \d/).click(); await page.locator('.tpanel .mood').waitFor(); await shut();
+  await page.locator('.idleauto').click(); const all = await page.locator('.postlist button').count(); assert(all === G.suggestPosts(n).length && all > 2, `${name}: a proposal for everybody (${all})`); await wide('the proposal'); await shot('95-posts');
+  await page.locator('.postlist button').first().click(); await btn(`${all - 1}人を配置する`).click(); const posted = Object.values((await saved()).warriors).filter((w) => w.faction === 'blue' && w.territory).length, had = Object.values(n.warriors).filter((w) => w.faction === 'blue' && w.territory).length; assert(posted === had + all - 1, `${name}: all but the one that was struck out are posted (${had} -> ${posted})`);
+  await page.locator('.purse-btn').click(); assert(await page.locator('.moods .mood').count() === G.restless(n).length, `${name}: the state of the realm lists them`); await wide('the realm'); await shot('96-realm');
+  // the battle that brings a nation down is followed by the proposal, by itself and once
+  const w = G.newGame('blue', 7); w.stageSeen = 1; w.merchant.wins = -99; for (const id of ['c_souhei', 'c_kiba', 'c_samuraidai', 'c_rounin']) G.enlist(w, id); G.conquer(w, a, 'blue'); w.phase = 'player'; G.startAttack(w, 'hinomiya', G.reserves(w, 'blue').slice(0, 3).map((x) => x.id)); w.battle.units.forEach((u) => { if (u.side === 'enemy') u.hp = 0; }); w.battle.phase = 'won'; G.finishBattle(w); await open(w);
+  assert((await text('.modal')).includes('敵国だった5か所は不穏'), `${name}: the result tells what is left to do`); await wide('the fall of a nation'); await shot('96b-fall');
+  for (let i = 0; i < 8 && !await page.locator('.postlist').count(); i++) { await page.getByRole('button', { name: /進む$/ }).last().click(); await page.waitForTimeout(400); } // the spoils, then whoever has risen in rank
+  assert(await page.locator('.postlist button').count() > 2, `${name}: and the proposal opens by itself`); await btn('やめる').click(); await page.locator('nav').getByRole('button', { name: /武将/ }).click(); await page.locator('nav').getByRole('button', { name: /武将/ }).click(); assert(await page.locator('.postlist').count() === 0, `${name}: once`);
+  // nobody posted for five turns: the people rise, and the new turn says so
+  const r = G.newGame('blue', 7); r.stageSeen = 1; G.conquer(r, a, 'blue'); r.phase = 'player'; r.unrest[a].idle = 4; r.respite = 9; await open(r); await btn(/^ターン終了/).click(); if (await page.locator('.modal').count()) await page.locator('.modal footer .btn').last().click();
+  await page.locator('.report', { hasText: '一揆' }).waitFor({ timeout: 30000 }); await shot('97-rising'); const up = await saved(); assert(up.owner[a] === 'neutral' && up.revolts === 1, `${name}: a place left alone rises`);
+  // the merchant sells what a nation lives on
+  const m = G.newGame('blue', 7); m.stageSeen = 1; Shop.openShop(m, 'player'); m.money = Shop.ricePrice(m); await open(m); const bale = page.locator('.bale', { hasText: '赤ノ国' }); await bale.click(); await btn('米を買い占める').click(); const paid = await saved(); assert(paid.money === 0 && paid.rice.join() === 'red' && await bale.count() === 0, `${name}: the rice of a nation can be bought up, once`); await wide('the merchant'); await shot('98-rice');
+  assert(!errors.length, `${name}: no errors or warnings around the supports ${errors.join(' | ')}`);
+  await ctx.close();
+}
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([basics, tunes, duties, people, depths, embers, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([basics, tunes, duties, holds, people, depths, embers, items, nations, places, run].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message.startsWith('FAILED') ? e.message : e.stack); process.exitCode = 1; }
 await browser.close(); await server.close();

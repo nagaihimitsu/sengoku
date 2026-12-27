@@ -260,7 +260,8 @@ describe('the four stages of a campaign', () => {
       const b = s.battle!, boss = b.units[3]; expect(boss.defId).toBe(lord); expect(b.units.slice(4).map((u) => u.defId)).toEqual(MUSTER[f][Math.min(4, id + (EDGE[f]?.guard ?? 0)) as Stage].guard);
       const seen = new Set<string>(); b.units.slice(0, 3).forEach((u) => { u.maxHp = u.hp = 9999; });
       for (const pct of [100, 70, 45, 20]) { boss.hp = Math.min(boss.hp, Math.ceil((boss.maxHp * pct) / 100)); give(b, 'inazuma'); b.energy = 3; boss.block = 0; boss.status.evade = 0; playCard(b, 900, 3, s); seen.add(habits(boss).moves.map((m) => m.name).join()); }
-      expect(seen.size, `${f} stage ${id}`).toBe(id); names.push([...seen]);
+      expect(seen.size, `${f} stage ${id}`).toBe(Math.min(4, id + 1)); // one more than the stage alone while his rice stands
+      names.push([...seen]);
     }
     expect(new Set(names[3]).size).toBe(4);
   });

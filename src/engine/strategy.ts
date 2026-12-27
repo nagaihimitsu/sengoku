@@ -9,19 +9,24 @@ import { RECRUIT_RULES } from '../data/recruits';
 import { RELICS } from '../data/relics';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { BOSS_PARTY, RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../data/warriors';
-import { advance, arrive, bodyguards, campaignLevel, drill, edgeOf, garrison, rivals, settleBands, spawn, stageOf, tidyRaiders } from './ai';
+import { advance, arrive, bodyguards, campaignLevel, drill, edgeOf, garrison, risen, risings, rivals, settleBands, spawn, stageOf, tidyRaiders } from './ai';
 import { createBattle, freshArts, hpAfterBattle, leaderMod, maxHpAt, sumMods, upgradeBattle, type UnitSeed } from './battle';
 import { afterDungeonFight, dungeonDrop, freshDungeons, rollSigns } from './dungeon';
 import { modernMods, oldMaxHp } from './legacy';
 import { chance, pick, rand, shuffle } from './rng';
 import { rollMerchant } from './shop';
+import { formsOf, recall, seatOf, supportsDown, supportsOf } from './supports';
+import { settleUnrest, stir, unrestAt } from './unrest';
 import { afterSiteFight, rollNotices } from './sites';
 import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, GameState, HandCard, ItemDef, Mods, RelicDef, RelicPerk, MajorId, Need, Role, Stage, Terrain, WarriorState } from './types';
 
 export type { Role } from './types';
+export * from './posting';
+export * from './supports';
+export * from './unrest';
 export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
-export const SAVE_VERSION = 17; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded. 15: cards redrawn around styles. 16: the fire of 護摩. 17: a shorter campaign, unpaid warriors.
+export const SAVE_VERSION = 18; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded. 15: cards redrawn around styles. 16: the fire of 護摩. 17: a shorter campaign, unpaid warriors. 18: supports of the lords, restless land.
 
 /** Named warriors a nation starts with when the player leads it. */
 const FOUNDERS = 7;
@@ -43,7 +48,6 @@ export function newGame(player: MajorId, seed: number): GameState {
   const s: GameState = {
     version: SAVE_VERSION, rng: seed | 0, turn: 1, phase: 'player', player, money: P.startMoney,
     owner: Object.fromEntries(TERRITORY_IDS.map((t) => [t, TERRITORIES[t].owner])),
-    governance: Object.fromEntries(TERRITORY_IDS.map((t) => [t, 100])), // placeholder: governance rules are undecided
     eliminated: [], warriors, nextId: 1, deck: startingDeck(player), cardGained: false, actions: CONFIRMED.actions, built: {}, works: {},
     conqueredCapitals: [], queue: [], battle: null, pending: null, result: null, event: null, economy: null, log: [], ...freshExtras(),
   };
@@ -54,13 +58,14 @@ export function newGame(player: MajorId, seed: number): GameState {
     else spawn(s, WARRIORS[TERRITORIES[t].guard]?.mob || f === player ? TERRITORIES[t].guard : pick(s, MUSTER[f][1].soldiers), f).territory = t;
   }
   for (const f of rivals(s)) drill(s, f);
+  for (const f of MAJORS) recall(s, f);
   settleBands(s);
   log(s, `${FACTIONS[player].name}の天下統一が始まった`, player, true);
   return s;
 }
 
-const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'progress' | 'stageSeen' | 'idle' | 'sieges' | 'respite' | 'settled' | 'items' | 'itemLuck' | 'dungeons' | 'dungeon' | 'exiles' | 'unpaid'> => ({
-  unpaid: [],
+const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'sites' | 'merchant' | 'looted' | 'promotions' | 'progress' | 'stageSeen' | 'idle' | 'sieges' | 'respite' | 'settled' | 'items' | 'itemLuck' | 'dungeons' | 'dungeon' | 'exiles' | 'unpaid' | 'unrest' | 'revolts' | 'peak' | 'rice'> => ({
+  unpaid: [], unrest: {}, revolts: 0, peak: {}, rice: [],
   dungeons: freshDungeons(), dungeon: null, exiles: {},
   items: [...P.startItems], itemLuck: P.itemChance,
   promotions: [], progress: 0, stageSeen: 1, idle: {}, sieges: 0, respite: 0, settled: null, shop: null, relics: [], omens: [], looted: [], sites: { noticed: [], done: [] }, merchant: { wins: 1, removals: 0 },
@@ -97,7 +102,7 @@ export const builtUp = (s: GameState, tid: string) => s.built[tid] ?? 0;
 /** How far the next step is: turns worked out of turns needed, and how many are left (0: no step is left to take). `going`: somebody governs the place, so that it moves. */
 export function worksOf(s: GameState, tid: string): { level: number; max: number; done: number; need: number; left: number; going: boolean } {
   const level = builtUp(s, tid), max = P.buildTurns.length, need = P.buildTurns[level] ?? 0, done = Math.min(s.works[tid] ?? 0, need);
-  return { level, max, done, need, left: need - done, going: need > 0 && s.owner[tid] === s.player && adminsOf(s, tid).length > 0 };
+  return { level, max, done, need, left: need - done, going: need > 0 && s.owner[tid] === s.player && !s.unrest[tid] && adminsOf(s, tid).length > 0 };
 }
 /** A turn has passed: every place of the player that is governed comes one turn closer to its next step, however many govern it. Returns the places that have taken it. */
 export function develop(s: GameState): string[] {
@@ -135,7 +140,8 @@ export const baseIncome = (s: GameState, tid: string) => TERRITORIES[tid].income
 export const stewardOf = (s: GameState, tid: string): WarriorState | null => [...adminsOf(s, tid)].sort((a, b) => WARRIORS[b.defId].income - WARRIORS[a.defId].income)[0] ?? null;
 /** Per cent of it that is really earned: the gift of that one person, or 100 while nobody governs. */
 export const incomeRate = (s: GameState, tid: string) => { const w = stewardOf(s, tid); return w ? WARRIORS[w.defId].income : 100; };
-export const territoryIncome = (s: GameState, tid: string) => Math.round(baseIncome(s, tid) * (incomeRate(s, tid) / 100));
+/** Restless land pays nothing, whoever governs it, and keeping order there costs gold instead. */
+export const territoryIncome = (s: GameState, tid: string) => (unrestAt(s, tid) ? -P.unrestCost : Math.round(baseIncome(s, tid) * (incomeRate(s, tid) / 100)));
 export function forecast(s: GameState) {
   return {
     income: Math.round(territoriesOf(s, s.player).reduce((n, t) => n + territoryIncome(s, t), 0) * (1 + perk(s, 'incomePct') / 100)),
@@ -237,14 +243,14 @@ export function companions(w: WarriorState, stage: Stage = 1): string[] {
 /** Name and advice of the group holding a neutral space, for the territory panel. */
 export const bandOf = (w: WarriorState): EncounterDef | null => (w.faction === 'neutral' && w.band ? ENCOUNTER[w.band] : null);
 export function defenseParty(s: GameState, tid: string): UnitSeed[] {
-  const f = s.owner[tid];
-  const g = guardOf(s, tid);
-  if (g && f !== 'neutral' && f !== s.player && TERRITORIES[tid].capital && g.defId === ARRIVALS[f][0]) { // the lord at the seat of the nation, between the bodyguards of the stage
-    return [{ ...seedOf(g), bulk: stageOf(s).bulk * edgeOf(s, f).bulk }, ...bodyguards(s, f).map((defId) => ({ warriorId: null, defId, level: g.level }))];
-  }
+  const f = s.owner[tid], g = guardOf(s, tid);
   // The two sides defend by different rules, on purpose: the player calls up neighbours, while every place of a rival keeps three of its own.
   if (f === s.player) return fillParty(s, f, [...(g ? [g] : []), ...reinforcements(s, tid).sort(byStrength).slice(0, CONFIRMED.partySize - 1)]);
-  return fillParty(s, f, g ? [g] : [], tid);
+  if (f === 'neutral' || !seatOf(s, tid)) return fillParty(s, f, g ? [g] : [], tid);
+  const lord = g?.defId === ARRIVALS[f][0], party = !g || !lord ? fillParty(s, f, g ? [g] : [], tid) // the lord at the seat of the nation stands between the bodyguards of the stage
+    : [{ ...seedOf(g), bulk: stageOf(s).bulk * edgeOf(s, f).bulk * (1 + P.supportBulk * (3 - supportsDown(supportsOf(s, f)))), forms: formsOf(s, f) }, ...bodyguards(s, f).map((defId) => ({ warriorId: null, defId, level: g.level }))];
+  for (let i = 0; i < supportsOf(s, f).wings.down; i++) party[party.length - 1 - i].defId = 'ashigaru'; // whoever should have stood there has changed sides
+  return party;
 }
 /** The two who stand beside the guard of a rival's place. They belong to it alone: neither its neighbours nor the field army send anyone, so an attack next door never weakens it. */
 export function garrisonOf(s: GameState, f: MajorId, tid: string): string[] {
@@ -259,6 +265,8 @@ const fortifiedAt = (tid: string) => FORTIFIED.from + ((FORTIFIED.to - FORTIFIED
 export function fortOf(s: GameState, tid: string): number {
   const t = TERRITORIES[tid], kind = t.capital ? 'seat' : t.kind;
   if (s.owner[tid] === s.player) return 0;
+  const seat = seatOf(s, tid);
+  if (seat && supportsOf(s, seat).outer.down) return 0;
   if (kind === 'circle' && (s.owner[tid] === 'neutral' || s.progress < fortifiedAt(tid))) return 0;
   return FORTS[kind][stageOf(s).id - 1];
 }
@@ -266,7 +274,7 @@ export function fortOf(s: GameState, tid: string): number {
 export const reinforcements = (s: GameState, tid: string): WarriorState[] =>
   TERRITORIES[tid].adjacent.filter((a) => s.owner[a] === s.player).map((a) => guardOf(s, a)).filter((w): w is WarriorState => !!w && w.faction === s.player);
 /** Block with which every defender of a place of the player starts. */
-export const wallsOf = (s: GameState, tid: string) => P.homeBlock + builtUp(s, tid) * P.buildBlock + adminsOf(s, tid).reduce((n, w) => n + adminBlock(w), 0);
+export const wallsOf = (s: GameState, tid: string) => (unrestAt(s, tid) ? 0 : P.homeBlock) + builtUp(s, tid) * P.buildBlock + adminsOf(s, tid).reduce((n, w) => n + adminBlock(w), 0);
 /** What one administrator adds to it: a gift for running a territory counts as much here as for its income, and so does experience. */
 export const adminBlock = (w: Pick<WarriorState, 'defId' | 'level'>) => Math.max(1, Math.round((P.adminBlock * WARRIORS[w.defId].income) / 100 + P.adminBlockPerLevel * (w.level - 1)));
 /** How many of them have to come: two if there are two, but nobody with deep wounds is forced to. Nameless foot soldiers fill the gap. */
@@ -298,8 +306,8 @@ export function conquer(s: GameState, tid: string, by: FactionId): Conquest {
       else if (succumbs(s, true)) { kill(s, w); dead.push(w.id); }
     }
     if (s.owner[t] === s.player && by !== s.player && s.built[t] && !--s.built[t]) delete s.built[t]; // fields and walls suffer
+    stir(s, t, s.owner[t], by);
     s.owner[t] = by;
-    s.governance[t] = 100;
     for (const w of Object.values(s.warriors)) if (w.territory === t) w.territory = null;
   };
   take(tid);
@@ -317,6 +325,7 @@ export function conquer(s: GameState, tid: string, by: FactionId): Conquest {
     }
     log(s, `${FACTIONS[prev].name}滅亡！ 全領地が${FACTIONS[by].name}のものに`, by, true);
   }
+  for (const f of MAJORS) recall(s, f);
   let bonus = false;
   if (by === s.player) {
     for (const f of MAJORS) {
@@ -360,7 +369,7 @@ const powerOf = (l: UnitSeed[]) => l.reduce((n, u) => n + unitPower(u), 0);
 /** How many times as strong as its defenders the best the player can send is. */
 export const oddsAt = (s: GameState, tid: string) => powerOf(vanguard(s).map(seedOf)) / Math.max(1e-6, powerOf(defenseParty(s, tid)));
 /** Whether this could ever happen here: a nameless group of no nation, on open ground. Those of a castle or landmark guard its treasure, and the named have their pride. */
-export const mayYield = (s: GameState, tid: string) => { const g = guardOf(s, tid); return s.owner[tid] === 'neutral' && TERRITORIES[tid].kind === 'circle' && !!g?.band && !isNamed(g.defId); };
+export const mayYield = (s: GameState, tid: string) => { const g = guardOf(s, tid); return !risen(g?.band) && s.owner[tid] === 'neutral' && TERRITORIES[tid].kind === 'circle' && !!g?.band && !isNamed(g.defId); };
 /** Nobody gives way to a small nation: its name has to have spread first. */
 export const renowned = (s: GameState) => territoriesOf(s, s.player).length >= P.yieldLand;
 /** The defenders have seen who stands before them, and would rather go. */
@@ -634,7 +643,7 @@ export function closeResult(s: GameState, card: string | null, treasure: string 
 // ---------- turn flow ----------
 export function endPlayerTurn(s: GameState): boolean {
   if (s.phase !== 'player' || mustPart(s)) return false;
-  s.queue = [...MAJORS.filter((f) => f !== s.player && !s.eliminated.includes(f)), 'neutral'];
+  s.queue = [...MAJORS.filter((f) => f !== s.player && !s.eliminated.includes(f)), 'neutral', ...Array.from({ length: Math.min(P.risingMoves, Math.ceil(risings(s) / 3)) }, () => 'neutral' as const)];
   s.phase = 'ai'; s.respite = s.sieges ? stageOf(s).respite : Math.max(0, s.respite - 1); s.sieges = 0; s.settled = null;
   return true;
 }
@@ -649,7 +658,8 @@ export function settleEconomy(s: GameState) {
 }
 /** Everyone regains some HP once a full turn (player, rivals, neutrals) is over. */
 export function recover(s: GameState) {
-  for (const w of Object.values(s.warriors)) if (w.status !== 'dead') w.hp = Math.min(maxHpOf(w), w.hp + recoveryOf(w, s));
+  const fed = new Set(rivals(s).filter((f) => !supportsOf(s, f).rice.down).map((f) => guardOf(s, FACTIONS[f].capital!)?.id)); // as long as there is rice, whoever holds the seat of a nation is well again by the next turn
+  for (const w of Object.values(s.warriors)) if (w.status !== 'dead') w.hp = fed.has(w.id) ? maxHpOf(w) : Math.min(maxHpOf(w), w.hp + recoveryOf(w, s));
 }
 /** Before the last battle no nation is left to move, so the wounded can be given time. */
 export function restBeforeBoss(s: GameState): boolean {
@@ -658,11 +668,13 @@ export function restBeforeBoss(s: GameState): boolean {
   s.phase = 'bossSelect';
   return true;
 }
-/** The next turn of the player begins. Returns the places that have been developed further. */
-export function startNextTurn(s: GameState): string[] {
+/** What the player hears when their turn begins: places developed further, at peace at last, and lost to a rising. */
+export interface Tidings { built: string[]; calmed: string[]; risen: string[] }
+/** The next turn of the player begins. */
+export function startNextTurn(s: GameState): Tidings {
   recover(s);
   s.turn++;
-  const risen = develop(s); // before the income of the turn
+  const news: Tidings = { built: develop(s), ...settleUnrest(s) }; // before the income of the turn
   returnExiles(s);
   const before = stageOf(s).id;
   advance(s);
@@ -675,7 +687,7 @@ export function startNextTurn(s: GameState): string[] {
   settleWanderers(s);
   rollNotices(s);
   rollSigns(s);
-  return risen;
+  return news;
 }
 
 /** A stage of the campaign the player has not been told about yet. */
@@ -966,6 +978,12 @@ export function deserialize(text: string): GameState | null {
       s.unpaid = [];
       s.money = Math.max(0, s.money);
       for (const [t, n] of Object.entries(s.works)) if (n > 1) s.works[t] = Math.floor(n / 2); else delete s.works[t];
+      s.version = 17;
+    }
+    if ((s.version as number) === 17) { // land that was taken before stays at peace; each nation is as large as it has been so far as anybody remembers
+      delete (s as unknown as { governance?: unknown }).governance;
+      Object.assign(s, { unrest: {}, revolts: 0, peak: {}, rice: [] });
+      for (const f of MAJORS) recall(s, f);
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

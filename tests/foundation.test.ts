@@ -84,7 +84,7 @@ describe('a treasury that runs dry', () => {
   });
   it('the new turn says so', () => {
     const s = poor(); s.money = 0; s.phase = 'ai'; s.queue = []; const n = (r: string) => Number(/(\d+)人が出陣を拒んだ/.exec(r)?.[1]);
-    const r = AI.stepAi(s)!; expect(r.unpaid).toBe(true); expect(n(r.text)).toBe(s.unpaid.length);
+    const r = AI.stepAi(s)!; expect(r.news).toBe('bad'); expect(n(r.text)).toBe(s.unpaid.length);
   });
 });
 

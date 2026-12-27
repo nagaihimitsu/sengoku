@@ -10,7 +10,7 @@ import type {
   BattleEvent, BattleState, CardDef, Choice, Cond, Effect, HandCard, LeaderMod, Mods, Move, PassiveId, Per, PhaseDef, School, Shiki, Side, Stage, StatusId, Technique, Terrain, Unit,
 } from './types';
 
-export interface UnitSeed { warriorId: string | null; defId: string; level: number; /** current HP out of maxHpAt(...); full when left out */ hp?: number; /** the path taken at the fork */ path?: number; /** share of the HP a great foe has at this stage */ bulk?: number }
+export interface UnitSeed { warriorId: string | null; defId: string; level: number; /** current HP out of maxHpAt(...); full when left out */ hp?: number; /** the path taken at the fork */ path?: number; /** share of the HP a great foe has at this stage */ bulk?: number; /** how many later forms it can take, whatever the stage says */ forms?: number }
 export interface BattleSetup {
   kind: BattleState['kind']; attacker: BattleState['attacker']; defender: BattleState['defender'];
   territory: string | null; terrain: Terrain; allies: UnitSeed[]; enemies: UnitSeed[]; deck: string[]; params: CapitalParams;
@@ -61,7 +61,7 @@ export const habits = (u: { defId: string; phase?: number }) => foeIn(u.defId, u
 /** The form a great foe will take next, if it knows one at this stage of the campaign. */
 export function nextPhase(b: BattleState, u: Unit): PhaseDef | null {
   const p = u.side === 'enemy' ? foeOf(u.defId).phases?.[u.phase ?? 0] : undefined;
-  return p && p.stage <= b.stage ? p : null;
+  return p && (u.forms === undefined ? p.stage <= b.stage : (u.phase ?? 0) < u.forms) ? p : null;
 }
 /** Nothing takes it below this until it has changed; what a blow has left over then strikes the new form, down to the next change at most. */
 const gateOf = (b: BattleState, u: Unit): number => { const p = nextPhase(b, u); return p ? Math.ceil((u.maxHp * p.at) / 100) : 0; };
@@ -1032,7 +1032,7 @@ function makeUnit(seed: UnitSeed, side: Side, index: number, leader: boolean): U
   const def = WARRIORS[seed.defId], hp = Math.round(maxHpAt(seed.defId, seed.level) * (seed.bulk ?? 1));
   return {
     index, side, leader, warriorId: seed.warriorId, defId: seed.defId, name: def.name, level: seed.level,
-    maxHp: hp, hp: seed.hp === undefined ? hp : Math.max(1, Math.round(seed.hp * (seed.bulk ?? 1))), block: 0, capturable: def.capturable, mods: side === 'ally' ? sumMods(traitsAt(seed.defId, seed.level, seed.path).map((t) => t.mods)) : {}, path: seed.path,
+    maxHp: hp, hp: seed.hp === undefined ? hp : Math.max(1, Math.round(seed.hp * (seed.bulk ?? 1))), block: 0, capturable: def.capturable, mods: side === 'ally' ? sumMods(traitsAt(seed.defId, seed.level, seed.path).map((t) => t.mods)) : {}, path: seed.path, ...(seed.forms === undefined ? {} : { forms: seed.forms }),
     status: freshStatus(), state: 'up', intent: null, charge: 1 + (index % 2), step: index % 3, grow: 0, stolen: 0,
   };
 }

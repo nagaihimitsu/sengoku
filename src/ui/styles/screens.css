@@ -100,3 +100,5 @@
 }
 @media(max-width:430px){.bagbar>span{display:none}.bagbar{gap:6px;padding:6px}.bagbar .btn{flex:1;padding-inline:4px;white-space:nowrap}.bagbar .btn .icon{display:none}.sorter span{display:none}.sorter{margin-left:0;flex:1}.sorter select{flex:1;max-width:none;min-width:0}.shows button{padding:0 6px;font-size:13px}.shows b{margin-left:2px}.sorter select{padding:0 2px 0 8px}}
 @media(max-width:350px){.logo p{font-size:14px;letter-spacing:.02em;padding-inline:12px}.forks{grid-template-columns:1fr}.verdict .sprite{width:68px;height:68px}.verdict .stamp{font-size:30px;right:6px;margin-top:-22px}.stall .sprite{width:84px;height:84px}}
+.sack{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:12px;font-size:32px;color:#f3dca2;background:linear-gradient(var(--c),var(--d));box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.fanfare small{display:block;margin-top:5px;font-size:14px;line-height:1.6;color:var(--text)}.lose-end .note{max-width:34em;margin-inline:auto;text-align:center}

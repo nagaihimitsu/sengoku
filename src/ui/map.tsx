@@ -11,6 +11,7 @@ import * as G from '../engine/strategy';
 import { siteStatus } from '../engine/sites';
 import type { FactionId, GameState } from '../engine/types';
 import { Crest, Icon } from './kit';
+import { MoodSign, moodWord } from './holds';
 import { calm } from './settings';
 import { Face, HpBar } from './warriors';
 
@@ -205,10 +206,10 @@ export function MapView({ g, selected, focus, onSelect }: { g: GameState; select
         </svg>
         {[...TERRITORY_IDS].sort((a, b) => TERRITORIES[a].y - TERRITORIES[b].y).map((t) => {
           const d = TERRITORIES[t], f = g.owner[t], guard = G.guardOf(g, t), story = siteStatus(g, t) === 'available', target = targets.has(t), own = f === g.player, ruled = own ? G.adminsOf(g, t).length : 0;
-          const signs = <>{ruled > 0 && <i class="gov">政</i>}{story && <span class="emote">！</span>}</>;
+          const signs = <><MoodSign g={g} t={t} />{ruled > 0 && <i class="gov">政</i>}{story && <span class="emote">！</span>}</>;
           return (
             <button type="button" key={t} data-t={t} class={`pin ${d.kind} ${f} ${selected === t ? 'on' : ''} ${near.includes(t) ? 'near' : ''} ${target ? 'target' : ''} ${taken.includes(t) ? 'taken' : ''}`} style={{ left: `${d.x}px`, top: `${d.y}px`, '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} onClick={click(t)}
-              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${ruled ? ` 内政${ruled}人` : ''}${vacant.has(t) ? ' 行動なしで占領可能' : givesUp.has(t) ? ' 戦わずに降る' : target ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}${siteStatus(g, t) === 'open' ? ' 迷宮あり' : ''}`}>
+              aria-label={`${d.name} ${FACTIONS[f].name}${d.capital ? ' 本拠' : d.kind === 'landmark' ? ' 名所' : ''}${guard ? '' : ' 守将なし'}${ruled ? ` 内政${ruled}人` : ''}${G.unrestAt(g, t) ? ` ${moodWord(g, t)}` : ''}${vacant.has(t) ? ' 行動なしで占領可能' : givesUp.has(t) ? ' 戦わずに降る' : target ? ' 攻撃可能' : ''}${story ? ' 逸話あり' : ''}${siteStatus(g, t) === 'open' ? ' 迷宮あり' : ''}`}>
               {guard ? <span class="medal"><Face id={guard.defId} f={f} size={d.kind === 'castle' ? 46 : d.kind === 'landmark' ? 42 : 36} flip={!own} />{f !== 'neutral' && <Crest f={f} size={15} />}{target && <span class={`sword ${givesUp.has(t) ? 'gives' : ''}`}><Icon n={givesUp.has(t) ? 'flag' : 'swords'} /></span>}{G.hpShare(guard) < 1 && <HpBar w={guard} />}{signs}</span>
                 : <span class={`medal empty ${own ? 'own' : ''} ${f === 'neutral' ? 'vacant' : ''}`}>{vacant.has(t) ? <Icon n="land" /> : target ? <Icon n="swords" /> : own ? '空' : ''}{signs}</span>}
             </button>

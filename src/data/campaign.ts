@@ -48,7 +48,7 @@ export const LEVEL_CAP = 12;
  * campaign has come far enough, at its own time between `from` and `to` (points of progress, spread over the map), so some never are.
  */
 export const FORTS: Record<'seat' | 'castle' | 'landmark' | 'circle', [number, number, number, number]> = {
-  seat: [14, 17, 20, 24], castle: [7, 10, 13, 16], landmark: [5, 8, 11, 14], circle: [4, 7, 10, 12],
+  seat: [28, 32, 36, 42], castle: [7, 10, 13, 16], landmark: [5, 8, 11, 14], circle: [4, 7, 10, 12],
 };
 export const FORTIFIED = { from: 2, to: 30 };
 
@@ -59,7 +59,7 @@ export const nextStage = (progress: number): StageDef | null => STAGES.find((x) 
 export interface Edge { /** the bodyguards of its lord are those of this many stages later */ guard: number; level: number; levy: number; generals: number; bulk: number }
 export const EDGE: Partial<Record<MajorId, Edge>> = { black: { guard: 1, level: 2, levy: 1, generals: 1, bulk: 1.1 } };
 /** Whoever leads that nation meets rivals who are a little stronger in turn, or a little weaker, so that the campaign is much the same contest for all four. */
-export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = { yellow: { guard: 0, level: 2, levy: 0, generals: 0, bulk: 1.1 }, black: { guard: 0, level: -1, levy: 0, generals: 0, bulk: 0.95 } };
+export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = { yellow: { guard: 0, level: 2, levy: 0, generals: 0, bulk: 1.3 }, black: { guard: 0, level: -1, levy: 0, generals: 0, bulk: 0.7 } };
 export const NO_EDGE: Edge = { guard: 0, level: 0, levy: 0, generals: 0, bulk: 1 };
 
 /** A rival's named warriors in the order they take the field. The lord comes first and never leaves the seat of the nation. */

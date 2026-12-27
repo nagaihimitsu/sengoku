@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CARDS } from '../../data/cards';
-import { expToNext } from '../../data/config';
+import { expToNext, PROVISIONAL as P } from '../../data/config';
 import { DUNGEONS } from '../../data/dungeons';
 import { CAPITAL_BONUS, FACTIONS } from '../../data/factions';
 import { growthHp, maxLevel } from '../../data/growth';
@@ -9,6 +9,7 @@ import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
 import type { BattleResult, GameState } from '../../engine/types';
 import { CardChoice } from '../cards';
+import { PropsLeft } from '../holds';
 import { ItemLine } from '../items';
 import { Bar, Btn, fmt, Head, Icon, Modal } from '../kit';
 import { RelicLine } from '../relics';
@@ -51,13 +52,15 @@ export function Result({ g }: { g: GameState }) {
     for (const id of r.items) gained('item', id);
     if (c) gained('card', c);
   };
+  const restless = G.restless(g).filter((t) => g.unrest[t].from === r.eliminated).length;
   const seal = r.kind === 'defense' ? (r.won ? '守' : '落') : r.won ? (r.kind === 'offense' ? '制圧' : '勝利') : '敗北';
   return (<>
     <Modal title={title} wide kind={`spoils ${r.won ? 'won' : 'lost'}`} foot={full ? part.foot : offers ? <><Btn onClick={() => done(null)}>{choice ? '何も取らずに進む' : '札を取らずに進む'}</Btn><Btn kind="primary" snd="stamp" disabled={!card && !relic} onClick={() => done(card, relic)}>{card && relic ? '札と宝を得る' : relic ? 'この宝を得る' : 'この札を得る'}</Btn></> : <Btn kind="primary" onClick={() => done(null)}>進む</Btn>}>
       <div class={`verdict ${r.won ? 'won' : 'lost'}`} aria-hidden="true" style={{ '--scene': `url("${sceneUrl(deep?.terrain ?? (r.territory ? TERRITORIES[r.territory].terrain : 'heaven'))}")` }}>
         {fought.map((e) => <Sprite key={e.warriorId} id={g.warriors[e.warriorId].defId} size={96} />)}<span class="stamp">{seal}</span>
       </div>
-      {r.eliminated && r.won && <p class="fanfare" style={{ '--c': FACTIONS[r.eliminated].color, '--d': FACTIONS[r.eliminated].dark }}><b>{FACTIONS[r.eliminated].name}、滅亡！</b>その全領地が我が国のものとなった。</p>}
+      {r.eliminated && r.won && <p class="fanfare" style={{ '--c': FACTIONS[r.eliminated].color, '--d': FACTIONS[r.eliminated].dark }}><b>{FACTIONS[r.eliminated].name}、滅亡！</b>その全領地が我が国のものとなった。{restless > 0 && <small>敵国だった{restless}か所は不穏。内政を任せるまで収入はなく、誰も置かないと{P.revoltTurns}ターンで一揆が起きる。</small>}</p>}
+      {!r.won && r.kind === 'offense' && r.territory && G.seatOf(g, r.territory) && <PropsLeft g={g} f={G.seatOf(g, r.territory)!} lost />}
       {r.capitalBonus && r.eliminated && r.eliminated !== 'neutral' && <p class="fanfare bonus"><b>{CAPITAL_BONUS[r.eliminated].name}</b><strong>{CAPITAL_BONUS[r.eliminated].text}</strong><small>いまの自国</small><span><Icon n="flame" />気力 {p.energy}／合</span><span><Icon n="deck" />引く札 {p.draw}枚</span><span><Icon n="mana" />霊力回復 {p.manaRegen}／合</span></p>}
       {fought.length > 0 && <div class="exps">{fought.map((e, i) => <Learned key={e.warriorId} g={g} e={e} i={i} />)}</div>}
       {deep && !r.won && <p class="note">三人は地上へ担ぎ出された。見つけた階段も、得た宝も、そのまま残る。</p>}

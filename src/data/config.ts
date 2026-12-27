@@ -67,6 +67,13 @@ export const PROVISIONAL = {
   aiCapitalWinChance: 0.45,   // but never on the player's capital with less than this
   raidMinWinChance: 0.25,     // independent groups bother nations other than the player only with this chance to win
   growChance: 0.3,            // per round: a group of a lower stage grows into its elder form
+  calmTurns: [[80, 2], [60, 3], [40, 4], [0, 5]] as Array<[from: number, turns: number]>, // land taken from a rival: turns somebody with at least so much of a gift for government needs to calm it; half for those who come from that nation
+  unrestCost: 100,            // gold such land costs a turn until it is calm, instead of paying any
+  revoltTurns: 5,             // such land with nobody posted rises after so many turns
+  risingMoves: 2,             // moves a round the independent groups make at most beyond their one, when people have risen against the player: one for every three such places
+  landPerSiege: 8,            // for so many places the player holds, the rivals together may attack one more of them in a round
+  supportBulk: 0.1,           // every support that still stands gives the lord so much more HP
+  ricePrice: 3600,            // buying up the rice of a rival nation, before the merchant's prices rise with the campaign
   yieldOdds: 1.5, yieldLand: 8, // a nameless group on open ground gives up its place to a party this many times as strong, once the player's nation holds so many places
   resettleChance: 0.3,        // per round: a new group moves into land nobody has claimed
   remoteFrom: 5,              // road steps from every great castle: groups there are one stage ahead from the second stage on

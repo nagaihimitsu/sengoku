@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { CONFIRMED, PROVISIONAL as P } from '../../data/config';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { mustChoose } from '../../data/growth';
@@ -8,6 +8,7 @@ import { availableSites, siteStatus } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState } from '../../engine/types';
 import { ActsButton, ActsInfo, ActTag, Walls } from '../acts';
+import { LetGo, PropsLeft, troubled } from '../holds';
 import { DeckView, Glossary } from '../cards';
 import { Btn, Count, Crest, fmt, Head, Icon, Modal } from '../kit';
 import type { IconName } from '../icons';
@@ -25,6 +26,7 @@ import { Help } from './help';
 import { nextMilestone } from './levelup';
 import { DescendModal } from './labyrinth';
 import { AssignModal, Defense, GovernModal, PartyModal, SiteFight } from './party';
+import { AutoPost } from './posting';
 import { Recruit } from './recruit';
 import { Result } from './result';
 import { Roster } from './roster';
@@ -37,11 +39,11 @@ import { TerritoryPanel } from './territory';
 type Page = 'roster' | 'recruit' | 'deck' | 'log' | 'menu' | 'realm' | 'stage';
 const NAV: Array<[Page, IconName, string]> = [['roster', 'warriors', '武将'], ['recruit', 'hire', '募兵'], ['deck', 'deck', '札'], ['log', 'log', '戦記'], ['menu', 'gear', '設定']];
 export function Strategy({ g }: { g: GameState }) {
-  const [sel, setSel] = useState<string | null>(null), [page, setPage] = useState<Page | null>(null), [extra, setExtra] = useState<null | 'help' | 'codex' | 'archive' | 'endwarn' | 'acts'>(null);
+  const [sel, setSel] = useState<string | null>(null), [page, setPage] = useState<Page | null>(null), [extra, setExtra] = useState<null | 'help' | 'codex' | 'archive' | 'endwarn' | 'acts' | 'posts'>(null);
   const [assignFor, setAssignFor] = useState<{ t: string; role: G.Role } | null>(null), [attack, setAttack] = useState<string | null>(null);
   const [report, setReport] = useState<G.AiReport | null>(null), [toast, setToast] = useState('');
   const [who, setWho] = useState<string | null>(null);
-  const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null), [down, setDown] = useState<string | null>(null);
+  const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [letGo, setLetGo] = useState<string | null>(null);
   const rising = !!nextMilestone(g);
 
   useEffect(() => { // rival factions act one after another, with a pause so the player can follow
@@ -49,23 +51,29 @@ export function Strategy({ g }: { g: GameState }) {
     const t = setTimeout(() => {
       const r = G.stepAi(g);
       setReport(r);
-      if (r?.conquered || g.phase === 'defenseSelect') sfx('drum'); else if (r?.unpaid) sfx('lose'); else if (r?.risen) sfx('stamp');
+      if (r?.conquered || g.phase === 'defenseSelect') sfx('drum'); else if (r?.news) sfx(r.news === 'bad' ? 'lose' : 'stamp');
       commit();
     }, !report ? 350 : report.territory ? 1500 : 650);
     return () => clearTimeout(t);
   }, [g.phase, g.queue.length, report, rising]);
   useEffect(() => {
     if (g.phase !== 'player' || !report) return;
-    const t = setTimeout(() => setReport(null), report.risen || report.unpaid ? 3000 : 1200);
+    const t = setTimeout(() => setReport(null), report.news ? 3200 : 1200);
     return () => clearTimeout(t);
   }, [g.phase, report]);
   useEffect(() => { if (G.stageNews(g) && g.phase === 'player' && !rising) sfx('drum'); }, [g.phase, rising]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
 
-  const mine = g.phase === 'player', news = mine && !rising && !!G.stageNews(g), stories = mine ? availableSites(g) : [];
+  const fallen = useRef(g.conqueredCapitals.length - Number(g.phase === 'result' && !!g.result?.eliminated)); // this screen comes back only after the battle
+  useEffect(() => { // a nation has just fallen: its people wait for somebody to govern them
+    if (g.phase !== 'player' || fallen.current === g.conqueredCapitals.length) return;
+    fallen.current = g.conqueredCapitals.length;
+    if (G.restless(g).length && G.suggestPosts(g).length) setExtra('posts');
+  }, [g.phase, g.conqueredCapitals.length]);
+  const mine = g.phase === 'player', news = mine && !rising && !!G.stageNews(g), stories = mine ? availableSites(g) : [], restless = mine ? troubled(g).filter((t) => G.moodOf(g, t)!.way !== 'better') : [];
   // A signalling warrior is tapped to hear them out; every other space opens its details.
   const select = (t: string | null) => { if (t) sfx('click'); if (t && mine && siteStatus(g, t) === 'available') { setSel(null); setVisit(t); } else setSel(t); };
-  const nextStory = () => { const t = stories[(stories.indexOf(look ?? '') + 1) % stories.length]; sfx('click'); setLook(null); setTimeout(() => setLook(t)); };
+  const nextOf = (l: string[], open?: boolean) => () => { const t = l[(l.indexOf(look ?? '') + 1) % l.length]; sfx('click'); setLook(null); setTimeout(() => { setLook(t); if (open) setSel(t); }); };
   const go = (t: string) => {
     if (G.guardOf(g, t)) return setAttack(t);
     const name = TERRITORIES[t].name;
@@ -88,9 +96,9 @@ export function Strategy({ g }: { g: GameState }) {
       <div class="field">
         <MapView g={g} selected={sel} focus={mine ? look : report?.territory ?? null} onSelect={select} />
         <RelicBar g={g} />
-        {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} />}
-        {stories.length > 0 && !sel && <button type="button" class="storypill" onClick={nextStory}><b>！</b>逸話の気配 {stories.length}</button>}
-        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onYield={() => yieldTo(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onDescend={() => setDown(sel)} />}
+        {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} onPosts={() => { sfx('open'); setExtra('posts'); }} />}
+        {!sel && (stories.length > 0 || restless.length > 0) && <div class="pills">{restless.length > 0 && <button type="button" class="storypill restless" onClick={nextOf(restless, true)}><b><Icon n="flame" /></b>不穏 {restless.length}</button>}{stories.length > 0 && <button type="button" class="storypill" onClick={nextOf(stories)}><b>！</b>逸話の気配 {stories.length}</button>}</div>}
+        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onYield={() => yieldTo(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onDescend={() => setDown(sel)} onLetGo={() => { sfx('open'); setLetGo(sel); }} />}
         {report?.text && !toast && <div class="report" role="status" key={report.text} style={{ '--c': report.faction ? FACTIONS[report.faction].color : '#8d7fa8' }}>{report.faction && <Crest f={report.faction} size={26} />}{report.text}</div>}
         {toast && <div class="report" role="status" style={{ '--c': FACTIONS[g.player].color }}>{toast}</div>}
         {page === 'roster' && <Roster g={g} first={who} onClose={close} />}
@@ -108,6 +116,8 @@ export function Strategy({ g }: { g: GameState }) {
         <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? <span class="endlabel">ターン終了{g.actions > 0 && <small>行動 残り{g.actions}</small>}</span> : <><span class="spin" />他国の番</>}</Btn>
       </nav>
       {news && <StageNews g={g} />}
+      {extra === 'posts' && mine && !news && !rising && <AutoPost g={g} onClose={() => setExtra(null)} say={setToast} />}
+      {letGo && mine && <LetGo g={g} t={letGo} onClose={() => setLetGo(null)} onDone={() => { const name = TERRITORIES[letGo].name; if (G.release(g, letGo)) { commit(); setToast(`${name}を手放した`); } setLetGo(null); }} />}
       {extra === 'acts' && <ActsInfo g={g} onClose={() => setExtra(null)} />}
       {extra === 'help' && <Help onClose={() => setExtra(null)} />}
       {extra === 'codex' && <Codex onClose={() => setExtra(null)} />}
@@ -115,7 +125,7 @@ export function Strategy({ g }: { g: GameState }) {
       {extra === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
       {assignFor && (assignFor.role === 'admin' ? <GovernModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} /> : <AssignModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} />)}
       {attack && mine && <PartyModal key={attack} g={g} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.sortiePool(g)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
-        extra={<Walls g={g} t={attack} />} note={`出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
+        extra={<><Walls g={g} t={attack} />{G.seatOf(g, attack) && <PropsLeft g={g} f={G.seatOf(g, attack)!} />}</>} note={`出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
       {down && mine && <DescendModal g={g} t={down} onClose={() => setDown(null)} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
       {g.phase === 'bossSelect' && !rising && <PartyModal g={g} title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss note={`傷は戦のあとも残る。休めば、全員のHPが最大の${P.recoveryPct}%ずつ回復する。`} onRest={() => { G.restBeforeBoss(g); commit(); }} onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
@@ -128,13 +138,14 @@ export function Strategy({ g }: { g: GameState }) {
 }
 
 /** Whose hands are free, always in sight on the map: nobody has to look through the lands to find out. */
-function IdleBar({ g, onOpen, onHire }: { g: GameState; onOpen: (id: string | null) => void; onHire: () => void }) {
+function IdleBar({ g, onOpen, onHire, onPosts }: { g: GameState; onOpen: (id: string | null) => void; onHire: () => void; onPosts: () => void }) {
   const free = sortWarriors(g, G.reserves(g, g.player), 'duty'), count = (k: G.Duty) => free.filter((w) => G.dutyOf(g, w) === k).length, hurt = count('hurt'), unpaid = count('unpaid');
   return (
     <div class={`idlebar ${free.length ? '' : 'none'}`} role="group" aria-label="手の空いている武将">
       <button type="button" class="idlehead" onClick={() => onOpen(null)}><span class="duty d-ready"><Icon n={DUTY.ready.icon} />待機<b>{count('ready')}</b></span>{hurt > 0 && <span class="duty d-hurt"><Icon n={DUTY.hurt.icon} />療養<b>{hurt}</b></span>}{unpaid > 0 && <span class="duty d-unpaid"><Icon n={DUTY.unpaid.icon} />拒否<b>{unpaid}</b></span>}</button>
       {free.length ? <div class="idlers">{free.map((w) => <button type="button" key={w.id} class={G.dutyOf(g, w)} aria-label={`${WARRIORS[w.defId].name} Lv${w.level} HP${w.hp}/${G.maxHpOf(w)} ${DUTY[G.dutyOf(g, w)].name}`} onClick={() => onOpen(w.id)}><Face id={w.defId} f={w.faction} size={40} /><HpBar w={w} />{G.dutyOf(g, w) === 'hurt' && <Icon n="heart" />}{G.dutyOf(g, w) === 'unpaid' && <Icon n="gold" />}</button>)}</div>
         : <button type="button" class="idlenone" onClick={onHire}>待機中の者がいない。出陣は足軽だけになる</button>}
+      {g.phase === 'player' && G.suggestPosts(g).length > 0 && <button type="button" class="idleauto" onClick={onPosts}><Icon n="fan" />おまかせ<small>配置</small></button>}
     </div>
   );
 }

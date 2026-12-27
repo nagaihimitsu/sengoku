@@ -9,7 +9,7 @@ import type { GameState } from '../src/engine/types';
 const SEAT = 'aomine', NEXT = 'n4', STEP = P.buildTurns[0];
 const game = () => { const s = G.newGame('blue', 5); s.merchant.wins = -99; return s; };
 /** Only the passing of the turn itself: nobody attacks meanwhile. */
-const pass = (s: GameState, n = 1) => { const out: string[] = []; for (let i = 0; i < n; i++) out.push(...G.startNextTurn(s)); return out; };
+const pass = (s: GameState, n = 1) => { const out: string[] = []; for (let i = 0; i < n; i++) out.push(...G.startNextTurn(s).built); return out; };
 const free = (s: GameState, i = 0) => G.reserves(s, 'blue')[i];
 const govern = (s: GameState, t: string, i = 0) => { const w = free(s, i); expect(G.assign(s, w.id, t, 'admin')).toBe(true); return w; };
 const at = (s: GameState, t: string) => { const { level, done, need, left, going } = G.worksOf(s, t); return [level, done, need, left, going]; };
@@ -52,8 +52,8 @@ describe('development through administration', () => {
   });
   it('is announced when the turn begins', () => {
     const s = game(); govern(s, SEAT); s.works[SEAT] = STEP - 1; s.phase = 'ai'; s.queue = [];
-    expect(G.stepAi(s)).toMatchObject({ risen: true, text: expect.stringContaining('蒼嶺城の開発が1段に') });
-    s.phase = 'ai'; expect(G.stepAi(s)).toMatchObject({ risen: false, text: `第${s.turn}ターン` });
+    expect(G.stepAi(s)).toMatchObject({ news: 'good', text: expect.stringContaining('蒼嶺城の開発が1段に') });
+    s.phase = 'ai'; expect(G.stepAi(s)).toEqual({ faction: null, text: `第${s.turn}ターン`, territory: null, conquered: false });
   });
   it('a place that is lost falls back one step; taken again, the work goes on', () => {
     const s = game(); s.built[NEXT] = 2; s.works[NEXT] = 3; G.conquer(s, NEXT, 'red'); expect([G.builtUp(s, NEXT), G.worksOf(s, NEXT).going]).toEqual([1, false]);

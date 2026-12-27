@@ -58,6 +58,7 @@ export function Ending({ g }: { g: GameState }) {
       <p>{win ? `天魔は去り、${FACTIONS[g.player].name}のもとに戦乱の世は終わった。` : `${TERRITORIES[FACTIONS[g.player].capital!].name}は陥落し、${FACTIONS[g.player].name}は滅びた。`}</p>
       <div class="trio">{heroes.map((w) => <Sprite key={w.id} id={w.defId} size={96} />)}</div>
       <Facts items={[['ターン', g.turn], ['領地', G.territoriesOf(g, g.player).length], ['敵本拠', `${g.conqueredCapitals.length}/${MAJORS.length - 1}`], ['札', g.deck.length]]} />
+      {!win && g.revolts > 0 && <p class="note">一揆で失った地 {g.revolts}か所。広げるより先に治めると、国は崩れにくい。</p>}
       <Btn kind="primary" onClick={toTitle}>題字に戻る</Btn>
     </main>
   );
