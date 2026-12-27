@@ -12,7 +12,7 @@ npm install
 npm run dev        # development server (open the printed URL)
 npm run build      # type-check and build to dist/
 npm run preview    # serve the build
-npm test           # rule tests, including whole automated campaigns
+npm test           # rule tests, including whole automated campaigns, random play and saves of every older version
 npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=tunes,depths runs only those parts)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
 npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck is worth (append a nation to measure only that one)
@@ -62,7 +62,7 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
 
 Progress autosaves in the browser; 設定 has a separate manual save, and 書き出し・読み込み takes a campaign out as a file or as text and brings it in again, on another device too. The title screen can bring one in as well.
 
-**A campaign is not lost by accident.** Starting over, or going back to an older record, asks first unless the campaign is also written down as it stands. If the browser does not keep the autosave, the player is told once and 設定 goes on saying so. A save that cannot be read is put aside under a name of its own instead of being written over, and can be taken out as text. When two windows of the browser play the same campaign, the one that has fallen behind says so and writes nothing until it has read the campaign again. If a screen ever fails to draw, 画面を描けなかった leads back to the title with the campaign untouched.
+**A campaign is not lost by accident.** Starting over, or going back to an older record, asks first unless the campaign is also written down as it stands. If the browser does not keep the autosave, the player is told once and 設定 goes on saying so. A save that cannot be read is put aside under a name of its own instead of being written over, and can be taken out as text; every one of them is kept. If that happens to the autosave, 続きから goes on from the beginning of the turn it stopped in. When a step of the game breaks off half-way, it is taken back as a whole and never saved, この一手は進められなかった says so, and play goes on from the step before; a rival whose move breaks off is passed over. When two windows of the browser play the same campaign, the one that has fallen behind says so and writes nothing until it has read the campaign again. If a screen ever fails to draw, 画面を描けなかった leads back to the title with the campaign untouched.
 
 ## Structure
 
@@ -72,7 +72,8 @@ Progress autosaves in the browser; 設定 has a separate manual save, and 書き
 | `src/data/styles.ts` | The styles (流派): which cards make up each archetype, how it fights, wins and fails ([docs/STYLES.md](docs/STYLES.md)) |
 | `src/data/campaign.ts` | The four stages: when they begin, who takes the field, how bold the rivals are, what every creature grows into; and what the lords of the rival nations are made of |
 | `src/engine/battle.ts` | Combat rules. Pure state plus an event list the UI animates |
-| `src/engine/strategy.ts` | Turns, conquest, economy, progression, rewards, saves |
+| `src/engine/strategy.ts` | Turns, conquest, economy, progression, rewards |
+| `src/engine/save.ts` | Reading and writing a campaign, what each version of a save brought, and the way up from every older one |
 | `src/engine/ai.ts` | The world without the player: progress of the campaign, rival nations, independent groups |
 | `src/engine/lords.ts` | The lord at the seat of a rival nation: how strong they are, and what is left of them |
 | `src/engine/stars.ts` | Stars of ill omen: where they fall, who holds the place, putting them out |
@@ -83,7 +84,8 @@ Progress autosaves in the browser; 設定 has a separate manual save, and 書き
 | `src/data/dungeons/` | The four labyrinths, one file each: floors, groups, traps, events, lord. `tale-kit.ts` has the words their stories are written with |
 | `src/engine/shop.ts` | The travelling merchant: arrival, stock, prices, card removal |
 | `src/engine/legacy.ts` | The formulas of older saves, used only to upgrade them |
-| `src/engine/integrity.ts` | Whether a save that was read can be shown and played on: known ids, complete lists, and a scene for the phase it stopped in |
+| `src/engine/integrity.ts` | Whether a save that was read can be shown and played on: known ids, complete lists, and a scene for the phase it stopped in. What is wrong with a refused one is said in the console |
+| `src/ui/store.ts` | The one live campaign: `commit` saves and redraws after every step, `takeBack` undoes one that broke off, and the places in the browser's storage |
 | `src/engine/archive.ts` | A campaign as a piece of text (`TENKA1.` and compressed JSON), and back; whatever cannot be read is turned down |
 | `src/data/recruits.ts` | When each ordinary person can be hired: the kinds of land and a table of conditions |
 | `src/data/growth.ts` | What each warrior gains with their level: traits, paths, technique, last ability |
@@ -257,6 +259,8 @@ Stories, merchant and recruiting are separate systems that share only gold, card
 - **The scroll** (`GameState.annals`, `deeds`): the engine notes events with the turn, the place, the people and the last blow; `scenesOf` puts them into words. A finished campaign is rolled up into a small record of its own (`Scroll`), so the shelf survives changes to the save format. It holds the newest twenty.
 
 Saves from version 3 on are upgraded on load (the present version is 20); restless land, ambitions, marks and keepsakes of version 19 and before are dropped; a campaign from before the scroll begins it with the seats already taken; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school, and cards that have since been taken out are exchanged for their heirs (`HEIRS`).
+
+**Whoever changes the shape of `GameState`** raises `SAVE_VERSION`, adds a line to its history and a step to `deserialize`, and puts a save of the version before into `tests/old-saves.json` (gzip in base64, one real save for each version from 3 on). `tests/saves.test.ts` reads and plays on all of them, and presses whatever can be pressed (`tests/anyone.ts`) in thousands of random steps: after every one the campaign has to be sound, readable, and go on exactly the same from its save. A new check in `integrity.ts` belongs there only if the game would stumble without it, because a check too many takes a sound campaign away from the player.
 
 ### Giving up without a fight
 
