@@ -335,7 +335,7 @@ export function BattleScreen({ g }: { g: GameState }) {
       {pile && (
         <Modal title="札の行方" onClose={() => setPile(null)} wide>
           <Tabs items={[['draw', `山札 ${b.draw.length}`], ['discard', `捨札 ${b.discard.length}`], ['exhausted', `放棄 ${b.exhausted.length}`]]} value={pile} onPick={setPile} />
-          <p class="note">{pile === 'draw' ? '次に引く札。並びは順不同。尽きると捨札を切り直す。' : pile === 'discard' ? '山札が尽きると、切り直して山札になる。' : 'この戦の間は戻らない。戦が終われば束に戻る。'}</p>
+          <p class="note">{pile === 'draw' ? `次に引く札。並びは順不同。尽きると捨札を切り直す（1つの番に${P.refillsPerTurn}度まで）。` : pile === 'discard' ? '山札が尽きると、切り直して山札になる。' : 'この戦の間は戻らない。戦が終われば束に戻る。'}</p>
           <CardPile ids={b[pile].map((c) => c.id)} />
           {b[pile].length ? <Glossary ids={b[pile].map((c) => c.id)} /> : <p>札はない。</p>}
         </Modal>

@@ -18,7 +18,8 @@ export type StatusId =
 export type Target = 'one' | 'all' | 'random' | 'self' | 'ally' | 'allies';
 /** What a scaling effect counts. energy, mana and kenki are spent completely by the card. poison, doom and ills are the target's. */
 export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhausted' | 'energy' | 'mana'
-  | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom' | 'ammo' | 'cannons';
+  | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom' | 'ammo' | 'cannons'
+  /** riposte: the highest of the party. evade: all of the party's together. Neither is spent. */ | 'riposte' | 'evade';
 /** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
  * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
  * last turn drew blood. noAmmo: none left. guarded: the target has block. spirit: the target is a creature or comes from the heavens. */
@@ -35,6 +36,7 @@ export type Effect =
     when?: Cond; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
     /** every blow also bursts: this much damage to each other enemy, softened by block, never dodged */ splash?: number;
     /** as many more blows as this counts */ more?: Per;
+    /** powder counts this many times in every blow */ heft?: number;
   }
   | { type: 'drawDamage'; target: 'one'; value: number; draw: number }
   | { type: 'block'; target: 'self' | 'ally' | 'allies'; value: number; per?: Per }
@@ -50,8 +52,8 @@ export type Effect =
   | { type: 'kenkiDouble' }
   /** The next card of this kind takes effect twice. */
   | { type: 'echo'; what: 'any' | 'attack' | 'skill'; value: number }
-  /** toss: hand to discard pile. burn: hand to 放棄. `turnInto` gives a card for each one lost, `sting` damage to the target. */
-  | { type: 'toss' | 'burn'; what: 'choose' | 'random' | 'all'; value: number; turnInto?: string; sting?: number }
+  /** toss: hand to discard pile. burn: hand to 放棄. junk: every state and curse in hand. `turnInto` gives a card for each one lost, `sting` damage to a random enemy. */
+  | { type: 'toss' | 'burn'; what: 'choose' | 'random' | 'all' | 'junk'; value: number; turnInto?: string; sting?: number }
   /** Choose cards from a pile and take them in hand. */
   | { type: 'fetch'; from: 'draw' | 'discard' | 'exhausted'; value: number; attack?: boolean; free?: boolean; /** only from this many cards at the top of the pile */ top?: number }
   /** Choose one of three cards that are not in the deck; it is free this turn and gone after the battle. */
@@ -90,7 +92,9 @@ export type Effect =
   | { type: 'loseEnergy'; value: number }
   /** Lasts for the rest of the battle. */
   | { type: 'stance'; mod: LeaderMod; value: number }
-  | { type: 'amplify'; target: 'one' | 'all'; status: StatusId; times: number }
+  | { type: 'amplify'; target: 'one' | 'all' | 'allies'; status: StatusId; times: number }
+  /** Every trap goes off at once, without waiting for an attack. */
+  | { type: 'spring' }
   /** Poison acts at once without getting weaker. */
   | { type: 'burst'; target: 'all' }
   | { type: 'recall'; what: 'last' | 'zero' }
@@ -143,8 +147,12 @@ export type LeaderMod =
   | 'kenkiHurt' | 'bloodEnergy' | 'discardStrike' | 'discardBlock' | 'evadeStrike' | 'evadeDraw' | 'cardBlock' | 'cardPoison' | 'skillBlock' | 'skillMana' | 'skillCheap' | 'bigCheap' | 'bigBlock'
   | 'poisonSpread' | 'poisonKeep' | 'bleedKeep' | 'doomSpread' | 'shikiBonus' | 'shikiSlots' | 'summonBlock' | 'manaBlock' | 'manaStrike' | 'junkStrike'
   // --- black nation: ammunition, cannons, bursts ---
-  | 'gunBonus' | 'startAmmo' | 'ammoMax' | 'loadTurn' | 'loadBlock' | 'emptyLoad' | 'shotStrike' | 'volley' | 'cannonBonus' | 'splashBonus' | 'powderTurn' | 'gunPierce' | 'startCannon' | 'killAmmo'
+  | 'gunBonus' | 'startAmmo' | 'ammoMax' | 'loadTurn' | 'loadBlock' | 'emptyLoad' | 'shotStrike' | 'volley' | 'cannonBonus' | 'splashBonus' | 'powderTurn' | 'gunPierce' /** what is left of a deadly shot goes on to the strongest foe */ | 'gunThrough' | 'startCannon' | 'killAmmo'
   /** a bombardment of all enemies as every turn begins; block softens it */ | 'barrage'
+  // --- what turns a mechanic into a way to win: each belongs to one style (data/styles.ts) ---
+  /** percent of 剣気 left when a card spends it all */ | 'kenkiKeep' /** block for all whenever 剣気 is gained */ | 'kenkiGuard' /** damage to all enemies whenever a card is paid for with HP */ | 'bloodStrike'
+  /** cards next turn for every blow answered with a riposte */ | 'riposteDraw' /** ripostes last until the battle ends */ | 'riposteKeep' /** percent of a trap left after it has gone off */ | 'trapKeep' | 'turnTrap' /** for the leader */ | 'turnEvade'
+  /** block for all for every burden drawn */ | 'junkBlock' /** burdens can be played: no energy, used up, and this many cards drawn */ | 'junkFuel' /** single shots burst as well */ | 'gunSplash'
   | 'secondWind' | 'winHealPct' | 'winGold' | 'itemDraw'
   // --- for the bearer of a trait alone ---
   | 'selfBlock' | 'selfArmor' | 'selfHeal' | 'selfThorns' | 'selfTaunt' | 'selfEvade' | 'selfEvade3';
@@ -380,7 +388,7 @@ export interface BattleState {
   /** Curses laid on the player for good during this battle. */
   afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
-  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
+  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** how often the draw pile has been filled again this turn */ refills?: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; tech: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number; tax: number };
 }
 export interface UnitSnap { /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }

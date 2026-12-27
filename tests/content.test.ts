@@ -31,13 +31,13 @@ describe('amount and variety of content', () => {
     distinct(POOL.map((c) => c.name)); distinct(relics.map((r) => r.name)); distinct(ENCOUNTERS.map((e) => e.name));
     distinct(POOL.map(({ id, name, art, rarity, school, ...rule }) => rule)); distinct(relics.map((r) => [r.mods, r.perks])); distinct(ENCOUNTERS.map((e) => [...e.foes].sort()));
   });
-  it('gives each nation its own book of about 75 cards, starting cards included, and 30 to 40 colourless ones to all', () => {
+  it('gives each nation its own book of 75 to 80 cards, starting cards included, and 30 to 40 colourless ones to all', () => {
     for (const f of MAJORS) {
       const book = bookOf(f), start = new Set(startingDeck(f));
-      within(book.length, 73, 77); within(FREE_POOL.length, 30, 40);
+      within(book.length, 75, 80); within(FREE_POOL.length, 30, 40);
       expect(book.every((c) => c.school === SCHOOL_OF[f])).toBe(true);
       expect(book.filter((c) => c.rarity === 'starter').map((c) => c.id).sort()).toEqual([...start].sort());
-      for (const [rarity, n] of [['common', 18], ['uncommon', 25], ['rare', 14]] as const) expect(book.filter((c) => c.rarity === rarity).length, `${f} ${rarity}`).toBeGreaterThanOrEqual(n);
+      for (const [rarity, n] of [['common', 22], ['uncommon', 28], ['rare', 16]] as const) expect(book.filter((c) => c.rarity === rarity).length, `${f} ${rarity}`).toBeGreaterThanOrEqual(n);
     }
     expect(new Set(MAJORS.map((f) => SCHOOL_OF[f])).size).toBe(4);
     expect(FREE_POOL.every((c) => c.rarity === 'uncommon' || c.rarity === 'rare')).toBe(true);
@@ -73,7 +73,7 @@ describe('every card', () => {
     briefCard(c).forEach((t) => expect(t).not.toMatch(BROKEN)); expect(briefCard(c)[0]).not.toBe('');
     cardTags(c).forEach(([, why]) => expect(why).not.toMatch(BROKEN));
     const { b, r } = battle();
-    give(b, c.id, 'naguru_red', 'mamoru_red', 'inazuma'); b.energy = 6; b.ammo = 3; b.powder = 0; b.cannons = [{ value: 10, turns: 1 }]; b.mana = Math.max(60, c.mana); b.kenki = 3; b.shiki = ['fire']; b.purse = b.gold = 0; b.purse = 5000;
+    give(b, c.id, 'naguru_red', 'mamoru_red', 'inazuma', 't_doro'); b.energy = 6; b.units[0].status.riposte = 1; b.ammo = 3; b.powder = 0; b.cannons = [{ value: 10, turns: 1 }]; b.mana = Math.max(60, c.mana); b.kenki = 3; b.shiki = ['fire']; b.purse = b.gold = 0; b.purse = 5000;
     b.discard = [{ uid: 1, id: 'inazuma' }, { uid: 2, id: 't_shuriken' }]; b.exhausted = [{ uid: 3, id: 'reifu' }]; b.count.attacks = b.count.discarded = b.count.turnCards = 2; b.captureUsed = true;
     for (const u of b.units) { u.hp = Math.round(u.maxHp * 0.45); u.block = 5; u.status.poison = 2; u.status.vuln = 1; u.status.doom = 3; u.status.trap = 2; u.status.bleed = 2; }
     if (c.unplayable) { // clutter: only its harm counts
@@ -90,7 +90,7 @@ describe('every card', () => {
     const { hand: _h, discard: _d, exhausted: _x, energy: _e, ...rest } = b, old = JSON.parse(before);
     const same = Object.entries(rest).every(([k, v]) => k === 'count' || k === 'playing' || JSON.stringify(v) === JSON.stringify(old[k]));
     // Something besides the card itself has changed: the field, a pile, a purse, a stance or the next turn.
-    if (!isJunk(c)) expect(!same || b.hand.length !== 3 || b.exhausted.length > (c.once ? 2 : 1) || b.discard.length > (c.once ? 2 : 3) || b.hand.some((h) => h.cost !== undefined)).toBe(true);
+    if (!isJunk(c)) expect(!same || b.hand.length !== 4 || b.exhausted.length > (c.once ? 2 : 1) || b.discard.length > (c.once ? 2 : 3) || b.hand.some((h) => h.cost !== undefined)).toBe(true);
     if (c.effect.type === 'stance') expect(Object.keys(b.stances)).toEqual([c.effect.mod]);
   });
   it('is never out of reach: every regular card can be won, bought or found by its nation', () => {

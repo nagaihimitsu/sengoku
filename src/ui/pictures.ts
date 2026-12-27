@@ -223,3 +223,42 @@ Object.assign(PICTURES, {
   l_dragoneye: () => p('M4 50Q80 -22 156 50Q80 122 4 50Z', '#3f8a5a', 4) + p('M22 50Q80 4 138 50Q80 96 22 50Z', '#ffe08a', 3.5) + p('M80 18Q96 50 80 82Q64 50 80 18Z', INK, 0) + e(80, 50, 7, 7, '#ff5a3c', 2.5) + l('M80 0V14M80 86V100M8 50H20M140 50H152', '#fff', 4),
   l_bullseye: () => [40, 30, 20, 10].map((r, i) => e(96, 50, r, r, i % 2 ? '#fff' : RED, 3)).join('') + row(5, (i) => at(96 + [0, 5, -5, 3, -3][i], 50 + [0, -4, 3, 6, -6][i], 0.42, ballG(9))) + at(38, 74, 0.8, musketG(), -22),
 } satisfies Record<string, () => string>);
+// The cards that tie each nation's styles together, put together from the same pieces.
+Object.assign(PICTURES, {
+  // sword
+  moroha: () => at(80, 50, 1, p('M-6 -42L0 -50L6 -42V20H-6Z', STEEL, 3) + p('M-18 20H18V27H-18Z', GOLD, 2.5) + o('M0 28V44', '#4a3550', 7), 40) + at(118, 30, 0.7, drop(RED)) + at(44, 76, 0.8, drop(RED)) + l('M60 34L88 66', '#fff', 2),
+  ketsuro: () => p('M30 98L70 10H90L130 98Z', '#a81c34', 3.5) + l('M80 16V26M80 36V50M80 62V90', '#ff9aa0', 5) + at(80, 52, 0.85, man('#4a3a5a')) + at(100, 42, 0.5, blade(), 10) + at(28, 34, 0.75, drop(RED)) + at(134, 40, 0.75, drop(RED)),
+  chikatana: () => katana(0, 1, '#f0a0a8') + at(46, 30, 0.95, fireball('#e8405a')) + at(122, 66, 0.95, drop(RED)) + at(104, 82, 0.6, drop(RED)),
+  kiyoroi: () => at(80, 50, 1.25, burstG('#ffb03c', 12, 42, 33)) + at(80, 52, 0.92, crest('#c83a3a')) + at(36, 34, 0.35, fireball()) + at(124, 34, 0.35, fireball()),
+  renkan: () => slash(-30, 0.9) + slash(0, 0.9) + slash(30, 0.9) + `<g transform="translate(80 80)">${chainG(6, GOLD)}</g>`,
+  kaeshigokui: () => at(48, 50, 0.8, blade(), 0) + `<g transform="translate(160 0) scale(-1 1)">${at(48, 50, 0.8, blade(), 0)}</g>` + l('M80 14Q112 20 112 50Q112 80 80 86Q48 80 48 50', '#fff', 7) + p('M36 56L48 36L60 56Z', '#fff', 3) + at(80, 50, 0.5, sparkG('#ffe45c')),
+  mikirikokyuu: () => at(80, 52, 1, man('#5a3a5a')) + l('M104 40Q120 34 134 42M104 52Q124 48 142 56M56 40Q40 34 26 42M56 52Q36 48 18 56', '#fff', 5) + at(80, 26, 0.45, e(0, 0, 34, 20, '#fff', 4) + e(0, 0, 14, 14, '#d8433c', 0)) + at(128, 78, 0.7, cardG(), 14),
+  noutou: () => o('M20 78L100 38', '#3a2a4a', 13) + p('M94 28L108 48L100 53L87 33Z', GOLD, 3) + o('M104 36L140 18', '#4a3550', 8) + at(60, 58, 0.55, fireball('#ffb03c')) + at(34, 30, 0.8, sparkG('#ffe45c')) + at(128, 70, 0.7, sparkG('#ffe45c')),
+  chitagiri: () => at(80, 54, 1.35, fireball('#d8203c')) + at(80, 58, 0.8, drop('#ff7a8a')) + [[30, 30], [130, 34], [26, 74], [134, 76]].map(([x, y]) => at(x, y, 0.6, drop(RED))).join(''),
+  ienukizu: () => [44, 74, 104].map((x) => `<path d="M${x} 12Q${x + 30} 44 ${x + 4} 90Q${x + 12} 46 ${x} 12Z" fill="#a81c34" stroke="${INK}" stroke-width="3"/>`).join('') + `<g transform="translate(80 52) rotate(-8)">${chainG(7, '#e8d0d4')}</g>`,
+  fudoushin: () => at(80, 54, 1.35, burstG('#ff8a3c', 14, 38, 29)) + at(80, 54, 1.15, man('#7a3a4a')) + at(80, 66, 0.55, blade(), 45) + l('M20 94H140', '#fff', 5, 0.7),
+  // ninja
+  zanei: () => fade(at(36, 54, 0.95, scarfMan()), 0.35) + fade(at(68, 54, 0.95, scarfMan()), 0.6) + at(106, 54, 0.95, scarfMan()) + slash(-20, 0.7),
+  kasumigiri: () => at(80, 66, 1.35, cloudG('#dce8f8')) + slash(-26, 1.4) + at(124, 28, 0.7, sparkG('#fff')),
+  utsusemi: () => fade(at(54, 54, 1, scarfMan('#8a94b8', '#c8a0a8')), 0.55) + at(112, 50, 0.8, scarfMan()) + l('M66 26Q88 12 104 26', '#fff', 5) + p('M98 14L112 28L94 32Z', '#fff', 3),
+  kisaku: () => at(60, 54, 0.95, cardG(), -16) + at(94, 50, 0.95, cardG(), 14) + at(122, 26, 0.75, burstG('#ffe45c', 8, 44, 16)) + l('M24 34L38 42M20 60H36', '#fff', 5),
+  kibaku: () => at(80, 60, 1.25, burstG('#ff8a3c', 11, 40, 20)) + at(80, 60, 0.75, burstG('#fff', 8, 34, 14)) + [[34, 82], [126, 82], [80, 20]].map(([x, y]) => at(x, y, 0.55, starShape('#8a94a8'))).join(''),
+  karakuri: () => p('M26 92V40H134V92Z', '#8a5a38', 3.5) + p('M14 42Q80 12 146 42L136 26Q80 0 24 26Z', '#4a5a80', 3) + p('M46 52H74V92H46ZM86 52H114V92H86Z', PALE, 3) + l('M60 52V92M100 52V92M46 72H74M86 72H114', WOOD, 2.5) + at(80, 60, 0.6, starShape()) + at(132, 88, 0.4, starShape()),
+  hijin: () => [[34, 28], [66, 20], [100, 26], [130, 40], [46, 60], [82, 52], [116, 70], [70, 84]].map(([x, y], i) => at(x, y, 0.62, starShape(i % 2 ? '#e8ecf8' : '#a8b4cc'), i * 23)).join('') + l('M10 88L34 70M8 60L22 50', '#fff', 5),
+  ukemi: () => at(84, 62, 1.05, man('#26345c'), 128) + l('M40 34Q22 60 44 86M52 24Q24 40 26 66M118 96Q142 84 144 58', '#cfdcf0', 5) + l('M20 100H140', '#8a94a8', 5) + at(126, 92, 0.5, cloudG('#d8d0c0')),
+  kirigakure: () => at(80, 44, 1.05, scarfMan()) + fade(at(60, 72, 1.1, cloudG('#e8f0fc')), 0.92) + fade(at(112, 78, 1, cloudG('#cfdcf0')), 0.92) + at(34, 26, 0.8, crescentG()),
+  nijuu: () => at(56, 56, 0.95, p('M-34 10L-26 -14L-14 8L-2 -18L10 8L22 -14L32 10L24 24H-26Z', STEEL, 3.5)) + at(108, 48, 0.95, p('M-34 10L-26 -14L-14 8L-2 -18L10 8L22 -14L32 10L24 24H-26Z', '#a8b4cc', 3.5)) + l('M18 90H142', WOOD, 6),
+  // magic
+  kinju: () => at(80, 48, 1.35, burstG('#7a3ab0', 11, 42, 24)) + at(80, 48, 0.8, skull('#f0e4ff')) + [[24, 82], [136, 82]].map(([x, y]) => at(x, y, 0.5, fireball('#8a4ad0'))).join(''),
+  maen: () => at(46, 58, 0.9, cardG('#e4d4f8'), -18) + at(80, 50, 0.95, cardG('#efe4fc')) + at(114, 58, 0.9, cardG('#e4d4f8'), 18) + at(80, 18, 0.5, fireball('#8a4ad0')) + at(136, 26, 0.45, ghostG()),
+  hiwatari: () => row(5, (i) => at(20 + i * 30, 80 - (i % 2) * 6, 0.6, fireball(i % 2 ? '#ff8a3c' : '#ff5a2c'))) + at(80, 40, 0.95, man('#fff6dc')) + l('M66 22L58 12M94 22L102 12', '#fff', 4),
+  yakuyoke: () => l('M10 34Q80 62 150 34', '#d8c090', 11) + l('M10 34Q80 62 150 34', '#a8884a', 3) + [40, 80, 120].map((x, i) => p(`M${x - 8} ${i === 1 ? 50 : 44}h16l-6 13h9l-20 26l5 -18h-9Z`, '#fff', 3)).join('') + at(80, 20, 0.35, skull('#b8a8d8')),
+  ooharae: () => at(80, 52, 1, o('M0 -10V44', WOOD, 6) + p('M-30 -36L-16 -8L-26 10M30 -36L16 -8L26 10', 'none', 0) + p('M-6 -14L-40 -34L-30 -14L-44 2L-20 -2L-8 14ZM6 -14L40 -34L30 -14L44 2L20 -2L8 14ZM-8 -12L0 -44L8 -12L0 14Z', '#fff', 3)) + at(26, 80, 0.45, ghostG('#a890d0')) + at(134, 80, 0.45, ghostG('#a890d0')),
+  reiki: () => at(80, 50, 0.95, e(0, 0, 24, 24, '#58c4f4', 3.5) + e(-7, -8, 7, 6, '#fff', 0)) + row(8, (i) => l(`M${(80 + 34 * Math.cos(i * 0.785)).toFixed(1)} ${(50 + 30 * Math.sin(i * 0.785)).toFixed(1)}L${(80 + 60 * Math.cos(i * 0.785 + 0.2)).toFixed(1)} ${(50 + 46 * Math.sin(i * 0.785 + 0.2)).toFixed(1)}`, '#c8f0ff', 6)),
+  magatsu: () => at(80, 58, 1.4, fireball('#7a3ab0')) + at(80, 62, 0.62, cardG('#cfc4e0')) + at(80, 58, 0.36, skull('#fff')) + at(34, 70, 0.5, fireball('#a85ae0')) + at(126, 70, 0.5, fireball('#a85ae0')),
+  // gun
+  nagehouroku: () => at(94, 44, 1, e(0, 0, 22, 22, '#3a3448', 3.5) + e(-7, -8, 6, 5, '#fff', 0)) + at(118, 20, 0.42, burstG('#ffd24a', 8)) + l('M14 86Q34 40 66 36M26 94Q46 62 70 58', '#fff', 5),
+  hourokujikomi: () => at(70, 58, 1, musketG()) + at(130, 48, 0.62, flashG()) + at(48, 26, 0.6, ballG(20)) + at(84, 24, 0.6, ballG(20)) + at(100, 86, 0.5, ballG(20)),
+  senganzutsu: () => o('M12 72L112 34', IRON, 26) + l('M34 74L26 54M66 62L58 42', GOLD, 5) + at(130, 26, 0.95, flashG()) + at(40, 26, 0.55, kegG()),
+  tsutsusaki: () => row(4, (i) => o(`M16 ${22 + i * 19}H104`, IRON, 9) + e(106, 22 + i * 19, 5, 6, '#1f1a2c', 2.5)) + p('M8 10H30V92H8Z', WOOD, 3) + l('M120 22H142M120 41H150M120 60H142M120 79H150', '#ffd24a', 4),
+});

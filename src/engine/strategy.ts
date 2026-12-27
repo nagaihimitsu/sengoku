@@ -21,7 +21,7 @@ import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, G
 export type { Role } from './types';
 export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
-export const SAVE_VERSION = 14; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 15; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded. 15: cards redrawn around styles.
 
 /** Named warriors a nation starts with when the player leads it. */
 const FOUNDERS = 7;
@@ -807,9 +807,27 @@ function foundBlack(s: GameState) {
   if (s.result) Object.assign(s.result, { cards: s.result.cards.map(now), relics: s.result.relics.map(now) });
   if (s.battle) { s.battle = { ...freshArts(), ...s.battle }; for (const p of [s.battle.draw, s.battle.hand, s.battle.discard, s.battle.exhausted]) p.forEach(card); for (const u of s.battle.units) u.status = { ...u.status }; }
 }
+/** Cards that left the game when each nation's pool was redrawn around its styles (data/styles.ts), and what took their place. */
+export const HEIRS: Record<string, string> = {
+  bukiotoshi: 'ikkatsu', nadegiri: 'koubou', tsujikaze: 'kijinran', daijoudan: 'kabutowari', kamaekuzushi: 'yoroidoshi', shukyuu: 'saedachi', kaishaku: 'kenbu',
+  kimachi: 'karuwaza', fuiuchi: 'yamiuchi', senpuku: 'zanei', ninken: 'kasumigiri', futokoro: 'kirigakure', saiki: 'kisaku', suiton: 'karakuri',
+  hoshiura: 'maen', yobimodoshi: 'ooharae', tamagurai: 'reiki', kimon: 'yakuyoke',
+  buntori: 'tsurube', joumon: 'yoroikudaki', tanebi: 'danyakuko',
+};
+/** Replaces cards wherever a campaign keeps them. Reads saves of every version, so most places may be missing. */
+function recast(s: GameState, heirs: Record<string, string>) {
+  const now = (id: string) => heirs[id] ?? id, each = (l?: Array<{ id: string }>) => { for (const x of l ?? []) x.id = now(x.id); };
+  s.deck = s.deck.map(now);
+  each(s.shop?.cards); each(s.shop?.free);
+  const chests = Object.values(s.dungeons ?? {}).map((d) => (d.open?.kind === 'chest' ? d.open.loot : null));
+  for (const x of [s.event, s.result, s.dungeon?.spoils, ...chests]) if (x?.cards) x.cards = x.cards.map(now);
+  const b = s.battle;
+  if (b) { for (const p of [b.draw, b.hand, b.discard, b.exhausted, b.choice?.offer]) each(p); if (b.playing?.used) each([b.playing.used]); }
+}
 export function deserialize(text: string): GameState | null {
   try {
     const s = JSON.parse(text) as GameState;
+    if (s.version < 15) recast(s, HEIRS);
     if (s.version < 12) for (const w of Object.values(s.warriors)) w.role = 'defense'; // whoever held a place so far was its guard
     if ((s.version as number) === 3) { // same map and warriors; only the newer systems are missing
       Object.assign(s, freshExtras(), { version: 4, event: null, phase: s.phase === 'event' ? 'player' : s.phase });
@@ -893,8 +911,9 @@ export function deserialize(text: string): GameState | null {
     }
     if ((s.version as number) === 13) { // development goes by itself; what had been built stays
       s.works = {};
-      s.version = SAVE_VERSION;
+      s.version = 14;
     }
+    if ((s.version as number) === 14) s.version = SAVE_VERSION; // the cards were taken care of at the start
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     // Reject saves that refer to content which no longer exists.
     const ok = TERRITORY_IDS.every((t) => s.owner[t]) && Object.values(s.warriors).every((w) => WARRIORS[w.defId]) && s.deck.every((c) => CARDS[c]) && s.relics.every((r) => RELICS[r]) && s.items.every((x) => ITEMS[x]) && Object.values(s.warriors).every((w) => !w.band || ENCOUNTER[w.band]);

@@ -4,7 +4,7 @@ import { capitalParams } from '../src/data/config';
 import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
 import { attemptCapture, captureChance, endTurn, leaderMod, playCard, techniqueCost, useTechnique } from '../src/engine/battle';
 import type { MajorId } from '../src/engine/types';
-import { battle, give } from './helpers';
+import { battle, give, worth } from './helpers';
 
 const total = (b: ReturnType<typeof battle>['b']) => b.draw.length + b.hand.length + b.discard.length;
 
@@ -42,7 +42,7 @@ describe('shared deck', () => {
   it('refuses a card when either resource is short, changing nothing', () => {
     const { b, r } = battle();
     give(b, 'ryouiki', 'kenbu');
-    b.mana = 79; b.energy = 2;
+    b.mana = CARDS.ryouiki.mana - 1; b.energy = 2;
     const before = JSON.stringify(b);
     expect(playCard(b, 900, null, r)).toBeNull();
     expect(playCard(b, 901, 3, r)).toBeNull();
@@ -81,7 +81,7 @@ describe('damage', () => {
     expect([t.maxHp - t.hp, t.block]).toEqual([4, 0]);
     t.block = 50;
     playCard(b, 901, 3, r);
-    expect([t.maxHp - t.hp, t.block]).toEqual([14, 50]);
+    expect([t.maxHp - t.hp, t.block]).toEqual([4 + worth('yoroidoshi'), 50]);
   });
 });
 

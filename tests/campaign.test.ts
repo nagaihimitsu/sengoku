@@ -13,7 +13,7 @@ import { advance, arrive, autoBattle, campaignLevel, drill, edgeOf, muster, plan
 import { createBattle, endTurn, habits, playCard } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { BattleState, GameState, MajorId, Stage } from '../src/engine/types';
-import { battle, give } from './helpers';
+import { battle, give, worth } from './helpers';
 
 /** Lets the world go on for some rounds while the player only holds their land: every attack on the player is beaten off by decree. */
 function wait(s: GameState, rounds: number, each: (s: GameState) => void = () => {}) {
@@ -122,7 +122,6 @@ describe('the black nation', () => {
     const s = G.newGame('black', 4);
     expect([s.owner.tengen, FACTIONS.black.capital, SCHOOL_OF.black]).toEqual(['black', 'tengen', 'gun']);
     expect(G.roster(s, 'black').filter((w) => G.isNamed(w.defId)).length).toBe(7);
-    expect(bookOf('black').length).toBe(75);
     expect(Object.values(RELICS).filter((r) => r.home === 'black').length).toBeGreaterThanOrEqual(Object.values(RELICS).filter((r) => r.home === 'red').length);
     expect(RECRUIT_IDS.filter((id) => WARRIORS[id].home === 'black').length).toBeGreaterThanOrEqual(3);
     const start = startingDeck('black'); expect([start.length, start.filter((id) => CARDS[id].name === '殴る').length, start.filter((id) => CARDS[id].name === '守る').length]).toEqual([11, 5, 4]);
@@ -134,7 +133,7 @@ describe('the black nation', () => {
     const { b, r } = gun('tanegashima', 'tanegashima', 'hayagou', 'tanegashima'); b.ammo = 1;
     expect(playCard(b, 900, 3, r)).not.toBeNull(); expect([lost(b, 3), b.ammo]).toEqual([14, 0]);
     expect(playCard(b, 901, 3, r)).toBeNull();
-    playCard(b, 902, null, r); expect(b.ammo).toBe(2); expect(playCard(b, 901, 3, r)).not.toBeNull(); expect(b.ammo).toBe(1);
+    playCard(b, 902, null, r); expect(b.ammo).toBe(worth('hayagou')); expect(playCard(b, 901, 3, r)).not.toBeNull(); expect(b.ammo).toBe(worth('hayagou') - 1);
   });
   it('starts loaded, loads one round by itself each turn, and never beyond what can be carried', () => {
     const { b, r } = battle({ school: 'gun', deck: startingDeck('black') }); expect(b.ammo).toBe(3);
@@ -142,10 +141,10 @@ describe('the black nation', () => {
     expect(battle().b.ammo).toBe(0); // the other nations have no guns
   });
   it('pierces, bursts, fires rapidly and at everyone', () => {
-    const p = gun('nukidama'); p.b.units[3].block = 50; playCard(p.b, 900, 3, p.r); expect([lost(p.b, 3), p.b.units[3].block]).toEqual([15, 50]);
-    const s = gun('hourokuhiya'); playCard(s.b, 900, 3, s.r); expect([3, 4, 5].map((i) => lost(s.b, i))).toEqual([10, 5, 5]);
+    const p = gun('nukidama'); p.b.units[3].block = 50; playCard(p.b, 900, 3, p.r); expect([lost(p.b, 3), p.b.units[3].block]).toEqual([worth('nukidama'), 50]);
+    const s = gun('hourokuhiya'); playCard(s.b, 900, 3, s.r); expect([3, 4, 5].map((i) => lost(s.b, i))).toEqual([11, 6, 6]);
     const a = gun('souja'); a.b.ammo = 3; playCard(a.b, 900, null, a.r); expect([...[3, 4, 5].map((i) => lost(a.b, i)), a.b.ammo]).toEqual([18, 18, 18, 0]);
-    const f = gun('uchitsukushi'); f.b.ammo = 5; playCard(f.b, 900, 3, f.r); expect([lost(f.b, 3), f.b.ammo]).toEqual([30, 0]);
+    const f = gun('uchitsukushi'); f.b.ammo = 5; playCard(f.b, 900, 3, f.r); expect([lost(f.b, 3), f.b.ammo]).toEqual([5 * worth('uchitsukushi'), 0]);
   });
   it('sets up cannons that go off later, or at once when lit', () => {
     const { b, r } = gun('oodutsu', 'oodutsu', 'tenka'); playCard(b, 900, null, r); playCard(b, 901, null, r); expect([b.cannons.length, lost(b, 3)]).toEqual([2, 0]);
@@ -154,7 +153,7 @@ describe('the black nation', () => {
   });
   it('loose powder strengthens the next shot only', () => {
     const { b, r } = gun('kayakudutsu', 'naguru_black', 'tanegashima', 'tanegashima'); playCard(b, 900, null, r); playCard(b, 901, 4, r); expect(lost(b, 4)).toBe(10);
-    playCard(b, 902, 3, r); expect(lost(b, 3)).toBe(19); playCard(b, 903, 3, r); expect(lost(b, 3)).toBe(33);
+    playCard(b, 902, 3, r); expect(lost(b, 3)).toBe(14 + worth('kayakudutsu')); playCard(b, 903, 3, r); expect(lost(b, 3)).toBe(28 + worth('kayakudutsu'));
   });
   it('owns the guns: no other book, colourless cards included, has a card about firearms', () => {
     const guns = /弾|銃|鉄砲|大筒|火薬|砲|焙烙/;

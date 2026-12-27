@@ -9,7 +9,7 @@ import * as G from '../src/engine/strategy';
 import type { GameState, Move, StatusId } from '../src/engine/types';
 import { foeOf } from '../src/data/foes';
 import { PASSIVE_TEXT } from '../src/data/text';
-import { battle, give } from './helpers';
+import { battle, give, worth } from './helpers';
 
 type B = ReturnType<typeof battle>['b'];
 const lost = (b: B, i: number) => b.units[i].maxHp - b.units[i].hp;
@@ -77,15 +77,14 @@ describe('special words on cards', () => {
       expect(lost(b, 3), id).toBe(shown);
     }
   });
-  it('居合 is strong only as the first attack, 急所突き only against 破れ, 首級 pays for the kill', () => {
-    const { b, r } = battle(); give(b, 'iai', 'iai', 'kyuusho', 'kyuusho', 'shukyuu'); b.energy = 9; const n = cardDamage(b, 9);
+  it('居合 is strong only as the first attack, 急所突き only against 破れ', () => {
+    const { b, r } = battle(); give(b, 'iai', 'iai', 'kyuusho', 'kyuusho'); b.energy = 9; const n = cardDamage(b, worth('iai'));
     playCard(b, 900, 3, r); expect(lost(b, 3)).toBe(n * 2); playCard(b, 901, 3, r); expect(lost(b, 3)).toBe(n * 3);
-    playCard(b, 902, 4, r); expect(lost(b, 4)).toBe(n);
-    b.units[5].hp = 5; const e = b.energy; playCard(b, 904, 5, r); expect(b.energy).toBe(e);
+    playCard(b, 902, 4, r); expect(lost(b, 4)).toBe(cardDamage(b, worth('kyuusho'))); b.units[4].status.vuln = 1; const was = lost(b, 4); playCard(b, 903, 4, r); expect(lost(b, 4) - was).toBeGreaterThanOrEqual(worth('kyuusho') * 2);
   });
-  it('hand and discard tricks: 再起の策, 影戻し, 軍議, 手裏剣の束', () => {
-    const { b, r } = battle(); give(b, 'saiki', 'kagemodoshi', 'shuriken'); b.discard = [{ uid: 1, id: 'inazuma' }, { uid: 2, id: 'fukiya' }, { uid: 3, id: 'kabutowari' }];
-    playCard(b, 900, null, r); expect(b.hand.some((c) => c.id === 'kabutowari')).toBe(true);
+  it('hand and discard tricks: 奥義継承, 影戻し, 軍議, 手裏剣の束', () => {
+    const { b, r } = battle(); give(b, 'keishou', 'kagemodoshi', 'shuriken'); b.discard = [{ uid: 1, id: 'inazuma' }, { uid: 2, id: 'fukiya' }, { uid: 3, id: 'kabutowari' }];
+    playCard(b, 900, null, r); choose(b, [3], r); expect(b.hand.find((c) => c.id === 'kabutowari')).toMatchObject({ cost: 0 });
     playCard(b, 901, null, r); expect(['inazuma', 'fukiya'].every((id) => b.hand.some((c) => c.id === id))).toBe(true);
     playCard(b, 902, null, r); expect(b.hand.filter((c) => c.id === 't_shuriken').length).toBe(3);
     const c = battle(); give(c.b, 'gungi', 'naguru_red', 'mamoru_red'); playCard(c.b, 900, null, c.r);
@@ -113,11 +112,10 @@ describe('the arts of the three nations', () => {
     const shown = Number(livePreview(b, b.hand[0])); playCard(b, 902, 4, r); expect([lost(b, 4), b.kenki]).toEqual([shown, 0]); expect(shown).toBeGreaterThanOrEqual(24);
     const s = battle(); give(s.b, 'chishio', 'chigiri'); playCard(s.b, 900, null, s.r); playCard(s.b, 901, null, s.r); expect([s.b.kenki, s.b.energy, lost(s.b, 0)]).toEqual([1, 4, 6]);
   });
-  it('赤 a card can come back, grow, or get cheaper with every attack', () => {
-    const { b, r } = battle(); give(b, 'nadegiri', 'inazuma', 'inazuma', 'tatamikake', 'saedachi'); b.energy = 9; b.units[3].hp = 1;
-    playCard(b, 900, 3, r); expect(b.hand.some((c) => c.id === 'nadegiri')).toBe(true);
-    playCard(b, 901, 4, r); playCard(b, 902, 4, r); const e = b.energy; playCard(b, 903, 4, r); expect(e - b.energy).toBe(0);
-    const was = lost(b, 5); playCard(b, 904, 5, r); expect(lost(b, 5) - was).toBe(7); b.hand = [b.discard.find((c) => c.id === 'saedachi')!]; b.energy = 9; playCard(b, b.hand[0].uid, 5, r); expect(lost(b, 5) - was).toBe(19);
+  it('赤 a card can grow, or get cheaper with every attack', () => {
+    const { b, r } = battle(); give(b, 'inazuma', 'inazuma', 'inazuma', 'tatamikake', 'saedachi'); b.energy = 9; b.units.forEach((x) => { x.hp = x.maxHp = 500; });
+    for (const n of [900, 901, 902]) playCard(b, n, 4, r); const e = b.energy; playCard(b, 903, 4, r); expect(e - b.energy).toBe(0);
+    const was = lost(b, 5); playCard(b, 904, 5, r); expect(lost(b, 5) - was).toBe(18); b.hand = [b.discard.find((c) => c.id === 'saedachi')!]; b.energy = 9; playCard(b, b.hand[0].uid, 5, r); expect(lost(b, 5) - was).toBe(18 + 26);
   });
   it('青 罠 springs on the attacker, 惑い turns a blow on its own side, 伝染 and 疫病 carry poison on', () => {
     const a = facing('nobushi', 0); only(a.b, 3); a.b.units[3].status.trap = 14; endTurn(a.b, a.r); expect([lost(a.b, 3), a.b.units[3].status.trap]).toEqual([14, 0]);
@@ -128,13 +126,13 @@ describe('the arts of the three nations', () => {
     const { b, r } = battle(); give(b, 'nagareya', 'nagesute', 'kakushiba', 'sutebachi'); b.energy = 9; b.units.slice(4).forEach((x) => { x.state = 'down'; });
     playCard(b, 900, null, r); playCard(b, 901, 3, r); expect(b.choice).toMatchObject({ act: 'toss', min: 1 });
     expect([playCard(b, 903, null, r), endTurn(b, r)]).toEqual([null, null]); // nothing else until it is decided
-    pick(b, r, 'kakushiba'); expect([b.choice, lost(b, 3)]).toEqual([null, 13 + 9 + 4]);
-    playCard(b, 903, null, r); expect(lost(b, 3)).toBe(26 + 5);
+    pick(b, r, 'kakushiba'); expect([b.choice, lost(b, 3)]).toEqual([null, 13 + 12 + 6]);
+    playCard(b, 903, null, r); expect(lost(b, 3)).toBe(31 + worth('sutebachi'));
   });
   it('青 clones: the next card works twice; 手裏剣 are blows of their own', () => {
     const { b, r } = battle(); give(b, 'bunshin', 'tezuma', 'anki'); b.energy = 9; playCard(b, 900, null, r); playCard(b, 901, null, r);
     expect([b.echo.any, b.hand.filter((c) => c.id === 't_shuriken').length]).toEqual([0, 4]);
-    playCard(b, 902, null, r); playCard(b, b.hand.find((c) => c.id === 't_shuriken')!.uid, 3, r); expect(lost(b, 3)).toBe(8);
+    playCard(b, 902, null, r); playCard(b, b.hand.find((c) => c.id === 't_shuriken')!.uid, 3, r); expect(lost(b, 3)).toBe(5 + worth('anki'));
     const m = battle(); give(m.b, 'kagami', 'kagami', 'fukiya'); playCard(m.b, 900, null, m.r); expect(m.b.choice).toBeNull(); expect(m.b.hand.map((c) => c.id)).toEqual(['kagami', 'fukiya', 'fukiya', 'fukiya']); // it cannot copy itself
     expect(b.exhausted.some((c) => c.id === 't_shuriken')).toBe(false); // they vanish, they are not given up
   });
@@ -142,7 +140,7 @@ describe('the arts of the three nations', () => {
     const { b, r } = battle(); b.units.forEach((x) => { x.hp = x.maxHp = 500; }); give(b, 'hishiki', 'kyuubi', 'yobimizu', 'shikizeme'); b.energy = 9;
     playCard(b, 900, null, r); expect(b.shiki).toEqual(['fire']);
     const foe = () => [3, 4, 5].reduce((n, i) => n + lost(b, i), 0); playCard(b, 901, null, r); expect(b.shiki).toEqual(['water', 'wind', 'dark']); expect(foe()).toBeGreaterThan(0);
-    playCard(b, 902, null, r); expect(b.shiki).toEqual(['wind', 'dark']); const n = lost(b, 3); playCard(b, 903, 3, r); expect(lost(b, 3) - n).toBe(14);
+    playCard(b, 902, null, r); expect(b.shiki).toEqual(['wind', 'dark']); const n = lost(b, 3); playCard(b, 903, 3, r); expect(lost(b, 3) - n).toBe(2 * worth('shikizeme'));
     const f = facing('nobushi', 1); f.b.shiki = ['fire']; f.b.units.slice(3).forEach((v) => { v.status.stun = 1; }); endTurn(f.b, f.r); expect([3, 4, 5].reduce((k, i) => k + lost(f.b, i), 0)).toBeGreaterThan(0);
   });
   it('黄 giving cards up feeds 護摩行, 成仏 and 火生三昧; clutter becomes a weapon', () => {

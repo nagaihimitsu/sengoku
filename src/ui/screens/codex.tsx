@@ -8,13 +8,14 @@ import { ENCOUNTERS } from '../../data/encounters';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { foeOf, MOB_FOES } from '../../data/foes';
 import { GROWTH, ladder, maxLevel } from '../../data/growth';
+import { cardsOf, STYLES } from '../../data/styles';
 import { ITEMS } from '../../data/items';
 import { RELICS } from '../../data/relics';
 import { CARD_RARITY, describeEffect, describeLeader, ITEM_KIND, PASSIVE_TEXT, RELIC_RARITY, SCHOOL, SCHOOL_NOTE, STATUS_INFO, traitName, WORDS, type Real } from '../../data/text';
 import { WARRIORS } from '../../data/warriors';
 import { foeDamage, nextPhase } from '../../engine/battle';
 import type { BattleState, CardDef, FactionId, FoeDef, ItemKind, Move, PassiveId, RelicRarity, School, Stage, StatusId, Unit } from '../../engine/types';
-import { CardFace, Glossary } from '../cards';
+import { CardFace, Glossary, StyleCards, StyleNote } from '../cards';
 import { Pips } from '../acts';
 import { sceneUrl } from '../art';
 import type { IconName } from '../icons';
@@ -93,15 +94,16 @@ function Deep() {
 }
 /** Everything there is to find, open from the start: planning a deck needs to know what may turn up. */
 export function Codex({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>('cards'), [school, setSchool] = useState<School>('sword'), [rank, setRank] = useState<RelicRarity>('common');
+  const [tab, setTab] = useState<Tab>('cards'), [school, setSchool] = useState<School>('sword'), [way, setWay] = useState(''), [rank, setRank] = useState<RelicRarity>('common');
   const [foe, setFoe] = useState(FOES.neutral[0][0]), [land, setLand] = useState<FactionId>('neutral'), [home, setHome] = useState<FactionId>('red'), of = (f: FactionId) => PEOPLE.filter((id) => (WARRIORS[id].home ?? WARRIORS[id].faction) === f), [who, setWho] = useState(of('red')[0]);
-  const relics = Object.values(RELICS).filter((r) => r.rarity === rank), cards = Object.values(CARDS).filter((c) => c.school === school);
+  const relics = Object.values(RELICS).filter((r) => r.rarity === rank), cards = Object.values(CARDS).filter((c) => c.school === school), styles = STYLES.filter((s) => SCHOOL_OF[s.nation] === school), style = styles.find((s) => s.id === way);
   return (
     <Modal title="図鑑" wide kind="codex" onClose={onClose}>
       <Tabs items={[['cards', '札'], ['people', '武将'], ['relics', '家宝'], ['items', '道具'], ['foes', '敵'], ['deep', '迷宮'], ['words', '言葉']]} value={tab} onPick={setTab} />
-      {tab === 'cards' && <><Tabs items={(Object.keys(SCHOOL) as School[]).map((s) => [s, SCHOOL[s]])} value={school} onPick={setSchool} />
+      {tab === 'cards' && <><Tabs items={(Object.keys(SCHOOL) as School[]).map((s) => [s, SCHOOL[s]])} value={school} onPick={(s) => { setSchool(s); setWay(''); }} />
         <p class="note">{SCHOOL_NOTE[school]}（{cards.length}種）</p>
-        <div class="cardgrid">{RANKS.map((r) => { const list = cards.filter((c) => c.rarity === r); return list.length > 0 && <Fragment key={r}><Head note={`${list.length}種`}>{CARD_RARITY[r]}</Head>{list.map((c) => <CardFace key={c.id} card={c} />)}</Fragment>; })}</div><Glossary ids={cards.map((c) => c.id)} /></>}
+        {styles.length > 0 && <div class="ways" role="group" aria-label="流派"><small>流派</small>{styles.map((s) => <button type="button" key={s.id} class={way === s.id ? 'on' : ''} aria-pressed={way === s.id} onClick={() => { sfx('click'); setWay(way === s.id ? '' : s.id); }}>{s.name}</button>)}</div>}
+        {style ? <><StyleNote style={style} /><StyleCards style={style} /></> : <div class="cardgrid">{RANKS.map((r) => { const list = cards.filter((c) => c.rarity === r); return list.length > 0 && <Fragment key={r}><Head note={`${list.length}種`}>{CARD_RARITY[r]}</Head>{list.map((c) => <CardFace key={c.id} card={c} />)}</Fragment>; })}</div>}<Glossary ids={style ? [...cardsOf(style), ...style.free] : cards.map((c) => c.id)} /></>}
       {tab === 'people' && <><Tabs items={NATIONS.map((f) => [f, <><Crest f={f} size={20} />{FACTIONS[f].name}</>])} value={home} onPick={(f) => { setHome(f); setWho(of(f)[0]); }} />
         <div class="split book"><div class="foegrid">{of(home).map((id) => <button type="button" key={id} class={id === who ? 'on' : ''} aria-pressed={id === who} onClick={() => { sfx('click'); setWho(id); }}><Face id={id} f={home} size={52} /><small>{WARRIORS[id].name.split(' ').pop()}</small></button>)}</div>
           <div class="wdetail" key={who}><Hero id={who} f={home} level={1} /><Abilities id={who} level={1} /><Post id={who} />

@@ -279,6 +279,15 @@ async function nations(name, viewport, touch) {
   await page.locator('.stagebtn').click(); assert((await page.locator('.until').textContent()).includes('妖魔跳梁') && await page.locator('.road4 li').count() === 4, `${name}: the window about the campaign tells what comes next`); await wide('the campaign window'); await shot('32-campaign'); await btn('閉じる').last().click();
   await page.locator('.purse-btn').click(); assert(await page.locator('.spoils4 li').count() === 3, `${name}: the gains of all three rival capitals are listed`); await btn('閉じる').last().click();
 
+  // Styles: read in the book, counted in the deck, and named on every card on offer.
+  await page.goto(url); await page.waitForTimeout(300); await btn('図鑑').click(); await btn('気刃流').click();
+  assert((await page.locator('.way').textContent()).includes('勝ち筋') && await page.locator('.modal .card').count() > 12, `${name}: the book explains a style and shows its cards`); await wide('the book of styles'); await shot('32-style');
+  const y = G.newGame('red', 7); y.stageSeen = 1; y.deck.push('togi', 'kijin', 'kiyoroi', 'chishio'); await open(y); await btn(/^札/).first().click();
+  const ways = page.locator('.ways button'); assert((await ways.first().textContent()).replace(/\s/g, '') === '気刃流4', `${name}: the deck tells which style it leans to (${await ways.first().textContent()})`);
+  await hit(ways.first()); assert(await page.locator('.way').count() === 1, `${name}: and what that style is about`); await wide('the deck by style');
+  Object.assign(y, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'n19', ownerChanged: true, attacker: 'red', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: null, capitalBonus: false, cards: ['noutou', 'renzan', 'gonosen'], admins: [], cardBlocked: false, relics: [], gold: 0, curses: [], items: [], hands: [] } });
+  await open(y); assert((await page.locator('.fit').first().textContent()).includes('気刃流4枚'), `${name}: a card on offer says how far the deck has come on its way`); await wide('the reward');
+
   const l = G.newGame('red', 7); Object.assign(l, { progress: 20, turn: 18, stageSeen: 3 }); l.owner[TERRITORIES.tengen.adjacent[0]] = 'red';
   G.startAttack(l, 'tengen', G.reserves(l, 'red').slice(0, 3).map((w) => w.id));
   const b = l.battle; hand(b, ['nukiuchi', 'naguru_red', 'mamoru_red']); b.kenki = 400;
@@ -289,9 +298,9 @@ async function nations(name, viewport, touch) {
   await hit(lord.locator('.figure')); assert((await page.locator('.tip.form').textContent()).includes('三段の備え'), `${name}: his details tell what comes`); await btn('閉じる').last().click();
   await play('naguru_red', '玄堂');
   const hp = (await lord.locator('.hp>span').textContent()).split('/').map(Number);
-  assert(hp[0] === Math.ceil(hp[1] * 0.75), `${name}: no blow, however heavy, skips the change (${hp.join('/')})`);
+  assert(hp[0] === Math.ceil(hp[1] * 0.5), `${name}: a blow goes on into the next form, but however heavy never beyond it (${hp.join('/')})`);
   assert(await page.locator('.unit.enemy.up', { hasText: '砲手' }).count() === 2, `${name}: his gunners take the places of the fallen`); await wide('the battle with a lord'); await shot('33-lord');
-  await hit(lord.locator('.figure')); assert((await page.locator('.foeinfo').textContent()).includes('一斉射'), `${name}: he now fights in the new form`);
+  await hit(lord.locator('.figure')); assert((await page.locator('.foeinfo').textContent()).includes('大筒を据える'), `${name}: he now fights in the new form`);
   assert(!errors.length, `${name}: no runtime errors with guns, stages and lords ${errors.join(' | ')}`);
   await ctx.close();
 }

@@ -5,12 +5,14 @@ import { ENCOUNTERS, RETINUE } from '../src/data/encounters';
 import { itemsFor } from '../src/data/items';
 import { SITE_EVENTS } from '../src/data/sites';
 import { MAJORS } from '../src/data/factions';
+import { stylesOf } from '../src/data/styles';
 import { ARRIVALS, EDGE, LEVEL_EVERY, MUSTER, STAGES } from '../src/data/campaign';
 import { maxLevel } from '../src/data/growth';
 import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
 import { createBattle, type UnitSeed } from '../src/engine/battle';
 import type { MajorId } from '../src/engine/types';
 import { botBattle } from './bot';
+import { assemble } from './draft';
 
 const seed = (defId: string, level: number): UnitSeed => ({ warriorId: null, defId, level });
 // The same parties for every nation, so that the cards are compared and not the generals.
@@ -38,42 +40,8 @@ const MID: Record<MajorId, string[]> = {
 const row = (k: string, r: ReturnType<typeof trial>) => console.log(k.padEnd(14), 'win', String(r.win).padStart(3), 'hp', String(r.hp).padStart(3), 'turns', r.turns);
 const [mode, who] = process.argv.slice(2).filter((x) => !x.endsWith('measure.ts')); // e.g. cards red
 const nations = MAJORS.filter((f) => !who || f === who);
-const deck = (f: MajorId, ...ids: string[]) => [`naguru_${f}`, `mamoru_${f}`, `mamoru_${f}`, ...startingDeck(f).slice(9), ...ids];
-/** What decks built around one idea look like after a dozen rewards. */
-export const DECKS: Record<MajorId, Record<string, string[]>> = {
-  red: {
-    初期: startingDeck('red'), 連撃: deck('red', 'inazuma', 'inazuma', 'renzan', 'nidan', 'fumikomi', 'rengeki', 'setsugekka', 'tsubame', 'musou', 'zanshin', 'ranbu', 'hayawaza'),
-    剣気: deck('red', 'togi', 'togi', 'tachikaze', 'seigan', 'kiai', 'kijin', 'kijinran', 'kenki', 'meikyou', 'renzan', 'nidan', 'zatsunen'),
-    裂傷: deck('red', 'kirisaki', 'kirisaki', 'keppuu', 'renzan', 'eguri', 'ranbu', 'kaerichi', 'chikemuri', 'kizuhiraki', 'nidan', 'samidare', 'senaka'),
-    反撃: deck('red', 'kaeshidou', 'kaeshidou', 'suigetsu', 'suigetsu', 'bushidou', 'niou', 'senaka', 'gonosen', 'gonosen', 'tsubazeri', 'chidome', 'bukiotoshi'),
-    捨身: deck('red', 'sutemi', 'sutemi', 'chigiri', 'chishio', 'shura', 'haisui', 'shichuu', 'gyakujou', 'iji', 'chisui', 'gonosen', 'chidome'),
-    大技: deck('red', 'kabutowari', 'kabutowari', 'kenbu', 'oowaza', 'shingan', 'daijoudan', 'nitou', 'shukyuu', 'chigiri', 'senaka', 'niou', 'gunshin'),
-  },
-  blue: {
-    初期: startingDeck('blue'), 毒: deck('blue', 'dokuya', 'dokuya', 'dokudama', 'fukibari', 'dokugiri', 'dokuen', 'kodoku', 'dokubaze', 'shikomibari', 'enton', 'idaten', 'densen'),
-    手裏剣: deck('blue', 'shuriken', 'shuriken', 'anki', 'tezuma', 'tezuma', 'mujin', 'shikomibari', 'dokunuri', 'kagemodoshi', 'migawari', 'kunoichi', 'minokonashi'),
-    回避: deck('blue', 'kawarimi', 'kawarimi', 'kasumi', 'mikiri', 'yamiuchi', 'yamiuchi', 'youdou', 'oborozuki', 'suiton', 'kagenui', 'happou', 'idaten'),
-    罠: deck('blue', 'makibishi', 'makibishi', 'otoshiana', 'otoshiana', 'wanashi', 'shikakenaoshi', 'shinobigaeshi', 'genjutsu', 'yamiyo', 'suiton', 'enton', 'idaten'),
-    捨て札: deck('blue', 'karuwaza', 'karuwaza', 'nagesute', 'kakushiba', 'kakushiba', 'kakuremino', 'nagareya', 'sutebachi', 'kageboushi', 'senbon', 'enton', 'hayagawari'),
-    分身: deck('blue', 'bunshin', 'tajuu', 'oogama', 'katon', 'dokudama', 'dokugiri', 'suki', 'kyuusho', 'kyuusho', 'kyuushomikiri', 'ansatsu', 'enton'),
-  },
-  yellow: {
-    初期: startingDeck('yellow'), 式神: deck('yellow', 'hishiki', 'mizushiki', 'kazeshiki', 'yamishiki', 'callonis', 'onmyou', 'shikizeme', 'shikigaeshi', 'juunishin', 'taizan', 'kyuubi', 'zashiki').map((x) => (x === 'callonis' ? 'shouki' : x)),
-    死相: deck('yellow', 'juso', 'juso', 'ofuda', 'hitodama', 'ushi', 'ushimitsu', 'hyakki', 'noroi', 'sasayaki', 'tamashizume', 'jusatsu', 'kekkai'),
-    霊力: deck('yellow', 'reidan', 'reidan', 'kitsunebi', 'ryouiki', 'reimyaku', 'meisou', 'misogi', 'reifu', 'ryumyaku', 'gofuuheki', 'mangan', 'reiheki'),
-    放棄: deck('yellow', 'yakubarai', 'yakubarai', 'kuyou', 'hyaku', 'hyaku', 'goma', 'kashou', 'joubutsu', 'gomadaki', 'kekkai', 'reifu', 'hitogata'),
-    厄: deck('yellow', 'akuryou', 'akuryou', 'yakugaeshi', 'yakugaeshi', 'yakujin', 'yakubarai', 'hoshiura', 'shakyou', 'kekkai', 'hitodama', 'onnen', 'zashiki'),
-    固有技: deck('yellow', 'kamioroshi', 'kamioroshi', 'miko', 'ishin', 'ryumyaku', 'meisou', 'amagoi', 'zashiki', 'shakyou', 'hitodama', 'kekkai', 'kamigakari'),
-  },
-  black: {
-    初期: startingDeck('black'), 連射: deck('black', 'hayagou', 'tamagome', 'nirenju', 'sandan', 'tsurube', 'tsurube', 'hayagomegamae', 'sandangamae', 'choudan', 'souja', 'sazama', 'hiden'),
-    狙撃: deck('black', 'nukidama', 'nukidama', 'sogeki', 'sogeki', 'yoroikudaki', 'senri', 'shikin', 'hayagou', 'joumon', 'hikiuchi', 'monomi', 'tekkou'),
-    大筒: deck('black', 'kizutsu', 'kizutsu', 'oodutsu', 'oodutsu', 'kyuuhou_g', 'houdai', 'tenka', 'shinan', 'issei', 'houretsu', 'sazama', 'dorui'),
-    爆発: deck('black', 'hourokuhiya', 'hourokuhiya', 'ishibiya', 'houroku', 'houroku', 'hidaru', 'hazeru', 'kayakuko', 'karyuu', 'hayagou', 'tamagome', 'shouen'),
-    火薬: deck('black', 'kayakudutsu', 'kayakudutsu', 'chougou', 'bugyou', 'dorui', 'shikin', 'kakaezutsu', 'rakujou', 'tameshi', 'hayagou', 'tamagome', 'gouten'),
-    守り: deck('black', 'taketabajin', 'tamabako', 'tamabako', 'sazama', 'sazama', 'hayagou', 'tamahiroi', 'tatenarabi', 'niramizutsu', 'niramizutsu', 'issaisouten', 'yamagatana'),
-  },
-};
+/** The first deck, and what a deck of each style looks like after a dozen rewards. The careful measurements of the styles are in styles.ts. */
+export const DECKS: Record<string, Record<string, string[]>> = Object.fromEntries(MAJORS.map((f) => [f, { 初期: startingDeck(f), ...Object.fromEntries(stylesOf(f).map((s) => [s.short, assemble(s, 12, 4, { rng: 7 })])) }]));
 const N = Number(process.env.N ?? 30);
 if (mode === 'foes') for (const f of nations) {
   for (const e of ENCOUNTERS) row(`${f[0]} ${e.tier} ${e.id}`, trial(e.tier === 1 ? startingDeck(f) : e.tier < 4 ? MID[f] : DECKS[f][Object.keys(DECKS[f])[1]], e.foes, e.tier * 2, e.tier * 2 - 1, N, MAJORS.filter((x) => x !== f).slice(0, Math.max(0, e.tier - 2))));

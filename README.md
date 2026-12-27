@@ -15,7 +15,8 @@ npm run preview    # serve the build
 npm test           # rule tests, including whole automated campaigns
 npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=tunes,depths runs only those parts)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
-npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck style is worth (append a nation to measure only that one)
+npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck is worth (append a nation to measure only that one)
+npx vite-node tests/styles.ts    # how every deck style fares from the first weeks to the last battle (append styles or nations; N=battles, CELLS=0,4,8)
 ```
 
 `dist/` is static with relative URLs: put it on any web host. (Opening `index.html` through `file://` does not work; browsers block modules there.)
@@ -56,6 +57,7 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | Path | Purpose |
 | --- | --- |
 | `src/data/` | Warriors, cards, relics, consumable items (`items.ts`), territories, factions, stories of places (`sites.ts`), enemy behaviour (`foes.ts`), who fights beside whom (`encounters.ts`), balance (`config.ts`), generated descriptions |
+| `src/data/styles.ts` | The styles (流派): which cards make up each archetype, how it fights, wins and fails ([docs/STYLES.md](docs/STYLES.md)) |
 | `src/data/campaign.ts` | The four stages: when they begin, who takes the field, how bold the rivals are, what every creature grows into |
 | `src/engine/battle.ts` | Combat rules. Pure state plus an event list the UI animates |
 | `src/engine/strategy.ts` | Turns, conquest, economy, progression, rewards, saves |
@@ -77,7 +79,7 @@ Progress autosaves in the browser; 設定 has a separate manual save.
 | `tools/build_brush.py` | Cuts the brush typeface down to the characters it writes. Extend `TEXT` there when a banner needs a new one |
 | `tools/build_map.py` | Traces the painted roads and prepares the castle recolours from `assets-src/map.png` (`npm run map`; needs numpy, scipy, pillow) |
 
-**Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. Use `hire(...)` for an ordinary person who can be recruited, with a line in `growth.ts` and one in `recruits.ts` ([how](#recruiting-and-the-thirty-places)). **Add a card**: append one entry in `src/data/cards.ts`. **Add a relic**: `relics.ts`. **Add a consumable item**: one entry in `items.ts` and one drawing in `ui/item-art.ts`; the text comes from the effects. **Add a story**: `sites.ts`. **Add an enemy**: `foes.ts` for its moves, `encounters.ts` for its companions, `campaign.ts` for the stage at which a nation raises it or the line it belongs to. **Add a stage**: append one entry to `STAGES` and one column to `MUSTER` and `LINEAGES` in `campaign.ts`, and widen the type `Stage`.
+**Add a warrior**: append one `w(...)` entry in `src/data/warriors.ts`. Use `hire(...)` for an ordinary person who can be recruited, with a line in `growth.ts` and one in `recruits.ts` ([how](#recruiting-and-the-thirty-places)). **Add a card**: append one entry in `src/data/cards.ts` and put its id under a [style](#cards). **Add a relic**: `relics.ts`. **Add a consumable item**: one entry in `items.ts` and one drawing in `ui/item-art.ts`; the text comes from the effects. **Add a story**: `sites.ts`. **Add an enemy**: `foes.ts` for its moves, `encounters.ts` for its companions, `campaign.ts` for the stage at which a nation raises it or the line it belongs to. **Add a stage**: append one entry to `STAGES` and one column to `MUSTER` and `LINEAGES` in `campaign.ts`, and widen the type `Stage`.
 Descriptions, figures, roster and combat follow from the data. **Change the map**: edit `src/data/territories.json` (spaces) and `roads.json` (connections), then `npm run map`.
 
 ## Damage and levels
@@ -100,7 +102,7 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 
 - **Early raids**: a lord is two levels ahead of the usual in the first stage and one in the second (`lead`), because a captured seat is worth one more action a turn for good.
 - **No jumps**: generals arrive one a turn, two soldiers a turn are replaced, and the groups of the open country grow up one by one. Levels rise by one for four points of progress, up to 12 for people without a name.
-- **Lords** (`phases` in `foes.ts`): red cuts back after every third attack card, blue calls shadow clones and spoils the hand, yellow summons, curses and hides behind a barrier, black fires on everyone every turn and calls gunners. A blow never goes past the point at which a form begins, so a form cannot be skipped. A lord always holds the seat of the nation, with the best two guards of the stage beside him.
+- **Lords** (`phases` in `foes.ts`): red cuts back after every third attack card, blue calls shadow clones and spoils the hand, yellow summons, curses and hides behind a barrier, black fires on everyone every turn and calls gunners. Changing form shakes off 弱体, 破れ, 気絶, 封印 and 惑い; poison, wounds, death marks and traps stay. What a blow has left over goes on into the new form but never beyond it, so no form can be skipped. A lord always holds the seat of the nation, with the best two guards of the stage beside him.
 - **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. Early in a campaign a fresh party of the bot takes its castle in 50 to 85% of the attempts; red and yellow do better at the seats of the others, and only the black party fails at the red one. `EDGE_AGAINST` evens out the four nations: rivals are a level higher for whoever leads blue, and a level lower for red.
 
 ## The other nations
@@ -152,22 +154,22 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 
 | Kind | Count | Notes |
 | --- | --- | --- |
-| 剣術 (red) | 75 | 剣気, combos, wounds, counters, self-sacrifice, heavy blows |
-| 忍術 (blue) | 75 | Poison, shuriken, evasion, traps and confusion, discarding, clones |
-| 呪術 (yellow) | 75 | Familiars, doom, mana, giving cards up, curses as weapons, techniques |
-| 砲術 (black) | 75 | Ammunition that is fired and loaded, powder for one heavy shot, piercing balls, bursts, volleys, cannons that go off on a later turn |
+| 剣術 (red) | 79 | 気刃流 (gathered 剣気), 修羅道 (the leader's blood), 乱刃 (many attacks, wounds), 後の先 (ripostes), 一刀必殺 (heavy blows) |
+| 忍術 (blue) | 78 | 毒殺 (poison), 飛刃 (shuriken), 霞渡り (evasion), 罠師 (traps), 身軽 (discarding) |
+| 呪術 (yellow) | 78 | 式神使い (familiars), 死相見 (death marks), 霊力注ぎ (mana), 護摩 (giving cards up), 厄神 (curses as weapons) |
+| 砲術 (black) | 76 | 釣瓶撃ち (volleys), 一発必中 (powder for one heavy shot), 大筒組 (cannons that go off later), 焙烙火攻め (explosions), 籠城 (rounds held back) |
 | 無色 (colourless) | 37 | For every nation: borrowed cards, bribery, dice, delayed energy, a new commander, ... |
 | 状態札 / 呪い札 | 7 / 9 | States last for one battle; curses stay in the deck |
 | Relics | 100 | 22 of them feed the cards of one nation and turn up only for it. 25 common, 27 uncommon, 17 rare, 5 from the merchant only, 8 treasures from rival capitals, each with a drawback, 14 unique to stories, 4 from the lords of the labyrinths |
 | Consumable items | 50 | 38 for every nation and 3 for each nation alone, in seven kinds: medicine, fire and poison, tools of the ninja, charms, things of war, books and letters, energy and mana |
-| 極 cards | 20 | Four for each nation and four colourless ones, outside the 75 and 37; only from the lords of the labyrinths |
+| 極 cards | 20 | Four for each nation and four colourless ones, outside the counts above; only from the lords of the labyrinths |
 | Stories | 40 + 44 | 40 at the places of the map; four second stories and forty events in the labyrinths, with twenty traps. Each story and event happens once per campaign |
 | Recruits | 51 | Ordinary people, modest but each with a technique of their own: 34 without a nation, 3 of each nation, and 5 spirits who are met, not hired. Spirits ask for a fraction of the salary (`yokaiSalaryPct`) |
 | Named warriors | 58 | 7 of red, blue and yellow each, 9 of black, 28 without a nation. Only by capture, apart from those you start with |
 | Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
-Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn and both ways of defending; `tests/development.test.ts` covers development through administration; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
+Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/styles.test.ts` holds the pools to their styles, plays out each chain of cards with exact numbers, checks that no circle of cards is endless and sends every style against a lord; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn and both ways of defending; `tests/development.test.ts` covers development through administration; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
 
 ## Cards
 
@@ -175,13 +177,19 @@ Every card keeps one effect. `tests/content.test.ts` plays every card, checks co
 
 | Where | What it offers |
 | --- | --- |
-| Start | 11 cards: 殴る ×5, 守る ×4 and two signature cards of the nation (counted in its 75) |
+| Start | 11 cards: 殴る ×5, 守る ×4 and two signature cards of the nation (counted above) |
 | Won battles | Three cards of the player's nation, choose one |
 | First capture of a castle or landmark | The same, plus one colourless card among the choices |
 | Merchant | Six cards of the nation, and a separate shelf of three colourless cards with higher prices |
 | Stories | Cards of the nation; six of them offer colourless cards instead |
 | States (状態札) | Thrown into the piles by enemies, a few by the player's own cards; never saved to the deck |
 | Curses (呪い札) | From stories, some treasures and reaper-like enemies. Removed by the merchant or by stories, except 七代祟り |
+
+**Styles (流派).** Every nation has five archetypes, and every one of its regular cards serves at least one. `src/data/styles.ts` lists for each its key cards, support, payoffs and
+matching colourless cards, with a text for the player. The foot of a card names its styles, a card on offer tells how many cards the deck already has for them, the deck can be
+filtered by them, and 図鑑 explains them. The reasoning, all eight points for each of the twenty and the measurements are in [docs/STYLES.md](docs/STYLES.md).
+
+**The draw pile is refilled at most three times in one turn** (`refillsPerTurn`). Several sound cards form circles that would otherwise never end; this one limit stops all of them.
 
 Some cards stop to ask for cards (`BattleState.choice`); nothing else can be done until `choose` answers, and the question survives a reload.
 
@@ -196,7 +204,7 @@ Stories, merchant and recruiting are separate systems that share only gold, card
 
 - **Wounds** (`WarriorState.hp`): stored on the warrior's own scale. Battles change the maximum (leader skills, relics, doubled enemy HP), so the share is converted on the way in (`hpIntoBattle`) and out (`hpAfterBattle`). `recover` runs once, when a full turn ends. `unitPower` scales with current HP, so the AI rests its wounded too.
 
-Saves from version 3 on are upgraded on load; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school.
+Saves from version 3 on are upgraded on load; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school, and cards that have since been taken out are exchanged for their heirs (`HEIRS`).
 
 ### Development
 

@@ -26,6 +26,7 @@ export const PROVISIONAL = {
   /** Processing order of the two per-turn money steps is undecided. */
   economyOrder: 'incomeFirst' as 'incomeFirst' | 'salaryFirst',
   handLimit: 10,
+  refillsPerTurn: 3,          // how often an empty draw pile is filled from the discard pile within one turn; keeps every combination of cards finite
   shikiSlots: 3,              // familiars that can serve at the same time
   gougeMax: 80,               // 下剋上 never takes more than this
   ammoMax: 6, startAmmo: 3, ammoPerTurn: 1, // black nation: rounds that can be carried, at hand when a battle begins, and loaded by themselves each turn

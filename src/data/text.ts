@@ -56,10 +56,10 @@ export const PERSON_KIND: Record<PersonKind, string> = { samurai: '武者', gunn
 export const personKind = (d: WarriorDef): PersonKind => (d.sprite.weapon === 'gun' ? 'gunner' : d.sprite.body === 'samurai' || d.sprite.body === 'ninja' || d.sprite.body === 'robe' ? d.sprite.body : 'yokai');
 export const SCHOOL: Record<School, string> = { sword: '剣術', ninja: '忍術', magic: '呪術', gun: '砲術', free: '無色', status: '状態札', curse: '呪い札' };
 export const SCHOOL_NOTE: Record<School, string> = {
-  sword: '赤ノ国の札。剣気をためて一撃を重くする、連撃、裂傷、反撃、捨て身、大技。',
-  ninja: '青ノ国の札。毒、手裏剣、身かわし、罠と惑わし、札を捨てて得る力、分身。',
-  magic: '黄ノ国の札。式神、死相、霊力を力に変える術、放棄、厄を力に変える術。',
-  gun: '黒ノ国の札。弾を込めて撃つ。火薬で一発を重くし、爆発でまとめて巻き込み、据えた大筒が次の番に火を噴く。',
+  sword: '赤ノ国の札。剣気をためて放つ、大将の血で力を買う、手数で刻む、反撃で返す、大技の一太刀に懸ける。',
+  ninja: '青ノ国の札。毒で腐らせる、手裏剣を絶やさない、身をかわして討つ、罠にはめる、札を捨てて動く。',
+  magic: '黄ノ国の札。式神を従える、死相を刻む、霊力を注ぐ、札を火にくべる、厄を招いて返す。',
+  gun: '黒ノ国の札。弾を連ねて撃つ、火薬で一発を重くする、大筒を並べる、爆発で焼き払う、弾を抱えて守り抜く。',
   free: 'どの国でも使える札。旅商人の「無色」の棚、土地の逸話、初めて落とした城や名所で手に入る。',
   status: '戦の間だけ束に混ざる邪魔な札。敵が投げ込んでくる。戦が終われば消える。',
   curse: '戦が終わっても束に残る札。逸話の報いや、敵の呪いで増える。逸話か旅商人の引き取りで取り除ける。',
@@ -69,7 +69,7 @@ const WHO = { one: '敵1体', all: '敵全体', random: 'ランダムな敵', se
 const PER: Record<Per, string> = {
   hand: '手札の数', attacks: 'この番の攻撃札の数', block: '最も厚い防壁', missing: '大将の失ったHP', poison: '相手の毒', exhausted: '放棄した札の数', energy: '気力', mana: '霊力',
   kenki: '剣気', discarded: 'この番に捨てた札の数', cards: 'この番に使った札の数', shiki: '式神の数', junk: '状態札と呪い札の数', dice: '賽の目(1〜6)',
-  ammo: '残りの弾の数', cannons: '据えた大筒の数', doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相',
+  ammo: '残りの弾の数', cannons: '据えた大筒の数', doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相', riposte: '最も高い反撃', evade: '味方の身かわしの合計',
 };
 const COND: Record<Cond, string> = {
   hurt: '大将のHPが半分以下なら', lowHand: 'ほかの手札が2枚以下なら', idle: '攻撃の構えでない敵には', evading: '味方に身かわしがあれば', fullMana: '霊力が満ちていれば',
@@ -94,6 +94,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
         : `${to}に${how}${scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
       if (e.splash) t += `。爆発で、ほかの敵にも${e.splash}ダメージ`;
+      if (e.heft) t += `。火薬は${e.heft}倍に効く`;
       if (e.drain) t += `。与えた傷の${e.drain}%、${side === 'ally' ? self : '自身'}のHPを回復`;
       if (e.versus) t += `。${STATUS_INFO[e.versus].name}の相手には2倍`;
       if (e.first) t += '。攻撃札を使う前なら2倍';
@@ -114,6 +115,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'stance': return MOD_TEXT[e.mod](e.value);
     case 'amplify': return `${who(e.target)}の${STATUS_INFO[e.status].name}を${e.times}倍にする`;
     case 'burst': return '敵全体の毒が、減らずにその場で効く';
+    case 'spring': return '敵全体の罠を、その場で働かせる';
     case 'recall': return e.what === 'last' ? '捨札の一番上を手札に戻す' : '捨札の気力0の札を、すべて手札に戻す';
     case 'cycle': return '手札をすべて捨て、同じ枚数を引く';
     case 'create': return `「${CARDS[e.id].name}」${e.value}枚を${e.to === 'draw' ? '山札に混ぜる' : e.to === 'discard' ? '捨札に混ぜる' : '手札に加える'}`;
@@ -132,7 +134,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'kenkiDouble': return '剣気を2倍にする';
     case 'echo': return `次に使う${{ any: '札', attack: '攻撃札', skill: '攻撃でない札' }[e.what]}${e.value > 1 ? `${e.value}枚が、それぞれ` : 'が、'}2回働く`;
     case 'toss': return e.what === 'all' ? `手札をすべて捨て、同じ数の「${CARDS[e.turnInto!].name}」を得る` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚捨てる`;
-    case 'burn': return e.what === 'all' ? `手札をすべて放棄し、1枚につきランダムな敵に${e.sting}ダメージ` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚放棄する`;
+    case 'burn': return e.what === 'all' || e.what === 'junk' ? `手札${e.what === 'junk' ? 'の状態札と呪い札' : ''}をすべて放棄し、1枚につきランダムな敵に${e.sting}ダメージ` : `手札を${e.what === 'random' ? 'でたらめに' : ''}${e.value}枚放棄する`;
     case 'fetch': return e.top ? `山札の上${e.top}枚を見て、${e.value}枚を手札に加える${e.free ? '。この番は気力0で使える' : ''}` : e.from === 'draw' ? `山札から${e.attack ? '攻撃札' : '札'}を${e.value}枚選び、手札に加える${e.free ? '。この番は気力0で使える' : ''}` : `${e.from === 'discard' ? '捨札' : '放棄した札'}から${e.value}枚選び、手札に戻す${e.free ? '。この番は気力0で使える' : ''}`;
     case 'discover': return `${e.pool === 'own' ? '自国' : '他国'}の${e.only === 'attack' ? '攻撃札' : e.only === 'rare' ? '稀な札' : '札'}3枚から1枚選ぶ。この番は気力0で使える`;
     case 'gamble': return `札を${e.value}枚引く。引いた札は、この番だけ気力0で使える`;
@@ -222,7 +224,7 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
       case 'stance': return '構え';
       case 'echo': return e.value > 1 ? `次の${e.value}枚が2回` : '次が2回';
       case 'toss': return e.what === 'all' ? '全部捨てる' : `捨${e.value}`;
-      case 'burn': return e.what === 'all' ? '全部放棄' : `放棄${e.value}`;
+      case 'burn': return e.what === 'junk' ? '厄を放棄' : e.what === 'all' ? '全部放棄' : `放棄${e.value}`;
       case 'fetch': return '札を選ぶ';
       case 'discover': return '1枚選ぶ';
       case 'gamble': return `引${e.value}`;
@@ -245,6 +247,7 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
       case 'gold': return `金+${e.value}`;
       case 'amplify': return `${all}${STATUS_INFO[e.status].name}×${e.times}`;
       case 'burst': return '毒が効く';
+      case 'spring': return '罠が働く';
       case 'recall': return '手札に戻す';
       case 'cycle': return '引き直し';
       case 'fortify': return '防壁×2';
@@ -433,6 +436,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   cannonBonus: (n) => `据えた大筒のダメージ${sg(n)}`,
   splashBonus: (n) => `札の爆発のダメージ${sg(n)}`,
   powderTurn: (n) => `毎ターン、火薬${n}を詰める`,
+  gunThrough: () => '弾で倒した一撃の余りが、最もHPの多い敵に当たる',
   gunPierce: () => '弾を使う札が、防壁を貫く',
   startCannon: (n) => `開戦時、次の番に敵全体へ${n}ダメージを放つ大筒を据える`,
   killAmmo: (n) => `敵を倒すたび、弾を${n}発込める`,
@@ -441,6 +445,17 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   startCurse: (n) => `開戦時、山札に「怨念」が${n}枚混ざる`,
   winHealPct: (n) => `戦に勝つと、出陣した味方のHPが${n}%回復`,
   itemDraw: (n) => `道具を使うたび、札を${n}枚引く`,
+  kenkiKeep: (n) => `剣気をすべて使っても、${n >= 100 ? 'そのまま' : `${n}%が`}残る`,
+  kenkiGuard: (n) => `剣気を得るたび、味方全員に防壁${n}`,
+  bloodStrike: (n) => `大将のHPを払う札を使うたび、敵全体に${n}ダメージ`,
+  riposteDraw: (n) => `敵の一撃に反撃するたび、次の番に引く札${sg(n)}枚`,
+  riposteKeep: () => '反撃が、番が過ぎても消えない',
+  trapKeep: (n) => `罠が働いても、${n}%が残る`,
+  turnTrap: (n) => `毎ターン、敵全体に罠${n}`,
+  turnEvade: (n) => `毎ターン、大将に身かわし${n}`,
+  junkBlock: (n) => `状態札か呪い札を引くたび、味方全員に防壁${n}`,
+  junkFuel: (n) => `状態札と呪い札を気力0で使える。使うと放棄し、札を${n}枚引く`,
+  gunSplash: (n) => `弾を使って1体を撃つと、爆発でほかの敵にも${n}ダメージ`,
 };
 /** Names for the parts of a sum; see `blow` in the engine. */
 export const PART_NAME: Record<Part['key'] & string, string> = {

@@ -5,6 +5,7 @@ import { mustChoose } from '../src/data/growth';
 import { DUNGEONS, DUNGEON_SITES } from '../src/data/dungeons';
 import { ITEMS } from '../src/data/items';
 import { SITES } from '../src/data/sites';
+import { leanings, stylesFor, stylesOf } from '../src/data/styles';
 import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique } from '../src/engine/battle';
 import * as D from '../src/engine/dungeon';
 import * as Shop from '../src/engine/shop';
@@ -42,11 +43,16 @@ export function threat(b: BattleState): Map<number, number> {
 /** Worth per remaining round of one unit of everything that lasts, in points of damage. */
 const LASTING: Partial<Record<LeaderMod, number>> = {
   combo3Block: 0.8, attackBlock: 5, kenkiHurt: 5, bigBonus: 0.5, desperate: 0.5, combo3Strike: 0.8, attackBleed: 6, kenkiTurn: 6, comboEnergy: 4, bloodEnergy: 3, riposteTurn: 1.6,
-  zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, evadeStrike: 0.6, poisonSpread: 4, vulnBonus: 1.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
+  zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, discardBlock: 4.5, evadeStrike: 0.6, poisonSpread: 4, vulnBonus: 1.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
   exhaustBlock: 2, manaBlock: 9, junkStrike: 0.5, exhaustDraw: 4, techStrike: 1.6, turnDoom: 1.4, exhaustStrike: 1.5, manaRegen: 0.35, shikiSlots: 3, shikiBonus: 4, turnShiki: 9, doomSpread: 0.3,
   emptyDraw: 2, techBlock: 1.6, techDraw: 3, keepBlockPct: 0.12, might: 3, turnDraw: 6, turnEnergy: 11, secondWind: 3,
-  gunBonus: 2, loadTurn: 4, loadBlock: 2, emptyLoad: 7, shotStrike: 3.5, volley: 1.6, cannonBonus: 1.6, splashBonus: 1.1, powderTurn: 1, gunPierce: 4, barrage: 2.1,
+  gunBonus: 2, loadTurn: 4, loadBlock: 2, emptyLoad: 7, shotStrike: 3.5, volley: 1.6, cannonBonus: 1.6, splashBonus: 1.1, powderTurn: 1, gunPierce: 4, gunThrough: 5, barrage: 2.1,
+  kenkiKeep: 0.09, kenkiGuard: 2.6, bloodStrike: 1.5, riposteKeep: 9, riposteDraw: 6, trapKeep: 0.1, turnTrap: 1.5, turnEvade: 9, junkBlock: 0.8, junkFuel: 3.5, gunSplash: 1.7, combo3Draw: 5, bigBlock: 1.3, bigCheap: 5, bleedKeep: 9, evadeDraw: 5, manaStrike: 3.5,
 };
+/** Lasting effects that make use of states and curses. */
+const junky = (b: BattleState) => !!(b.stances.junkStrike || b.stances.junkBlock || b.stances.junkFuel);
+/** Worth of a measure of powder: more to those who own a gun that makes the most of it. */
+const hefty = (b: BattleState) => ([...b.hand, ...b.draw, ...b.discard].some((c) => { const e = CARDS[c.id].effect; return e.type === 'damage' && (e.heft ?? 1) > 1; }) ? 1.1 : 0.75);
 /** How good a position is for the party, in points of damage. Knows statuses, resources and lasting effects, not single cards. */
 export function outlook(b: BattleState): number {
   if (b.phase === 'won') return 900 + b.units.filter((u) => u.side === 'ally').reduce((n, u) => n + u.hp, 0);
@@ -65,20 +71,20 @@ export function outlook(b: BattleState): number {
   for (const u of us) {
     const d = (t.get(u.index) ?? 0), hurt = Math.max(0, d - u.block), s = u.status;
     v += u.hp * 0.9 - Math.min(u.hp, hurt) * 1.05 - (hurt >= u.hp ? 25 : 0) + Math.min(Math.max(0, u.block - d), 40) * (0.04 + (b.stances.keepBlockPct ?? 0) * 0.006);
-    v += (d > 0 ? s.riposte * 0.9 : s.riposte * 0.2) + s.thorns * long * 0.8 + Math.min(8, s.regen) * 1.2 + s.power * 1.6 + (s.focus ? 8 : 0) + s.evade * (d > 0 ? 2 : 5) + s.mist;
+    v += (b.stances.riposteKeep ? Math.min(60, s.riposte) * Math.min(2.5, long) * (d > 0 ? 0.6 : 0.35) : d > 0 ? s.riposte * 0.9 : s.riposte * 0.2) + s.thorns * long * 0.8 + Math.min(8, s.regen) * 1.2 + s.power * 1.6 + (s.focus ? 8 : 0) + s.evade * (d > 0 ? 2 : 5) + s.mist;
     v -= s.poison * 2 + s.bleed + s.weak * 2 + s.vuln * 3 + (s.doom >= u.hp ? 40 : s.doom * 0.6);
   }
   v += b.energy * 5 + b.mana * 0.1 + b.gold * 0.03 + b.kenki * (1.6 + attacks) * Math.min(1.6, long / 2) + b.freeTech * 5 + b.crit * 0.9 + b.echo.any * 9 + b.echo.attack * 9 + b.echo.skill * 8;
   if (b.school === 'gun') { // rounds are worth a shot each, as long as there is time and room to fire them
     const guns = [...b.hand, ...b.draw, ...b.discard].filter((c) => CARDS[c.id].ammo).length;
-    v += Math.min(b.ammo, guns ? 6 : 0) * 3.4 + Math.min(b.powder, 24) * (guns ? 0.75 : 0);
+    v += Math.min(b.ammo, guns ? 6 : 0) * 3.4 + Math.min(b.powder, 40) * (guns ? hefty(b) : 0);
     for (const c of b.cannons) v += foes.reduce((n, u) => n + Math.min(u.hp + u.block * 0.6, c.value + (b.stances.cannonBonus ?? 0)), 0) * (c.turns > 1 ? 0.7 : 0.82);
   }
   v += b.next.energy * 8 + b.next.draw * 4 + b.next.block * us.length * 0.6 + b.next.mana * 0.1;
-  for (const c of b.hand) { const d = CARDS[c.id]; v += isJunk(d) ? -1.5 : costOf(b, c) <= b.energy ? (c.cost === 0 && d.energy ? 9 : d.rarity === 'token' ? 4.5 : 3.2) : d.keep ? 2 : 0.8; }
+  for (const c of b.hand) { const d = CARDS[c.id]; v += isJunk(d) ? (b.stances.junkFuel ? 3 : -1.5) : costOf(b, c) <= b.energy ? (c.cost === 0 && d.energy ? 9 : d.rarity === 'token' ? 4.5 : 3.2) : d.keep ? 2 : 0.8; }
   for (const k of b.shiki) v += { fire: 5, water: 4.5, wind: 3, dark: 4.5 }[k] * Math.min(3, long) * 0.8 + 5;
   for (const [k, n] of Object.entries(b.stances)) v += (LASTING[k as LeaderMod] ?? 0) * n! * Math.max(0, long - 0.4) * 0.8;
-  v -= [...b.draw, ...b.discard].filter((c) => isJunk(CARDS[c.id])).length * 2.5 * (b.stances.junkStrike ? 0 : 1);
+  v -= [...b.draw, ...b.discard].filter((c) => isJunk(CARDS[c.id])).length * 2.5 * (junky(b) ? 0 : 1);
   v += b.exhausted.length * 0.2 + b.freeCards * 4;
   for (const c of b.hand) v += (c.bonus ?? 0) * 0.6 + (c.price === 0 ? CARDS[c.id].energy * 3 : 0);
   v += b.items.reduce((n, id) => n + KEEP[ITEMS[id].rarity], 0); // an item in the bag is worth keeping for a harder fight
@@ -86,7 +92,15 @@ export function outlook(b: BattleState): number {
 }
 const KEEP = { common: 7, uncommon: 9, rare: 11 };
 const foeSpecial = (u: Unit) => foeOf(u.defId).moves.some((m) => m.special);
-const copy = (b: BattleState): BattleState => JSON.parse(JSON.stringify(b));
+/** A battle is plain data all the way down. */
+const clone = (x: unknown): unknown => {
+  if (typeof x !== 'object' || x === null) return x;
+  if (Array.isArray(x)) { const l = new Array(x.length); for (let i = 0; i < x.length; i++) l[i] = clone(x[i]); return l; }
+  const o: Record<string, unknown> = {};
+  for (const k in x) o[k] = clone((x as Record<string, unknown>)[k]);
+  return o;
+};
+const copy = (b: BattleState) => clone(b) as BattleState;
 /** Which cards to give up, keep or fetch when a card asks. */
 const appeal = (id: string) => { const d = CARDS[id]; return isJunk(d) ? -5 : { starter: 0, token: 1, common: 2, uncommon: 3, rare: 4, legend: 6, curse: -5, status: -5 }[d.rarity] + d.energy * 0.3; };
 export function answer(b: BattleState): number[] {
@@ -96,19 +110,48 @@ export function answer(b: BattleState): number[] {
   return cards.slice(0, c.min).map((x) => x.uid);
 }
 type Act = { kind: 'card' | 'tech' | 'item'; id: string; uid: number; target: number | null };
-function perform(b: BattleState, a: Act, rng: HasRng): boolean {
+export function perform(b: BattleState, a: Act, rng: HasRng): boolean {
   const ev = a.kind === 'card' ? playCard(b, a.uid, a.target, rng) : a.kind === 'item' ? useItem(b, a.uid, a.target, rng) : useTechnique(b, a.uid, a.target, rng);
   while (ev && b.choice && b.phase === 'player') choose(b, answer(b), rng);
   return !!ev;
 }
-/** Tries everything that can be done now on a copy of the battle and takes what improves the outlook most. `favour` marks a card under test. */
-function bestAct(b: BattleState, rng: HasRng, favour?: string): Act | null {
+/** Everything that can be done now. */
+function actsOf(b: BattleState): Act[] {
   const acts: Act[] = [], seen = new Set<string>();
   const add = (kind: Act['kind'], id: string, uid: number, need: 'enemy' | 'ally' | null) => { for (const t of need ? alive(b, need).map((u) => u.index) : [null]) acts.push({ kind, id, uid, target: t }); };
   for (const c of b.hand) { const key = `${c.id}/${c.bonus ?? 0}/${c.cost ?? ''}`; if (!canPlay(b, c) || seen.has(key)) continue; seen.add(key); add('card', c.id, c.uid, needsTarget(effectsOf(CARDS[c.id]))); }
   for (const u of alive(b, 'ally')) if (canUseTechnique(b, u)) add('tech', u.defId, u.index, needsTarget(techniqueOf(u).effects));
   b.items.forEach((id, i) => { if (b.items.indexOf(id) === i && !itemRefusal(b, id)) add('item', id, i, needsTarget(ITEMS[id].effects)); });
-  const now = outlook(b);
+  return acts;
+}
+/** What the hand and the energy left count for in the outlook: nothing any more once the turn is over. */
+const idle = (b: BattleState) => { const x = { ...b, energy: 0, hand: b.hand.filter((c) => CARDS[c.id].keep) }; return b.phase === 'player' ? outlook(x) : outlook(b); };
+/**
+ * Thinks the whole turn through before the first move, the best few lines at a time: what a careful person does who sets one card up for
+ * another. Used where the interplay of the cards is measured (tests/styles.ts); the campaigns are played move by move.
+ */
+export function bestLine(b: BattleState, rng: HasRng, width = 5): Act | null {
+  let beam: Array<{ b: BattleState; first: Act | null }> = [{ b, first: null }], best: Act | null = null, top = idle(b) + 0.4;
+  const seen = new Set<string>();
+  for (let depth = 0; depth < 9 && beam.length; depth++) {
+    const next: Array<{ b: BattleState; first: Act; v: number }> = [];
+    for (const s of beam) for (const a of actsOf(s.b)) {
+      const x = copy(s.b);
+      if (!perform(x, a, { rng: rng.rng ^ 0x5bd1e995 })) continue;
+      const key = `${x.hand.map((c) => c.uid).sort().join()}/${x.units.map((u) => `${u.hp}.${u.block}.${Object.values(u.status).join('')}`).join()}/${x.kenki}.${x.ammo}.${x.energy}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const first = s.first ?? a, end = idle(x);
+      if (end > top) { top = end; best = first; }
+      if (x.phase === 'player') next.push({ b: x, first, v: outlook(x) });
+    }
+    beam = next.sort((p, q) => q.v - p.v).slice(0, width);
+  }
+  return best;
+}
+/** Tries everything that can be done now on a copy of the battle and takes what improves the outlook most. `favour` marks a card under test. */
+function bestAct(b: BattleState, rng: HasRng, favour?: string): Act | null {
+  const acts = actsOf(b), now = outlook(b);
   let best: Act | null = null, gain = 0.4;
   for (const a of acts) {
     const x = copy(b), g = perform(x, a, { rng: rng.rng ^ 0x5bd1e995 }) ? outlook(x) - now + (a.id === favour ? (a.kind === 'item' ? 12 : CARDS[a.id].effect.type === 'stance' ? 1 : 5) : 0) : -1;
@@ -117,12 +160,12 @@ function bestAct(b: BattleState, rng: HasRng, favour?: string): Act | null {
   return best;
 }
 /** Greedy player: used to exercise the whole game and to sanity-check balance. */
-export function botBattle(b: BattleState, rng: HasRng, limit = 60, favour?: string, played = new Map<string, number>()): Map<string, number> {
+export function botBattle(b: BattleState, rng: HasRng, limit = 60, favour?: string, played = new Map<string, number>(), ahead = false): Map<string, number> {
   while (b.phase === 'player' && b.turn < limit) {
     for (let guard = 0; guard < 80 && b.phase === 'player'; guard++) {
       const cap = alive(b, 'enemy').sort((x, y) => x.hp - y.hp).find((u) => canCapture(b, u));
       if (cap) { attemptCapture(b, cap.index, rng); continue; }
-      const next = bestAct(b, rng, favour);
+      const next = ahead ? bestLine(b, rng) : bestAct(b, rng, favour);
       if (!next || !perform(b, next, rng)) break;
       if (next.kind !== 'tech') played.set(next.id, (played.get(next.id) ?? 0) + 1);
     }
@@ -132,11 +175,11 @@ export function botBattle(b: BattleState, rng: HasRng, limit = 60, favour?: stri
   return played;
 }
 const RANK = { legend: 5, rare: 3, uncommon: 2, common: 1, starter: 0, token: 0, curse: -9, status: -9 };
-/** Prefers cards of the kind the deck already leans to, as a person building a deck would. */
-const themes = (id: string): string[] => [...new Set(JSON.stringify([CARDS[id].effect, CARDS[id].plus, CARDS[id].onDiscard]).match(/poison|bleed|doom|kenki|summon|release|shiki|trap|toss|discard|burn|exhaust|combo|attacks|riposte|evade|t_shuriken|zero|mana/gi) ?? [])].map((x) => x.toLowerCase());
+/** Prefers cards of the styles the deck already leans to, as a person building a deck would; a mechanic without a style counts by its name. */
 export function favourite(s: GameState, ids: string[]): string | null {
-  const lean = (id: string) => themes(id).reduce((n, k) => n + s.deck.filter((x) => themes(x).includes(k)).length, 0);
-  return [...ids].sort((a, b) => RANK[CARDS[b].rarity] + 0.5 * lean(b) - RANK[CARDS[a].rarity] - 0.5 * lean(a))[0] ?? null;
+  const lean = Object.fromEntries(leanings(s.deck, s.player).map((x) => [x.style.id, x.n]));
+  const fit = (id: string) => Math.max(0, ...stylesFor(CARDS[id]).map((x) => lean[x.id] ?? 0), ...stylesOf(s.player).filter((x) => x.free.includes(id)).map((x) => lean[x.id] ?? 0));
+  return [...ids].sort((a, b) => RANK[CARDS[b].rarity] + 0.5 * fit(b) - RANK[CARDS[a].rarity] - 0.5 * fit(a))[0] ?? null;
 }
 
 /** Works through one step of a place's story with varied choices. True when it sends a party to fight. */

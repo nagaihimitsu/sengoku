@@ -63,7 +63,7 @@ export function StageWindow({ g, onClose }: { g: GameState; onClose: () => void 
         <li><b>兵の補充</b>1国につき毎ターン{now.levy}人まで。人が尽きた国はさらに集める</li>
         <li><b>自国への攻撃</b>守将のいる領地が攻められるのは、敵国すべてを合わせて1ターンに{now.sieges}回まで{now.respite > 0 && `。攻められた次のターンは攻めてこない`}</li>
         <li><b>敵地の備え</b>攻めた時、守る三人は防壁を持って戦を始める。本拠{FORTS.seat[now.id - 1]}、城{FORTS.castle[now.id - 1]}、名所{FORTS.landmark[now.id - 1]}。ふつうの領地は無防備だが、日が経つと砦（{FORTS.circle[now.id - 1]}）が築かれていく</li>
-        <li><b>敵の大名</b>{now.id === 1 ? '本拠では、まだ一つの構えだけで戦う' : `本拠では、HPが減ると構えを変える（${now.id - 1}度まで）`}</li>
+        <li><b>敵の大名</b>{now.id === 1 ? '本拠では、まだ一つの構えだけで戦う' : `本拠では、HPが減ると構えを変える（${now.id - 1}度まで）。毒・裂傷・死相・罠は、構えが変わっても残る`}</li>
         {rivals.filter((f) => EDGE[f]).map((f) => <li key={f}><b>{FACTIONS[f].name}</b>天下の真ん中に大城を構える大国。ほかの国より兵が多く、Lvも{EDGE[f]!.level}高い{EDGE[f]!.guard > 0 && now.id < STAGES.length && '。大名の側近は、次の戦局の精鋭がつとめる'}</li>)}
       </ul>
       <div class="lords">{rivals.map((f) => <figure key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}><Sprite id={ARRIVALS[f][0]} size={72} /><figcaption><small>{FACTIONS[f].name}</small>{WARRIORS[ARRIVALS[f][0]].name}</figcaption></figure>)}</div>
