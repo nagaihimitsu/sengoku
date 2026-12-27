@@ -24,11 +24,13 @@ npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fi
 
 1. Choose the red, blue, yellow or black nation. Losing your capital (marked 本拠) ends the game.
 2. The round spaces and castles on the map are the territories; the roads between them decide what is adjacent. Tap one for details. Spaces with a pulsing vermilion ring and crossed swords can be attacked. Land that belongs to nobody and has no guard can be occupied from next door for free; the rival nations do the same.
-   A turn has **two actions** (行動, shown at the top of the map), and one more for every rival capital you have taken. An attack, a story or a descent into a labyrinth, and developing a territory (開発: more income and a stronger start in defence, three steps) cost one each, in any order. Everything else is free. Unspent actions are lost; they are refilled when your next turn begins.
+   A turn has **two actions** (行動, shown at the top of the map), and one more for every rival capital you have taken. An attack and a story or a descent into a labyrinth cost one each, in any order. Everything else is free. Unspent actions are lost; they are refilled when your next turn begins.
 3. Every warrior is in one of three states, and changing it is free, costs no action and heals nobody:
    - **Defence** (守備): one per territory. When the place is attacked, its defender is always the commander, and **two of the defenders of places right beside it** come to help and nobody else, so it matters who stands next to whom; foot soldiers fill the gaps.
-   - **Administration** (内政): one per territory; to change them, take the present one out first. They raise the block with which its defenders start a battle, notice its stories, and their talent counts for its income. They never fight for it. If the place falls, with or without a battle, they may be captured or killed.
+   - **Administration** (内政): one per territory; to change them, take the present one out first. They **develop the place by themselves** (開発: about ten turns for each of three steps, which bring income, a stronger start in defence and new people for hire), raise the block with which its defenders start a battle, notice its stories, and their talent counts for its income. They never fight for it. If the place falls, with or without a battle, they may be captured or killed.
    - **Undeployed** (待機): only they can be sent on a sortie. The bar at the lower edge of the map shows who they are.
+
+   Development needs no button, no action and no gold: every turn that passes with an administrator in place counts one. Without one it rests, and what has been reached stays for whoever comes next. The panel of the place shows the step, the turns counted and the turns left.
 
    A territory without a defender falls without a battle, whoever governs it. Rivals defend by another rule: every place of theirs has three defenders of its own, whom an attack next door neither weakens nor calls. Its panel also shows its 備え, the block they start with. Who governs a place of a rival cannot be found out.
 4. Battle: three warriors share one deck. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana). The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
@@ -165,7 +167,7 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
-Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn, developing and both ways of defending; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
+Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn and both ways of defending; `tests/development.test.ts` covers development through administration; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.
 
 ## Cards
 
@@ -194,7 +196,11 @@ Stories, merchant and recruiting are separate systems that share only gold, card
 
 - **Wounds** (`WarriorState.hp`): stored on the warrior's own scale. Battles change the maximum (leader skills, relics, doubled enemy HP), so the share is converted on the way in (`hpIntoBattle`) and out (`hpAfterBattle`). `recover` runs once, when a full turn ends. `unitPower` scales with current HP, so the AI rests its wounded too.
 
-Saves from version 3 on are upgraded on load; everybody stationed in a save from before administration existed becomes a defender; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school.
+Saves from version 3 on are upgraded on load; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school.
+
+### Development
+
+`develop` in `strategy.ts` runs once at the start of each turn of the player, before the income of that turn is counted. Every place of the player with an administrator gets one turn added to `GameState.works`, however many govern it; when the count reaches the length of the step, it is cleared and `GameState.built` goes up by one. `worksOf` answers every question about it (step, turns counted, turns left, whether anything moves) for the engine and the screens. **To change the pace** edit `buildTurns` in `config.ts`: one number of turns for each step, and as many steps as there are numbers.
 
 ### Recruiting and the thirty places
 
@@ -203,10 +209,12 @@ Ordinary people are marked `recruit` in `warriors.ts`; `home` ties them to a nat
 **Conditions** are one table, `RECRUIT_RULES`, and are checked in one place, `handOpen`. Each line names the kind of land somebody comes from and the ways to win them; any one way will do, and everything in it has to be met:
 
 ```ts
-c_shounin:  from('town',  [own('town', 4)], [built('town', 2)]),            // four towns, or two steps of development in towns
+c_shounin:  from('town',  [own('town', 4)], [built('town', 1)]),            // four towns, or one step of development in a town
 c_sanzoku:  from('waste', [own(['road', 'waste'], 1), own('wild', 3)], …),  // a place that is both road and waste, and three of mountain or forest
 c_souhei:   from('temple', [own('temple', 3)], [all('n11', 'na')], …),      // or these very two places
 ```
+
+The steps of all places of a kind are added up, so three administrators in three towns bring three steps in ten turns, and one alone needs thirty.
 
 The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` in `territories.ts` as the painting shows them. Castles follow from the map; a road is any round space that was neutral at the start. The recruiting screen, its texts, the hints and the messages about newcomers are all generated from the table. `tests/recruit.test.ts` makes sure that everybody for hire has a line, that nobody else has one and that every condition can be met.
 
@@ -231,8 +239,8 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Beaten down but alive | 1 HP |
 | Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
-| Developing | Three steps, each +200 basic income and +4 block for the defenders. Costs no gold. Losing the place costs one step |
-| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 18 with red, 23 with black, 24 with blue and 24 with yellow, mostly between turns 10 and 25, keeping its three best undeployed |
+| Development | Three steps of ten turns each (`buildTurns`), each +200 basic income and +4 block for the defenders. The same pace for every administrator. Losing the place costs one step; the turns counted towards the next one stay |
+| Enemies in player battles | 2 times HP; blows grow 5% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 24 campaigns each it wins 14 with red, 22 with black, 24 with blue and 24 with yellow, mostly between turns 10 and 25, keeping its three best undeployed |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |

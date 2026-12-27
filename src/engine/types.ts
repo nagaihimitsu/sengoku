@@ -446,6 +446,7 @@ export interface GameState {
   eliminated: FactionId[]; warriors: Record<string, WarriorState>; nextId: number;
   deck: string[]; cardGained: boolean; /** what can still be done on the map this turn; see maxActions */ actions: number; conqueredCapitals: string[];
   /** How far the player has built up a territory; whoever takes it from them destroys one step. */ built: Record<string, number>;
+  /** Turns that administrators have worked there towards the next step. They stay when the administrator goes. */ works: Record<string, number>;
   queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];

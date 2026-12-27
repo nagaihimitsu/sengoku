@@ -248,8 +248,6 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
         marched = s.turn;
         if (!G.startAttack(s, target.t, party)) throw new Error('attack refused');
       } else {
-        const plot = G.territoriesOf(s, s.player).filter((t) => G.canBuild(s, t)).sort((a, b) => Number(TERRITORIES[b].capital) - Number(TERRITORIES[a].capital) || Number(!!G.guardOf(s, b)) - Number(!!G.guardOf(s, a)))[0];
-        if (plot && G.build(s, plot)) { stats.built++; check(s); continue; }
         station(s, strong);
         G.endPlayerTurn(s);
       }
@@ -270,6 +268,6 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
     else if (s.phase === 'shop') { stats.shops++; stats.spent += botShop(s); }
     check(s);
   }
-  stats.turns = s.turn;
+  stats.turns = s.turn; stats.built = Object.values(s.built).reduce((n, x) => n + x, 0);
   return stats;
 }

@@ -48,14 +48,14 @@ export function Strategy({ g }: { g: GameState }) {
     const t = setTimeout(() => {
       const r = G.stepAi(g);
       setReport(r);
-      if (r?.conquered || g.phase === 'defenseSelect') sfx('drum');
+      if (r?.conquered || g.phase === 'defenseSelect') sfx('drum'); else if (r?.risen) sfx('stamp');
       commit();
     }, !report ? 350 : report.territory ? 1500 : 650);
     return () => clearTimeout(t);
   }, [g.phase, g.queue.length, report, rising]);
   useEffect(() => {
     if (g.phase !== 'player' || !report) return;
-    const t = setTimeout(() => setReport(null), 1200);
+    const t = setTimeout(() => setReport(null), report.risen ? 3000 : 1200);
     return () => clearTimeout(t);
   }, [g.phase, report]);
   useEffect(() => { if (G.stageNews(g) && g.phase === 'player' && !rising) sfx('drum'); }, [g.phase, rising]);
@@ -71,7 +71,6 @@ export function Strategy({ g }: { g: GameState }) {
     if (G.canOccupy(g, t)) { const had = g.items.length; G.occupy(g, t); commit(); sfx('stamp'); if (g.items.length > had) gained('item', g.items[had]); return setToast(`空き地の${name}を自国に加えた（行動は使わない）`); }
     if (beginBattle(G.startAttack(g, t, []))) { sfx('win'); setToast(`守りのない${name}を無血で占領した（行動 残り${g.actions}）`); }
   };
-  const develop = (t: string) => { if (!G.build(g, t)) return; commit(); sfx('stamp'); setToast(`${TERRITORIES[t].name}を開発した。基本収入+${fmt(P.buildIncome)}（行動 残り${g.actions}）`); };
   const turnTo = (p: Page, id: string | null = null) => { sfx(page === p ? 'close' : 'open'); setSel(null); setWho(id); setPage(page === p ? null : p); };
   const close = () => setPage(null);
   const endTurn = () => { setPage(null); setExtra(null); setSel(null); setReport(null); sfx('drum'); G.endPlayerTurn(g); commit(); };
@@ -85,7 +84,7 @@ export function Strategy({ g }: { g: GameState }) {
         <RelicBar g={g} />
         {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} />}
         {stories.length > 0 && !sel && <button type="button" class="storypill" onClick={nextStory}><b>！</b>逸話の気配 {stories.length}</button>}
-        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onBuild={() => develop(sel)} onDescend={() => setDown(sel)} />}
+        {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onDescend={() => setDown(sel)} />}
         {report?.text && !toast && <div class="report" role="status" key={report.text} style={{ '--c': report.faction ? FACTIONS[report.faction].color : '#8d7fa8' }}>{report.faction && <Crest f={report.faction} size={26} />}{report.text}</div>}
         {toast && <div class="report" role="status" style={{ '--c': FACTIONS[g.player].color }}>{toast}</div>}
         {page === 'roster' && <Roster g={g} first={who} onClose={close} />}

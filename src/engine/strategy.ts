@@ -21,7 +21,7 @@ import type { BattleEvent, BattleResult, BattleState, EncounterDef, FactionId, G
 export type { Role } from './types';
 export { REMOTENESS, stageOf, stepAi, tierOf, type AiReport } from './ai';
 
-export const SAVE_VERSION = 13; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. Saves from version 3 on are upgraded
+export const SAVE_VERSION = 14; // 4: relics, stories, merchant. 5: lasting wounds. 6: encounters, spoils, richer battles. 7: a card pool for each nation. 8: abilities instead of attack and defence. 9: posts of a sortie, the black nation, stages of the campaign. 10: consumable items. 11: several actions a turn, territories built up, labyrinths. 12: defence and administration apart. 13: one administrator a place, thirty warriors, people who were let go. 14: administrators develop their place. Saves from version 3 on are upgraded
 
 /** Named warriors a nation starts with when the player leads it. */
 const FOUNDERS = 7;
@@ -44,7 +44,7 @@ export function newGame(player: MajorId, seed: number): GameState {
     version: SAVE_VERSION, rng: seed | 0, turn: 1, phase: 'player', player, money: P.startMoney,
     owner: Object.fromEntries(TERRITORY_IDS.map((t) => [t, TERRITORIES[t].owner])),
     governance: Object.fromEntries(TERRITORY_IDS.map((t) => [t, 100])), // placeholder: governance rules are undecided
-    eliminated: [], warriors, nextId: 1, deck: startingDeck(player), cardGained: false, actions: CONFIRMED.actions, built: {},
+    eliminated: [], warriors, nextId: 1, deck: startingDeck(player), cardGained: false, actions: CONFIRMED.actions, built: {}, works: {},
     conqueredCapitals: [], queue: [], battle: null, pending: null, result: null, event: null, economy: null, log: [], ...freshExtras(),
   };
   for (const f of rivals(s)) arrive(s, f, Infinity);
@@ -85,22 +85,33 @@ export const territoriesOf = (s: GameState, f: FactionId) => TERRITORY_IDS.filte
 export const targetsOf = (s: GameState, f: FactionId) =>
   TERRITORY_IDS.filter((t) => s.owner[t] !== f && TERRITORIES[t].adjacent.some((a) => s.owner[a] === f));
 // ---------- actions on the map ----------
-/** Marching out, a place's story or labyrinth, and building up a territory cost one each. Nothing else does, and nothing is saved up. */
+/** Marching out and a place's story or labyrinth cost one each. Nothing else does, and nothing is saved up. */
 export const maxActions = (s: GameState) => CONFIRMED.actions + CONFIRMED.actionsPerCapital * s.conqueredCapitals.length;
 export const canAct = (s: GameState) => s.phase === 'player' && s.actions > 0 && !mustPart(s);
-/** Why none of the three can be done right now, or null. */
+/** Why neither can be done right now, or null. */
 export const actRefusal = (s: GameState): string | null => (s.phase !== 'player' ? '他国の番' : mustPart(s) ? '武将が多すぎる' : s.actions > 0 ? null : '行動が残っていない');
+// ---------- development ----------
 /** Steps a territory has been built up. */
 export const builtUp = (s: GameState, tid: string) => s.built[tid] ?? 0;
-export const canBuild = (s: GameState, tid: string) => canAct(s) && s.owner[tid] === s.player && builtUp(s, tid) < P.buildMax;
-export function build(s: GameState, tid: string): boolean {
-  if (!canBuild(s, tid)) return false;
-  const known = openHands(s);
-  s.actions--;
-  s.built[tid] = builtUp(s, tid) + 1;
-  log(s, `${TERRITORIES[tid].name}を開発した（${s.built[tid]}段）`, s.player);
-  newHands(s, known);
-  return true;
+/** How far the next step is: turns worked out of turns needed, and how many are left (0: no step is left to take). `going`: somebody governs the place, so that it moves. */
+export function worksOf(s: GameState, tid: string): { level: number; max: number; done: number; need: number; left: number; going: boolean } {
+  const level = builtUp(s, tid), max = P.buildTurns.length, need = P.buildTurns[level] ?? 0, done = Math.min(s.works[tid] ?? 0, need);
+  return { level, max, done, need, left: need - done, going: need > 0 && s.owner[tid] === s.player && adminsOf(s, tid).length > 0 };
+}
+/** A turn has passed: every place of the player that is governed comes one turn closer to its next step, however many govern it. Returns the places that have taken it. */
+export function develop(s: GameState): string[] {
+  const known = openHands(s), risen: string[] = [];
+  for (const t of territoriesOf(s, s.player)) {
+    const { level, done, left, going } = worksOf(s, t);
+    if (!going) continue;
+    if (left > 1) { s.works[t] = done + 1; continue; }
+    delete s.works[t];
+    s.built[t] = level + 1;
+    risen.push(t);
+    log(s, `${WARRIORS[adminsOf(s, t)[0].defId].name}の内政が実り、${TERRITORIES[t].name}の開発が${level + 1}段に進んだ`, s.player, true);
+  }
+  if (risen.length) newHands(s, known);
+  return risen;
 }
 export const canAttack = (s: GameState, tid: string) => canAct(s) && !isVacant(s, tid) && targetsOf(s, s.player).includes(tid);
 /** Land that belongs to nobody and that nobody guards. Walking in is neither an attack nor an action, for any nation. */
@@ -605,9 +616,11 @@ export function restBeforeBoss(s: GameState): boolean {
   s.phase = 'bossSelect';
   return true;
 }
-export function startNextTurn(s: GameState) {
+/** The next turn of the player begins. Returns the places that have been developed further. */
+export function startNextTurn(s: GameState): string[] {
   recover(s);
   s.turn++;
+  const risen = develop(s); // before the income of the turn
   returnExiles(s);
   const before = stageOf(s).id;
   advance(s);
@@ -620,6 +633,7 @@ export function startNextTurn(s: GameState) {
   settleWanderers(s);
   rollNotices(s);
   rollSigns(s);
+  return risen;
 }
 
 /** A stage of the campaign the player has not been told about yet. */
@@ -875,6 +889,10 @@ export function deserialize(text: string): GameState | null {
         place(s, w, null);
         log(s, `内政は1つの地に1人となり、${WARRIORS[w.defId].name}は${TERRITORIES[t].name}から待機に戻った`, s.player, true);
       }
+      s.version = 13;
+    }
+    if ((s.version as number) === 13) { // development goes by itself; what had been built stays
+      s.works = {};
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

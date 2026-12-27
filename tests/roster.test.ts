@@ -150,7 +150,7 @@ describe('saves from before', () => {
     for (const w of three) Object.assign(w, { territory: FIELD, role: 'admin' }); three[1].level = 9; old.warriors.more = { ...extra, id: 'more', territory: null };
     delete old.exiles; Object.assign(old, { version: 12 });
     const n = G.deserialize(JSON.stringify(old))!;
-    expect([n.version, n.exiles, G.adminsOf(n, FIELD).length]).toEqual([13, {}, 1]);
+    expect([n.version, n.exiles, G.adminsOf(n, FIELD).length]).toEqual([G.SAVE_VERSION, {}, 1]);
     expect(G.adminBlock(G.adminsOf(n, FIELD)[0])).toBe(Math.max(...three.map((w) => G.adminBlock(w)))); for (const w of three) expect(G.usable(n.warriors[w.id])).toBe(true);
     expect([G.roster(n, 'blue').length, G.surplus(n), G.mustPart(n)]).toEqual([MAX + 1, 1, true]);
     G.dismiss(n, 'more'); expect([G.roster(n, 'blue').length, G.mustPart(n)]).toEqual([MAX, false]);

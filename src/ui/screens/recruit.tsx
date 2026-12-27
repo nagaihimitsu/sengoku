@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { CONFIRMED, PROVISIONAL as P } from '../../data/config';
+import { CONFIRMED } from '../../data/config';
 import { FACTIONS } from '../../data/factions';
 import { ladder } from '../../data/growth';
 import { GROUND_IDS, GROUNDS, RECRUIT_RULES } from '../../data/recruits';
@@ -15,7 +15,7 @@ import { commit, gained, showRecruit } from '../store';
 import { Abilities, Face, Hero, Post, riderText, STEP } from '../warriors';
 
 const landName = (on: Ground[]) => on.map((x) => GROUNDS[x].name).join('の');
-const needText = (n: Need) => ('places' in n ? `${n.places.map((t) => TERRITORIES[t].name).join('と')}を領有する` : 'count' in n ? `${landName(n.on)}を${n.count}つ領有する` : `${landName(n.on)}の開発を合わせて${n.built}段にする`);
+const needText = (n: Need) => ('places' in n ? `${n.places.map((t) => TERRITORIES[t].name).join('と')}を領有する` : 'count' in n ? `${landName(n.on)}を${n.count}つ領有する` : n.built > 1 ? `${landName(n.on)}の開発を合わせて${n.built}段にする` : `${landName(n.on)}を1段開発する`);
 /** The way that is nearest to being complete: what a small card in the list tells. */
 function nearest(g: GameState, id: string): string {
   const ways = RECRUIT_RULES[id].ways.map((way) => way.map((n) => ({ n, ...G.needNow(g, n) }))), share = (w: typeof ways[number]) => w.reduce((k, x) => k + Math.min(1, x.have / x.want), 0) / w.length;
@@ -25,8 +25,12 @@ function nearest(g: GameState, id: string): string {
 /** Where the missing part of a condition is to be had soonest. */
 function lead(g: GameState, n: Need): string {
   const reach = G.targetsOf(g, g.player), is = (t: string) => 'places' in n ? n.places.includes(t) : n.on.every((x) => TERRITORIES[t].grounds.includes(x));
-  const list = ('built' in n ? G.territoriesOf(g, g.player).filter((t) => is(t) && G.builtUp(g, t) < P.buildMax) : reach.filter(is)).slice(0, 3).map((t) => TERRITORIES[t].name);
-  return list.length ? `${'built' in n ? '開発できる地' : '隣り合う地'}：${list.join('、')}` : 'built' in n ? '' : 'まだ隣り合っていない';
+  if ('built' in n) { // those being worked on first, the nearest to its next step at the head
+    const all = G.territoriesOf(g, g.player).filter(is).map((t) => ({ t, ...G.worksOf(g, t) })).filter((x) => x.need).sort((a, b) => Number(b.going) - Number(a.going) || a.left - b.left).slice(0, 3);
+    return all.length ? `内政で進む地：${all.map((x) => `${TERRITORIES[x.t].name}（${x.going ? `あと${x.left}ターン` : '内政の者なし'}）`).join('、')}` : '';
+  }
+  const list = reach.filter(is).slice(0, 3).map((t) => TERRITORIES[t].name);
+  return list.length ? `隣り合う地：${list.join('、')}` : 'まだ隣り合っていない';
 }
 /** What has to be true before somebody answers the call, and how far the player has come. */
 function Terms({ g, id }: { g: GameState; id: string }) {
@@ -61,7 +65,7 @@ export function Recruit({ g, page, onClose }: { g: GameState; page?: boolean; on
         <Tabs items={[['open', <>雇える<b>{shelves.open.length}</b></>], ['shut', <><Icon n="lock" />条件待ち<b>{shelves.shut.length}</b></>], ['have', <>雇用中<b>{shelves.have.length}</b></>]]} value={shelf} onPick={turn} />
         {count >= CONFIRMED.maxWarriors && shelf !== 'have' && <p class="alarm"><Icon n="warriors" /><span>武将は{CONFIRMED.maxWarriors}人まで。雇うには、先に「武将」の一覧で誰かに暇を出す。</span></p>}
         {shelf === 'shut' && at && <div class="lands" role="group" aria-label="土地柄">{first.map((x) => { const have = G.needNow(g, { on: [x], count: 1 }).have; return <button type="button" key={x} class={x === at ? 'on' : ''} aria-pressed={x === at} title={GROUNDS[x].note} onClick={() => { sfx('click'); setGround(x); setPick(''); }}><b>{GROUNDS[x].name}</b><small>{have}か所</small></button>; })}<p class="note">{GROUNDS[at].name}は、{GROUNDS[at].note}。今{G.needNow(g, { on: [at], count: 1 }).have}か所、開発は合わせて{G.needNow(g, { on: [at], built: 1 }).have}段。</p></div>}
-        {!id ? <p class="note">{shelf === 'open' ? '今、募兵に応じる者は皆、雇っている。領地を広げ、開発を進めると、新しい者が応じる。' : shelf === 'shut' ? '条件を待つ者は、もういない。' : 'まだ誰も雇っていない。'}</p> : <div class="split hiring">
+        {!id ? <p class="note">{shelf === 'open' ? '今、募兵に応じる者は皆、雇っている。領地を広げ、内政で開発が進むと、新しい者が応じる。' : shelf === 'shut' ? '条件を待つ者は、もういない。' : 'まだ誰も雇っていない。'}</p> : <div class="split hiring">
           <div class="wlist one">{list.map((x) => {
             const s = shelfOf(x), cost = G.recruitPrice(g, x), level = G.recruitLevel(g, x);
             return <button type="button" key={x} class={`wrow plain ${x === id ? 'on' : ''} ${s}`} aria-pressed={x === id} onClick={() => { sfx('click'); setSaid(''); setPick(x); }}>

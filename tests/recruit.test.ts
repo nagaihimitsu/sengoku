@@ -138,11 +138,13 @@ describe('who answers the call', () => {
   it('what is owned, how much of it and how far it is developed each open their own doors', () => {
     const open = (l: string[], b?: Record<string, number>) => G.openHands(holding(l, b)), town = lands('town'), castle = lands('castle');
     expect(open(town.slice(0, 3))).not.toContain('c_shounin'); expect(open(town.slice(0, 4))).toContain('c_shounin'); // many towns
-    expect(open([town[0]], { [town[0]]: 2 })).toContain('c_shounin'); // or a developed one
+    expect(open([town[0]])).not.toContain('c_shounin'); expect(open([town[0]], { [town[0]]: 1 })).toContain('c_shounin'); // or a developed one
+    expect(open(town.slice(0, 2), { [town[0]]: 1, [town[1]]: 1 })).toEqual(expect.arrayContaining(['c_funanori', 'c_karuwaza', 'c_shounin', 'c_kaji'])); // sailors, acrobats, merchants, craftsmen: the steps of all towns together
+    for (const g of GROUND_IDS) { const [t] = lands(g).filter((x) => !TERRITORIES[x].capital), more = open([t], { [t]: 3 }).filter((id) => !open([t]).includes(id)); expect(more.some((id) => RECRUIT_RULES[id].from === g), g).toBe(true); } // every kind of land has somebody who comes for its development alone
     expect(open([castle[0]])).not.toContain('c_ao'); expect(open([castle[0]], { [castle[0]]: 1 })).toContain('c_ao');
     expect(open(castle.slice(0, 2))).toEqual(expect.arrayContaining(['c_ao', 'c_jizamurai', 'c_yumi'])); expect(open(castle.slice(0, 2))).not.toContain('c_kiba');
     expect(open(castle.slice(0, 4))).not.toContain('c_samuraidai'); // the highest need castles and development
-    expect(open(castle.slice(0, 4), Object.fromEntries(castle.slice(0, 4).map((t) => [t, 2])))).toEqual(expect.arrayContaining(['c_samuraidai', 'c_ashigarudai', 'c_kiba']));
+    expect(open(castle.slice(0, 4), Object.fromEntries(castle.slice(0, 3).map((t) => [t, 1])))).toEqual(expect.arrayContaining(['c_samuraidai', 'c_ashigarudai', 'c_kiba']));
     expect(open(lands('road').slice(0, 1))).toContain('c_tabibito'); expect(open(lands('road'))).toEqual(expect.arrayContaining(['c_kusuri', 'c_hikyaku', 'c_biwa', 'c_tosei']));
     const barren = lands('road', 'waste'); expect(open(barren.slice(0, 3))).toEqual(expect.arrayContaining(['nobushi', 'c_rounin', 'c_burai'])); expect(open(lands('waste').filter((t) => !barren.includes(t)).slice(0, 2))).not.toContain('c_rounin'); // it takes a road that leads through barren land
     expect(open(lands('wild').slice(0, 3))).toEqual(expect.arrayContaining(['c_ryoushi', 'c_annai'])); expect(open(lands('water').slice(0, 4))).toEqual(expect.arrayContaining(['c_gyofu', 'c_sendou', 'c_suigun']));
@@ -154,7 +156,7 @@ describe('who answers the call', () => {
     const w = G.recruit(s, 'c_tabibito')!; s.owner[t] = 'red';
     expect(G.handOpen(s, 'c_tabibito')).toBe(false); expect([G.usable(w), w.faction]).toEqual([true, 'blue']);
     G.dismiss(s, w.id); expect(G.recruit(s, 'c_tabibito')).toBeNull();
-    expect(G.handOpen(s, 'c_ao')).toBe(false); expect(G.build(s, 'aomine')).toBe(true); expect(G.handOpen(s, 'c_ao')).toBe(true); expect(s.log.some((l) => l.text.includes(WARRIORS.c_ao.name))).toBe(true);
+    expect(G.handOpen(s, 'c_ao')).toBe(false); G.assign(s, G.reserves(s, 'blue')[0].id, 'aomine', 'admin'); for (let i = 0; i < 10; i++) { expect(G.handOpen(s, 'c_ao')).toBe(false); G.develop(s); } expect(G.handOpen(s, 'c_ao')).toBe(true); expect(s.log.some((l) => l.text.includes(WARRIORS.c_ao.name))).toBe(true);
   });
   it('is never a spirit: those join in stories and labyrinths, each of them somewhere', () => {
     const spirits = FOLK_IDS.filter((id) => WARRIORS[id].yokai), told = JSON.stringify([SITE_EVENTS, DUNGEONS]); expect(spirits.length).toBeGreaterThanOrEqual(5);

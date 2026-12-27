@@ -9,7 +9,7 @@ import { WARRIORS } from '../../data/warriors';
 import { startSiteFight } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState, WarriorState } from '../../engine/types';
-import { Neighbours, Pips, Walls } from '../acts';
+import { Neighbours, Pips, Walls, Works } from '../acts';
 import { Btn, Chip, Icon, Modal } from '../kit';
 import { useMuster } from '../muster';
 import { strongest } from '../order';
@@ -27,7 +27,8 @@ export function GovernModal({ g, t, onClose }: { g: GameState; t: string; onClos
     <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}>
       <p class="seats"><Pips n={now.length} of={CONFIRMED.adminSeats} /><b>{now.length}/{CONFIRMED.adminSeats}人</b><span>守りの備え <b class={gain ? 'good' : ''}>+{gain}</b></span></p>
       {full && <p class="note">内政を任せられるのは1つの地に{CONFIRMED.adminSeats}人だけ。替えるには、先に今の者に触れて外す。</p>}
-      <p class="note">内政の者は、その地を守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。</p>
+      <p class="note">内政の者は、ターンごとに開発を進め、守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。</p>
+      <Works g={g} t={t} />
       {!guard && <p class="bad alarm"><Icon n="skull" /><span>この地には守将がいない。攻められると戦わずに落ちる。</span></p>}{bar}
       <div class="wlist one">{list.map((w) => { const on = now.includes(w); return <WarriorRow key={w.id} w={w} income govern on={on} disabled={full && !on} badge={on ? '内政' : w.id === guard?.id ? '守将' : ''} onClick={() => { if (G.assign(g, w.id, on ? null : t, on ? 'defense' : 'admin')) { sfx('stamp'); commit(); } }} />; })}</div>
     </Modal>

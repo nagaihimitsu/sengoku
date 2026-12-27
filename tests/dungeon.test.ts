@@ -209,7 +209,7 @@ describe('labyrinths: walking', () => {
   it('steps cost no actions, and nothing else on the map can be done meanwhile', () => {
     const s = inside(); D.descend(s); walk(s);
     expect(s.actions).toBe(1);
-    expect([G.canAttack(s, 'n19'), G.canBuild(s, 'aomine'), G.assign(s, G.reserves(s, 'blue')[0].id, 'aomine')]).toEqual([false, false, false]);
+    expect([G.canAttack(s, 'n19'), G.canOccupy(s, 'n19'), G.assign(s, G.reserves(s, 'blue')[0].id, 'aomine')]).toEqual([false, false, false]);
   });
 });
 
@@ -431,9 +431,9 @@ describe('labyrinths: floors', () => {
 describe('labyrinths: old saves', () => {
   it('a campaign from before them starts with four undiscovered labyrinths and a full turn', () => {
     const s = G.newGame('yellow', 3), old = JSON.parse(G.serialize(s)) as Record<string, unknown>;
-    old.version = 10; old.attacked = true; delete old.dungeons; delete old.dungeon; delete old.actions; delete old.built;
+    old.version = 10; old.attacked = true; delete old.dungeons; delete old.dungeon; delete old.actions; delete old.built; delete old.works;
     const t = G.deserialize(JSON.stringify(old))!;
-    expect([t.version, t.actions, t.built, t.dungeon, 'attacked' in t]).toEqual([s.version, 1, {}, null, false]);
+    expect([t.version, t.actions, t.built, t.works, t.dungeon, 'attacked' in t]).toEqual([s.version, 1, {}, {}, null, false]);
     expect(Object.keys(t.dungeons).sort()).toEqual([...DUNGEON_SITES].sort());
     expect(Object.values(t.dungeons).every((d) => !d.found && !d.noticed && d.floor === 0)).toBe(true);
   });

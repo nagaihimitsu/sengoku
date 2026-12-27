@@ -14,7 +14,7 @@ export const CONFIRMED = {
   cardsPerTurn: 1,
   /** Everyone who serves the player counts, hired, captured or born into it. */ maxWarriors: 30,
   /** Who can govern one territory. */ adminSeats: 1,
-  /** What can be done on the map in one turn (marching out, a place's story or labyrinth, building up a territory), and what every rival capital taken adds. */
+  /** What can be done on the map in one turn (marching out, a place's story or labyrinth), and what every rival capital taken adds. */
   actions: 2, actionsPerCapital: 1,
 
   /** Labyrinths: five floors, a party of exactly three, what a step brings (in percent), how much else can come before the stairs, and how many chests bite. */
@@ -77,8 +77,9 @@ export const PROVISIONAL = {
   homeBlock: 6,               // block for each of the player's defenders at the start: they know the ground
   adminBlock: 5, adminBlockPerLevel: 0.3, // block the administrator adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
 
-  // --- building up a territory: one action for each step, nothing else ---
-  buildMax: 3, buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
+  // --- building up a territory: whoever governs it does so by themselves, turn after turn. No action, no gold, no button ---
+  buildTurns: [10, 10, 10],   // turns of administration that each step takes. As many steps as there are numbers
+  buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
 
   // --- labyrinths ---
   signChance: 0.3, signStep: 0.15, // chance a turn that the way down is noticed after the first story, and what every further turn adds

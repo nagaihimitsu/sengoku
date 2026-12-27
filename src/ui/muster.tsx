@@ -13,7 +13,7 @@ export const DUTY: Record<G.Duty, { name: string; icon: IconName; note: string }
   ready: { name: '待機', icon: 'person', note: 'どの領地にも就いていない。出陣できるのは、待機中の者だけ' },
   hurt: { name: '療養', icon: 'heart', note: '傷が深い。待機しているが、癒えるまで休ませたい' },
   defense: { name: '守備', icon: 'castle', note: '領地の守将。攻められると大将として戦い、隣の守りにも加勢できる' },
-  admin: { name: '内政', icon: 'book', note: '領地を治めている。戦には出ないが、守りの備えを増やし、逸話に気づく' },
+  admin: { name: '内政', icon: 'book', note: '領地を治めている。戦には出ないが、開発を進め、守りの備えを増やし、逸話に気づく' },
   field: { name: '出陣中', icon: 'swords', note: 'いま戦っている' },
   gone: { name: '不在', icon: 'skull', note: '討死、または国を離れた' },
 };

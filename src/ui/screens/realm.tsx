@@ -5,6 +5,7 @@ import { describeLeader } from '../../data/text';
 import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState } from '../../engine/types';
+import { worksWord } from '../acts';
 import { Crest, Facts, fmt, Head, Icon, Modal } from '../kit';
 import { Face } from '../warriors';
 
@@ -22,7 +23,7 @@ export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
       <Head icon="flame">本拠を落とした恩恵</Head><Spoils g={g} />
       {boons.length > 0 && <><Head icon="shrine">名所の加護</Head><ul class="effects">{boons.map((t) => <li key={t}><b>{TERRITORIES[t].name}</b>{describeLeader({ mods: TERRITORIES[t].bonus! })}</li>)}</ul></>}
       <Head icon="gold" note="基本収入 × 就く者の倍率">領地の収入</Head>
-      <div class="ledger">{lands.map((t) => { const q = G.stewardOf(g, t), v = G.territoryIncome(g, t); return <div key={t}>{q ? <Face id={q.defId} f={g.player} size={36} /> : <span class="face vacant" style={{ '--s': '36px' }}><Icon n="person" /></span>}<p><b>{TERRITORIES[t].name}</b><small>{q ? WARRIORS[q.defId].name : '誰もいない'}　{G.baseIncome(g, t)}×{Math.round((v / G.baseIncome(g, t)) * 100)}%{G.builtUp(g, t) > 0 && `　開発${G.builtUp(g, t)}段`}</small></p><strong>{fmt(v)}</strong></div>; })}</div>
+      <div class="ledger">{lands.map((t) => { const q = G.stewardOf(g, t), v = G.territoryIncome(g, t); return <div key={t}>{q ? <Face id={q.defId} f={g.player} size={36} /> : <span class="face vacant" style={{ '--s': '36px' }}><Icon n="person" /></span>}<p><b>{TERRITORIES[t].name}</b><small>{q ? WARRIORS[q.defId].name : '誰もいない'}　{G.baseIncome(g, t)}×{Math.round((v / G.baseIncome(g, t)) * 100)}%</small>{(G.builtUp(g, t) > 0 || G.worksOf(g, t).done > 0 || G.worksOf(g, t).going) && <small>{worksWord(g, t)}</small>}</p><strong>{fmt(v)}</strong></div>; })}</div>
       {(G.perk(g, 'incomePct') > 0 || G.perk(g, 'salaryPct') > 0) && <p class="note">合計には家宝の効果（収入+{G.perk(g, 'incomePct')}%、俸禄-{G.perk(g, 'salaryPct')}%）を含む。</p>}
       <Head icon="warriors">武将の俸禄</Head>
       <div class="ledger">{G.roster(g, g.player).sort((a, b) => WARRIORS[b.defId].salary - WARRIORS[a.defId].salary).map((w) => <div key={w.id}><Face id={w.defId} f={g.player} size={36} /><p><b>{WARRIORS[w.defId].name}</b><small>Lv{w.level}</small></p><strong>{fmt(WARRIORS[w.defId].salary)}</strong></div>)}</div>

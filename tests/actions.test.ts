@@ -1,4 +1,4 @@
-/** Action points on the map, developing the land, and the two different ways of defending it. */
+/** Action points on the map, and the two different ways of defending it. */
 import { describe, expect, it } from 'vitest';
 import { CONFIRMED, PROVISIONAL as P } from '../src/data/config';
 import { FACTIONS, MAJORS } from '../src/data/factions';
@@ -55,23 +55,12 @@ describe('actions on the map', () => {
     Object.assign(s, { event: null, phase: 'player' });
     expect(G.canAttack(s, G.targetsOf(s, 'blue').find((x) => !G.isVacant(s, x))!)).toBe(true);
   });
-  it('developing costs one: more income for good and a stronger start in defence, three steps at most', () => {
-    const s = game(), base = G.baseIncome(s, 'aomine'), walls = G.wallsOf(s, 'aomine');
-    for (let i = 1; i <= P.buildMax; i++) {
-      s.actions = 2;
-      expect(G.build(s, 'aomine')).toBe(true);
-      expect([s.actions, G.builtUp(s, 'aomine'), G.baseIncome(s, 'aomine'), G.wallsOf(s, 'aomine')]).toEqual([1, i, base + i * P.buildIncome, walls + i * P.buildBlock]);
-    }
-    expect([G.build(s, 'aomine'), s.actions]).toEqual([false, 1]); // nothing more to do, nothing spent
-    expect(G.build(s, 'hinomiya')).toBe(false);
-    G.conquer(s, 'aomine', 'red'); expect(G.builtUp(s, 'aomine')).toBe(P.buildMax - 1);
-  });
   it('they can be spent in any order and on the same thing twice; nothing is possible without one, and a refusal is free', () => {
     const s = game(), t = told(s);
-    expect([G.build(s, 'aomine'), G.build(s, 'aomine'), s.actions]).toEqual([true, true, 0]);
-    expect([G.build(s, 'aomine'), Sites.visitSite(s, t), G.startAttack(s, 'n19', ids(s)), s.actions]).toEqual([false, false, null, 0]);
+    for (let i = 1; i >= 0; i--) { expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull(); expect(s.actions).toBe(i); settle(s, false); s.phase = 'player'; }
+    expect([Sites.visitSite(s, t), G.startAttack(s, 'n19', ids(s)), s.actions]).toEqual([false, null, 0]);
     expect(G.actRefusal(s)).toContain('行動'); // the reason shown on the buttons
-    const u = game(); expect([G.startAttack(u, 'kinrei', ids(u)), G.startAttack(u, 'n19', ids(u, 2)), G.build(u, 'n19'), u.actions]).toEqual([null, null, false, 2]);
+    const u = game(); expect([G.startAttack(u, 'kinrei', ids(u)), G.startAttack(u, 'n19', ids(u, 2)), u.actions]).toEqual([null, null, 2]);
   });
   it('everything else costs none: vacant land, guards, hiring, wares, and being attacked', () => {
     const s = game(), free = G.targetsOf(s, 'blue')[0]; G.guardOf(s, free)!.territory = null; s.owner[free] = 'neutral'; s.actions = 0; s.money = 90000;

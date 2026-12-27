@@ -29,14 +29,33 @@ export function ActsInfo({ g, onClose }: { g: GameState; onClose: () => void }) 
       <ul class="effects">
         <li><b>出陣</b>隣り合う敵地や、無の地へ攻め込む</li>
         <li><b>逸話</b>領地の逸話を確かめる。見つけた地下迷宮へ入る</li>
-        <li><b>開発</b>領地を一段ずつ開く。基本収入が{fmt(P.buildIncome)}増え、守りの備えが防壁{P.buildBlock}増える（{P.buildMax}段まで）</li>
       </ul>
-      <p class="note">空き地の占領、守備や内政の配置、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
+      <p class="note">空き地の占領、守備や内政の配置、内政による開発、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
       <Head icon="crown">1ターンの行動の数</Head>
       <div class="actsrc"><p class="got"><Icon n="home" /><span>はじめから</span><b>{CONFIRMED.actions}</b></p>
         {rivals.map((f) => <p key={f} class={got.includes(f) ? 'got' : ''}><Crest f={f} size={24} /><span>{FACTIONS[f].name}の本拠{got.includes(f) ? 'を落とした' : 'を落とせば'}</span><b>+{CONFIRMED.actionsPerCapital}</b></p>)}</div>
     </Modal>
   );
+}
+/** How far a place of the player is developed, how far the next step is, and whether anybody is working on it. Nothing to press: whoever governs the place sees to it. */
+export function Works({ g, t }: { g: GameState; t: string }) {
+  const { level, max, done, need, left, going } = G.worksOf(g, t), ruler = G.adminsOf(g, t)[0], gain = (n: number) => `基本収入+${fmt(P.buildIncome * n)}・防壁+${P.buildBlock * n}`;
+  return (
+    <div class={`works ${level || going ? '' : 'bare'} ${going ? 'going' : ''}`}>
+      <p class="lv"><b><Icon n="up" />開発</b><Pips n={level} of={max} /><strong>{level}/{max}段</strong></p>
+      {need > 0 && <><Gauge n={done} of={need} /><p class="due"><span>進み<b>{done}/{need}ターン</b></span><span>次の段まで<b>あと{left}ターン</b></span></p></>}
+      <small class="state">{!need ? 'いちばん上の段まで開けた。' : going ? `${WARRIORS[ruler.defId].name}が進めている。行動も金も使わない。` : done ? '内政の者がいないので止まっている。ここまでの進みは残る。' : '内政を任せると、ひとりでに進む。行動も金も使わない。'}</small>
+      {level > 0 && <small>今の働き　{gain(level)}</small>}
+      {need > 0 && <small>次の段で　{gain(1)}{level > 0 && '（さらに）'}</small>}
+    </div>
+  );
+}
+/** A thin bar cut into turns. */
+export const Gauge = ({ n, of }: { n: number; of: number }) => <span class="gaugebar" style={{ '--n': of }} aria-hidden="true"><i style={{ width: `${of ? (n / of) * 100 : 100}%` }} /></span>;
+/** The same in a few words, for lists of places. */
+export function worksWord(g: GameState, t: string): string {
+  const { level, max, need, left, going } = G.worksOf(g, t);
+  return `開発${level}/${max}段${!need ? '' : going ? `・あと${left}ターン` : left < need ? `・残り${left}で停止中` : ''}`;
 }
 /** What the defenders of a place have ready before the first blow, and where it comes from. Of the rivals only this is known, not who governs there. */
 export function Walls({ g, t }: { g: GameState; t: string }) {
