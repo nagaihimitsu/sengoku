@@ -257,6 +257,14 @@ describe('spoils and saves', () => {
     G.closeResult(s, r.cards[0], 'meitou'); expect(s.relics).toEqual([]); // not on offer
     const t = G.newGame('blue', 4), q = assault(t, 'hinomiya'); G.closeResult(t, q.cards[0], q.relics[1]); expect([t.relics, t.deck.length]).toEqual([[q.relics[1]], 12]);
   });
+  it('貧乏神 takes no more than what the battle has left', () => {
+    const after = (money: number, spent: number) => {
+      const s = G.newGame('blue', 3); s.deck.push('binbou'); G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id));
+      s.money = s.battle!.purse = money; s.battle!.gold = spent; s.battle!.phase = 'lost'; G.finishBattle(s); return [s.money, s.result!.gold];
+    };
+    expect(after(100, -80)).toEqual([0, -100]); // it would have been -40
+    expect([after(1000, -80), after(40, 0), after(20, 100), after(0, 0)]).toEqual([[860, -140], [0, -40], [100, 80], [0, 0]]); // everything else as before
+  });
   it('stolen gold is gone after a defeat', () => {
     const s = G.newGame('blue', 3); s.money = 3000; G.startAttack(s, 'n19', G.reserves(s, 'blue').slice(0, 3).map((w) => w.id)); s.battle!.units[3].stolen = 80; s.battle!.phase = 'lost';
     expect(G.finishBattle(s)!.gold).toBe(-80); expect(s.money).toBe(2920);

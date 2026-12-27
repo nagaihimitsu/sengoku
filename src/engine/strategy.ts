@@ -625,7 +625,8 @@ export function finishBattle(s: GameState): BattleResult | null {
     s.itemLuck = Math.min(1, Math.max(0, s.itemLuck + (found ? -P.itemChanceStep : P.itemChanceStep)));
   }
   if (b.kind !== 'boss') {
-    const tithe = Math.min(Math.max(0, s.money), Math.round((s.deck.reduce((n, id) => n + (CARDS[id].tithe ?? 0), 0) * priceScale(s)) / 10) * 10);
+    const left = Math.max(0, s.money + Math.min(0, b.gold)); // what was spent in the battle is gone already
+    const tithe = Math.min(left, Math.round((s.deck.reduce((n, id) => n + (CARDS[id].tithe ?? 0), 0) * priceScale(s)) / 10) * 10);
     s.money += b.gold - tithe; res.gold += b.gold - tithe;
     res.curses = [...b.afflicted];
     for (const id of b.afflicted) gainCurse(s, id);
