@@ -54,11 +54,12 @@ export function Ending({ g }: { g: GameState }) {
   const heroes = G.roster(g, g.player).sort(strongest).slice(0, 5);
   return (
     <main class={`ending ${win ? 'win-end' : 'lose-end'}`} style={{ '--art': `url(${mapUrl})`, ...nation(g.player) }}>
-      <h1>{win ? '天下泰平' : '落城'}</h1>
-      <p>{win ? `天魔は去り、${FACTIONS[g.player].name}のもとに戦乱の世は終わった。` : `${TERRITORIES[FACTIONS[g.player].capital!].name}は陥落し、${FACTIONS[g.player].name}は滅びた。`}</p>
+      <h1>{win ? '天下泰平' : g.finale ? '常闇' : '落城'}</h1>
+      <p>{win ? `天魔は去り、${FACTIONS[g.player].name}のもとに戦乱の世は終わった。` : `${TERRITORIES[FACTIONS[g.player].capital!].name}${g.finale ? `まで天の闇に呑まれ、${FACTIONS[g.player].name}の世は明けなかった。` : `は陥落し、${FACTIONS[g.player].name}は滅びた。`}`}</p>
       <div class="trio">{heroes.map((w) => <Sprite key={w.id} id={w.defId} size={96} />)}</div>
       <Facts items={[['ターン', g.turn], ['領地', G.territoriesOf(g, g.player).length], ['敵本拠', `${g.conqueredCapitals.length}/${MAJORS.length - 1}`], ['札', g.deck.length]]} />
-      {!win && g.revolts > 0 && <p class="note">一揆で失った地 {g.revolts}か所。広げるより先に治めると、国は崩れにくい。</p>}
+      {!win && g.finale && g.stars.some((x) => !x.out) && <p class="note">消さずに残した凶星 {g.stars.filter((x) => !x.out).length}つ。消しておけば、天魔はその分だけ弱くなる。</p>}
+      {!win && !g.finale && g.revolts > 0 && <p class="note">一揆で失った地 {g.revolts}か所。広げるより先に治めると、国は崩れにくい。</p>}
       <Btn kind="primary" onClick={toTitle}>題字に戻る</Btn>
     </main>
   );

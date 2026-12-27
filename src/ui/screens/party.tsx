@@ -47,11 +47,11 @@ export function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClos
   );
 }
 interface PartyProps {
-  g: GameState; title: string; pool: WarriorState[]; size: number; /** fewer than `size` will do from this many on */ least?: number; fixed?: WarriorState; note?: string; boss?: boolean;
-  foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; /** what the button says once enough have been chosen */ go?: preact.ComponentChildren; /** laid between the chosen and the list */ extra?: preact.ComponentChildren; onGo: (ids: string[]) => void; onClose?: () => void; onRest?: () => void;
+  g: GameState; title: string; pool: WarriorState[]; size: number; /** fewer than `size` will do from this many on */ least?: number; fixed?: WarriorState; note?: string;
+  foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; /** what the button says once enough have been chosen */ go?: preact.ComponentChildren; /** laid between the chosen and the list */ extra?: preact.ComponentChildren; onGo: (ids: string[]) => void; onClose?: () => void;
 }
 /** Who goes to battle. The enemy above, the own three below, everybody available underneath. */
-export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss, intro, foes, go, extra, onGo, onClose, onRest }: PartyProps) {
+export function PartyModal({ g, title, pool, size, least, fixed, note, foe, intro, foes, go, extra, onGo, onClose }: PartyProps) {
   const need = Math.min(size, pool.length), enough = Math.min(need, least ?? need), { shown, bar } = useMuster(g, pool);
   const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (fixed ? Number(G.hpShare(a) < P.deepWound) - Number(G.hpShare(b) < P.deepWound) : 0) || strongest(a, b)).slice(0, enough).map((w) => w.id));
   const picked = ids.map((id) => pool.find((w) => w.id === id)!).filter(Boolean), party = fixed ? [fixed, ...picked] : picked;
@@ -59,8 +59,7 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, foe, boss
   const toggle = (id: string) => setIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length < need ? [...o, id] : [...o.slice(0, -1), id]));
   const band = foe?.guard ? G.bandOf(foe.guard) : null;
   return (
-    <Modal title={title} wide kind="muster" onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}{onRest && <Btn icon="rest" onClick={onRest}>1ターン休む</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
-      {boss && <div class="omen"><Sprite id="tenma" size={144} /><p>諸国を平らげ、天下は統一された。<br />その時、天が裂け、異形の神が舞い降りる。<br /><b>天魔アマツカミを討て。</b></p></div>}
+    <Modal title={title} wide kind="muster" onClose={onClose} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
       {intro && <p class="story">{intro}</p>}
       <div class="ranks">
         <div class="col">

@@ -6,7 +6,7 @@ import { SITE_EVENTS, SITES } from '../data/sites';
 import { TERRITORIES } from '../data/territories';
 import { describeFx } from '../data/text';
 import { WARRIORS } from '../data/warriors';
-import { afterTale, findCard, openDoor, partyOf } from './dungeon';
+import { afterTale, doorOpen, findCard, openDoor, partyOf } from './dungeon';
 import { chance, pick, rand, shuffle } from './rng';
 import {
   canAct, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster, adminsOf, tellerOf,
@@ -23,7 +23,7 @@ import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome, SiteVisit
 export type SiteStatus = 'none' | 'done' | 'available' | 'dormant' | 'open';
 export function siteStatus(s: GameState, tid: string): SiteStatus {
   if (!SITES[tid]) return 'none';
-  if (!s.sites.done.includes(tid)) return s.sites.noticed.includes(tid) && staffed(s, tid) ? 'available' : 'dormant';
+  if (!s.sites.done.includes(tid)) return s.sites.noticed.includes(tid) && staffed(s, tid) ? 'available' : doorOpen(s, tid) ? 'open' : 'dormant'; // a star may have broken open the way down before anybody told a story
   const d = s.dungeons[tid];
   return !d || d.rewarded ? 'done' : d.found ? 'open' : d.noticed && staffed(s, tid) ? 'available' : 'done';
 }

@@ -129,9 +129,9 @@ describe('capital conquest', () => {
     G.closeResult(s, null); expect(s.phase).toBe('player');
     fall('tengen', 'n16'); expect(G.params(s)).toEqual({ energy: 4, draw: 5, manaRegen: 90 }); expect(G.playerMods(s).barrage).toBeGreaterThan(0);
     G.closeResult(s, null); expect(s.phase).toBe('bossSelect'); // the capitals alone do not finish the game
-    G.startBoss(s, G.roster(s, 'blue').slice(0, 3).map((w) => w.id));
-    settle(s, true); G.closeResult(s, null);
-    expect(s.phase).toBe('victory');
+    expect(s.finale).toMatchObject({ teams: null, at: 0, tries: 0 });
+    expect(G.beginFinale(s, G.suggestTeams(s))).toBe(true);
+    for (const phase of ['bossSelect', 'bossSelect', 'victory']) { expect(G.fightFinale(s)).toBeTruthy(); settle(s, true); G.closeResult(s, null); expect(s.phase).toBe(phase); }
   });
   it('taking a non-capital territory transfers only that one', () => {
     const s = game(); G.conquer(s, 'n48', 'blue');
@@ -147,7 +147,7 @@ describe('capital conquest', () => {
 });
 
 describe('faction turns', () => {
-  it('run in order; each takes vacant land for free and then changes at most one place by attack', () => {
+  it('run in order; each takes vacant land for free, may take one step towards its ambition, and then changes at most one place by attack', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const s = game(seed); s.turn = 5; G.endPlayerTurn(s);
       expect(s.queue).toEqual(['red', 'yellow', 'black', 'neutral']);
@@ -159,7 +159,7 @@ describe('faction turns', () => {
         if (!free.length) attacks[f] = (attacks[f] ?? 0) + changed.length;
         if ((s.phase as string) === 'defenseSelect') { const p = s.pending!; attacks[f] = (attacks[f] ?? 0) + 1; expect(s.owner[p.territory]).toBe('blue'); s.pending = null; s.phase = 'ai'; }
       }
-      for (const n of Object.values(attacks)) expect(n).toBeLessThanOrEqual(1);
+      for (const n of Object.values(attacks)) expect(n).toBeLessThanOrEqual(2);
     }
   });
   it('an unstaffed player territory is captured without a battle', () => {

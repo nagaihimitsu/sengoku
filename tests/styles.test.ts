@@ -123,6 +123,11 @@ describe('a lord who takes another form', () => {
     const { b, r, u } = lord(); u.hp = 301; Object.assign(u.status, { poison: 9, bleed: 4, doom: 80, trap: 12, weak: 2, vuln: 2, stun: 1, seal: 1, confuse: 1 }); play(b, r, 'inazuma');
     expect(u.phase).toBe(1); expect([u.status.poison, u.status.bleed, u.status.doom, u.status.trap]).toEqual([9, 4, 80, 12]); expect([u.status.weak, u.status.vuln, u.status.stun, u.status.seal, u.status.confuse]).toEqual([0, 0, 0, 0, 0]);
   });
+  it('keeps its feet in the round after a stun, and can be stunned again after that; lesser foes cannot', () => {
+    const daze = (id: string) => { const { b, r } = battle({ stage: 1, enemies: [{ warriorId: null, defId: id, level: 5 }] }); const u = b.units[3], held: boolean[] = []; for (const x of b.units) x.maxHp = x.hp = 9999;
+      for (let i = 0; i < 4; i++) { b.mana = 100; b.energy = 5; play(b, r, 'tokidome'); held.push(u.status.stun > 0); endTurn(b, r); } return held; };
+    expect(daze('enjou')).toEqual([true, false, true, false]); expect(daze('nobushi')).toEqual([true, true, true, true]);
+  });
   it('death marks fell one form after the other', () => {
     const { b, r, u } = lord(); u.status.doom = 400; const seen = []; for (let i = 0; i < 4 && b.phase === 'player'; i++) { b.units.slice(0, 3).forEach((x) => { x.hp = x.maxHp = 9999; }); endTurn(b, r); seen.push(u.hp > 0 ? u.phase : 'down'); } expect(seen).toEqual([1, 2, 3, 'down']);
   });
@@ -187,7 +192,7 @@ describe('a deck may go round for as long as it can', () => {
   });
   it('both belong to great foes that everybody can meet, and to nobody else', () => {
     const with_ = (k: 'clock' | 'beat') => [...MOB_FOES, ...NAMED_FOES].filter((id) => { const f = foeOf(id); return f.passive?.[k] || f.phases?.some((p) => p.passive?.[k]); });
-    expect(with_('clock')).toEqual(['d_meiou']); expect(with_('beat')).toEqual(['tenma']);
+    expect(with_('clock')).toEqual(['d_meiou']); expect(with_('beat')).toEqual(['tenpeichou', 'araboshi', 'tenma']);
   });
 });
 

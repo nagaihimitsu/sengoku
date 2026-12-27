@@ -3,6 +3,7 @@ import { CARDS } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { traitsAt } from '../data/growth';
 import { DUNGEONS } from '../data/dungeons';
+import { RANKS } from '../data/finale';
 import { ITEMS } from '../data/items';
 import { SHIKI } from '../data/shiki';
 import { TERRITORIES } from '../data/territories';
@@ -283,7 +284,7 @@ export function BattleScreen({ g }: { g: GameState }) {
           <div class="nm">{u.leader && <i>将</i>}<span>{shortName(WARRIORS[s.defId].name)}</span><small>Lv{u.level}</small>{!enemy && <button type="button" class="q" aria-label={`${u.name}の詳細`} onClick={() => { sfx('open'); setInfo(u.index); }}>？</button>}</div>
           <div class="hp"><u style={{ width: `${share * 100}%` }} /><i style={{ width: `${share * 100}%` }} class={s.hp <= CONFIRMED.captureHp || share <= 0.25 ? 'low' : ''} />{fore && <s style={{ left: `${Math.max(0, s.hp - fore.loss) / s.maxHp * 100}%`, width: `${Math.min(s.hp, fore.loss) / s.maxHp * 100}%` }} />}{form && <q style={{ left: `${form.at}%` }} title={`HPが${form.at}%になると、構えを変える`} />}<span>{s.hp}/{s.maxHp}</span>{s.block > 0 && <em key={s.block} title="防壁"><Icon n="shield" />{s.block}</em>}{fore && <b class={`fore ${fore.down ? 'kill' : ''}`}>{fore.down ? '討ち取る' : fore.loss ? `−${fore.loss}` : '防がれる'}</b>}</div>
           <div class="sts">{STATUS_IDS.filter((k) => s.status[k] > 0).map((k) => <span key={k} class={`${STATUS_INFO[k].good ? 'good' : 'bad'} ${k === 'doom' && s.status.doom >= s.hp ? 'lethal' : ''}`} title={STATUS_INFO[k].desc}>{STATUS_INFO[k].short}{s.status[k]}</span>)}
-            {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{traitName(form0!, k)}{k === 'clock' && ` ${u.tally ?? 0}/${trait[k]}`}</span>)}</div>
+            {enemy && u.grow !== 0 && <span class={`trait ${u.grow < 0 ? 'faded' : ''}`} title={`一撃${u.grow > 0 ? '+' : ''}${u.grow}`}>{u.grow > 0 ? '怒' : '萎'}{Math.abs(u.grow)}</span>}{enemy && B.steady(b, u) && <span class="trait" title="気絶した次の番は、気絶しない">不屈</span>}{(Object.keys(trait) as PassiveId[]).filter((k) => k !== 'evade' && k !== 'thorns').map((k) => <span key={k} class="trait" title={PASSIVE_TEXT[k].text(trait[k]!)}>{traitName(form0!, k)}{k === 'clock' && ` ${u.tally ?? 0}/${trait[k]}`}</span>)}</div>
           {!enemy && s.state === 'up' && <button type="button" class="techbtn" disabled={!ready && !careful} aria-disabled={!ready} onClick={() => clickUnit(u)}><span>{t.name}</span><b>霊{B.techniqueCost(b, u)}</b></button>}
           {enemy && !busy && B.canCapture(b, u) && <button type="button" class="capbtn" onClick={() => act(() => B.attemptCapture(b, u.index, g))}><Icon n="seal" />捕縛 {B.captureChance(u.hp)}%</button>}
         </div>
@@ -299,7 +300,7 @@ export function BattleScreen({ g }: { g: GameState }) {
   return (
     <main class={`battle ${phone ? 'phone' : ''} ${busy ? 'busy' : ''} ${b.kind}`} ref={field}>
       <div class="bhead">
-        <p class="where"><b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : b.kind === 'dungeon' ? `${DUNGEONS[b.territory!].name}　${g.dungeon!.stage === 'boss' ? '主の間' : `地下${g.dungeons[b.territory!].floor}階`}` : '最終決戦'}</b><span class="round">第{hud.turn}合</span></p>
+        <p class="where"><b>{b.kind === 'offense' ? `${place}${phone ? '攻め' : '攻略戦'}` : b.kind === 'defense' ? `${place}${phone ? '守り' : '防衛戦'}` : b.kind === 'event' ? `${place}の変事` : b.kind === 'dungeon' ? `${DUNGEONS[b.territory!].name}　${g.dungeon!.stage === 'boss' ? '主の間' : `地下${g.dungeons[b.territory!].floor}階`}` : `${phone ? '' : '天魔との総力戦　'}${RANKS[g.finale?.at ?? 2].name}`}</b><span class="round">第{hud.turn}合{b.reserve && b.reserve.length > 0 && <em title="倒れた者に代わって出てくる">{phone ? '控え' : '敵の控え'}{b.reserve.length}</em>}</span></p>
         {phone && belt}
         <span class="leadinfo">大将技「{WARRIORS[lead.defId].leaderSkill.name}」{describeLeader(WARRIORS[lead.defId].leaderSkill)}</span>
         <RecruitButton />

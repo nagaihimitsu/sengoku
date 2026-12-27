@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CONFIRMED, PROVISIONAL as P } from '../../data/config';
+import { CONFIRMED } from '../../data/config';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { mustChoose } from '../../data/growth';
 import { TERRITORIES } from '../../data/territories';
@@ -8,6 +8,7 @@ import { availableSites, siteStatus } from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState } from '../../engine/types';
 import { ActsButton, ActsInfo, ActTag, Walls } from '../acts';
+import { HeavenNews, LastSeat } from '../heavens';
 import { LetGo, PropsLeft, troubled } from '../holds';
 import { DeckView, Glossary } from '../cards';
 import { Btn, Count, Crest, fmt, Head, Icon, Modal } from '../kit';
@@ -22,6 +23,7 @@ import { Face, HpBar } from '../warriors';
 import { Archive } from './archive';
 import { Codex } from './codex';
 import { Realm, Chronicle } from './realm';
+import { Finale } from './finale';
 import { Help } from './help';
 import { nextMilestone } from './levelup';
 import { DescendModal } from './labyrinth';
@@ -43,7 +45,7 @@ export function Strategy({ g }: { g: GameState }) {
   const [assignFor, setAssignFor] = useState<{ t: string; role: G.Role } | null>(null), [attack, setAttack] = useState<string | null>(null);
   const [report, setReport] = useState<G.AiReport | null>(null), [toast, setToast] = useState('');
   const [who, setWho] = useState<string | null>(null);
-  const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [letGo, setLetGo] = useState<string | null>(null);
+  const [visit, setVisit] = useState<string | null>(null), [look, setLook] = useState<string | null>(null), [down, setDown] = useState<string | null>(null), [aside, setAside] = useState(false), [letGo, setLetGo] = useState<string | null>(null);
   const rising = !!nextMilestone(g);
 
   useEffect(() => { // rival factions act one after another, with a pause so the player can follow
@@ -62,6 +64,7 @@ export function Strategy({ g }: { g: GameState }) {
     return () => clearTimeout(t);
   }, [g.phase, report]);
   useEffect(() => { if (G.stageNews(g) && g.phase === 'player' && !rising) sfx('drum'); }, [g.phase, rising]);
+  useEffect(() => { if (g.news.length && g.phase === 'player' && !rising) sfx(g.news[0].kind === 'star' ? 'lose' : 'drum'); }, [g.phase, rising, g.news.length]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
 
   const fallen = useRef(g.conqueredCapitals.length - Number(g.phase === 'result' && !!g.result?.eliminated)); // this screen comes back only after the battle
@@ -70,7 +73,7 @@ export function Strategy({ g }: { g: GameState }) {
     fallen.current = g.conqueredCapitals.length;
     if (G.restless(g).length && G.suggestPosts(g).length) setExtra('posts');
   }, [g.phase, g.conqueredCapitals.length]);
-  const mine = g.phase === 'player', news = mine && !rising && !!G.stageNews(g), stories = mine ? availableSites(g) : [], restless = mine ? troubled(g).filter((t) => G.moodOf(g, t)!.way !== 'better') : [];
+  const mine = g.phase === 'player', turned = mine && !rising && !!G.stageNews(g), omen = mine && !rising && !turned && g.news.length > 0, news = turned || omen, last = g.phase === 'bossSelect', stories = mine ? availableSites(g) : [], restless = mine ? troubled(g).filter((t) => G.moodOf(g, t)!.way !== 'better') : [];
   // A signalling warrior is tapped to hear them out; every other space opens its details.
   const select = (t: string | null) => { if (t) sfx('click'); if (t && mine && siteStatus(g, t) === 'available') { setSel(null); setVisit(t); } else setSel(t); };
   const nextOf = (l: string[], open?: boolean) => () => { const t = l[(l.indexOf(look ?? '') + 1) % l.length]; sfx('click'); setLook(null); setTimeout(() => { setLook(t); if (open) setSel(t); }); };
@@ -97,6 +100,7 @@ export function Strategy({ g }: { g: GameState }) {
         <MapView g={g} selected={sel} focus={mine ? look : report?.territory ?? null} onSelect={select} />
         <RelicBar g={g} />
         {!sel && !page && <IdleBar g={g} onOpen={(id) => turnTo('roster', id)} onHire={() => turnTo('recruit')} onPosts={() => { sfx('open'); setExtra('posts'); }} />}
+        {last && aside && !page && <div class="pills"><button type="button" class="storypill toheaven" onClick={() => { sfx('drum'); setSel(null); setAside(false); }}><b><Icon n="omen" /></b>総力戦へ戻る</button></div>}
         {!sel && (stories.length > 0 || restless.length > 0) && <div class="pills">{restless.length > 0 && <button type="button" class="storypill restless" onClick={nextOf(restless, true)}><b><Icon n="flame" /></b>不穏 {restless.length}</button>}{stories.length > 0 && <button type="button" class="storypill" onClick={nextOf(stories)}><b>！</b>逸話の気配 {stories.length}</button>}</div>}
         {sel && <TerritoryPanel key={sel} g={g} t={sel} onClose={() => setSel(null)} onAssign={(role) => setAssignFor({ t: sel, role })} onAttack={() => go(sel)} onYield={() => yieldTo(sel)} onVisit={() => setVisit(sel)} onLook={setSel} onDescend={() => setDown(sel)} onLetGo={() => { sfx('open'); setLetGo(sel); }} />}
         {report?.text && !toast && <div class="report" role="status" key={report.text} style={{ '--c': report.faction ? FACTIONS[report.faction].color : '#8d7fa8' }}>{report.faction && <Crest f={report.faction} size={26} />}{report.text}</div>}
@@ -113,9 +117,10 @@ export function Strategy({ g }: { g: GameState }) {
         {NAV.map(([k, icon, label]) => (
           <button type="button" key={k} class={`tab ${page === k ? 'on' : ''}`} aria-pressed={page === k} onClick={() => turnTo(k)}><Icon n={icon} /><span>{label}</span>{k === 'deck' && <small>{g.deck.length}</small>}{k === 'roster' && forks > 0 && <i class="dot" title="道を選べる者がいる">{forks}</i>}{k === 'roster' && !forks && idle > 0 && <small class="idle" title="待機中の人数">待{idle}</small>}</button>
         ))}
-        <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? <span class="endlabel">ターン終了{g.actions > 0 && <small>行動 残り{g.actions}</small>}</span> : <><span class="spin" />他国の番</>}</Btn>
+        <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? <span class="endlabel">ターン終了{g.actions > 0 && <small>行動 残り{g.actions}</small>}</span> : <>{last ? '天魔、降臨' : <><span class="spin" />他国の番</>}</>}</Btn>
       </nav>
-      {news && <StageNews g={g} />}
+      {turned && <StageNews g={g} />}
+      {omen && <HeavenNews key={g.news.length} g={g} onLook={(t) => { setLook(null); setTimeout(() => { setLook(t); setSel(t); }); }} />}
       {extra === 'posts' && mine && !news && !rising && <AutoPost g={g} onClose={() => setExtra(null)} say={setToast} />}
       {letGo && mine && <LetGo g={g} t={letGo} onClose={() => setLetGo(null)} onDone={() => { const name = TERRITORIES[letGo].name; if (G.release(g, letGo)) { commit(); setToast(`${name}を手放した`); } setLetGo(null); }} />}
       {extra === 'acts' && <ActsInfo g={g} onClose={() => setExtra(null)} />}
@@ -125,10 +130,10 @@ export function Strategy({ g }: { g: GameState }) {
       {extra === 'endwarn' && <Modal title="本拠が無防備です" onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>戻る</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいません。攻められると戦わずに落ち、その場で敗北となります。</p></Modal>}
       {assignFor && (assignFor.role === 'admin' ? <GovernModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} /> : <AssignModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} />)}
       {attack && mine && <PartyModal key={attack} g={g} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.sortiePool(g)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
-        extra={<><Walls g={g} t={attack} />{G.seatOf(g, attack) && <PropsLeft g={g} f={G.seatOf(g, attack)!} />}</>} note={`出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
+        extra={<><LastSeat g={g} t={attack} /><Walls g={g} t={attack} />{G.seatOf(g, attack) && <PropsLeft g={g} f={G.seatOf(g, attack)!} />}</>} note={`出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
       {down && mine && <DescendModal g={g} t={down} onClose={() => setDown(null)} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
-      {g.phase === 'bossSelect' && !rising && <PartyModal g={g} title="天より来たる者" pool={G.roster(g, g.player)} size={CONFIRMED.partySize} boss note={`傷は戦のあとも残る。休めば、全員のHPが最大の${P.recoveryPct}%ずつ回復する。`} onRest={() => { G.restBeforeBoss(g); commit(); }} onGo={(ids) => beginBattle(G.startBoss(g, ids))} />}
+      {last && !rising && !aside && <Finale g={g} onAside={() => { setPage(null); setAside(true); }} />}
       {g.phase === 'result' && <Result g={g} />}
       {g.phase === 'event' && (g.event!.stage === 'party' ? <SiteFight g={g} /> : <SiteModal g={g} />)}
       {g.phase === 'shop' && !rising && <ShopScreen g={g} />}

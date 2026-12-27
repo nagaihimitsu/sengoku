@@ -6,6 +6,7 @@ import { WARRIORS } from '../../data/warriors';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState, WarriorState } from '../../engine/types';
 import { worksWord } from '../acts';
+import { Aims, Stars } from '../heavens';
 import { Mood, moodWord, troubled } from '../holds';
 import { Crest, Facts, fmt, Head, Icon, Modal } from '../kit';
 import { Face } from '../warriors';
@@ -22,7 +23,9 @@ export function Realm({ g, onClose }: { g: GameState; onClose: () => void }) {
       {restless.length > 0 && <><Head icon="flame" note={`ターンごとに金-${fmt(-restless.reduce((n, t) => n + G.territoryIncome(g, t), 0))}`}>不穏の地 {restless.length}か所</Head><div class="moods">{restless.map((t) => <div key={t}><b>{TERRITORIES[t].name}</b><Mood g={g} t={t} /></div>)}</div></>}
       <Head icon="land">天下の形勢</Head>
       <div class="balance">{([g.player, ...MAJORS.filter((f) => f !== g.player), 'neutral'] as FactionId[]).map((f) => { const n = G.territoriesOf(g, f).length; return <div key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} class={g.eliminated.includes(f) ? 'gone' : ''}><Crest f={f} size={26} /><b>{FACTIONS[f].name}</b><i style={{ width: `${(n / all) * 100}%` }} /><span>{g.eliminated.includes(f) ? '滅亡' : `領地${n}・武将${G.roster(g, f).length}`}</span></div>; })}</div>
-      <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/{MAJORS.length - 1}。すべて落とすと、最後の戦いになる。</p>
+      <p class="note">落とした敵本拠 {g.conqueredCapitals.length}/{MAJORS.length - 1}。すべて落とすと、天魔との総力戦になる。</p>
+      {g.eliminated.length < MAJORS.length - 1 && !g.finale && <><Head icon="flag">大名の野望</Head><Aims g={g} /></>}
+      {g.stars.length > 0 && <><Head icon="omen" note={`燃えている星 ${G.burning(g).length}`}>凶星</Head><Stars g={g} /></>}
       <Head icon="flame">本拠を落とした恩恵</Head><Spoils g={g} />
       {boons.length > 0 && <><Head icon="shrine">名所の加護</Head><ul class="effects">{boons.map((t) => <li key={t}><b>{TERRITORIES[t].name}</b>{describeLeader({ mods: TERRITORIES[t].bonus! })}</li>)}</ul></>}
       <Head icon="gold" note="基本収入 × 内政の者の倍率">領地の収入</Head>

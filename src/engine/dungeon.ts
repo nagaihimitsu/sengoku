@@ -6,7 +6,6 @@ import { RELICS } from '../data/relics';
 import { TERRITORIES } from '../data/territories';
 import { WARRIORS } from '../data/warriors';
 import { chance, pick, rand, shuffle } from './rng';
-import { siteStatus } from './sites';
 import { beginInDungeon, gainItem, gainRelic, adminsOf, log, refuses, tellerOf, maxHpOf, randomItem, randomRelic, rollCards, roster, usable } from './strategy';
 import type { BattleEvent, DungeonLoot, DungeonOpen, DungeonState, GameState, ItemDef, StepKind, WarriorState } from './types';
 
@@ -37,6 +36,8 @@ export function openDoor(s: GameState, site: string): void {
   log(s, `${TERRITORIES[site].name}の地下に「${DUNGEONS[site].name}」が見つかった`, s.player, true);
 }
 
+/** A way down that somebody has found, and that has not been emptied yet. */
+export const doorOpen = (s: GameState, site: string) => !!s.dungeons[site]?.found && !s.dungeons[site].rewarded;
 // ---------- going in ----------
 /** Who can go down: whoever is free, whoever is stationed in the castle or right beside it. This is no attack on anyone, so nobody has to give up a post for it. */
 export const dungeonPool = (s: GameState, site: string): WarriorState[] =>
@@ -45,7 +46,7 @@ export const entryCost = (s: GameState, site: string) => (s.dungeons[site].door 
 /** Why nobody can go down right now, or null. */
 export function entryRefusal(s: GameState, site: string): string | null {
   if (s.phase !== 'player') return '他国の番';
-  if (siteStatus(s, site) !== 'open') return '入れない';
+  if (!doorOpen(s, site)) return '入れない';
   if (s.owner[site] !== s.player) return '城が他国のものになっている';
   if (!tellerOf(s, site)) return '城に武将を置くと入れる';
   if (dungeonPool(s, site).length < CONFIRMED.dungeonParty) return `動ける武将が${CONFIRMED.dungeonParty}人いない`;

@@ -30,3 +30,10 @@ export const TERRITORIES: Record<string, TerritoryDef> = Object.fromEntries(
   }]),
 );
 export const TERRITORY_IDS = Object.keys(TERRITORIES);
+
+/** Road steps from the nearest of some places to every other that can be reached. `pass`: which places the way may lead through; the first ones always count. */
+export function stepsFrom(from: string[], pass: (t: string) => boolean = () => true): Record<string, number> {
+  const d: Record<string, number> = Object.fromEntries(from.map((t) => [t, 0])), q = [...from];
+  for (const u of q) for (const v of TERRITORIES[u].adjacent) if (!(v in d) && pass(v)) { d[v] = d[u] + 1; q.push(v); }
+  return d;
+}

@@ -13,6 +13,7 @@ import * as Sites from '../../engine/sites';
 import * as G from '../../engine/strategy';
 import type { FactionId, GameState } from '../../engine/types';
 import { ActTag, Gauge, Neighbours, Pips, Walls, Works } from '../acts';
+import { HeavenNote } from '../heavens';
 import { Mood, Props, PropsDetail, propsLabel } from '../holds';
 import { sceneUrl } from '../art';
 import { Btn, Chip, Crest, fmt, Icon, shortName, Tabs } from '../kit';
@@ -41,7 +42,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onYield, onV
   return (
     <aside class="tpanel" style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }} aria-label={d.name}>
       <header style={{ '--scene': `url("${sceneUrl(d.terrain)}")` }}>
-        <h2>{d.name}</h2><Chip f={f} />{d.capital && <span class="mark gold"><Icon n="crown" />本拠</span>}{d.kind === 'castle' && !d.capital && <span class="mark"><Icon n="castle" />城</span>}{d.kind === 'landmark' && <span class="mark gold"><Icon n="shrine" />名所</span>}{sour && <span class="mark sour"><Icon n="flame" />不穏</span>}
+        <h2>{d.name}</h2><Chip f={f} />{d.capital && <span class="mark gold"><Icon n="crown" />本拠</span>}{d.kind === 'castle' && !d.capital && <span class="mark"><Icon n="castle" />城</span>}{d.kind === 'landmark' && <span class="mark gold"><Icon n="shrine" />名所</span>}{G.starAt(g, t) ? <span class="mark sour"><Icon n="omen" />凶星</span> : G.covetedBy(g, t).length > 0 && <span class="mark aimed"><Icon n="flag" />野望</span>}{sour && <span class="mark sour"><Icon n="flame" />不穏</span>}
         <button type="button" class="x" aria-label="閉じる" onClick={onClose}>×</button>
       </header>
       {view ? <>
@@ -66,6 +67,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onYield, onV
           </button>
           {seat && <button type="button" class="propsbtn" aria-label={propsLabel(g, seat)} onClick={() => show('props')}><small>大名の支え</small><Props g={g} f={seat} /></button>}
           {mood && <Mood g={g} t={t} onLetGo={onLetGo} />}
+          <HeavenNote g={g} t={t} />
           {gives && <p class="giveup"><Icon n="flag" /><span><b>戦わずに降る</b>と言っている。経験と褒美は、戦った時だけ。</span></p>}
           <button type="button" class="earn" onClick={() => show('income')}>
             <span class="sum"><small><Icon n="gold" />{mood ? '鎮める費用' : yieldName(g, t)}</small><strong class={mood ? 'neg' : ''}>{mood ? signed(total) : fmt(total)}</strong></span>

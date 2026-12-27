@@ -133,15 +133,15 @@ describe('recovery', () => {
   });
   it('before the last battle the player can rest, and defeat there does not heal', () => {
     const s = game();
-    expect(G.restBeforeBoss(s)).toBe(false);
-    for (const t of ['hinomiya', 'kinrei', 'tengen']) G.conquer(s, t, 'blue'); s.phase = 'bossSelect';
-    const party = G.roster(s, 'blue').slice(0, 3).map((w) => w.id);
-    G.startBoss(s, party); settle(s, false, [0, 0, 0], [50, 50, 50]); G.closeResult(s, null);
-    expect([s.phase, ...party.map((id) => s.warriors[id].hp)]).toEqual(['bossSelect', 1, 1, 1]);
-    const turn = s.turn;
-    for (let i = 0; i < 5; i++) expect(G.restBeforeBoss(s)).toBe(true);
-    expect([s.phase, s.turn]).toEqual(['bossSelect', turn + 5]);
-    for (const id of party) expect(s.warriors[id].hp).toBe(G.maxHpOf(s.warriors[id]));
+    expect(G.restBeforeFinale(s)).toBe(false);
+    for (const t of ['hinomiya', 'kinrei', 'tengen']) G.conquer(s, t, 'blue'); G.openFinale(s);
+    const party = G.roster(s, 'blue').slice(0, 3).map((w) => w.id), turn = s.turn;
+    G.beginFinale(s, [party, [], [G.roster(s, 'blue')[3].id]]); G.fightFinale(s); settle(s, false, [0, 0, 0], [50, 50, 50]); G.closeResult(s, null);
+    expect([s.phase, s.turn, ...party.map((id) => s.warriors[id].hp)]).toEqual(['bossSelect', turn, 1, 1, 1]); // between the battles nobody heals
+    expect(G.restBeforeFinale(s)).toBe(false); // and nobody rests
+    s.finale!.teams = null;
+    for (let i = 1; i <= 2; i++) { expect(G.restBeforeFinale(s)).toBe(true); expect(s.turn).toBe(turn + i); }
+    for (const id of party) expect(s.warriors[id].hp).toBe(1 + 2 * Math.ceil((G.maxHpOf(s.warriors[id]) * P.recoveryPct) / 100));
   });
   it('saves without HP load with everyone unhurt', () => {
     const old = JSON.parse(G.serialize(game())); old.version = 4;

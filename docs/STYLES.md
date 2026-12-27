@@ -337,6 +337,7 @@ each shown on the foe and explained when it is touched:
 | 障壁 | No blow does more than so much: many small ones |
 | 刻限 (冥主・無明, last form) | Every twelfth card, counted over the turns, ends the turn at once and makes the foe stronger: count, and be guarded when the bell rings |
 | 威圧 (天魔, the last battle) | Every card costs the whole party 1 HP, block stands in the way: guard first, or let every card count |
+| 不屈 (every foe with several forms) | Cannot be stunned twice running: save the stun for the blow that matters |
 
 ## How they were measured
 
@@ -378,6 +379,9 @@ Victories in percent / HP left in percent.
 Columns: first weeks; a lord in stages 1 to 4 (with 6, 11, 16 and 20 cards added); wild parties in the middle and at the end; the last
 battle; and a finished deck (15 cards added) against a lord of the last stage with only one enemy capital taken.
 
+The column of the last battle was measured when it was a single battle. It has since become three in a row against tougher foes (README, The last battle),
+so the column only compares the styles with each other.
+
 Each cell holds 24 battles, so a difference of ten points is chance. Read rows and columns, not single cells.
 
 ## What remains to be said
@@ -389,6 +393,5 @@ Each cell holds 24 battles, so a difference of ten points is chance. Read rows a
 - **護摩 went from the last places to the first** (finished deck: 63/37 before, 92–100/50 now), and from a slow burn to seven turns. While the deck still grows it is no stronger than the others: it needs both wood and fire. Ten for each card is what carries it: with four, decks were no better for owning 百物語.
 - **The two relics** in a finished 護摩 deck (192 battles each): none 92/50, 苦痛の印 88/50, 古木の枝 99/69, both 99/74. 苦痛の印 is worth more to 厄神 (100/57). 古木の枝 is the strongest relic this style can find, as it should be; elsewhere it does little.
 - **霞渡り, 修羅道 and 護摩 are the strongest when finished.** The program counts incoming damage perfectly and never wastes a dodge or a drop of blood; people do. 修羅道 also takes its wounds into the next battle, which these single battles do not show.
-- **The last battle is easier than a late lord at home**, though 威圧 now costs about eight points of HP, because the gifts of all three rival capitals count by then. That is a matter of the campaign and was left alone.
 - **Endless turns** are possible and none of these decks needed one; the program does not look for them.
 - **Whole campaigns** are as hard as before: a simpler program that plans no further than its next card wins 11 of 24 with red, 23 with black, 24 with blue and 24 with yellow (before: 13, 23, 24, 24).

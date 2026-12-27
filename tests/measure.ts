@@ -8,7 +8,8 @@ import { MAJORS } from '../src/data/factions';
 import { stylesOf } from '../src/data/styles';
 import { ARRIVALS, EDGE, LEVEL_EVERY, MUSTER, STAGES } from '../src/data/campaign';
 import { maxLevel } from '../src/data/growth';
-import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
+import { RANKS } from '../src/data/finale';
+import { WARRIORS } from '../src/data/warriors';
 import { createBattle, type UnitSeed } from '../src/engine/battle';
 import type { MajorId } from '../src/engine/types';
 import { botBattle } from './bot';
@@ -46,7 +47,7 @@ const N = Number(process.env.N ?? 30);
 if (mode === 'foes') for (const f of nations) {
   for (const e of ENCOUNTERS) row(`${f[0]} ${e.tier} ${e.id}`, trial(e.tier === 1 ? startingDeck(f) : e.tier < 4 ? MID[f] : DECKS[f][Object.keys(DECKS[f])[1]], e.foes, e.tier * 2, e.tier * 2 - 1, N, MAJORS.filter((x) => x !== f).slice(0, Math.max(0, e.tier - 2))));
   for (const [id, two] of Object.entries(RETINUE)) row(`${f[0]} N ${id}`, trial(MID[f], [id, ...two], 4, 3, N));
-  row(`${f[0]} boss`, trial(DECKS[f][Object.keys(DECKS[f])[1]], BOSS_PARTY, 13, 12, N, MAJORS.filter((x) => x !== f), 'boss'));
+  row(`${f[0]} boss`, trial(DECKS[f][Object.keys(DECKS[f])[1]], RANKS[2].foes, 10, RANKS[2].level, N, MAJORS.filter((x) => x !== f), 'boss'));
 }
 if (mode === 'sites') for (const f of nations) { // fights inside stories, met by an even party in the middle of a campaign
   for (const e of SITE_EVENTS) for (const x of Object.values(e.nodes).flatMap((n) => n.options.flatMap((o) => o.outcomes.flatMap((q) => q.fx)))) if (x.t === 'fight') row(`${f[0]} ${e.site}`, trial(MID[f], x.foes, 5, 4 + x.tier, N));

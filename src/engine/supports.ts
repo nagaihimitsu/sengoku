@@ -1,8 +1,10 @@
 import { ARRIVALS } from '../data/campaign';
+import { PROVISIONAL as P } from '../data/config';
 import { FACTIONS } from '../data/factions';
 import { foeOf } from '../data/foes';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { stageOf } from './ai';
+import { fulfilled } from './ambition';
 import type { GameState, MajorId, WarriorState } from './types';
 
 /**
@@ -36,10 +38,10 @@ export function supportsOf(s: GameState, f: MajorId): Supports {
 }
 /** How many of the three have fallen; one of the wings counts for half. */
 export const supportsDown = (x: Supports) => Number(x.outer.down) + x.wings.down / 2 + Number(x.rice.down);
-/** How many later forms the lord of a nation can take now: one more than the stage teaches, unless the rice has run out. */
+/** How many later forms the lord of a nation can take now: one more than the stage teaches, another once their ambition has come true, and one less when the rice has run out. */
 export function formsOf(s: GameState, f: MajorId): number {
   const all = foeOf(ARRIVALS[f][0]).phases ?? [], known = all.filter((p) => p.stage <= stageOf(s).id).length;
-  return Math.min(all.length, known + 1) - (supportsOf(s, f).rice.down ? 1 : 0);
+  return Math.min(all.length, known + 1 + (fulfilled(s, f) ? P.ambitionForms : 0)) - (supportsOf(s, f).rice.down ? 1 : 0);
 }
 /** A nation remembers how large it has been. Called whenever land changes hands. */
 export function recall(s: GameState, f: MajorId) { s.peak[f] = Math.max(s.peak[f] ?? 0, landOf(s, f)); }

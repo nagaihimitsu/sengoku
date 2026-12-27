@@ -18,7 +18,7 @@ export interface BattleSetup {
   /** The nation whose arts can be called on in battle, and the gold at hand. */
   school?: School; purse?: number; goldScale?: number;
   /** Consumable items on the belt. */ items?: string[];
-  /** Stage of the campaign: which later forms great foes know. */ stage?: Stage;
+  /** Stage of the campaign: which later forms great foes know. */ stage?: Stage; reserve?: BattleState['reserve'];
 }
 export const STATUSES: StatusId[] = ['power', 'focus', 'evade', 'taunt', 'riposte', 'mist', 'regen', 'thorns', 'weak', 'vuln', 'bleed', 'poison', 'doom', 'trap', 'confuse', 'seal', 'stun'];
 /** What a lord shakes off when they take another form. */
@@ -65,6 +65,8 @@ export function nextPhase(b: BattleState, u: Unit): PhaseDef | null {
 }
 /** Nothing takes it below this until it has changed; what a blow has left over then strikes the new form, down to the next change at most. */
 const gateOf = (b: BattleState, u: Unit): number => { const p = nextPhase(b, u); return p ? Math.ceil((u.maxHp * p.at) / 100) : 0; };
+/** A great foe that has just lost a round to a stun keeps its feet through the next, so that nobody is held still for a whole battle. */
+export const steady = (b: BattleState, u: Unit): boolean => u.side === 'enemy' && u.dazed === b.turn - 1 && !!foeOf(u.defId).phases;
 export function techniqueCost(b: BattleState, u: Unit): number {
   if (u.side === 'ally' && b.freeTech > 0) return 0;
   return Math.max(0, techniqueOf(u).mana - leaderMod(b, u.side, 'techCost'));
@@ -386,10 +388,24 @@ class Runner {
     const b = this.b;
     for (const old of b.units.filter((u) => u.side === 'enemy' && u.state !== 'up').slice(0, n)) {
       const u = makeUnit({ warriorId: null, defId: id, level: from.level }, 'enemy', old.index, false);
-      u.maxHp = u.hp = Math.round(u.maxHp * P.enemyHpMultiplier); u.capturable = false;
-      b.fallen.push(old); b.units[old.index] = u;
-      this.status(u, 'evade', passive(u, 'evade')); this.status(u, 'thorns', passive(u, 'thorns'));
-      this.emit({ type: 'call', from: from.index, to: u.index, text: u.name });
+      u.maxHp = u.hp = Math.round(u.maxHp * (b.kind === 'boss' ? 1 : P.enemyHpMultiplier)); u.capturable = false;
+      this.stepIn(u, old, from.index);
+    }
+  }
+  stepIn(u: Unit, old: Unit, from?: number) {
+    this.b.fallen.push(old); this.b.units[old.index] = u;
+    this.status(u, 'evade', passive(u, 'evade')); this.status(u, 'thorns', passive(u, 'thorns'));
+    this.emit({ type: 'call', from, to: u.index, text: u.name });
+  }
+  /** Those in the second line step into the places that have fallen vacant: at the start of a turn, and at once when nobody else is left standing. */
+  relieve() {
+    const b = this.b;
+    for (const old of b.units.filter((u) => u.side === 'enemy' && u.state !== 'up')) {
+      const next = b.reserve?.shift();
+      if (!next) return;
+      const u = makeUnit({ warriorId: null, ...next }, 'enemy', old.index, false);
+      this.stepIn(u, old);
+      if (!this.foesMove && alive(b, 'ally').length) this.chooseIntents([u]);
     }
   }
   /** The discard pile goes back under the draw pile, as often as it takes: a deck that never runs dry is an achievement, and some foes have an answer. */
@@ -525,6 +541,7 @@ class Runner {
   checkEnd() {
     const b = this.b;
     if (b.phase !== 'player') return;
+    if (!alive(b, 'enemy').length && b.reserve?.length) this.relieve();
     if (!alive(b, 'enemy').length) b.phase = 'won';
     else if (!alive(b, 'ally').length) b.phase = 'lost';
     if (b.phase !== 'player') this.emit({ type: 'end' });
@@ -589,6 +606,7 @@ class Runner {
   status(u: Unit, s: StatusId, n: number) {
     if (u.state !== 'up' || n <= 0) return;
     if ((s === 'poison' || s === 'bleed' || s === 'doom') && passive(u, 'resist')) n = Math.ceil(n / 2);
+    if (s === 'stun' && steady(this.b, u)) { this.emit({ type: 'guard', from: u.index, text: '踏みとどまる' }); return; }
     u.status[s] += n;
     this.emit({ type: 'status', to: u.index, amount: n, text: s });
   }
@@ -903,6 +921,7 @@ class Runner {
     for (const c of b.cannons) c.turns--;
     while (b.phase === 'player' && b.cannons.some((c) => c.turns <= 0)) this.fireCannon(b.cannons.findIndex((c) => c.turns <= 0));
     if (b.phase !== 'player') return;
+    this.relieve();
     for (const u of alive(b, 'enemy')) { this.status(u, 'poison', this.mod('turnPoison')); this.status(u, 'doom', this.mod('turnDoom')); this.status(u, 'trap', this.mod('turnTrap')); }
     this.chooseIntents();
     for (let i = this.mod('turnShiki'); i > 0; i--) this.summon(pick(this.rng, KINDS));
@@ -922,7 +941,7 @@ class Runner {
     for (const u of b.units.filter((x) => x.side === 'enemy')) {
       if (b.phase !== 'player') return;
       if (u.state !== 'up' || !u.intent) continue;
-      if (u.status.stun > 0) { this.emit({ type: 'stunned', to: u.index }); u.intent = null; continue; }
+      if (u.status.stun > 0) { this.emit({ type: 'stunned', to: u.index }); u.intent = null; u.dazed = b.turn; continue; }
       const allies = alive(b, 'ally');
       const bait = allies.find((a) => a.status.taunt > 0);
       const wanted = u.intent.target === undefined ? undefined : b.units[u.intent.target];
@@ -1046,7 +1065,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
     turn: 0, phase: 'player', energy: 0, energyPerTurn: s.params.energy, mana: CONFIRMED.manaStart,
     manaRegen: s.params.manaRegen, drawPerTurn: s.params.draw, draw: [...shuffled.filter((c) => !opening(c)), ...shuffled.filter(opening)], hand: [], discard: [], exhausted: [],
     units: [...s.allies.map((a, i) => makeUnit(a, 'ally', i, i === 0)), ...s.enemies.map((e, i) => makeUnit(e, 'enemy', i + s.allies.length, i === 0))],
-    captureUsed: false, uid, stances: {}, school: s.school ?? 'free', purse: Math.max(0, s.purse ?? 0), goldScale: s.goldScale ?? 1, ...freshArts(), stage: s.stage ?? 1, items: [...(s.items ?? [])],
+    captureUsed: false, uid, stances: {}, school: s.school ?? 'free', purse: Math.max(0, s.purse ?? 0), goldScale: s.goldScale ?? 1, ...freshArts(), stage: s.stage ?? 1, items: [...(s.items ?? [])], ...(s.reserve?.length ? { reserve: s.reserve.map((x) => ({ ...x })) } : {}),
   };
   const r = new Runner(battle, rng);
   for (const side of ['ally', 'enemy'] as Side[]) {

@@ -10,7 +10,8 @@ import { ENCOUNTERS } from '../src/data/encounters';
 import { MAJORS } from '../src/data/factions';
 import { maxLevel } from '../src/data/growth';
 import { STYLES, type StyleDef } from '../src/data/styles';
-import { BOSS_PARTY, WARRIORS } from '../src/data/warriors';
+import { RANKS } from '../src/data/finale';
+import { WARRIORS } from '../src/data/warriors';
 import { createBattle, type UnitSeed } from '../src/engine/battle';
 import type { MajorId, Stage } from '../src/engine/types';
 import { botBattle } from './bot';
@@ -36,7 +37,7 @@ export const CELLS: Cell[] = [
   { name: '大名3', picks: 16, removals: 3, level: 8, stage: 3, capitals: 1, foes: lords(3) },
   { name: '終盤', picks: 18, removals: 3, level: 9, stage: 4, capitals: 1, foes: wild(4, 10) },
   { name: '大名4', picks: 20, removals: 4, level: 9, stage: 4, capitals: 2, foes: lords(4) },
-  { name: '天下人', picks: 22, removals: 5, level: 10, stage: 4, capitals: 3, boss: true, foes: () => BOSS_PARTY.map((x) => seed(x, 12)) },
+  { name: '天下人', picks: 22, removals: 5, level: 10, stage: 4, capitals: 3, boss: true, foes: () => RANKS[2].foes.map((x) => seed(x, RANKS[2].level)) },
   { name: '完成', picks: 15, removals: 4, level: 9, stage: 4, capitals: 1, whole: true, foes: lords(4) }, // the deck has come together
 ];
 export function measure(s: Deck, c: Cell, n: number, from = 0) {

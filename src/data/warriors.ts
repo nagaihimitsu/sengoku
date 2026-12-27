@@ -35,7 +35,7 @@ const hire = (id: string, name: string, title: string, s: S, salary: number, tec
   w(id, name, title, 'neutral', s, salary, tech, leader, sprite, { capturable: false, recruit: true, home });
 
 /** Enemies of the open country. They follow their pattern in foes.ts; the technique is only a name for the info window. */
-const foe = (id: string, name: string, title: string, hp: number, sprite: SpriteSpec, mob: 'human' | 'yokai' = 'yokai') =>
+const foe = (id: string, name: string, title: string, hp: number, sprite: SpriteSpec, mob: 'human' | 'yokai' | 'heaven' = 'yokai') =>
   w(id, name, title, 'neutral', [hp, 60, 10], 130, ['—', 0], ['—', {}], sprite, { capturable: false, mob });
 
 const list: WarriorDef[] = [
@@ -224,6 +224,12 @@ const list: WarriorDef[] = [
   foe('kasha', '火車', '亡骸をさらう炎の車', 68, { body: 'wheel', main: '#7a3ad0', sub: '#6ae0ff', weapon: 'none', aura: '#8a5aff' }),
   foe('jorou', '女郎蜘蛛', '糸で人を操る妖の女王', 72, { body: 'spider', main: '#c83a7a', sub: '#ffe45c', weapon: 'none', aura: '#ff7ab0', crown: true }),
   foe('gedou', '外道丸', '鬼に堕ちた伝説の剣客', 74, { body: 'samurai', main: '#3a1c2c', sub: '#d8203c', skin: '#e0c0c0', head: 'spike', hair: '#f0f0f4', weapon: 'dual', aura: '#d8203c', crown: true }, 'human'),
+  // --- 凶星とともに落ちてくる天の者 ---
+  foe('hoshikuzu', '星屑', '尾を引いて落ちた光のかけら', 32, { body: 'flame', main: '#cfe0ff', sub: '#8a6ad8', weapon: 'none' }, 'heaven'),
+  foe('hoshimori', '星守', '凶星のそばを離れぬ天の兵', 50, { body: 'samurai', main: '#e4e8ff', sub: '#7a5ac8', skin: '#c8d8f0', head: 'sun', weapon: 'spear' }, 'heaven'),
+  foe('hoshiyomi', '星読ミ', '星の巡りを告げる天女', 46, { body: 'robe', main: '#6a5ab0', sub: '#ffe9a0', skin: '#d8e0f4', head: 'long', hair: '#f4f0ff', weapon: 'fan' }, 'heaven'),
+  foe('tenpeichou', '天兵長', '天の軍の先触れ', 70, { body: 'samurai', main: '#4a3f8a', sub: '#ffd86a', skin: '#c8d8f0', head: 'antlers', weapon: 'naginata', aura: '#b08aff' }, 'heaven'),
+  foe('araboshi', '荒星', '星を喰って肥えた天の龍', 92, { body: 'dragon', main: '#ece4ff', sub: '#b04ae0', weapon: 'none', aura: '#d08aff', crown: true }, 'heaven'),
   // --- 四国の兵（段階が進むほど精鋭が加わる）---
   foe('aka_batto', '抜刀隊', '一太刀に賭ける剣士', 46, { body: 'robe', main: '#c8483e', sub: '#f4e4d8', head: 'topknot', hair: '#2a1c1c', weapon: 'katana' }, 'human'),
   foe('aka_yari', '赤備え', '真っ赤な具足の槍隊', 52, { body: 'samurai', main: '#c0302c', sub: '#f0d0a0', head: 'plain', weapon: 'spear' }, 'human'),
@@ -381,17 +387,22 @@ const list: WarriorDef[] = [
     { body: 'kappa', main: '#5ab0a0', sub: '#f0c860', weapon: 'staff' }),
   hire('y_tsukumo', '付喪の古傘', '捨てられずに百年を過ごした', [38, 105, 30], 120, ['くるくる回り', 35, guard(4), { type: 'draw', value: 1 }], ['古道具の知恵', { shuffleBlock: 4 }],
     { body: 'umbrella', main: '#6a7ab8', sub: '#f4e8c0', weapon: 'none' }),
-  // ===== 最終決戦（PROVISIONAL：詳細未確定）=====
-  w('tenma', '天魔 アマツカミ', '天より降りし侵略者', 'neutral', [440, 0, 0], 0, ['天罰', 0, sweep(16)], ['天上の威', { armor: 1 }],
+  // ===== 天魔との総力戦（陣立ては data/finale.ts、PROVISIONAL）=====
+  w('tenma', '天魔 アマツカミ', '天より降りし侵略者', 'neutral', [1040, 0, 0], 0, ['天罰', 0, sweep(16)], ['天上の威', { armor: 1 }],
     { body: 'tenma', main: '#f0e8ff', sub: '#b04ae0', weapon: 'none' }, { capturable: false }),
-  w('tenhei_y', '天兵・陽', '天魔の従者', 'neutral', [110, 0, 0], 0, ['陽光刃', 0, hit(15)], ['—', {}],
+  w('nichirin', '日輪ノ将', '一の陣を率いる天将', 'neutral', [480, 0, 0], 0, ['日輪落とし', 0, sweep(15)], ['—', {}],
+    { body: 'samurai', main: '#fff2c8', sub: '#e8842c', skin: '#e0e4f4', head: 'sun', weapon: 'naginata', aura: '#ffb84a', crown: true }, { capturable: false }),
+  w('gachirin', '月輪ノ将', '二の陣を率いる天将', 'neutral', [520, 0, 0], 0, ['月の帳', 0, guard(14)], ['—', {}],
+    { body: 'samurai', main: '#2e2a5a', sub: '#cfc0ff', skin: '#c8d8f0', head: 'crescent', weapon: 'dual', aura: '#8a7aff', crown: true }, { capturable: false }),
+  w('tenhei_y', '天兵・陽', '天魔の従者', 'neutral', [220, 0, 0], 0, ['陽光刃', 0, hit(15)], ['—', {}],
     { body: 'samurai', main: '#f0f0ff', sub: '#f0c040', skin: '#c8d8f0', head: 'sun', weapon: 'spear' }, { capturable: false }),
-  w('tenhei_i', '天兵・陰', '天魔の従者', 'neutral', [110, 0, 0], 0, ['月影の加護', 0, guard(8), st('weak', 'all', 1)], ['—', {}],
+  w('tenhei_i', '天兵・陰', '天魔の従者', 'neutral', [220, 0, 0], 0, ['月影の加護', 0, guard(8), st('weak', 'all', 1)], ['—', {}],
     { body: 'samurai', main: '#4a4a7a', sub: '#c0b0ff', skin: '#c8d8f0', head: 'crescent', weapon: 'naginata' }, { capturable: false }),
 ];
 
 export const WARRIORS: Record<string, WarriorDef> = Object.fromEntries(list.map((d) => [d.id, d]));
-export const BOSS_PARTY = ['tenma', 'tenhei_y', 'tenhei_i'];
+/** Those who come down for the last battle only (data/finale.ts). */
+export const BOSS_PARTY = ['tenma', 'nichirin', 'gachirin', 'tenhei_y', 'tenhei_i'];
 /** Creatures and those who come from the heavens: what charms against evil are made for. */
 export const isSpirit = (id: string): boolean => !!WARRIORS[id].yokai || WARRIORS[id].mob === 'yokai' || WARRIORS[id].mob === 'heaven' || BOSS_PARTY.includes(id);
 /** Named warriors, each existing once in the world. Mobs, hired hands and boss units are created on demand. */

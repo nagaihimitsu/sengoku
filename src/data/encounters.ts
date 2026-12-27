@@ -14,6 +14,10 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('ikki2', 2, '筵旗の一揆', ['tatemochi', 'taikouchi', 'houkahei'], [], '楯の陰で太鼓が鳴る。楯持ちから崩せ。', 'ikki3'),
   en('ikki3', 3, '国一揆', ['hitokiri', 'taikouchi', 'houkahei'], [], '腕の立つ浪人が加わった。火薬と太鼓、どちらを先に止めるか。', 'ikki4'),
   en('ikki4', 4, '惣国一揆', ['gedou', 'taikouchi', 'tatemochi'], [], '国中の恨みが集まった。長引くほど手がつけられない。'),
+  // Those who came down with a star of ill omen (engine/stars.ts): no ground of their own either, for they come from above. The first star falls at the second stage.
+  en('hoshi2', 2, '凶星の見張り', ['hoshimori', 'hoshikuzu', 'hoshikuzu'], [], '星屑は、瞬いた次の番に降り注ぐ。先に払え。', 'hoshi3'),
+  en('hoshi3', 3, '天兵の先陣', ['tenpeichou', 'hoshimori', 'hoshiyomi'], [], '札を使うたびに全員が打たれる。札の数を絞れ。', 'hoshi4'),
+  en('hoshi4', 4, '荒星の巣', ['araboshi', 'hoshimori', 'hoshiyomi'], [], '長引くほど重くなる。荒星だけを狙え。'),
   // --- tier 1 ---
   en('nobushi3', 1, '山野の野武士', ['nobushi', 'nobushi', 'ashigaru'], ['plain', 'forest', 'mountain', 'sea', 'waste'], '数で押してくる。一人ずつ減らせ。'),
   en('oihagi', 1, '追い剥ぎ', ['nusubito', 'nobushi', 'nusubito'], [...LAND, 'sea'], '逃げられる前に盗人を倒せ。'),

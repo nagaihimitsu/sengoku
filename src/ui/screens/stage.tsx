@@ -54,7 +54,7 @@ export function StageWindow({ g, onClose }: { g: GameState; onClose: () => void 
       <div class={`stagehead st${now.id}`}><b>{NUMERAL[now.id]}</b><h3>{now.name}</h3><p>{now.text}</p></div>
       <ol class="road4">{STAGES.map((x) => <li key={x.id} class={x.id === now.id ? 'here' : x.id < now.id ? 'past' : ''}><i>{NUMERAL[x.id]}</i><b>{x.name}</b><u><s style={{ width: `${(x.id < now.id ? 1 : x.id > now.id ? 0 : share(g)) * 100}%` }} /></u></li>)}</ol>
       <p class="until">{next ? <>「{next.name}」まで <b>あと{next.from - g.progress}</b></> : 'これより先の段階はない。'}</p>
-      <p class="note">戦局は1ターンごとに1つ進み、四つの国の領地が合わせて増えるとさらに進む。どの国が滅びたかは関わらず、待っていても止まらない。</p>
+      <p class="note">戦局は1ターンごとに1つ進み、四つの国の領地が合わせて増えるとさらに進む。どの国が滅びたかは関わらず、待っていても止まらない。段階が進むたび、<b>凶星</b>が城か名所に一つ落ちる。</p>
       <Head icon="skull">いま戦場にいる者</Head><Forces g={g} st={now} />
       <ul class="signs">{now.signs.map((x) => <li key={x}>{x}</li>)}</ul>
       <Head icon="swords">敵国の勢い</Head>
@@ -64,6 +64,7 @@ export function StageWindow({ g, onClose }: { g: GameState; onClose: () => void 
         <li><b>自国への攻撃</b>守将のいる領地が攻められるのは、敵国すべてを合わせて1ターンに{now.sieges}回まで{now.respite > 0 && `。攻められた次のターンは攻めてこない`}</li>
         <li><b>敵地の備え</b>攻めた時、守る三人は防壁を持って戦を始める。本拠{FORTS.seat[now.id - 1]}、城{FORTS.castle[now.id - 1]}、名所{FORTS.landmark[now.id - 1]}。ふつうの領地は無防備だが、日が経つと砦（{FORTS.circle[now.id - 1]}）が築かれていく</li>
         <li><b>敵の大名</b>{now.id === 1 ? '本拠では、まだ一つの構えだけで戦う' : `本拠では、HPが減ると構えを変える（${now.id - 1}度まで）。毒・裂傷・死相・罠は、構えが変わっても残る`}</li>
+        {rivals.some((f) => G.fulfilled(g, f)) && <li><b>成った野望</b>{rivals.filter((f) => G.fulfilled(g, f)).map((f) => FACTIONS[f].name).join('、')}の大名は構えが一つ多く、敵国すべての攻めも1ターンに1回増えている</li>}
         {rivals.filter((f) => EDGE[f]).map((f) => <li key={f}><b>{FACTIONS[f].name}</b>天下の真ん中に大城を構える大国。ほかの国より兵が多く、Lvも{EDGE[f]!.level}高い{EDGE[f]!.guard > 0 && now.id < STAGES.length && '。大名の側近は、次の戦局の精鋭がつとめる'}</li>)}
       </ul>
       <div class="lords">{rivals.map((f) => <figure key={f} style={{ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark }}><Sprite id={ARRIVALS[f][0]} size={72} /><figcaption><small>{FACTIONS[f].name}</small>{WARRIORS[ARRIVALS[f][0]].name}</figcaption></figure>)}</div>

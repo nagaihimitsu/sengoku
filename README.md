@@ -17,6 +17,8 @@ npm run e2e        # plays the real UI in Chromium at desktop and phone size (ne
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
 npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck is worth (append a nation to measure only that one)
 npx vite-node tests/choices.ts   # do the choices matter: whole campaigns played without something, or with another plan (append rows; N=campaigns per nation, F=one nation, SET='P.deathChance = 0' tries other numbers)
+npx vite-node tests/ambit.ts     # how soon the rival lords get what they are after while the bot plays (F=nation, N=campaigns, SET as above)
+npx vite-node tests/last.ts      # the last battle by itself: GATHER=1 F=red FILES=red.json keeps where campaigns stood before it, FILES=red.json,blue.json fights it (STARS=burning stars)
 npx vite-node tests/styles.ts    # how every deck style fares from the first weeks to the last battle (append styles or nations; N=battles, CELLS=0,4,8)
 ```
 
@@ -45,14 +47,17 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
    Land taken from a rival starts **restless** (不穏): it costs gold instead of paying any. An administrator brings it to peace (平穏) in two to five turns, by their gift for government, and in half the time if they come from that nation; a defender alone keeps things as they are; with nobody posted the people rise (一揆) after five turns. What cannot be held can be let go on the spot. Coloured signs on the map count the turns: 穏2, 不穏, 揆3.
    配置のおまかせ at the lower edge of the map proposes a post for everybody without one, defenders at the borders and administrators behind them. Strike out what you do not like and post the rest at one touch; the best three stay free to march.
    Taking a rival capital gives you all of that nation's land and something of its art for good: red +1 energy, blue +2 cards drawn, yellow +40 mana, each per battle turn, and black a bombardment of 8 on all enemies at the start of every battle turn.
+   Every rival lord also has an **ambition** (大名の野望) of their own, shown with its progress in the state of the realm (the purse above the map) and as flags on the places it is about: red wants to break three places of other nations held by named warriors, blue three of four places on the water, yellow three of four holy places, black three of the four castles without a lord. Hold one of those places and you stand in the way. A lord who gets there has one form and 25% HP more, and the rivals attack you more often; in return that seat leaves **two** treasures instead of one.
    The world grows more dangerous in four stages, whichever nation you attack first and whether you attack or wait. The button above the map shows the present stage and how far off the next one is.
+   With each new stage a **star of ill omen** (凶星) falls on a castle or landmark, never on yours. Soldiers of the heavens hold the place and no nation goes near it. Take it and the star goes out; if a labyrinth lies below, its door stands open at once. Every star left burning makes the last enemy stronger.
 8. A 「！」 over a place of yours means that one of its administrators has noticed something: the castle, landmark or pagoda has a story to tell. Tap it to visit: this uses one action, and each place tells its story once.
    Four castles hide more than one story. Leave an administrator there after the first, and one day they may notice a way down: see [Labyrinths](#labyrinths).
 9. After a won battle and its rewards, a travelling merchant may appear with cards of your nation, a separate shelf of colourless cards, consumable items, relics and a paid card removal. Items also turn up after won battles, in stories and in vacant land you occupy. With more than fit on the belt, you choose what to leave behind.
 10. 募兵 (recruiting) is open from every screen. It offers people of your own nation and people without a lord for gold, one of each kind at a time. On the first day only townspeople, foot soldiers and peasants answer; the rest come with **the land you hold and how far it is developed**: towns, castles, roads, barren land, mountains and forests, waters, temples. 条件待ち lists everybody who does not come yet, what it takes, how far you are and where to go next. Nobody who belongs to a rival nation can be hired. Named warriors are never for hire; capture them. Spirits are never for hire either; they join in stories and labyrinths.
 11. **Thirty people** can serve you, hired, captured and your own together. 暇を出す in the list of warriors lets anybody go: ordinary people can be hired again while the conditions hold, a named warrior disappears for a while and may come back as an enemy. When a battle brings in more captives than there are places, its result screen asks who has to go (or which captive to turn away) and cannot be left before that.
 12. 図鑑 (title screen and 設定) lists every card, relic, item, enemy and term.
-13. After all three rival capitals fall, defeat the invader from the heavens to win.
+13. When the last rival capital falls, the lord of the heavens comes down at once: the **last battle** (総力戦). It is three battles in a row with three warriors each, nobody twice, so it takes nine people who are fit to fight; the window of the last sortie counts them for you. The game proposes the teams and you may change them. A general of the heavens who beats you in the first or second battle waits behind the third and steps in for whoever falls there. A battle you have won stays won, and nobody dies in this one.
+    Losing the third battle, or resting a turn so that wounds heal, lets the dark swallow part of your land from the borders inwards: three places the first time, twice as many each time after. When it reaches your capital, the game is lost. Beat the lord of the heavens to win.
 
 Progress autosaves in the browser; 設定 has a separate manual save, and 書き出し・読み込み takes a campaign out as a file or as text and brings it in again, on another device too. The title screen can bring one in as well.
 
@@ -68,6 +73,9 @@ Progress autosaves in the browser; 設定 has a separate manual save, and 書き
 | `src/engine/ai.ts` | The world without the player: progress of the campaign, rival nations, independent groups |
 | `src/engine/supports.ts` | The three supports of a rival lord, all worked out from the state of the campaign |
 | `src/engine/unrest.ts` | Restless land: how it is calmed, when it rises, letting it go |
+| `src/engine/ambition.ts`, `src/data/ambitions.ts` | What each rival lord is after, how far they are, the extra step a nation takes towards it |
+| `src/engine/stars.ts` | Stars of ill omen: where they fall, who holds the place, putting them out |
+| `src/engine/finale.ts`, `src/data/finale.ts` | The last battle: the three battles, teams, who joins the third, the dark |
 | `src/engine/posting.ts` | 配置のおまかせ: a proposal of posts for everybody without one |
 | `src/engine/sites.ts` | Stories of places: noticing, visiting, choices, consequences |
 | `src/engine/dungeon.ts` | Labyrinths: discovery, the party, steps, chests, stairs, lords, what is remembered |
@@ -79,6 +87,7 @@ Progress autosaves in the browser; 設定 has a separate manual save, and 書き
 | `src/data/growth.ts` | What each warrior gains with their level: traits, paths, technique, last ability |
 | `src/ui/kit.tsx`, `cards.tsx`, `warriors.tsx`, `relics.tsx`, `items.tsx` | Building blocks shared by all screens: buttons, windows, counters, cards, portraits, ability lists, the belt of items |
 | `src/ui/holds.tsx` | What the screens show of supports and restless land |
+| `src/ui/heavens.tsx` | What they show of ambitions and stars, and the news of both |
 | `src/ui/screens/` | One file per screen; `battle.tsx`, `hand.tsx` and `map.tsx` stand beside them |
 | `src/ui/styles/` | The design system: `tokens.css` holds colours, type and speeds, the others follow the same split as the components |
 | `src/ui/art.ts`, `pictures.ts`, `item-art.ts` | Characters, scenes, card and item art drawn from data |
@@ -113,7 +122,20 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 - **No jumps**: generals arrive one a turn, two soldiers a turn are replaced, and the groups of the open country grow up one by one. Levels rise by one for four points of progress, up to 12 for people without a name.
 - **Lords** (`phases` in `foes.ts`): red cuts back after every third attack card, blue calls shadow clones and spoils the hand, yellow summons, curses and hides behind a barrier, black fires on everyone every turn and calls gunners. Changing form shakes off 弱体, 破れ, 気絶, 封印 and 惑い; poison, wounds, death marks and traps stay. What a blow has left over goes on into the new form but never beyond it, so no form can be skipped. A lord always holds the seat of the nation, with the best two guards of the stage beside him.
 - **Supports** (`supports.ts`): with all three standing the lord has 30% more HP (`supportBulk` for each), knows one form more than the table says (at most all four), has the two bodyguards of the stage beside him, his party starts with the block of the seat, and he is fully healed at the end of every turn. 外郭 takes away the block, each half of 両翼 turns a bodyguard into a foot soldier, 兵糧 takes away the extra form and the healing. There are always three defenders. Nothing about it is stored but what was bought (`GameState.rice`) and the largest size of each nation (`GameState.peak`).
+- **No standing still**: a foe with several forms that has lost a round to a stun cannot be stunned in the next (`steady` in `battle.ts`, shown as 不屈). Without that, one technique could hold a lord still for a whole battle.
 - **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. `EDGE_AGAINST` evens out the four nations: rivals are two levels higher and their lords 30% tougher for whoever leads yellow, and a level lower, with lords 30% weaker, for whoever leads black (cannons suffer most from the block of a seat).
+
+### Ambitions
+
+`AMBITIONS` names what each lord wants: a list of places, or duels, and how many are enough. The state holds only the duels a nation has won and the turn in which an ambition came true (`GameState.ambitions`); everything else is read from the map. From turn 5 on (`questFrom`) a nation that has not got there yet may take one step a round towards it besides its usual march, against anybody but the player. What it wants also weighs a little in where it marches (`aimPull`). An ambition that has come true stays true, even if the places are lost again. The nation of the player has none, and neither has one that has fallen.
+
+### Stars of ill omen
+
+`fallStar` runs whenever a new stage begins, so three fall in a campaign. The first looks for a castle near the player whose labyrinth nobody has found, the others for any castle or landmark near by. Whoever was there is gone, the place becomes neutral and is held by the group `hoshi2`, `hoshi3` or `hoshi4` of the stage. No nation attacks it and its soldiers never march. Taking the place puts the star out (`putOut`) and opens the labyrinth below without the story that usually leads there. A story of the castle that has not been told yet is still there to be told.
+
+### The last battle
+
+`GameState.finale` holds the three teams, which battle is next, which are won, who has joined the third and how many nights have passed, and it is saved after each battle, so the game can be put down in between. `RANKS` lists the enemies of the three. The lord of the heavens takes one form beyond the first and one more for every star that still burns, with 15% more HP for each (`starBulk`). `finaleAgainst` evens out the nations: black decks empty themselves early and suffer most from long battles, blue ones the least. There are no unrest, risings, stars or wanderers while it lasts.
 
 ## The other nations
 
@@ -135,7 +157,7 @@ Under four of the neutral castles lies a labyrinth of five floors. They are opti
 | 黒鉄山城 | 封じ炉 | A sealed forge in which machines work on without a master | Fire, pistons, clockwork that winds up for a double blow | 大鑪, a smith god. No blow bites deep into his armour, until it melts and the bare furnace burns everyone |
 | 骸城 | 黄泉下り | A stair to the dead below a fallen castle | Doom, curses that go home with you, the dead who rise again | 無明, who tolls doom, calls the dead back from their graves, buries cards and gets up once more |
 
-- **Finding one**: the castle's first story must have been told and someone must govern it. Going down takes any three who are undeployed or stationed there or right beside it, for a descent is no attack. At the start of each turn the chance is 30%, and 15 points more for every turn they stay. The 「！」 then leads to a second story, which costs one action like any other and opens the way for good. A first descent in the same turn is free.
+- **Finding one**: a star of ill omen that falls on the castle [breaks it open](#stars-of-ill-omen) for whoever takes the place. Otherwise the castle's first story must have been told and someone must govern it. Going down takes any three who are undeployed or stationed there or right beside it, for a descent is no attack. At the start of each turn the chance is 30%, and 15 points more for every turn they stay. The 「！」 then leads to a second story, which costs one action like any other and opens the way for good. A first descent in the same turn is free.
 - **The party**: exactly three, from those without a post, in the castle or right beside it. They are the warriors themselves, with their wounds. Whoever walks ahead leads the fights. Between two steps medicine can be used.
 - **A step** brings stairs 40%, enemies 30%, a chest, a trap or an event 10% each. After two other things on a floor the next step is always the stairs; the count starts anew on the next floor. These odds are fixed (`CONFIRMED`).
 - **Fights** have no retreat. A won one leaves something that heals in 45% of the cases (above ground about 4%). After a defeat the party is back on the map with the usual consequences, and the enemy waits where it was.
@@ -257,22 +279,25 @@ The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` i
 
 `tests/choices.ts` plays whole campaigns with the bot, once as well as it can and then without something or with another plan. Fifteen campaigns with each nation, sixty in a row; a row moves by about five points from one set of campaigns to the next.
 
-| The bot plays | Wins | Turns | Attacks on seats won | Lost after its first capital |
-| --- | --- | --- | --- | --- |
-| as well as it can, attacking a seat once about half of its supports are down | 88% | 18 | 87% | 4% |
-| ignoring the supports | 88% | 13 | 55% | 7% |
-| only once nearly all supports are down | 52% | 21 | 87% | 11% |
-| without administrators | 68% | 19 | 82% | 20% |
-| without accepting a surrender | 93% | 17 | 95% | 0% |
-| without recruiting | 87% | 19 | 93% | 2% |
-| without stories | 77% | 16 | 85% | 6% |
-| taking any card on offer | 88% | 18 | 91% | 2% |
-| without the merchant | 80% | 19 | 84% | 0% |
-| without taking cards | 78% | 20 | 81% | 2% |
-| without any of these | 35% | 19 | 70% | 49% |
-| twenty lands first, then the seats | 58% | 22 | 89% | 8% |
+| The bot plays | Wins | Turns | Attacks on seats won | Lost after its first capital | Lord of the heavens beaten at the first try |
+| --- | --- | --- | --- | --- | --- |
+| as well as it can: a seat once about half of its supports are down, the last one once nine people are ready | 70% | 20 | 91% | 18% | 73% |
+| ignoring the supports, and the last battle until it comes | 37% | 14 | 69% | 55% | 35% |
+| only once nearly all supports are down | 63% | 32 | 87% | 10% | 89% |
+| without administrators | 32% | 23 | 82% | 59% | 55% |
+| leaving the stars burning | 47% | 21 | 91% | 43% | 49% |
+| without taking cards | 33% | 23 | 71% | 51% | 39% |
+| without stories | 65% | 20 | 90% | 26% | 66% |
+| without the merchant | 63% | 22 | 81% | 16% | 73% |
+| without labyrinths | 73% | 21 | 92% | 15% | 71% |
+| without buying rice | 70% | 20 | 91% | 18% | 76% |
+| without accepting a surrender | 73% | 21 | 91% | 19% | 73% |
+| without recruiting | 80% | 24 | 92% | 11% | 98% |
+| taking any card on offer | 80% | 21 | 94% | 13% | 77% |
+| twenty lands first, then the seats | 48% | 23 | 94% | 12% | 81% |
+| without any of these | 3% | 23 | 57% | 94% | 22% |
 
-Administration decides campaigns now. An assault on a seat with all supports standing succeeds in 43% of the cases, with half of them down in about 85%. What the supports do not do yet is to slow down whoever ignores them: the bot simply tries again and wins as often, five turns sooner. Recruiting does not matter to it either. A win against a place of a rival or the open country costs less than a tenth of the party's HP in 64% of the cases.
+Haste has a price now: whoever takes the seats as they stand is through six turns sooner and arrives with too few people for the last battle. Stars, administrators and cards decide campaigns; labyrinths are entered in 92% of them. An assault on a seat with all supports standing still succeeds in 69% of the cases against 87% with half of them down, which is less of a difference than intended. Recruiting is worth nothing to the bot, whose captives already fill the ranks and who would rather have the experience in fewer hands. A win against a place of a rival or the open country costs less than a tenth of the party's HP in 62% of the cases.
 
 ## Provisional decisions
 
@@ -293,10 +318,12 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Damage | Multipliers of the states, size of the 会心 gauge, and every bonus in `warriors.ts`, `growth.ts` and `relics.ts` |
 | Recovery | 20% of maximum HP per full turn for every warrior of every nation, stationed or not (`recoveryPct`) |
 | Beaten down but alive | 1 HP |
-| Last battle | 「1ターン休む」 passes a turn, as no nation is left to act |
+| Ambitions | Which places, how many of them (three of four), what counts as a duel (places of other nations, not of the open country), what a lord gains (`ambitionForms`, `ambitionBulk`, `ambitionSieges`, `ambitionPicks`) |
+| Stars of ill omen | One with each new stage, near the player's land (`starSpread`) |
+| Last battle | Enemies and levels in `data/finale.ts`. 「1ターン休む」 passes a turn, as no nation is left to act. The dark takes 3 places, then 6, 12, ... (`darkFirst`, `darkGrowth`). Everybody counts as ready from level 6 and 70% HP (`finaleLevel`, `finaleHp`) |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
 | Development | Three steps of five turns each (`buildTurns`), each +200 basic income and +4 block for the defenders. The same pace for every administrator. Losing the place costs one step; the turns counted towards the next one stay |
-| Enemies in player battles | 2 times HP; blows grow 6% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 15 campaigns each it wins 14 with red, 14 with blue, 13 with yellow and 12 with black, half of them within 18 turns ([what the choices are worth](#do-the-choices-matter)) |
+| Enemies in player battles | 2 times HP; blows grow 6% per level. Tuned with the bot, which reads every card but plans no further than the turn: of 15 campaigns each it wins 10 with red, 11 with blue, 12 with yellow and 9 with black, half of them within 20 turns ([what the choices are worth](#do-the-choices-matter)) |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
@@ -316,7 +343,6 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Prices and story gold | Grow by 125% per conquered capital; removal costs more each time |
 | Recruits | 37 kinds for each nation, 3 of them from the first day; they join at a level that rises with the campaign; prices also grow by 50% per conquered capital |
 | Relics, omens (effects lasting some battles), states, curses | All contents and values |
-| Final boss | Simple three-unit fight; can be retried after a loss |
 | Levels | HP per level, the levels at which abilities open, the catch-up bonus, all traits and paths |
 | Experience, salaries, incomes, techniques, card list | All values |
 

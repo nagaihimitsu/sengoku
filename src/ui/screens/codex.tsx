@@ -63,7 +63,7 @@ const FOES: Record<FactionId, Array<[string, Stage]>> = (() => {
     for (const p of foeOf(ARRIVALS[f][0]).phases ?? []) for (const e of [...p.enter, ...p.moves.flatMap((m) => m.effects)]) if (e.type === 'call' && !list.some(([x]) => x === e.id)) list.push([e.id, p.stage]);
     out[f] = list; for (const [id] of list) seen.add(id);
   }
-  for (const id of MOB_FOES) if (!seen.has(id) && WARRIORS[id]?.mob !== 'heaven') out.neutral.push([id, Math.min(...ENCOUNTERS.filter((e) => e.foes.includes(id)).map((e) => e.tier), 4) as Stage]);
+  for (const id of MOB_FOES) if (!seen.has(id) && ENCOUNTERS.some((e) => e.foes.includes(id))) out.neutral.push([id, Math.min(...ENCOUNTERS.filter((e) => e.foes.includes(id)).map((e) => e.tier), 4) as Stage]);
   out.neutral.sort((a, b) => a[1] - b[1]);
   return out;
 })();
