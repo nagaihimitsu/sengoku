@@ -4,7 +4,7 @@ import type { Effect, FoeDef, Move, StatusId } from '../engine/types';
  * How enemies act. Each follows `pattern` (indices into `moves`), so a turn can be read and planned for, and may have a
  * trait that asks for a particular answer. All damage, block and healing is written as plain HP at level 1; damage and block then rise
  * a little with every level (config.ts), and the player always sees the resulting number.
- * Named warriors also use their unique technique, once in a battle. All numbers are PROVISIONAL.
+ * Named warriors also use their unique technique again and again (`enemyTechniqueEvery`). All numbers are PROVISIONAL.
  */
 type D = Extract<Effect, { type: 'damage' }>;
 const hit = (value: number, o: Partial<D> = {}): Effect => ({ type: 'damage', target: 'one', value, ...o });

@@ -357,7 +357,7 @@ export interface Unit {
   /** Summed traits; empty for enemies, who have their own habits (data/foes.ts). */ mods: Mods; path?: number;
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
-  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** they have used their technique: it works once in a battle, for friend and foe */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
+  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** one of the player's people has used their technique: it works once in a battle */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
   /** How they fell or were captured. */ end?: Fate;
   /** Which later form it has taken; 0 = none. */ phase?: number; /** how many it knows, where that is not for the stage of the campaign to say */ forms?: number;
 }

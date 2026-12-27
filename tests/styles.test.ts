@@ -78,7 +78,7 @@ describe('the chains that make a style', () => {
     const w = fresh(); play(w.b, w.r, 'suigetsu'); w.b.units.slice(3).forEach((u) => { u.status.stun = 1; }); endTurn(w.b, w.r); expect(w.b.units[0].status.riposte).toBe(0);
   });
   it('一刀必殺: heavy cards get cheaper, heavier and cover their own opening', () => {
-    const { b, r } = fresh(); play(b, r, 'hatsudachi', 'oowaza', 'zanshin'); const e = b.energy; play(b, r, 'kabutowari'); expect(e - b.energy).toBe(1); expect(lost(b, 3)).toBe(worth('kabutowari') + worth('oowaza')); expect(b.units[0].block).toBe(8);
+    const { b, r } = fresh(); play(b, r, 'hatsudachi', 'oowaza', 'zanshin'); const e = b.energy; play(b, r, 'kabutowari'); expect(e - b.energy).toBe(1); expect(lost(b, 3)).toBe(worth('kabutowari') + worth('oowaza')); expect(b.units[0].block).toBe(worth('zanshin'));
   });
   it('毒殺: doubled and set off without fading', () => {
     const { b, r } = fresh(); play(b, r, 'dokuya', 'kodoku', 'dokubaze'); expect([b.units[3].status.poison, lost(b, 3)]).toEqual([2 * worth('dokuya'), 2 * worth('dokuya')]);

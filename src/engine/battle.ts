@@ -149,7 +149,7 @@ export function itemRefusal(b: BattleState, id: string): string | null {
   const why = effects.filter((e) => e.type !== 'loseHp').map((e) => idle(b, e));
   return why.every(Boolean) ? why[0] : null;
 }
-/** Why somebody cannot use their technique now, in words for the player; null when they can. Everybody has it once in a battle. */
+/** Why somebody cannot use their technique now, in words for the player; null when they can. The player's people have it once in a battle. */
 export function techniqueRefusal(b: BattleState, u: Unit): string | null {
   if (u.techUsed) return '固有技は一戦に一度だけ。もう使った';
   if (u.status.stun > 0) return '気絶している';
@@ -849,7 +849,7 @@ class Runner {
   }
   technique(u: Unit, target: Unit | null) {
     const t = techniqueOf(u);
-    u.techUsed = true;
+    if (u.side === 'ally') u.techUsed = true;
     this.emit({ type: 'technique', from: u.index, text: t.name });
     this.art = t.name;
     for (const e of t.effects) {
@@ -900,7 +900,7 @@ class Runner {
       const foe = habits(u);
       const prey = this.b.attacker !== 'heaven' ? allies.find((a) => a.capturable && captureChance(a.hp) > 0) : undefined;
       const target = pick(this.rng, allies).index;
-      if (!foe.own && !u.techUsed && u.charge >= P.enemyTechniqueAfter && !u.status.seal) u.intent = { type: 'technique', target };
+      if (!foe.own && u.charge >= P.enemyTechniqueEvery && !u.status.seal) u.intent = { type: 'technique', target };
       else if (prey && chance(this.rng, P.enemyCaptureChance)) u.intent = { type: 'capture', target: prey.index };
       else {
         const move = foe.pattern[u.step % foe.pattern.length];

@@ -67,7 +67,7 @@ describe('shared deck', () => {
     expect(CARDS.ryouiki.energy).toBe(1);
     expect(CARDS.ryouiki.mana).toBeGreaterThanOrEqual(60);
     const all = Object.values(CARDS);
-    expect(all.filter((c) => c.mana > 0).length / all.length).toBeLessThan(0.2);
+    expect(all.filter((c) => c.mana > 0).length / all.length).toBeLessThan(0.25);
   });
 });
 
@@ -103,11 +103,11 @@ describe('techniques and leaders', () => {
     b.freeTech = 0; b.mana = 100; expect(useTechnique(b, 0, 3, r)).not.toBeNull(); // the others still have theirs
     expect(useTechnique(battle().b, 1, 3, r)).not.toBeNull(); // and the next battle starts afresh
   });
-  it('enemy warriors have theirs once as well', () => {
+  it('enemy warriors use theirs again and again: it is what makes them who they are', () => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 1 });
     const { b, r } = battle({ enemies: ['akane', 'tsubame', 'isogai'].map(u) }); for (const x of b.units) x.hp = x.maxHp = 9999;
-    const used: number[] = []; for (let i = 0; i < 4 * P.enemyTechniqueAfter + 6; i++) for (const e of endTurn(b, r)!) if (e.type === 'technique') used.push(e.from!);
-    expect(used.sort()).toEqual([3, 4, 5]);
+    const used: number[] = []; for (let i = 0; i < 4 * (P.enemyTechniqueEvery + 1); i++) for (const e of endTurn(b, r)!) if (e.type === 'technique') used.push(e.from!);
+    for (const i of [3, 4, 5]) expect(used.filter((x) => x === i).length).toBeGreaterThanOrEqual(3);
   });
   it('only the leader’s leader skill is active', () => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 1 });

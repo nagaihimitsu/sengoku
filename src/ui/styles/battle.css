@@ -76,7 +76,9 @@
 .phone .pilebtn.both{gap:9px;padding:0 9px}.phone .pilebtn span{display:flex;align-items:center;gap:3px}.phone .pilebtn b{font-size:var(--t5)}.phone .pilebtn .icon{font-size:var(--t4)}.phone .res .end{min-width:0;min-height:48px;padding:4px 12px;font-size:var(--t4)}
 .phone .hand{--w:clamp(60px,calc((100vw - 30px)/5),92px);min-height:155px;padding:15px 0 2px}.phone .hc{margin-left:min(4px,calc((100% - var(--n)*var(--w))/var(--gaps)));transform:translateY(calc(var(--at)*var(--at)*.9px)) rotate(calc(var(--at)*.8deg))}.phone .hc:first-child{margin-left:0}.phone .hc.on{transform:translateY(-13px)}.phone .hand .card{height:138px}
 /* a full hand overlaps: what matters is written at the left edge, which stays visible */
-.phone .tight .cname{justify-content:flex-start;padding-left:5px;text-align:left}.phone .tight .brief{justify-items:start;justify-content:start;padding-left:5px}.phone .tight .hc:not(.on) .cost-m{display:none}
+.phone .tight .cname{justify-content:flex-start;padding-left:5px;text-align:left}.phone .tight .brief{justify-items:start;justify-content:start;padding-left:5px}
+.phone .tight .hc:not(.on) .costs:has(.cost-m){flex-direction:column;justify-content:flex-start;gap:0}.phone .tight .hc:not(.on) .cost-m{min-width:27px;margin-top:-1px;padding:0 1px;line-height:14px;text-align:center}.phone .tight .hc:not(.on) .cost-m i{display:none}
+.phone .tight .hc:not(.on) .costs:has(.cost-m) .cost-a{position:absolute;right:0;top:0}.phone .tight .hc:not(.on) .card:has(.cost-m) .cart .kind{bottom:0}
 @media(max-width:350px){.phone .hand .card.small .cname{font-size:var(--t1)}.phone .bhead{gap:4px;padding-inline:8px 4px}.phone .bhead .btn{padding:2px 7px}.phone .belt .pouch{width:36px}.phone .belt .itemicon{--s:33px}.phone .manabox span{display:none}.phone .res{gap:5px}.phone .energy{padding-inline:9px}}
 @media(max-height:620px) and (max-width:720px){.phone .cart .mark{display:none}.phone .cart .kind{left:auto;right:3px}.phone .hand{min-height:137px}.phone .hand .card{height:120px}.phone .card.small .cart{flex-basis:34px}.phone .brief{height:40px}}
 @media(max-height:560px) and (min-width:561px){ /* held sideways: field left, hand right */

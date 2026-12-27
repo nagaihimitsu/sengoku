@@ -29,7 +29,7 @@ export function Costs({ card, battle, held }: { card: CardDef; battle?: BattleSt
   const per = 'per' in card.effect ? card.effect.per : undefined, now = battle && held ? costOf(battle, held) : card.energy;
   if (card.unplayable) return null;
   const short = battle && battle.ammo < ammoNeed(card);
-  return <div class="costs"><b class={`cost-e ${now < card.energy ? 'cheap' : ''}`} title="気力">{per === 'energy' || (card.effect.type === 'damage' && card.effect.flurry) ? '全' : now}</b>{card.mana > 0 ? <b class="cost-m" title="霊力">霊{card.mana}</b> : per === 'mana' && <b class="cost-m" title="霊力">霊全</b>}{card.ammo && <b class={`cost-a ${short ? 'out' : ''}`} title="弾">弾{card.ammo === 'all' ? '全' : card.ammo}</b>}</div>;
+  return <div class="costs"><b class={`cost-e ${now < card.energy ? 'cheap' : ''}`} title="気力">{per === 'energy' || (card.effect.type === 'damage' && card.effect.flurry) ? '全' : now}</b>{(card.mana > 0 || per === 'mana') && <b class={`cost-m ${battle && battle.mana < card.mana ? 'out' : ''}`} title="霊力"><i>霊</i>{card.mana || '全'}</b>}{card.ammo && <b class={`cost-a ${short ? 'out' : ''}`} title="弾">弾{card.ammo === 'all' ? '全' : card.ammo}</b>}</div>;
 }
 export function KindMark({ card }: { card: CardDef }) {
   const k = cardKind(card);

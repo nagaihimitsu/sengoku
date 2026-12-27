@@ -29,7 +29,7 @@ A card keeps **one effect** (and at most one rider). What is complicated here ar
 
 ## Rules that had to change, and why
 
-Three rules outside the cards were touched. Everything else (energy, mana, hand, rewards) is as before.
+Three rules outside the cards were touched. Everything else (energy, mana, hand, rewards) was as before; since then techniques work once in a battle and every nation has cards that cost mana ([balance record](BALANCE.md)).
 
 1. **A turn has no limit.** The draw pile is refilled from the discard pile as often as it runs dry, and nobody counts the cards. For a time a cap of
    three refills ended the circles above; it is gone, because finding one is a reward for building a deck. Balance comes from elsewhere: a circle takes
@@ -88,7 +88,7 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 - **Key cards.** 兜割り・大業物
 - **Supporting cards.** 抜き打ち・間合い・峰打ち・得物選び・雑念断ち・仁王立ち・残心・初太刀; colourless: 軍神・兵糧の備え・破城槌・投石機・神鉄の大槌
 - **Payoff cards.** 鎧通し・居合・心眼・一意専心・冴え太刀・二刀流・奥義・剣舞・奥義継承・一の太刀
-- **Combat flow.** 間合い carries energy over, 初太刀 makes the first heavy card of a turn cheaper, 残心 gives 8 block to all for every heavy card: the turn that attacks is also the turn that defends.
+- **Combat flow.** 間合い carries energy over, 初太刀 makes the first heavy card of a turn cheaper, 残心 gives 10 block to all for every heavy card: the turn that attacks is also the turn that defends.
 - **Win condition.** 大業物 adds 12 to each heavy blow; 心眼 doubles and 二刀流 repeats 奥義・剣舞 (46) or a grown 冴え太刀. What a blow has left over now goes on into a lord’s next form.
 - **Weaknesses.** Many small foes, evasion, barriers that cap a single blow.
 
@@ -113,7 +113,7 @@ Ninjutsu. Rarely the strongest single card, always one more: poison, blades from
 - **Supporting cards.** 忍び足・空蝉・仕込み針・韋駄天・手妻・隙を突く・乱破の策・毒塗り・身のこなし・兵糧丸・くノ一の舞・無尽の手裏剣・百地の秘伝・多重影分身・千手観音の構え; colourless: 戦評定・急報・風林火山
 - **Payoff cards.** 急所突き・八方手裏剣・急所見切り・飛刃乱舞・影戻し・千本投げ・影の舞
 - **Combat flow.** 手裏剣の束, 手妻 and 無尽の手裏剣 supply them; くノ一の舞 gives block and 百地の秘伝 poison for every card played.
-- **Win condition.** 暗器仕込み adds 4 to each blade, 急所見切り 5 against 破れ; 影戻し throws all of them again, and 飛刃乱舞 counts every card of the turn.
+- **Win condition.** 暗器仕込み adds 4 to each blade, 急所見切り 7 against 破れ; 影戻し throws all of them again, and 飛刃乱舞 counts every card of the turn.
 - **Weaknesses.** Foes that punish many cards; block and thorns.
 
 ### 霞渡り — Mist Walk
@@ -143,7 +143,7 @@ Ninjutsu. Rarely the strongest single card, always one more: poison, blades from
 - **Supporting cards.** 投げ捨て・早変わり・隠れ蓑・煙遁・奇策・受け身・早耳・影戻し; colourless: 軍議・急報
 - **Payoff cards.** 隠し刃・捨て鉢・影法師・千本投げ
 - **Combat flow.** 軽業, 早変わり and 投げ捨て throw; 奇策 returns energy, 隠れ蓑 a card, 煙遁 block, 隠し刃 a blow. 受け身 makes each discard block for everyone.
-- **Win condition.** 流れ矢 strikes for every discard; 千本投げ throws the whole hand and returns it as blades; 捨て鉢 (7 to all for each discard) and a free 影法師 end the turn.
+- **Win condition.** 流れ矢 strikes for every discard; 千本投げ throws the whole hand and returns it as blades; 捨て鉢 (8 to all for each discard) and a free 影法師 end the turn.
 - **Weaknesses.** Needs both halves, the throwers and the thrown.
 
 ## 黄ノ国 (yellow)
@@ -156,7 +156,7 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 - **Key cards.** 水の式札・闇の式札・陰陽の気
 - **Supporting cards.** 火の式札・風の式札・召鬼・百鬼招来・水鏡・十二神将・泰山府君・九尾の召喚・式神王; colourless: 以心伝心・先見の明
 - **Payoff cards.** 呼び水・式神返し・式神総攻め
-- **Combat flow.** Fire and dark attack, water guards, wind feeds mana: the seats are a budget to fill as the fight demands.
+- **Combat flow.** Fire and dark attack, water guards, wind brings 20 mana a turn: the seats are a budget to fill as the fight demands.
 - **Win condition.** 陰陽の気 strengthens each, 十二神将 adds seats, 式神総攻め and 式神返し strike for the number present.
 - **Weaknesses.** Slow to set up; familiars choose their targets at random.
 
@@ -176,7 +176,7 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 - **Key cards.** 瞑想・霊撃
 - **Supporting cards.** 魂縛り・霊符・身削ぎの祈祷・供養・座敷童・写経・言霊縛り・護符壁・霊壁・正夢・龍脈・神懸かり・霊気の迸り・時止め・神隠し・天照の加護; colourless: 以心伝心・技の冴え・2ドロー＆攻撃
 - **Payoff cards.** 狐火の術・巫女の舞・呪術・領域切断・霊脈解放・天地開闢
-- **Combat flow.** 瞑想, 龍脈, 写経 fill it; 護符壁 turns spent mana into block, 霊壁 standing mana.
+- **Combat flow.** 瞑想, 龍脈, 霊符 fill it; 霊撃, 座敷童, 写経 spend a little at no cost in energy; 護符壁 turns spent mana into block, 霊壁 standing mana.
 - **Win condition.** 霊気の迸り hurts all foes for every 10 mana spent, 呪術・領域切断 and the techniques (巫女の舞) spend it, 霊脈解放 empties what is left into one foe. 時止め and 神隠し answer a lord’s great move.
 - **Weaknesses.** Foes that drain mana; weak hands until it flows.
 
@@ -289,7 +289,7 @@ This table and the lists below tell of the great revision of all four nations; [
 | 間合い | a little block, a card next turn | block 8, one energy next turn (一刀必殺) |
 | 片手突き | 9 damage, double with a small hand | 3 damage twice for no energy (乱刃) |
 | 一喝 | 弱体 on all | riposte 10 and the foes' attention (後の先) |
-| 残心 | block for the attacks of this turn | block 8 to all for every heavy card (一刀必殺) |
+| 残心 | block for the attacks of this turn | block 10 to all for every heavy card (一刀必殺) |
 | 血煙 | 6 to all, double on the bleeding | 12 to all for 4 HP (修羅道) |
 | 後の先 | 10 damage, double after a wound | the highest riposte as damage to all (後の先) |
 | 初太刀 | 26 damage | the first heavy card each turn costs one less (一刀必殺) |

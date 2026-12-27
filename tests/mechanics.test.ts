@@ -91,7 +91,7 @@ describe('special words on cards', () => {
     expect(c.b.hand.length).toBe(2); expect(c.b.hand.every((x) => x.uid < 900)).toBe(true);
   });
   it('構え last for the battle and add up', () => {
-    const { b, r } = battle({ deck: [...startingDeck('red'), ...startingDeck('red')] }); give(b, 'gunshin', 'senken'); b.energy = 9; b.units.forEach((x) => { x.hp = x.maxHp = 999; });
+    const { b, r } = battle({ deck: [...startingDeck('red'), ...startingDeck('red')] }); give(b, 'gunshin', 'senken'); b.energy = 9; b.mana = 200; b.units.forEach((x) => { x.hp = x.maxHp = 999; });
     playCard(b, 900, null, r); playCard(b, 901, null, r); endTurn(b, r);
     expect([b.energy, b.hand.length]).toEqual([4, 6]); endTurn(b, r); expect([b.energy, b.hand.length]).toEqual([4, 6]);
   });

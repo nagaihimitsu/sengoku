@@ -39,7 +39,7 @@ export const PROVISIONAL = {
   enemyHpMultiplier: 1.85,    // enemy side only, on top of the warrior's own HP
   salaryScale: 1.5,
   yokaiSalaryPct: 15,         // spirits ask for this share of what a human of the same standing is paid
-  enemyTechniqueAfter: 5,     // enemy warriors use their unique technique, once in a battle as everybody does, after N turns
+  enemyTechniqueEvery: 4,     // enemy warriors use their unique technique every N turns; the player's people have theirs once in a battle
   enemyCaptureChance: 0.35,   // chance an enemy tries to capture an ally at 10 HP or lower
 
   // --- progression (abilities per level: growth.ts) ---

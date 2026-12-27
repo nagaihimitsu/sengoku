@@ -118,7 +118,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'amplify': return `${who(e.target)}の${STATUS_INFO[e.status].name}を${e.times}倍にする`;
     case 'burst': return '敵全体の毒が、減らずにその場で効く';
     case 'spring': return '敵全体の罠を、その場で働かせる';
-    case 'recall': return e.what === 'last' ? '捨札の一番上を手札に戻す' : '捨札の気力0の札を、すべて手札に戻す';
+    case 'recall': return e.what === 'last' ? '捨札の一番上を手札に戻す' : '捨札にある、気力も霊力も要らない札をすべて手札に戻す';
     case 'cycle': return '手札をすべて捨て、同じ枚数を引く';
     case 'create': return `「${CARDS[e.id].name}」${e.value}枚を${e.to === 'draw' ? '山札に混ぜる' : e.to === 'discard' ? '捨札に混ぜる' : '手札に加える'}`;
     case 'fortify': return `${who(e.target)}の防壁を2倍にする`;

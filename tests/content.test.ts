@@ -3,6 +3,7 @@ import { GROWTH, maxLevel } from '../src/data/growth';
 import { CARDS, CURSES, FREE_POOL, isJunk, isX, POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { MAJORS } from '../src/data/factions';
 import { SHIKI } from '../src/data/shiki';
+import { STYLES } from '../src/data/styles';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../src/data/encounters';
 import { foeOf, MOB_FOES, NAMED_FOES } from '../src/data/foes';
 import { RELICS } from '../src/data/relics';
@@ -41,6 +42,15 @@ describe('amount and variety of content', () => {
     }
     expect(new Set(MAJORS.map((f) => SCHOOL_OF[f])).size).toBe(4);
     expect(FREE_POOL.every((c) => c.rarity === 'uncommon' || c.rarity === 'rare')).toBe(true);
+  });
+  it('lets a deck go round without mana: outside yellow, which wins mana back, no piece of a circle costs any', () => {
+    // A cost in energy can be brought down to nothing, a cost in mana cannot: one such card in the circle and it stands still.
+    const engine = new Set(['draw', 'create', 'energy', 'fetch', 'recall', 'cycle', 'toss', 'cheapen', 'freeCards', 'awaken']), grows = new Set(['attacks', 'cards', 'discarded', 'hand']), circling = ['shura', 'ranjin', 'tobiha', 'migaru', 'renpatsu'];
+    const again = Object.values(CARDS).filter((c) => c.mana > 0 && !c.once && c.school !== 'magic' && c.id !== 'drawattack'); expect(again.length).toBeGreaterThan(12);
+    for (const c of again) for (const e of [c.effect, c.plus, c.onDiscard]) if (e) expect(engine.has(e.type) || ('per' in e && grows.has(e.per!)), c.name).toBe(false);
+    for (const s of STYLES.filter((x) => circling.includes(x.id))) for (const id of [...s.key, ...s.support, ...s.payoff]) expect(!CARDS[id].mana || !!CARDS[id].once, `${s.name} ${CARDS[id].name}`).toBe(true);
+    expect(STYLES.filter((x) => circling.includes(x.id)).length).toBe(circling.length);
+    for (const f of MAJORS) { const pool = poolOf(SCHOOL_OF[f]); expect(pool.filter((c) => c.mana > 0).length / pool.length, f).toBeGreaterThan(0.12); } // and yet every nation has a use for it
   });
   it('starts every nation with 11 cards: 殴る ×5, 守る ×4 and two cards of its own', () => {
     for (const f of MAJORS) {
