@@ -293,21 +293,20 @@ The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` i
 
 ### Do the choices matter?
 
-`tests/choices.ts` plays whole campaigns with the bot, once as well as it can and then without something or with another plan. The bot counts every blow in advance and never forgets a wound, so read it as a careful player, not as an average one. Ten campaigns with each nation, forty in a row; a row moves by about six points from one set of campaigns to the next, single lords by more.
+`tests/choices.ts` plays whole campaigns with the bot, once as well as it can and then without something or with another plan. The bot counts every blow in advance and never forgets a wound, so read it as a careful player, not as an average one. Ten campaigns with each nation, forty in a row (sixty without any land, a hundred with twenty places); a row moves by about six points from one set of campaigns to the next, single lords by more.
 
 **What land is worth.** The bot looks for the nearest rival capital once it holds so many places. The three columns of a lord are the share that falls at the first attempt, at the second or third, and later (what is missing never fell).
 
 | Places held before the first assault | Wins | Turns | First lord | Second lord | Third lord | Lost after its first capital | Lord of the heavens beaten at the first try |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| none: straight at the capital | 50% | 22 | 0 / 20 / 60 | 48 / 42 / 10 | 55 / 42 / 3 | 38% | 65% |
-| 10 | 88% | 20 | 35 / 28 / 35 | 41 / 49 / 10 | 67 / 31 / 3 | 10% | 90% |
-| 14 | 70% | 21 | 35 / 20 / 35 | 25 / 28 / 47 | 53 / 42 / 6 | 22% | 78% |
-| 20 | 85% | 18 | 65 / 33 / 0 | 38 / 51 / 10 | 62 / 38 / 0 | 13% | 87% |
-| 30 | 98% | 19 | 93 / 8 / 0 | 80 / 20 / 0 | 80 / 20 / 0 | 3% | 98% |
-| 45 | 100% | 23 | 100 / 0 / 0 | 100 / 0 / 0 | 98 / 3 / 0 | 0% | 100% |
-| 25, and the whole country before the last battle | 98% | 23 | 83 / 15 / 3 | 53 / 38 / 10 | 73 / 25 / 3 | 3% | 98% |
+| none: straight at the capital | 65% | 22 | 0 / 25 / 58 | 60 / 29 / 10 | 52 / 44 / 4 | 22% | 69% |
+| 10 | 73% | 22 | 3 / 38 / 58 | 46 / 46 / 8 | 44 / 49 / 8 | 26% | 54% |
+| 20 | 76% | 20 | 52 / 46 / 0 | 23 / 62 / 15 | 47 / 49 / 3 | 20% | 66% |
+| 30 | 88% | 20 | 78 / 16 / 3 | 78 / 22 / 0 | 69 / 31 / 0 | 3% | 89% |
+| 45 | 93% | 23 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 0 / 0 | 0% | 100% |
+| 25, and the whole country before the last battle | 90% | 24 | 69 / 21 / 3 | 36 / 58 / 6 | 64 / 36 / 0 | 0% | 100% |
 
-This is the shape that was asked for: marching straight at a capital is the hardest way through the game and costs more turns than it saves, twenty places make a lord a matter of one to three attempts, and whoever conquers the country first has the upper hand. Ten to fourteen places lie within chance of each other.
+This is the shape that was asked for: marching straight at a capital is the hardest way through the game, twice as many people die on it (7.4 against 3.8) and the first lord takes four attempts or more; twenty places make a lord a matter of one to three attempts, and whoever conquers the country first has the upper hand.
 
 ## Provisional decisions
 
@@ -330,7 +329,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Last battle | Enemies and levels in `data/finale.ts`. 「1ターン休む」 passes a turn, as no nation is left to act. The dark takes 3 places, then 6, 12, ... (`darkFirst`, `darkGrowth`). Everybody counts as ready from level 6 and 70% HP (`finaleLevel`, `finaleHp`) |
 | Actions | A sortie into undefended land of a rival counts as one; a new capital counts from the next turn on |
 | Development | Three steps of five turns each (`buildTurns`), each +200 basic income and +4 block for the defenders. The same pace for every administrator. Losing the place costs one step; the turns counted towards the next one stay |
-| Enemies in player battles | 1.85 times HP; blows grow 4% per level. Tuned with the bot, which reads every card but plans no further than the turn: it wins half of its campaigns when it marches straight at the capitals and nearly all of them when it takes thirty places first ([what the choices are worth](#do-the-choices-matter)) |
+| Enemies in player battles | 1.85 times HP; blows grow 4% per level. Tuned with the bot, which reads every card but plans no further than the turn: it wins two campaigns in three when it marches straight at the capitals and nine in ten when it takes thirty places first ([what the choices are worth](#do-the-choices-matter)) |
 | Labyrinths | Level of the creatures 4 + 1.4 per floor + 1 for six points of progress, chance of discovery, drops, all contents |
 | Drawn-out battles | From battle turn 9, every enemy blow gains 2 more each turn |
 | Spoils | Gold after a win, one relic per castle or landmark, three treasures to choose from at a rival capital |
