@@ -24,7 +24,7 @@ export const PROVISIONAL = {
   startMoney: 3000,
   handLimit: 10,
   shikiSlots: 3,              // familiars that can serve at the same time
-  gougeMax: 80,               // 下剋上 never takes more than this
+  gougeMax: 60,               // 下剋上 never takes more than this
   ammoMax: 6, startAmmo: 3, ammoPerTurn: 1, // black nation: rounds that can be carried, at hand when a battle begins, and loaded by themselves each turn
   cannonSlots: 4,             // cannons that can stand ready at the same time
   tempoFrom: 5,               // enemies with 見切り grow with every card after this many in a turn

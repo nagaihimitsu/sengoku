@@ -49,6 +49,32 @@ Advice of the styles: 狙撃 gets 早合 and 物見櫓; 大筒 loses 万全の�
 **Measured** (200 black campaigns, both with the stronger first lord): 83 → 79.5 % (±7.5), so the help is gone without a loss that could be told from chance. First attempts 20 / 31 / 32 → 9 / 31 / 20 %, attempts 2.3 / 2.0 / 2.0 → 2.6 / 2.0 / 2.1.
 Finished decks within three attempts at a third lord: 狙撃 48 → 59 %, 籠城 83 → 98 %, the others stay at 93 to 100 %.
 
+### 3. Cards with too little reason to be taken
+
+**Why.** They were weaker than the average card of their nation and no better in their own style: at the same energy another card simply did more. Prices stay, only the effects grow. 青ノ国 was left alone on purpose.
+
+| Card | Before | After | Worth in the card trials, before → after |
+|---|---|---|---|
+| 傷口抉り | 9 | 11 | -3.1 → -1.9 |
+| 仁王立ち | 24 block | 30 | -2.9 → -1.3 |
+| 鎧の隙 | 破れ 1 | 破れ 2 | -2.3 → -3.6 |
+| 冴え太刀 | 18 | 20 | -2.0 → -1.4 |
+| 大業物 | +12 | +15 | -1.4 → -1.7 |
+| 奥義・剣舞 | 46 | 54 | -1.8 → -1.0 |
+| 剣鬼 | 剣気 3 a round | and 3 at once | -2.9 → +0.4 |
+| 瞑想 | 35 mana | and draws a card | -2.3 → -2.6 |
+| 言霊 | +6 | +8 | -2.3 → -1.7 |
+| 控えの銃 | 4 rounds once the belt is empty | and 3 at once | -3.6 → -3.6 |
+| 使い込んだ銃 | 10 | 13 | -2.2 → -0.9 |
+| 和睦 | next turn 3 energy less | 1 less | -3.2 → -0.7 |
+| 兵糧の備え | keeps the energy for the next turn | and adds 1 | -2.7 → -3.5 |
+| 下剋上 | takes at most 80 HP | 60 | +4.7 → +2.8 |
+
+0 is the average card of the nation; the error is about ±2 (colourless ±1), so several of these moves are chance.
+**A limit of the trials.** The bot values a lasting effect by its number and plays it too early when the number is high. 跳弾 and 三段の構え show it: with their old, weaker numbers the same battles went better (+2 points).
+Read low scores of 鎧の隙, 控えの銃, 兵糧の備え and such cards with that in mind.
+**兵糧の備え in a deck without end.** It can pile up energy there, as it could before; three such decks, 40 battles each against a third lord, won no more often than without the card. 爆ぜ玉の工夫 was looked at again and stays: it is weak alone and pays in its own style.
+
 ## Heavier cards (December 2026)
 
 **What was wrong.** "The cards feel cheap": of a nation's 72 to 76 cards 26 to 31 % cost no energy and only 11 to 18 % cost two or more. Counted card by card, the characters of Slay the Spire

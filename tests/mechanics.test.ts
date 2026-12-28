@@ -115,7 +115,7 @@ describe('the arts of the three nations', () => {
   it('赤 a card can grow, or get cheaper with every attack', () => {
     const { b, r } = battle(); give(b, 'inazuma', 'inazuma', 'inazuma', 'tatamikake', 'saedachi'); b.energy = 9; b.units.forEach((x) => { x.hp = x.maxHp = 500; });
     for (const n of [900, 901, 902]) playCard(b, n, 4, r); const e = b.energy; playCard(b, 903, 4, r); expect(e - b.energy).toBe(0);
-    const was = lost(b, 5); playCard(b, 904, 5, r); expect(lost(b, 5) - was).toBe(18); b.hand = [b.discard.find((c) => c.id === 'saedachi')!]; b.energy = 9; playCard(b, b.hand[0].uid, 5, r); expect(lost(b, 5) - was).toBe(18 + 26);
+    const was = lost(b, 5); playCard(b, 904, 5, r); expect(lost(b, 5) - was).toBe(worth('saedachi')); b.hand = [b.discard.find((c) => c.id === 'saedachi')!]; b.energy = 9; playCard(b, b.hand[0].uid, 5, r); expect(lost(b, 5) - was).toBe(2 * worth('saedachi') + 8);
   });
   it('青 罠 springs on the attacker, 惑い turns a blow on its own side, 伝染 and 疫病 carry poison on', () => {
     const a = facing('nobushi', 0); only(a.b, 3); a.b.units[3].status.trap = 14; endTurn(a.b, a.r); expect([lost(a.b, 3), a.b.units[3].status.trap]).toEqual([14, 0]);
@@ -154,7 +154,7 @@ describe('the arts of the three nations', () => {
     playCard(b, 900, null, r); expect(b.choice!.offer.length).toBe(3); expect(b.choice!.offer.every((c) => !['sword', 'free'].includes(CARDS[c.id].school))).toBe(true);
     choose(b, [b.choice!.uids[0]], r); expect(b.hand.at(-1)!.cost).toBe(0);
     expect(playCard(b, 903, 3, r)).toBeNull(); b.purse = 9999; expect(playCard(b, 903, 3, r)).not.toBeNull(); expect(b.gold).toBeLessThan(0);
-    const left = b.energy; expect(left).toBeGreaterThan(0); playCard(b, 901, null, r); expect([b.energy, b.next.energy]).toEqual([0, left]);
+    const left = b.energy; expect(left).toBeGreaterThan(0); playCard(b, 901, null, r); expect([b.energy, b.next.energy]).toEqual([0, left + 1]);
   });
 });
 
