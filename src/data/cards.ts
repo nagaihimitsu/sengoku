@@ -329,7 +329,7 @@ g1('shikin', '至近弾', 1, one(29), 'pointblank', fires(1, { blood: 4 }));
 g1('hikiuchi', '引き撃ち', 1, one(10), 'fallback', fires(1, { plus: blk('allies', 4) }));
 
 g2('ishibiya', '石火矢', 2, one(32, { splash: 16 }), 'mortarshot', fires(2));
-g2('kakaezutsu', '抱え大筒', 1, one(32, { heft: 3 }), 'handcannon', fires(2, { mana: 10 }));
+g2('kakaezutsu', '抱え筒', 1, one(32, { heft: 3 }), 'handcannon', fires(2, { mana: 10 }));
 g2('danyakuko', '弾薬庫', 1, stance('ammoMax', 3), 'magazine', { plus: load(3), once: true });
 g2('taketabajin', '竹束の陣', 1, stance('loadBlock', 8), 'bamboowall', once);
 g2('hiden', '砲術秘伝', 1, stance('gunBonus', 3), 'gunmanual', once);
@@ -386,7 +386,7 @@ g2('uchinaoshi', '撃ち直し', 1, { type: 'fetch', from: 'discard', value: 1 }
 
 // =================================================================== 無色: from merchants, stories and captured castles
 const f2 = c('free', 'uncommon'), f3 = c('free', 'rare');
-f2('drawattack', '2ドロー＆攻撃', 1, { type: 'drawDamage', target: 'one', value: 11, draw: 2 }, 'scrollslash', { mana: 10 });
+f2('drawattack', '巻物斬り', 1, { type: 'drawDamage', target: 'one', value: 11, draw: 2 }, 'scrollslash', { mana: 10 });
 f2('kagyuu', '火牛の計', 1, all(10), 'fireoxen', { plus: st('bleed', 'all', 2), once: true });
 f2('kyuuhou', '急報', 0, draw(3), 'letter', once);
 f2('gungi', '軍議', 0, { type: 'cycle' }, 'cycle');
@@ -432,7 +432,7 @@ signature('l_shintetsu', '神鉄の大槌', 2, one(48, { pierce: true }), 'l_ham
 signature('l_meifu', '冥府の門', 2, st('doom', 'all', 38), 'l_hellgate');
 
 l1('l_ichinotachi', '一の太刀', 2, one(28, { first: true }), 'l_onecut');
-l1('l_shura', '修羅道', 1, stance('kenkiTurn', 5), 'l_shura', once);
+l1('l_shura', '修羅の化身', 1, stance('kenkiTurn', 5), 'l_shura', once);
 l1('l_chizakura', '血桜', 1, stance('attackHeal', 3), 'l_bloodcherry', once);
 l1('l_gorin', '五輪の太刀', 2, one(9, { hits: 5 }), 'l_fiverings');
 

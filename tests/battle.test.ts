@@ -48,7 +48,7 @@ describe('shared deck', () => {
     expect(playCard(b, 901, 3, r)).toBeNull();
     expect(JSON.stringify(b)).toBe(before);
   });
-  it('2ドロー＆攻撃 spends both resources, draws 2 and attacks', () => {
+  it('巻物斬り spends both resources, draws 2 and attacks', () => {
     const { b, r } = battle();
     give(b, 'drawattack');
     const hp = b.units[4].hp;

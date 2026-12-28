@@ -83,6 +83,24 @@ Read low scores of 鎧の隙, 控えの銃, 兵糧の備え and such cards with 
 
 **Why.** They were no better than an 足軽 and cost up to twice as much. The price of hiring follows the salary, so it falls with it. The guide now says what hiring is for: as many people as guards and administration need, and the best administrator at home.
 
+### 5. Heirlooms nobody noticed, and names
+
+| Heirloom | Before | After |
+|---|---|---|
+| 采配の軍配 | every third attack card draws 1 | and gives 3 block |
+| 南蛮胴 | 12 block in round 3 | and 1 every round |
+| 平蜘蛛の釜 | an empty hand draws 2 | 3 |
+| 剛力の籠手 | +5 on cards for 2 or more | +8 |
+| 剣聖の木刀 | begins with 剣気 2 | 3 |
+| 鉄の守り札 | begins with 6 block | 9 |
+| 城門の閂 | 30 % of the block stays | 40 % |
+| 口入れ屋の帳面 | hiring 25 % cheaper | and salaries 10 % lower |
+
+**Why.** Having them changed next to nothing in the trials, and two of them are rare finds for 2,600 gold.
+
+**Names.** 2ドロー＆攻撃 was a working title: 巻物斬り. 修羅道 was a style and a legend at once: the card is 修羅の化身. 抱え大筒 is no cannon: 抱え筒. Saved games keep working, for the ids stay. (Older entries below use the old names.)
+清めの塩 and 陣中食 are no longer advised for 護摩, nor 清めの塩 for 厄神, where they did harm.
+
 ## Heavier cards (December 2026)
 
 **What was wrong.** "The cards feel cheap": of a nation's 72 to 76 cards 26 to 31 % cost no energy and only 11 to 18 % cost two or more. Counted card by card, the characters of Slay the Spire
