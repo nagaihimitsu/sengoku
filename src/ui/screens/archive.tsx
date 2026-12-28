@@ -5,13 +5,13 @@ import { pack, unpack } from '../../engine/archive';
 import * as G from '../../engine/strategy';
 import type { GameState } from '../../engine/types';
 import { Btn, Crest, fmt, Head, Icon, Modal } from '../kit';
+import { hosted } from '../settings';
 import { sfx } from '../sfx';
 import { adopt, heard, lost, running } from '../store';
 
 /** Where the game runs inside a page of claude.ai, files are handed over by that page; anywhere else the browser saves them itself. */
 interface Saver { save(file: { filename: string; data: string }): Promise<unknown> }
 type Host = { claude?: { use?: (name: string) => Promise<Saver | null> } };
-const hosted = () => typeof (window as unknown as Host).claude?.use === 'function';
 const fileName = (g: GameState) => `tenka-fusatsu-${g.player}-turn${g.turn}.txt`;
 function saveHere(filename: string, data: string) {
   const url = URL.createObjectURL(new Blob([data], { type: 'text/plain' })), a = Object.assign(document.createElement('a'), { href: url, download: filename });

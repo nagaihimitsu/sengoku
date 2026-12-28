@@ -8,6 +8,7 @@ import { calm, canVibrate, change, settings } from '../settings';
 import { sfx } from '../sfx';
 import { keeping, load, peek, save, toTitle, written } from '../store';
 import { Replace } from './archive';
+import { OfflinePanel } from './offline';
 
 function Switch({ icon, label, note, on, set, disabled }: { icon: IconName; label: string; note?: string; on: boolean; set: (v: boolean) => void; disabled?: boolean }) {
   return <button type="button" class="switch" role="switch" aria-checked={on} disabled={disabled} onClick={() => { set(!on); sfx('click'); }}><Icon n={icon} /><span><b>{label}</b>{note && <small>{note}</small>}</span><i aria-hidden="true" /></button>;
@@ -40,6 +41,8 @@ export function Settings({ g, page, onClose, onArchive, onHelp, onCodex, say }: 
           <Btn icon="load" disabled={!m} onClick={() => (written(g) ? back() : setAsk(true))}>記録を読む{m && <small>第{m.turn}ターン</small>}</Btn>
         </div>{keeping.failing ? <p class="bad alarm" role="alert"><Icon n="skull" /><span>このブラウザに保存できていない。閉じると消えるので、書き出しておこう。</span></p> : <p class="note">進み具合はこのブラウザに自動で保存される（第{g.turn}ターン）。</p>}</>}
       <div class="menu"><Btn icon="log" snd="open" onClick={onArchive}>書き出し・読み込み</Btn></div>
+      <Head icon="load">オフラインで遊ぶ</Head>
+      <OfflinePanel />
       <Head icon="gear">音と動き</Head>
       <div class="switches">
         <SoundSwitches />

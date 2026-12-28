@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "e2e": "node tests/e2e.mjs",
+    "e2e:offline": "vite build --logLevel error && node tests/offline.mjs",
     "map": "python3 tools/build_map.py"
   },
   "dependencies": {

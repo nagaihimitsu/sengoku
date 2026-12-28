@@ -14,6 +14,7 @@ npm run build      # type-check and build to dist/
 npm run preview    # serve the build
 npm test           # rule tests, including whole automated campaigns, random play and saves of every older version
 npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=tunes,depths runs only those parts)
+npm run e2e:offline   # builds, downloads the game in Chromium, takes the server away and plays on (same `playwright`)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
 npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck is worth (append a nation to measure only that one)
 npx vite-node tests/choices.ts   # do the choices matter: whole campaigns played without something, or with another plan (append rows; N=campaigns per nation, F=one nation, SET='P.deathChance = 0; LORDS[0].bulk = 3' tries other numbers)
@@ -22,6 +23,15 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
 ```
 
 `dist/` is static with relative URLs: put it on any web host. Every push to `main` is tested, built and put on GitHub Pages by `.github/workflows/pages.yml`: <https://nagaihimitsu.github.io/sengoku/>. (Opening `index.html` through `file://` does not work; browsers block modules there.)
+
+## Playing without a connection
+
+「オフラインで遊ぶ」 on the title and in 設定 downloads the whole game (about 8 MB) into the browser; from then on the same address opens without a network. It needs a build served over HTTPS (or localhost), so it is absent from `npm run dev` and from pages inside claude.ai.
+
+- `vite.config.ts` lists every file of a build in `offline.json`; `src/ui/offline.ts` downloads them, checks their sizes and stores the page itself last, so that only whole versions are ever stored.
+- `public/sw.js` answers with the stored files. The page is asked for on the network first (4 seconds at most), so whoever is online plays the newest version, which is then downloaded in the background.
+- iPhones keep a page on the home screen apart from the same page in Safari, saves included: the download belongs into the one on the home screen, and a campaign moves there through 書き出し・読み込み.
+- The icons are drawn by `tools/build_icons.mjs`.
 
 ## How to play
 
