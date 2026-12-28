@@ -6,6 +6,7 @@ import { TERRITORIES } from '../../data/territories';
 import { SCHOOL, SCHOOL_NOTE } from '../../data/text';
 import type { GameState, MajorId } from '../../engine/types';
 import { Btn, Crest, Icon } from '../kit';
+import { useOffline } from '../offline';
 import { sfx } from '../sfx';
 import { scrolls } from '../scrolls';
 import { load, peek, running, start, unreadable, written } from '../store';
@@ -14,13 +15,14 @@ import { Codex } from './codex';
 import { Help } from './help';
 import { Archive, Replace } from './archive';
 import { Shelf } from './scroll';
+import { OfflineWindow } from './offline';
 import { Settings } from './settings';
 
 const LEADERS: Record<MajorId, string[]> = { red: ['akane', 'enjou', 'gondou'], blue: ['shizuku', 'kaidou', 'isogai'], yellow: ['kohaku', 'kinjou', 'raizan'], black: ['suzume', 'tenzen', 'goroza'] };
 const nation = (f: MajorId) => ({ '--c': FACTIONS[f].color, '--d': FACTIONS[f].dark });
 export function Title() {
   const last = running(), manual = peek('manual'), going = last && last.g.phase !== 'gameover' && last.g.phase !== 'victory' ? last.g : null, early = !!last?.early;
-  const [f, setF] = useState<MajorId>('blue'), [open, setOpen] = useState<null | 'help' | 'codex' | 'settings' | 'archive' | 'scrolls'>(null), [told] = useState(() => scrolls().length), [broken] = useState(unreadable);
+  const [f, setF] = useState<MajorId>('blue'), [open, setOpen] = useState<null | 'help' | 'codex' | 'settings' | 'archive' | 'scrolls' | 'offline'>(null), off = useOffline().phase, [told] = useState(() => scrolls().length), [broken] = useState(unreadable);
   const [ask, setAsk] = useState<{ by: string; go: () => void } | null>(null), stake = going && !written(going) ? going : null;
   /** Whatever takes the place of a campaign that is written down nowhere else is asked about first. */
   const over = (by: string, go: () => void) => (stake ? setAsk({ by, go }) : go());
@@ -45,9 +47,11 @@ export function Title() {
           <Btn kind={going ? '' : 'primary'} snd="drum" onClick={() => over(`${FACTIONS[f].name}で始める`, () => start(f))}>{FACTIONS[f].name}で始める</Btn>
           <Btn icon="help" onClick={() => setOpen('help')}>遊び方</Btn><Btn icon="book" onClick={() => setOpen('codex')}>図鑑</Btn>{told > 0 && <Btn icon="quill" snd="open" onClick={() => setOpen('scrolls')}>絵巻</Btn>}<Btn kind="round" title="設定" onClick={() => setOpen('settings')}><Icon n="gear" /><span class="sr">設定</span></Btn>
         </div>
+        {(off === 'none' || off === 'loading') && <button type="button" class="bringin" onClick={() => { sfx('open'); setOpen('offline'); }}>{off === 'loading' ? 'ダウンロード中…' : 'ダウンロードして、通信なしで遊ぶ'}</button>}
       </section>
       {open === 'help' && <Help onClose={() => setOpen(null)} />}{open === 'codex' && <Codex onClose={() => setOpen(null)} />}
       {open === 'scrolls' && <Shelf onClose={() => setOpen(null)} />}
+      {open === 'offline' && <OfflineWindow onClose={() => setOpen(null)} />}
       {open === 'archive' && <Archive g={going ?? manual} onClose={() => setOpen(null)} />}
       {ask && stake && open !== 'archive' && <Replace g={stake} by={ask.by} onBack={() => setAsk(null)} onGo={ask.go} onArchive={() => setOpen('archive')} />}
       {open === 'settings' && <Settings onClose={() => setOpen(null)} onArchive={() => setOpen('archive')} />}

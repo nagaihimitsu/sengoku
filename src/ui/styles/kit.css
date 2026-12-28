@@ -20,7 +20,7 @@
 .mark.gold,.rankmark.named{color:#2a1c07;background:linear-gradient(#f0d28a,#c99a45);box-shadow:none}.rankmark.local{background:#51405f}
 .tag{display:inline-block;font-size:var(--t1);font-weight:700;padding:0 7px;margin-right:6px;border-radius:5px;color:#fff;background:#5a4a80}.tag.lead{background:var(--gold-lo)}
 .lv{font:700 var(--t2)/1.4 var(--title);color:var(--gold-hi);white-space:nowrap}
-.note{color:var(--dim);font-size:var(--t3);line-height:1.6}.note.bad{color:var(--neg)}.note.later{display:flex;gap:5px;align-items:baseline;opacity:.8}
+.note{color:var(--dim);font-size:var(--t3);line-height:1.6}.note.bad{color:var(--neg)}.note a{color:var(--gold-hi)}.note.later{display:flex;gap:5px;align-items:baseline;opacity:.8}
 .alarm{display:flex;gap:9px;align-items:center;padding:9px 13px;border-radius:var(--r2);font-size:var(--t3);font-weight:700;line-height:1.5;color:#ffd9cd;background:linear-gradient(90deg,rgba(150,38,18,.75),rgba(150,38,18,.35));border-left:4px solid var(--shu-hi)}.alarm .icon{font-size:var(--t7)}
 .count{display:inline-block;font-variant-numeric:tabular-nums}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}

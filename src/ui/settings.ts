@@ -21,3 +21,5 @@ export function change(s: Partial<Settings>) {
   Object.assign(settings, s); apply();
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignore */ }
 }
+/** Whether the game runs inside a page of claude.ai, where files are handed over by that page and nothing can be downloaded for later. */
+export const hosted = () => typeof (window as unknown as { claude?: { use?: unknown } }).claude?.use === 'function';
