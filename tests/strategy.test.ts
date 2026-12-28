@@ -211,7 +211,7 @@ describe('economy, progression and rewards', () => {
     G.startDefense(s, G.reinforcements(s, 'aomine').slice(0, 2).map((w) => w.id));
     expect(settle(s, true)).toMatchObject({ cards: [], cardBlocked: true });
     G.closeResult(s, 'naguru_red');
-    expect(G.gainCard(s, 'kiai')).toBe(false); // the same gate serves the stories of places
+    expect(G.gainCard(s, 'togi')).toBe(false); // the same gate serves the stories of places
     expect(s.deck.length).toBe(12);
   });
   it('captured warriors serve the captor and return when recaptured', () => {

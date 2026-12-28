@@ -32,6 +32,7 @@ export const PROVISIONAL = {
 
   // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---
   powerMultiplier: 1.3, weakMultiplier: 0.75, vulnMultiplier: 1.4,
+  blockMost: 999, // block that never goes and is doubled again and again would outgrow the screen
   critFull: 10, critMultiplier: 2,   // 会心: the gauge fills with attack cards and doubles the next one
   foeBlowPerLevel: 0.04,      // enemies strike this much harder per level above the first; the announced number includes it
   foeHpPerLevel: 2,           // maximum HP gained per level by those who are nobody's warrior

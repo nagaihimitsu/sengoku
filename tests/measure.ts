@@ -33,10 +33,10 @@ export function trial(deck: string[], foes: string[], level: number, foeLevel: n
   return { win: Math.round((100 * wins) / n), hp: Math.round((100 * hp) / n), turns: (turns / n).toFixed(1), plays: plays / n };
 }
 const MID: Record<MajorId, string[]> = {
-  red: [...startingDeck('red').slice(2), 'renzan', 'nagiharai', 'senaka', 'seigan', 'kabutowari', 'togi'],
+  red: [...startingDeck('red').slice(2), 'renzan', 'nagiharai', 'maai', 'seigan', 'kabutowari', 'togi'],
   blue: [...startingDeck('blue').slice(2), 'dokuya', 'shuriken', 'idaten', 'kagenui', 'happou', 'karuwaza'],
   yellow: [...startingDeck('yellow').slice(2), 'mizushiki', 'juso', 'ofuda', 'yakubarai', 'hitodama', 'shakyou'],
-  black: [...startingDeck('black').slice(2), 'hayagou', 'sandan', 'chirashi', 'sazama', 'kizutsu', 'nukidama'],
+  black: [...startingDeck('black').slice(2), 'hayagou', 'sandan', 'hourokuhiya', 'sazama', 'kizutsu', 'shikin'],
 };
 const row = (k: string, r: ReturnType<typeof trial>) => console.log(k.padEnd(14), 'win', String(r.win).padStart(3), 'hp', String(r.hp).padStart(3), 'turns', r.turns);
 const [mode, who] = process.argv.slice(2).filter((x) => !x.endsWith('measure.ts')); // e.g. cards red

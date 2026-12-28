@@ -44,6 +44,7 @@ const LASTING: Partial<Record<LeaderMod, number>> = {
   combo3Block: 0.8, attackBlock: 5, kenkiHurt: 5, bigBonus: 0.5, desperate: 0.5, combo3Strike: 0.8, attackBleed: 6, kenkiTurn: 6, comboEnergy: 4, bloodEnergy: 3, riposteTurn: 1.6,
   zeroBonus: 2.5, attackPoison: 7, trapBonus: 0.8, discardStrike: 1.6, discardBlock: 4.5, evadeStrike: 0.6, poisonSpread: 4, vulnBonus: 1.2, turnPoison: 6, turnEcho: 11, cardBlock: 9, cardPoison: 7, turnStar: 7, keepHand: 6,
   exhaustBlock: 2, exhaustCard: 6, skillBurn: 9, turnJunk: -1, manaBlock: 9, junkStrike: 0.5, exhaustDraw: 4, turnDoom: 1.4, exhaustStrike: 1.5, manaRegen: 0.35, shikiSlots: 3, shikiBonus: 4, turnShiki: 9, doomSpread: 0.3,
+  critGauge: 2.2, noAttackEnergy: 3, openerVuln: 8, magicBonus: 1.2, summonBlock: 1.3, poisonBonus: 1.8, shuffleEnergy: 2.5, turnBlock: 1.8, armor: 2.2,
   emptyDraw: 2, keepBlockPct: 0.12, might: 3, turnDraw: 6, turnEnergy: 11, secondWind: 3,
   gunBonus: 2, loadTurn: 4, loadBlock: 2, emptyLoad: 2.4, shotStrike: 3.5, volley: 1.6, cannonBonus: 1.6, splashBonus: 1.1, powderTurn: 1, gunPierce: 4, gunThrough: 5, barrage: 2.1,
   kenkiKeep: 0.09, kenkiGuard: 2.6, bloodStrike: 1.5, riposteKeep: 9, riposteDraw: 6, trapKeep: 0.1, turnTrap: 1.5, turnEvade: 9, junkBlock: 0.8, junkFuel: 3.5, gunSplash: 1.7, combo3Draw: 5, bigBlock: 1.3, bigCheap: 5, bleedKeep: 9, evadeDraw: 5, manaStrike: 3.5,

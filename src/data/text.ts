@@ -184,7 +184,10 @@ export function describeCard(c: CardDef, real: Real = PLAIN, bonus = 0): string 
     // A rider on the same target reads as one sentence: 敵1体に6ダメージと毒4
     const same = c.plus && ['damage', 'block', 'status'].includes(e.type) && c.plus.type === 'status' && 'target' in e && c.plus.target === e.target && !main.includes('。') ? describeEffect(c.plus, real, 'ally', '大将') : null;
     if (same?.startsWith(`${WHO[(e as { target: keyof typeof WHO }).target]}に`)) out.push(`${main}と${same.slice(same.indexOf('に') + 1)}`);
-    else { out.push(main); if (c.plus) out.push(describeEffect(c.plus, real, 'ally', '大将')); }
+    else { // of a stance that also does something at once, that comes first: said last it reads as if it came back every round. Not where the stance makes the room the rider fills
+      const rider = c.plus ? [describeEffect(c.plus, real, 'ally', '大将')] : [];
+      out.push(...(e.type === 'stance' && c.plus && !['stance', 'status'].includes(c.plus.type) && !['ammoMax', 'shikiSlots'].includes(e.mod) ? [...rider, main] : [main, ...rider]));
+    }
   }
   if (c.ammo) out.unshift(c.ammo === 'all' ? '残りの弾をすべて撃つ' : `弾${c.ammo}発を使う`);
   const say = (x: Effect) => describeEffect(x, real, 'ally', '大将');
@@ -245,6 +248,8 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
       case 'reshuffle': return '山に戻す';
       case 'freeTech': return '固有技霊0';
       case 'freeCards': return '次が気力0';
+      case 'awaken': return '1枚気力0';
+      case 'wane': return `一撃-${e.value}`;
       case 'recapture': return '再捕縛';
       case 'swapLeader': return '大将交代';
       case 'gold': return `金+${e.value}`;
@@ -283,7 +288,7 @@ export const WORDS: Array<[string, string]> = [
   ['火薬', '次に弾を使って攻撃する札の、一撃のダメージが数だけ増える。撃つと使い切る'],
   ['大筒', `据えておくと、決まった番の始めに自ら火を噴く。敵全体を撃ち、かわせないが、防壁で防げる。${P.cannonSlots}門まで据えられ、あふれると最も古い大筒が放たれる`],
   ['爆発', '狙った敵のほかの敵にも及ぶ。かわせないが、防壁で防げる'],
-  ['会心', '会心をためる力（特性や大将技、家宝）があると、攻撃札を使うたびにたまる。10たまると、次の攻撃札のダメージが2倍になる'],
+  ['会心', '会心をためる力（構えや特性、大将技、家宝）があると、攻撃札を使うたびにたまる。10たまると、次の攻撃札のダメージが2倍になる'],
   ['式神', `番の終わりに自ら働く。従えられるのは${P.shikiSlots}体まで。あふれると、最も古い者が解き放たれる`],
   ...Object.values(SHIKI).map((k): [string, string] => [k.name, k.text(k.turn, k.release)]),
   ['解き放つ', '式神を帰し、その場で一度だけ強く働かせる'],
@@ -342,7 +347,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   illBonus: (n) => `悪い状態の敵に当てる一撃のダメージ${sg(n)}`,
   vulnBonus: (n) => `破れの敵に当てる一撃のダメージ${sg(n)}`,
   woundedMight: (n) => `HPが半分以下の味方1人につき、一撃のダメージ${sg(n)}`,
-  critGauge: (n) => `攻撃札を使うたび、会心の気が${n}たまる`,
+  critGauge: (n) => `攻撃札を使うたび、会心の気が${Math.min(n, P.critFull / 2)}たまる`,
   healBonus: (n) => `味方のHPが回復するたび、さらに${n}回復`,
   attackHeal: (n) => `攻撃札を使うたび、最も傷ついた味方のHPを${n}回復`,
   openerWeak: (n) => `合ごとに、最初の攻撃札を使うと、HPの最も多い敵に弱体${n}`,
@@ -369,7 +374,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   selfTaunt: (n) => `開戦時、自身に挑発${n}`,
   selfEvade: (n) => `開戦時、自身に身かわし${n}`,
   selfEvade3: (n) => `3合ごとに、自身に身かわし${n}`,
-  keepBlockPct: (n) => `合の始めに、防壁の${n}%が残る`,
+  keepBlockPct: (n) => (n >= 100 ? '防壁が、番が過ぎても消えない' : `合の始めに、防壁の${n}%が残る`),
   attackBlock: (n) => `攻撃札を使うたび、味方全員に防壁${n}`,
   comboEnergy: (n) => `同じ番に攻撃札3枚ごとに、気力${n}を得る`,
   kenkiTurn: (n) => `合ごとに、剣気${n}を得る`,
@@ -397,7 +402,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   techStrike: (n) => `固有技を使うたび、敵全体に${n}ダメージ`,
   doomSpread: (n) => `敵が死相で倒れるたび、残りの敵全体に死相${n}`,
   zeroBonus: (n) => `気力0の攻撃札の一撃のダメージ${sg(n)}`,
-  poisonBonus: (n) => `与える毒${sg(n)}`,
+  poisonBonus: (n) => `札・固有技・道具で与える毒${sg(n)}`,
   bleedBonus: (n) => `与える裂傷${sg(n)}`,
   doomBonus: (n) => `与える死相${sg(n)}`,
   attackBleed: (n) => `攻撃札が当たるたび、相手に裂傷${n}`,
@@ -425,7 +430,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
   manaRegen: (n) => `合ごとの霊力の回復${sg(n)}`,
   turnPoison: (n) => `合ごとに、敵全体に毒${n}`,
   turnDoom: (n) => `合ごとに、敵全体に死相${n}`,
-  keepHand: () => '番を終えても手札を捨てない',
+  keepHand: () => '番を終えても手札が残る（邪魔な札は除く）',
   openingBleed: (n) => `開戦時、敵全員に裂傷${n}`,
   openingDoom: (n) => `開戦時、敵全員に死相${n}`,
   openingSeal: (n) => `開戦時、敵全員に封印${n}`,

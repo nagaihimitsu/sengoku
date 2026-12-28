@@ -37,8 +37,9 @@ import type { BattleState, GameState, HandCard } from './types';
  * 18  supports of the lords, restless land (gone again since 20)
  * 19  ambitions (gone again since 20), stars of ill omen, a last battle of nine
  * 20  the scroll: what happened to whom; unifying the realm before the last battle
+ * 21  unused cards made way for heavier ones
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -95,11 +96,19 @@ function foundBlack(s: GameState) {
 }
 /** Cards that left the game when each nation's pool was redrawn around its styles (data/styles.ts), and what took their place. */
 export const HEIRS: Record<string, string> = {
-  bukiotoshi: 'ikkatsu', nadegiri: 'koubou', tsujikaze: 'kijinran', daijoudan: 'kabutowari', kamaekuzushi: 'yoroidoshi', shukyuu: 'saedachi', kaishaku: 'kenbu',
+  bukiotoshi: 'ikkatsu', nadegiri: 'rengeki', tsujikaze: 'kijinran', daijoudan: 'kabutowari', kamaekuzushi: 'kabutowari', shukyuu: 'saedachi', kaishaku: 'kenbu',
   kimachi: 'karuwaza', fuiuchi: 'yamiuchi', senpuku: 'zanei', ninken: 'kasumigiri', futokoro: 'kirigakure', saiki: 'kisaku', suiton: 'karakuri',
   hoshiura: 'maen', yobimodoshi: 'ooharae', tamagurai: 'reiki', kimon: 'yakuyoke',
   buntori: 'tsurube', joumon: 'yoroikudaki', tanebi: 'danyakuko',
-  shinsui: 'nenbutsu', amagoi: 'meisou', kamioroshi: 'meisou', mangan: 'reidan',
+  shinsui: 'kekkai', amagoi: 'meisou', kamioroshi: 'meisou', mangan: 'reidan',
+};
+/** Cards that left in version 21, and what took their place. */
+export const HEIRS_21: Record<string, string> = {
+  kiai: 'togi', chidome: 'chisui', yoroidoshi: 'kabutowari', senaka: 'seigan', koubou: 'rengeki', shingan: 'nitou', gyakujou: 'iji', samidare: 'ranbu',
+  fukiya: 'shikomibari', kuchifuji: 'kagenui', suki: 'ranpa', kyuusho: 'happou', kakushiba: 'sutekunai', kyuushomikiri: 'anki', dokushu: 'dokuya', densen: 'ekibyou',
+  misogi: 'reifu', nenbutsu: 'kekkai', zashiki: 'shakyou', katashiro: 'kuyou', kotodama: 'kanashibari', ushimitsu: 'hitodama', ryouiki: 'honryuu', ryumyaku: 'meisou', tatarigami: 'noroi',
+  daijiri: 'yamagatana', tamagome: 'monomi', chirashi: 'hourokuhiya', nukidama: 'shikin', hayagomegamae: 'hikae', yonabe: 'issaisouten', houroku: 'hidaru', houretsu: 'issei',
+  kachidoki: 'kenshou', suketachi: 'taryuu', taishou: 'kagemusha', sae: 'kyuuhou', kuujou: 'kyuuhou',
 };
 /** The same for relics: 髑髏の金盃 did what 苦痛の印 does, only with curses. */
 const RELIC_HEIRS: Record<string, string> = { dokurohai: 'kutsuu' };
@@ -107,12 +116,12 @@ const RELIC_HEIRS: Record<string, string> = { dokurohai: 'kutsuu' };
 function recast(s: GameState, heirs: Record<string, string>) {
   const now = (id: string) => heirs[id] ?? id, each = (l?: Array<{ id: string }>) => { for (const x of l ?? []) x.id = now(x.id); };
   s.deck = s.deck.map(now);
-  each(s.shop?.cards); each(s.shop?.free);
+  each(s.shop?.cards); each(s.shop?.free); each(s.dungeon?.haul?.filter((x) => x.kind === 'card'));
   const relic = (id: string) => RELIC_HEIRS[id] ?? id;
   if (s.relics) s.relics = s.relics.map(relic);
   if (s.result?.relics) s.result.relics = s.result.relics.map(relic);
   const chests = Object.values(s.dungeons ?? {}).map((d) => (d.open?.kind === 'chest' ? d.open.loot : null));
-  for (const x of [s.event, s.result, s.dungeon?.spoils, ...chests]) if (x?.cards) x.cards = x.cards.map(now);
+  for (const x of [s.event, s.result, s.dungeon?.spoils, ...chests]) if (x?.cards) x.cards = [...new Set(x.cards.map(now))]; // two that left may share an heir
   const b = s.battle;
   if (b) { for (const p of [b.draw, b.hand, b.discard, b.exhausted, b.choice?.offer]) each(p); if (b.playing?.used) each([b.playing.used]); delete (b.land?.ally as Record<string, number> | undefined)?.startCurse; } // what 髑髏の金盃 did has happened already
 }
@@ -120,6 +129,7 @@ export function deserialize(text: string): GameState | null {
   try {
     const s = JSON.parse(text) as GameState;
     if (s.version < 16) recast(s, HEIRS);
+    if (s.version < 21) recast(s, s.version < 9 ? { ...HEIRS_21, houroku: 'kagyuu' } : HEIRS_21); // before version 9 焙烙玉 was colourless and stays so
     if (s.version < 12) for (const w of Object.values(s.warriors)) w.role = 'defense'; // whoever held a place so far was its guard
     if ((s.version as number) === 3) { // same map and warriors; only the newer systems are missing
       Object.assign(s, freshExtras(), { version: 4, event: null, phase: s.phase === 'event' ? 'player' : s.phase });
@@ -230,8 +240,9 @@ export function deserialize(text: string): GameState | null {
       s.news = s.news.filter((x) => x.kind === 'star');
       for (const w of Object.values(s.warriors)) if (w.band?.startsWith('ikki')) { const b = w.territory && !s.battle ? wildBand(s, w.territory) : ENCOUNTERS[0]; Object.assign(w, { band: b.id, defId: b.foes[0] }); w.hp = maxHpOf(w); if (!w.territory) delete s.warriors[w.id]; }
       for (const f of rivals(s)) drill(s, f);
-      s.version = SAVE_VERSION;
+      s.version = 20;
     }
+    if ((s.version as number) === 20) s.version = SAVE_VERSION; // cards were taken care of at the start
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
     if (s.pending) s.pending.party = s.pending.party.filter((id) => s.warriors[id]); // the oldest saves: some who were on the march have no place in the world of today
     const wrong = flaw(s); // it refers to content which no longer exists, or its scene is missing

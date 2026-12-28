@@ -2,6 +2,7 @@ import type { CardDef, RelicDef, SpriteSpec, Terrain } from '../engine/types';
 import { e, f, GOLD, INK, l, o, p, STEEL, tone, WOOD } from './draw';
 import { chestArt, deepMonster, HALLS, hallDecor, stairsArt, type Hall } from './deep-art';
 import { PICTURES } from './pictures';
+import './pictures-heavy';
 
 /**
  * Character, scene and card art as SVG, built from data: a new warrior only needs a SpriteSpec.

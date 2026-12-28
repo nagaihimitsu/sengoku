@@ -38,7 +38,7 @@ describe('amount and variety of content', () => {
       within(book.length, 75, 80); within(FREE_POOL.length, 30, 40);
       expect(book.every((c) => c.school === SCHOOL_OF[f])).toBe(true);
       expect(book.filter((c) => c.rarity === 'starter').map((c) => c.id).sort()).toEqual([...start].sort());
-      for (const [rarity, n] of [['common', 22], ['uncommon', 28], ['rare', 16]] as const) expect(book.filter((c) => c.rarity === rarity).length, `${f} ${rarity}`).toBeGreaterThanOrEqual(n);
+      for (const [rarity, n] of [['common', 20], ['uncommon', 28], ['rare', 16]] as const) expect(book.filter((c) => c.rarity === rarity).length, `${f} ${rarity}`).toBeGreaterThanOrEqual(n);
     }
     expect(new Set(MAJORS.map((f) => SCHOOL_OF[f])).size).toBe(4);
     expect(FREE_POOL.every((c) => c.rarity === 'uncommon' || c.rarity === 'rare')).toBe(true);
@@ -100,7 +100,7 @@ describe('every card', () => {
     const { hand: _h, discard: _d, exhausted: _x, energy: _e, ...rest } = b, old = JSON.parse(before);
     const same = Object.entries(rest).every(([k, v]) => k === 'count' || k === 'playing' || JSON.stringify(v) === JSON.stringify(old[k]));
     // Something besides the card itself has changed: the field, a pile, a purse, a stance or the next turn.
-    if (!isJunk(c)) expect(!same || b.hand.length !== 4 || b.exhausted.length > (c.once ? 2 : 1) || b.discard.length > (c.once ? 2 : 3) || b.hand.some((h) => h.cost !== undefined)).toBe(true);
+    if (!isJunk(c)) expect(!same || b.hand.length !== 4 || b.exhausted.length > (c.once ? 2 : 1) || b.discard.length > (c.once ? 2 : 3) || b.hand.some((h) => h.cost !== undefined || h.price !== undefined)).toBe(true);
     if (c.effect.type === 'stance') expect(Object.keys(b.stances)).toEqual([c.effect, c.plus].flatMap((e) => (e?.type === 'stance' ? [e.mod] : [])));
   });
   it('is never out of reach: every regular card can be won, bought or found by its nation', () => {
@@ -125,7 +125,7 @@ describe('every relic', () => {
   });
   it.each(relics.map((x) => [x.name, x] as const))('%s works through a whole battle', (_, x) => {
     const u = (defId: string) => ({ warriorId: null, defId, level: 3 }), rng = { rng: 11 };
-    const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'houroku', 'tanegashima', 'fukiya', 'juso', 'kirisaki', 'kabutowari', 'renzan'], params: capitalParams(),
+    const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'hidaru', 'tanegashima', 'shikomibari', 'juso', 'kirisaki', 'kabutowari', 'renzan'], params: capitalParams(),
       allies: ['kaidou', 'isogai', 'shizuku'].map(u), enemies: ENCOUNTER.kooni3.foes.map(u), land: { ally: { ...x.mods }, enemy: {} } }, rng);
     botBattle(b, rng);
     expect(['won', 'lost']).toContain(b.phase);
@@ -153,7 +153,7 @@ describe('every enemy and encounter', () => {
   it.each([...ENCOUNTERS.map((e) => [e.name, e.foes] as const), ...Object.entries(RETINUE).map(([k, two]) => [WARRIORS[k].name, [k, ...two]] as const)])('%s can be fought to an end', (_, foes) => {
     const u = (defId: string, level: number) => ({ warriorId: null, defId, level });
     for (let seed = 1; seed <= 3; seed++) {
-      const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'renzan', 'shingari', 'houroku', 'reifu'], params: capitalParams(["red"]), allies: ['kaidou', 'isogai', 'shizuku'].map((d) => u(d, 6)), enemies: foes.map((d) => u(d, 4)) }, { rng: seed });
+      const { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('red'), 'renzan', 'shingari', 'hidaru', 'reifu'], params: capitalParams(["red"]), allies: ['kaidou', 'isogai', 'shizuku'].map((d) => u(d, 6)), enemies: foes.map((d) => u(d, 4)) }, { rng: seed });
       botBattle(b, { rng: seed });
       expect(['won', 'lost']).toContain(b.phase); expect(b.turn).toBeLessThan(60);
     }

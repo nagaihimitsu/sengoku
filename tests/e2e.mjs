@@ -200,13 +200,13 @@ async function places(name, viewport, touch) {
   await page.locator('.unit.ally').first().waitFor();
   assert(/1\d\/82/.test(await page.locator('.unit.ally', { hasText: '磯貝' }).textContent()), `${name}: the battle starts with the wounds`);
   const t = G.newGame('blue', 7); // a conquered capital: three treasures and three cards
-  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, admins: [], hands: [], cards: ['tezuma', 'dokuya', 'bunshin', 'houroku'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120, items: [] } });
+  Object.assign(t, { phase: 'result', result: { fought: true, won: true, kind: 'offense', territory: 'kinrei', ownerChanged: true, attacker: 'blue', exp: [], dead: [], captured: [], lostCaptured: [], eliminated: 'yellow', capitalBonus: true, admins: [], hands: [], cards: ['tezuma', 'dokuya', 'bunshin', 'hidaru'], curses: ['onnen'], cardBlocked: false, relics: G.TREASURES.slice(0, 3), gold: 120, items: [] } });
   await open(t); await wide('spoils'); await page.locator('.treasures .ware').nth(1).click(); await page.locator('.pick').first().click(); await shot('27-treasure');
   await btn('札と宝を得る').click(); if (await btn('店を出る').count()) await btn('店を出る').click();
   assert(await page.locator('.relicbar .relicon').count() === 1, `${name}: the chosen treasure is kept`);
   await open(m);
   await wide('shop'); await shot('16-shop');
-  await btn('募兵').last().click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the shop`); await page.locator('.over footer .btn').first().click();
+  await page.locator('.recruitbtn').click(); assert(await page.locator('.over .modal').count() === 1, `${name}: recruiting opens in the shop`); await page.locator('.over footer .btn').first().click();
   await page.locator('.ware.cards').first().click(); const picked = await page.locator('.ware.on').count();
   await page.locator('.bagbar .btn').first().click(); assert(await page.locator('.bag .cardgrid .card, .bag .card').count() >= 3, `${name}: the shop shows the own deck`); await wide('the bag'); await shot('16b-bag');
   await page.locator('.bag .tabs button', { hasText: '家宝' }).click(); assert(await page.locator('.bag .relics, .bag .note, .bag li').count() >= 1, `${name}: the shop shows the own relics`);
@@ -803,7 +803,7 @@ async function keeping(name, viewport, touch) {
     return { page, btn: (t) => page.getByRole('button', { name: t }), turn: (k = 'auto') => page.evaluate((k) => JSON.parse(localStorage.getItem(`sengoku.save.${k}`))?.turn, k), said: (t) => page.getByText(t).count(), shot: async (n) => { if (out) await page.screenshot({ path: `${out}/${name}-${n}.png` }); } };
   };
   const a = await visit({ auto: at(9), manual: at(4) }); await a.btn(/で始める$/).click(); assert(await a.said('今の旅路を手放す？') === 1 && await a.turn() === 9, `${name}: a new campaign asks before it takes the place of the one under way`); await a.shot('120-replace');
-  await a.btn('やめる').click(); await a.btn(/^記録を読む/).click(); assert(await a.said('今の旅路を手放す？') === 1, `${name}: so does an older record`); await a.btn('先に書き出す').click(); assert((await a.page.locator('.savetext').first().inputValue()).length > 200, `${name}: the campaign can be taken out first`); await a.btn('閉じる').last().click();
+  await a.btn('やめる').click(); await a.btn(/^記録を読む/).click(); assert(await a.said('今の旅路を手放す？') === 1, `${name}: so does an older record`); await a.btn('先に書き出す').click(); await a.page.waitForFunction(() => document.querySelector('.savetext')?.value); assert((await a.page.locator('.savetext').first().inputValue()).length > 200, `${name}: the campaign can be taken out first`); await a.btn('閉じる').last().click();
   await a.page.locator('.modal footer .btn.danger').click(); await a.page.waitForTimeout(400); assert(await a.turn() === 4, `${name}: after the second word it is done`);
   await a.btn(/^設定/).click(); await a.btn('記録する').click(); await a.btn(/^設定/).click(); await a.btn(/^記録を読む/).click(); await a.page.waitForTimeout(200); assert(await a.said('今の旅路を手放す？') === 0, `${name}: nothing is asked when nothing would be lost`); await a.page.context().close();
   const b = await visit(null, () => { Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; }); await b.btn(/で始める$/).click(); await b.page.waitForTimeout(400); assert(await b.said('旅路を保存できない') === 1, `${name}: a browser that does not store is noticed`); await b.shot('121-unsaved');

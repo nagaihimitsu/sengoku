@@ -114,7 +114,7 @@ describe('the road of a warrior', () => {
   });
   it.each(roads.map(([id]) => [WARRIORS[id].name, id] as const))('%s fights at every stage', (_, id) => {
     for (const [level, path] of [[1, undefined], [5, 0], [maxLevel(id), 1]] as const) {
-      const rng = { rng: 11 + level }, { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('yellow'), 'fukiya', 'hishiki', 'renzan', 'juso', 'reifu', 'tezuma'], params: capitalParams(), allies: party([id, level, path], 'isogai', 'shizuku'), enemies: party('nobushi', 'kooni', 'kogitsune') }, rng);
+      const rng = { rng: 11 + level }, { battle: b } = createBattle({ kind: 'offense', attacker: 'blue', defender: 'neutral', territory: null, terrain: 'plain', deck: [...startingDeck('yellow'), 'shikomibari', 'hishiki', 'renzan', 'juso', 'reifu', 'tezuma'], params: capitalParams(), allies: party([id, level, path], 'isogai', 'shizuku'), enemies: party('nobushi', 'kooni', 'kogitsune') }, rng);
       botBattle(b, rng, 30);
       for (const u of b.units) expect(Number.isFinite(u.hp) && u.hp >= 0 && u.hp <= u.maxHp && Number.isInteger(u.hp), id).toBe(true);
       expect(Number.isInteger(b.mana) && b.mana >= 0 && b.mana <= 100 && b.crit <= P.critFull).toBe(true);

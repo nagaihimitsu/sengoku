@@ -2,14 +2,14 @@ import { e, f, GOLD, INK, l, o, p, STEEL, tone, WOOD } from './draw';
 
 // ---------- card art ----------
 // Small pieces the pictures are put together from, centred on (0,0) unless they take a position.
-const at = (x: number, y: number, k: number, g: string, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${g}</g>`;
+export const at = (x: number, y: number, k: number, g: string, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${g}</g>`;
 const slash = (r: number, w = 1, c = '#fff') => `<path d="M-70 0Q0 ${-26 * w} 74 -4Q0 ${2 * w} -70 0Z" transform="translate(80 50) rotate(${r})" fill="${c}" stroke="#7a1c28" stroke-width="2.5"/>`;
-const blade = (c = STEEL) => o('M-34 30Q8 4 34 -36', c, 7) + l('M-30 27Q8 2 32 -32', '#fff', 2) + p('M-44 18L-24 38L-30 43L-49 24Z', GOLD, 2.5) + o('M-38 34L-50 46', '#4a3550', 6);
+export const blade = (c = STEEL) => o('M-34 30Q8 4 34 -36', c, 7) + l('M-30 27Q8 2 32 -32', '#fff', 2) + p('M-44 18L-24 38L-30 43L-49 24Z', GOLD, 2.5) + o('M-38 34L-50 46', '#4a3550', 6);
 const katana = (r = 0, k = 1, c?: string) => at(80, 50, k, blade(c), r);
-const drop = (c: string) => p('M0 -14Q12 2 9 10Q0 20 -9 10Q-12 2 0 -14Z', c, 2.5) + e(-3, 6, 2.5, 3.5, '#fff', 0);
+export const drop = (c: string) => p('M0 -14Q12 2 9 10Q0 20 -9 10Q-12 2 0 -14Z', c, 2.5) + e(-3, 6, 2.5, 3.5, '#fff', 0);
 const fireball = (c = '#ff7a3c') => p('M0 -34Q26 -8 20 14Q0 34 -20 14Q-24 -6 0 -34Z', c, 3) + f('M0 -10Q12 6 0 20Q-12 8 0 -10Z', '#fff', 0.85);
-const starShape = (c = '#c8d0e0') => p('M0 -26L7 -7L26 0L7 7L0 26L-7 7L-26 0L-7 -7Z', c, 3) + e(0, 0, 5, 5, INK, 0);
-const crest = (c = '#4a8ee0') => p('M-30 -34Q0 -46 30 -34L28 8Q18 34 0 42Q-18 34 -28 8Z', c, 3.5) + f('M-22 -28Q-10 -34 0 -35L0 32Q-14 26 -21 6Z', '#fff', 0.35) + e(0, -2, 10, 10, GOLD, 3);
+export const starShape = (c = '#c8d0e0') => p('M0 -26L7 -7L26 0L7 7L0 26L-7 7L-26 0L-7 -7Z', c, 3) + e(0, 0, 5, 5, INK, 0);
+export const crest = (c = '#4a8ee0') => p('M-30 -34Q0 -46 30 -34L28 8Q18 34 0 42Q-18 34 -28 8Z', c, 3.5) + f('M-22 -28Q-10 -34 0 -35L0 32Q-14 26 -21 6Z', '#fff', 0.35) + e(0, -2, 10, 10, GOLD, 3);
 const skull = (c = '#e8e0f0') => p('M0 -34Q32 -30 30 0Q30 14 18 18L16 32H-16L-18 18Q-30 14 -30 0Q-32 -30 0 -34Z', c, 3.5) + e(-12, -2, 8, 10, INK, 0) + e(12, -2, 8, 10, INK, 0) + f('M0 8L-4 16H4Z', INK) + l('M-7 22V32M0 22V32M7 22V32', INK, 2.5);
 const page = p('M-40 -23h80v46h-80Z', '#fff6dc', 3) + p('M-48 -28h12v58h-12ZM36 -28h12v58h-12Z', '#b9713a', 3) + l('M-26 -10h50M-26 1h50M-26 12h32', '#a08a68', 3);
 const tag = (c = '#fff6dc', ink = '#d8433c') => p('M-17 -36H17V36H-17Z', c, 3) + l('M-8 -24H8M0 -28V-12M-9 -10H9M-7 0Q8 4 -4 14M8 6Q-6 14 7 24', ink, 3.5);
@@ -19,18 +19,18 @@ const candleG = p('M-8 -8H8V32H-8Z', '#fff6dc', 3) + at(0, -20, 0.45, fireball('
 const flagG = (c: string, mark = '') => o('M-26 -42V44', WOOD, 5) + p('M-24 -38H30V18H-24Z', c, 3) + mark;
 const eyeG = (c: string) => p('M-44 0Q0 -38 44 0Q0 38 -44 0Z', '#fff', 3.5) + e(0, 0, 17, 18, c, 3) + e(0, 0, 6, 12, INK, 0) + e(6, -7, 4, 4, '#fff', 0);
 const gun = o('M-46 0L34 0', '#5a5a6c', 6) + p('M-50 -4H-26V8L-44 14Z', WOOD, 3) + p('M38 -9L66 0L38 9L45 0Z', '#ffd24a', 2);
-const cloudG = (c: string) => p('M-44 16Q-58 -8 -34 -14Q-26 -38 0 -28Q26 -40 34 -14Q58 -8 44 16Q22 28 0 20Q-22 28 -44 16Z', c, 3);
+export const cloudG = (c: string) => p('M-44 16Q-58 -8 -34 -14Q-26 -38 0 -28Q26 -40 34 -14Q58 -8 44 16Q22 28 0 20Q-22 28 -44 16Z', c, 3);
 const wave3 = (c: string) => l('M20 26Q50 10 80 26T140 26M20 50Q50 34 80 50T140 50M20 74Q50 58 80 74T140 74', c, 7);
 const doll = o('M0 -40V40M-32 -12H32', '#d8b060', 13) + e(0, -26, 13, 14, '#e8c878', 3) + l('M-13 -8H13M-11 12H11', '#8a6a30', 3.5);
-const burstG = (c: string, n = 10, r1 = 44, r2 = 24) => p(`M${Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? r2 : r1, a = (i * Math.PI) / n - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; }).join('L')}Z`, c, 3);
+export const burstG = (c: string, n = 10, r1 = 44, r2 = 24) => p(`M${Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? r2 : r1, a = (i * Math.PI) / n - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; }).join('L')}Z`, c, 3);
 const lines = Array.from({ length: 14 }, (_, i) => `<path d="M${80 + 34 * Math.cos(i * 0.449)} ${50 + 26 * Math.sin(i * 0.449)}L${80 + 80 * Math.cos(i * 0.449)} ${50 + 60 * Math.sin(i * 0.449)}" stroke="#fff" stroke-width="4" opacity=".85"/>`).join('');
 const castleG = p('M-34 38L-26 10H26L34 38Z', '#8a8a98', 3) + p('M-20 -8H20V10H-20Z', '#fff', 3) + p('M-34 -4Q-20 -8 -14 -20H14Q20 -8 34 -4Z', '#4a5a80', 3) + p('M-10 -34H10V-20H-10Z', '#fff', 3) + p('M-22 -30Q-8 -34 0 -46Q8 -34 22 -30Z', '#4a5a80', 3);
 const spearT = (x: number, h = 0) => o(`M${x} 96L${x} ${26 + h}`, WOOD, 4) + p(`M${x - 6} ${28 + h}L${x} ${8 + h}L${x + 6} ${28 + h}Z`, STEEL, 2.5);
 
 const IRON = '#4a4a5c';
 const musketG = (wood = WOOD) => o('M-26 -4H54', '#5a5a6c', 5) + p('M-60 6Q-62 -8 -48 -9L22 -9V0L-32 2L-46 14Q-58 18 -60 6Z', wood, 3) + p('M-24 -9L-16 -20L-10 -9Z', GOLD, 2) + l('M-26 3Q-22 12 -15 2', INK, 3);
-const flashG = () => burstG('#ffb03c', 9, 44, 20) + burstG('#fff', 7, 24, 11);
-const ballG = (r: number) => e(0, 0, r, r, '#3a3448', 3) + e(-r / 3, -r / 3, r / 4, r / 5, '#fff', 0);
+export const flashG = () => burstG('#ffb03c', 9, 44, 20) + burstG('#fff', 7, 24, 11);
+export const ballG = (r: number) => e(0, 0, r, r, '#3a3448', 3) + e(-r / 3, -r / 3, r / 4, r / 5, '#fff', 0);
 const cannonG = () => p('M-40 -4L34 -26L42 2L-32 22Q-46 14 -40 -4Z', IRON, 3.5) + l('M-14 -12L-6 14M16 -20L24 6', GOLD, 4) + e(38, -12, 7, 14, '#1f1a2c', 3) + e(-8, 24, 16, 16, WOOD, 4) + e(-8, 24, 4, 4, GOLD, 2);
 const kegG = () => p('M-20 -28H20Q30 0 20 28H-20Q-30 0 -20 -28Z', '#a84a3a', 3.5) + l('M-25 -12H25M-25 13H25', '#3a2a2a', 4) + l('M0 -6V2L-7 9M0 2L7 9M-9 -4L-6 0M9 -4L6 0', PALE, 3);
 const bambooG = () => row(5, (i) => p(`M${-36 + i * 15} -42h13v84h-13Z`, i % 2 ? '#8ab04a' : '#a0c45a', 3) + l(`M${-36 + i * 15} ${-14 + (i % 2) * 12}h13`, '#5a7a2a', 3)) + l('M-38 -22H40M-38 26H40', '#d8b060', 6);
@@ -95,16 +95,16 @@ const chainG = (n: number, c = '#a8b0c4') => Array.from({ length: n }, (_, i) =>
 const gourdG = (c = '#d89a4a') => p('M0 -14Q-12 -14 -12 -24Q-12 -34 0 -34Q12 -34 12 -24Q12 -14 0 -14Z', c, 3) + p('M0 -16Q-26 -12 -26 12Q-24 34 0 34Q24 34 26 12Q26 -12 0 -16Z', c, 3) + p('M-5 -42H5V-32H-5Z', WOOD, 2.5) + l('M-14 -14Q0 -8 14 -14', '#d8433c', 5) + f('M-18 4Q-20 18 -10 26Q-14 12 -18 4Z', '#fff', 0.5);
 const gustG = (c = '#fff', w = 6) => l('M-40 -10H14Q30 -10 28 -22Q22 -34 10 -26M-48 4H30Q46 4 44 18Q38 30 24 22M-34 18H4', c, w);
 const rainG = Array.from({ length: 11 }, (_, i) => l(`M${12 + i * 14} ${8 + (i % 3) * 18}l-6 22`, '#8ad0ff', 4)).join('');
-const sparkG = (c = '#fff') => p('M0 -16L4 -4L16 0L4 4L0 16L-4 4L-16 0L-4 -4Z', c, 2);
+export const sparkG = (c = '#fff') => p('M0 -16L4 -4L16 0L4 4L0 16L-4 4L-16 0L-4 -4Z', c, 2);
 const cupG = (c = '#fff6dc', wine = '#7cc04a') => p('M-28 -8Q-24 20 0 20Q24 20 28 -8Z', c, 3.5) + e(0, -8, 28, 8, wine, 3) + p('M-10 20H10V28H-10Z', c, 3);
 const poleG = (y: number) => o(`M22 ${y}H138`, WOOD, 6);
 const bowed = (c: string) => e(20, -10, 10, 10, '#fbd9b8', 3) + p('M-34 30Q-36 -6 -6 -14Q14 -12 18 4L14 30Z', c, 3);
 const ghostG = (c = '#e4dcf8') => p('M-24 34Q-32 -34 0 -38Q32 -34 24 34L12 24L0 36L-12 24Z', c, 3.5) + e(-9, -10, 4, 7, INK, 0) + e(9, -10, 4, 7, INK, 0) + e(0, 8, 4, 6, INK, 0);
-const fade = (g: string, op: number) => `<g opacity="${op}">${g}</g>`;
+export const fade = (g: string, op: number) => `<g opacity="${op}">${g}</g>`;
 const scarfMan = (c = '#2a2a44', s = '#d8433c') => man(c) + l('M-12 -14Q0 -8 12 -14M-10 -13Q-26 -20 -38 -10', s, 6) + l('M-4 -23H6', '#fbd9b8', 5);
 const cardG = (c = '#fff6dc') => p('M-18 -26H18V26H-18Z', c, 3) + f('M-12 -20H12V2H-12Z', '#d8433c', 0.75) + l('M-10 10H10M-10 17H4', '#a08a68', 3);
-const row = (n: number, g: (i: number) => string) => Array.from({ length: n }, (_, i) => g(i)).join('');
-const RED = '#d8203c', GREEN = '#7cc04a', DUSK = '#4a4a6a', CROW = '#2a2a44', PALE = '#fff6dc';
+export const row = (n: number, g: (i: number) => string) => Array.from({ length: n }, (_, i) => g(i)).join('');
+export const RED = '#d8203c', GREEN = '#7cc04a', DUSK = '#4a4a6a', CROW = '#2a2a44', PALE = '#fff6dc';
 
 Object.assign(PICTURES, {
   // sword: the red nation
@@ -199,7 +199,7 @@ Object.assign(PICTURES, {
 } satisfies Record<string, () => string>);
 
 // ---------- 極: given up by the lords of the labyrinths ----------
-const ring = (n: number, r: number, g: (i: number, a: number) => string, x = 80, y = 50) => row(n, (i) => { const a = (i * 360) / n - 90, q = (a * Math.PI) / 180; return at(x + r * Math.cos(q), y + r * Math.sin(q), 1, g(i, a), a + 90); });
+export const ring = (n: number, r: number, g: (i: number, a: number) => string, x = 80, y = 50) => row(n, (i) => { const a = (i * 360) / n - 90, q = (a * Math.PI) / 180; return at(x + r * Math.cos(q), y + r * Math.sin(q), 1, g(i, a), a + 90); });
 const snakeG = (c: string) => o('M0 40Q-14 22 4 8Q18 -6 2 -18', c, 8) + p('M-10 -14Q-12 -32 6 -34Q24 -30 26 -18Q16 -8 -2 -8Z', c, 3) + e(8, -24, 3, 4, '#ffe45c', 1.5);
 Object.assign(PICTURES, {
   l_tsunami: () => p('M-4 104V60Q18 6 74 10Q128 14 128 50Q124 32 100 34Q78 40 88 62Q104 86 164 78V104Z', '#2f7ad0', 4) + f('M8 98Q14 38 66 26Q38 50 44 98Z', '#8ad8f8', 0.8) + l('M74 10Q128 14 128 50M100 34Q78 40 88 62', '#fff', 6) + row(5, (i) => e(136 + (i % 3) * 8, 22 + i * 10, 4, 4, '#fff', 2)) + at(142, 78, 0.42, castleG),

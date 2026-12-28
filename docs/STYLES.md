@@ -46,19 +46,19 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 
 - **Core mechanic.** 剣気 (resolve): a number that is added to every blow of an attack card and stays until something spends it.
 - **Key cards.** 研ぎ澄まし・気刃
-- **Supporting cards.** 抜き打ち・気合・太刀風・正眼の構え・薙ぎ払い・三連斬・二段斬り・踏み込み・雑念断ち・得物選び・気の鎧・攻防一体・血刀の誓い・血潮・剣鬼・明鏡止水・納刀・修羅道; colourless: 兵糧の備え・以心伝心・他流試合
-- **Payoff cards.** 気刃嵐・二刀流・五月雨斬り・奥義継承・五輪の太刀
-- **Combat flow.** Gather with 研ぎ澄まし, 気合, 雑念断ち; meanwhile cards with several blows (三連斬, 二段斬り) profit from it several times. 気の鎧 turns every gain into block for the party, so gathering is also the defence.
+- **Supporting cards.** 抜き打ち・太刀風・正眼の構え・薙ぎ払い・三連斬・二段斬り・踏み込み・雑念断ち・得物選び・気の鎧・血刀の誓い・血潮・剣鬼・明鏡止水・納刀・開眼・鞘の内・修羅道; colourless: 兵糧の備え・以心伝心・他流試合
+- **Payoff cards.** 気刃嵐・二刀流・奥義継承・鬼面斬り・血時雨・五輪の太刀
+- **Combat flow.** Gather with 研ぎ澄まし, 雑念断ち, 鞘の内 (behind a guard); meanwhile cards with several blows (三連斬, 二段斬り) profit from it several times. 気の鎧 turns every gain into block for the party, so gathering is also the defence.
 - **Win condition.** 明鏡止水 doubles the store, 気刃 (one foe) or 気刃嵐 (all) spends it at 7 / 5 damage a point; 二刀流 makes the release happen twice. 納刀 keeps half, so the next release comes much sooner: that is what carries it through the forms of a lord.
 - **Weaknesses.** Slow start; the turn after a release is weak.
 
 ### 修羅道 — Path of Blood
 
-- **Core mechanic.** The leader’s HP as a currency. Six cards pay with it, three of them common, from 諸刃の剣 (3 HP, 13 damage, no energy) to 血刀の誓い (4 HP, 7 剣気).
+- **Core mechanic.** The leader’s HP as a currency. Seven cards pay with it, three of them common, from 諸刃の剣 (3 HP, 13 damage, no energy) to 血刀の誓い (4 HP, 7 剣気).
 - **Key cards.** 血潮・捨て身
-- **Supporting cards.** 諸刃の剣・血路・血止め・血の契り・血刀の誓い・血煙・逆上・意地・血吸いの刃・気の鎧・修羅の道・修羅道・血桜; colourless: 殿軍・影武者・陣中食
-- **Payoff cards.** 血の滾り・背水の一刀・死中の活・気刃・気刃嵐
-- **Combat flow.** 血潮 returns 剣気 for every wound, 修羅の道 returns energy, 血の滾り burns all foes. 血吸いの刃, 血止め, 意地 (block from missing HP) and 気の鎧 make the price bearable; a payment that would fell the leader is refused.
+- **Supporting cards.** 諸刃の剣・血路・血の契り・血刀の誓い・血煙・意地・血吸いの刃・気の鎧・修羅の道・命の灯・修羅道・血桜; colourless: 殿軍・影武者・陣中食・印地打ち
+- **Payoff cards.** 血の滾り・背水の一刀・死中の活・気刃・気刃嵐・血時雨
+- **Combat flow.** 血潮 returns 剣気 for every wound, 修羅の道 returns energy, 血の滾り burns all foes. 血吸いの刃, 命の灯, 意地 (block from missing HP) and 気の鎧 make the price bearable; a payment that would fell the leader is refused.
 - **Win condition.** Payments in one turn are chained: each gives energy for the next, area damage and 剣気. What has gathered goes into 気刃, what has been lost into 背水の一刀 (missing HP as damage) and 死中の活.
 - **Weaknesses.** Wounds stay after the battle (persistent HP). Poison, death marks and area attacks finish a bleeding leader.
 
@@ -66,9 +66,9 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 
 - **Core mechanic.** Number of attack cards in one turn, and 裂傷 (every blow on a bleeding foe hurts more).
 - **Key cards.** 三連斬・切り裂き・連撃の構え
-- **Supporting cards.** 稲妻突き・片手突き・二段斬り・踏み込み・鍔迫り合い・血風・傷開き・攻防一体・早業・連環の型・返り血・無双・癒えぬ傷・血桜; colourless: 火牛の計・戦評定・鬨の声
-- **Payoff cards.** 傷口抉り・燕返し・畳みかけ・乱れ突き・雪月花・五月雨斬り・五輪の太刀
-- **Combat flow.** Free thrusts and 早業 put six and more attacks into a turn. Every third attack gives block (連撃の構え), a card (連環の型), energy (無双) and area damage (雪月花).
+- **Supporting cards.** 稲妻突き・片手突き・二段斬り・踏み込み・鍔迫り合い・血風・傷開き・早業・連環の型・返り血・無双・癒えぬ傷・開眼・鎧の隙・血桜; colourless: 火牛の計・戦評定・鬨の声・印地打ち
+- **Payoff cards.** 傷口抉り・燕返し・畳みかけ・乱れ突き・雪月花・五輪の太刀
+- **Combat flow.** Free thrusts and 早業 put six and more attacks into a turn. Every third attack gives block (連撃の構え), two cards (連環の型), energy (無双) and area damage (雪月花).
 - **Win condition.** 返り血 deepens the wounds with every blow and 癒えぬ傷 stops them from closing: from then on each turn hits harder than the last. 乱れ突き, 燕返し and 畳みかけ close the turn, counting the attacks before them.
 - **Weaknesses.** Foes that answer the third attack or shrug off light blows; thick block.
 
@@ -76,7 +76,7 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 
 - **Core mechanic.** 反撃: whoever strikes the warrior is struck back.
 - **Key cards.** 返し胴・武士道
-- **Supporting cards.** 受け流し・正眼の構え・間合い・血止め・足払い・背中合わせ・一喝・水月・見切りの呼吸・仁王立ち・攻防一体・意地; colourless: 逆茂木・石垣固め・籠城・楯突き・殿軍
+- **Supporting cards.** 受け流し・正眼の構え・間合い・足払い・一喝・水月・見切りの呼吸・仁王立ち・意地・静中の動・円陣; colourless: 逆茂木・石垣固め・籠城・楯突き・殿軍
 - **Payoff cards.** 後の先・返しの極意・不動心
 - **Combat flow.** 一喝 and 仁王立ち draw the attacks on one warrior with block and riposte. 見切りの呼吸 pays a card for every blow answered.
 - **Win condition.** 不動心 keeps ripostes from fading, 返しの極意 doubles them; the store then hits every attacker on every blow. 後の先 releases it at once on all foes, so a passive foe is no longer a hole in the plan.
@@ -86,41 +86,41 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 
 - **Core mechanic.** Cards that cost two energy or more.
 - **Key cards.** 兜割り・大業物
-- **Supporting cards.** 抜き打ち・間合い・峰打ち・得物選び・雑念断ち・仁王立ち・残心・初太刀; colourless: 軍神・兵糧の備え・破城槌・投石機・神鉄の大槌
-- **Payoff cards.** 鎧通し・居合・心眼・一意専心・冴え太刀・二刀流・奥義・剣舞・奥義継承・一の太刀
+- **Supporting cards.** 抜き打ち・間合い・峰打ち・得物選び・雑念断ち・仁王立ち・残心・初太刀・開眼・静中の動・鞘の内・鎧の隙; colourless: 軍神・兵糧の備え・破城槌・投石機・妙手・神鉄の大槌
+- **Payoff cards.** 居合・一意専心・冴え太刀・二刀流・奥義・剣舞・奥義継承・鬼面斬り・一の太刀
 - **Combat flow.** 間合い carries energy over, 初太刀 makes the first heavy card of a turn cheaper, 残心 gives 10 block to all for every heavy card: the turn that attacks is also the turn that defends.
-- **Win condition.** 大業物 adds 12 to each heavy blow; 心眼 doubles and 二刀流 repeats 奥義・剣舞 (46) or a grown 冴え太刀. What a blow has left over now goes on into a lord’s next form.
+- **Win condition.** 大業物 adds 12 to each heavy blow; 開眼 fills the gauge whose blow counts double, and 二刀流 repeats 奥義・剣舞 (46) or a grown 冴え太刀. What a blow has left over now goes on into a lord’s next form.
 - **Weaknesses.** Many small foes, evasion, barriers that cap a single blow.
 
 ## 青ノ国 (blue)
 
-Ninjutsu. Rarely the strongest single card, always one more: poison, blades from the sleeve, traps, dodges, cards thrown away on purpose. 78 cards.
+Ninjutsu. Rarely the strongest single card, always one more: poison, blades from the sleeve, traps, dodges, cards thrown away on purpose. 79 cards.
 
 ### 毒殺 — Poison
 
 - **Core mechanic.** 毒: hurts at the start of the foe’s turn, ignores block and armour.
 - **Key cards.** 毒矢・蠱毒
-- **Supporting cards.** 毒苦無・吹き矢・煙玉・毒玉・仕込み針・毒塗り・口寄せ・大蝦蟇・影分身・吹き針の雨・毒酒・疫病・毒霧・毒煙幕・百地の秘伝・鏡写し; colourless: 秘策・鬨の声・先見の明
-- **Payoff cards.** 蝕み斬り・火遁の術・毒爆ぜ・伝染・蛇毒・八岐
+- **Supporting cards.** 毒苦無・煙玉・毒玉・仕込み針・毒塗り・口寄せ・大蝦蟇・影分身・吹き針の雨・疫病・毒霧・毒煙幕・百地の秘伝・鏡写し・鳥兜・待ち伏せ; colourless: 秘策・鬨の声・先見の明・一味同心・威風堂々
+- **Payoff cards.** 蝕み斬り・火遁の術・毒爆ぜ・刃時雨・蛇毒・八岐
 - **Combat flow.** Lay it on with 毒矢, 毒霧, 毒塗り; smoke (弱体) and the toad’s block buy the turns it needs.
-- **Win condition.** 蠱毒 doubles, 影分身 doubles the doubling, 毒爆ぜ lets it bite at once without fading. 疫病 and 伝染 carry the poison of a fallen guard to the lord. It no longer falls off when a lord changes form.
+- **Win condition.** 蠱毒 doubles, 影分身 doubles the doubling, 毒爆ぜ lets it bite at once without fading. 疫病 carries the poison of a fallen guard to the lord, 鳥兜 makes every dose larger. It no longer falls off when a lord changes form.
 - **Weaknesses.** Foes with 霊格 take half; sudden rushes early on.
 
 ### 飛刃 — Flying Blades
 
 - **Core mechanic.** Cards without energy cost, above all 手裏剣 tokens.
 - **Key cards.** 手裏剣の束・暗器仕込み
-- **Supporting cards.** 忍び足・空蝉・仕込み針・韋駄天・手妻・隙を突く・乱破の策・毒塗り・身のこなし・兵糧丸・くノ一の舞・無尽の手裏剣・百地の秘伝・多重影分身・千手観音の構え; colourless: 戦評定・急報・風林火山
-- **Payoff cards.** 急所突き・八方手裏剣・急所見切り・飛刃乱舞・影戻し・千本投げ・影の舞
+- **Supporting cards.** 忍び足・空蝉・仕込み針・韋駄天・手妻・乱破の策・毒塗り・身のこなし・兵糧丸・くノ一の舞・無尽の手裏剣・百地の秘伝・多重影分身・矢継ぎ早・神出鬼没・電光石火・忍び装束・千手観音の構え; colourless: 戦評定・急報・風林火山・印地打ち
+- **Payoff cards.** 八方手裏剣・飛刃乱舞・影戻し・千本投げ・刃時雨・影の舞
 - **Combat flow.** 手裏剣の束, 手妻 and 無尽の手裏剣 supply them; くノ一の舞 gives block and 百地の秘伝 poison for every card played.
-- **Win condition.** 暗器仕込み adds 4 to each blade, 急所見切り 7 against 破れ; 影戻し throws all of them again, and 飛刃乱舞 counts every card of the turn.
+- **Win condition.** 暗器仕込み adds 5 to each blade, 矢継ぎ早 returns energy for every third throw; 影戻し throws all of them again, and 飛刃乱舞 counts every card of the turn.
 - **Weaknesses.** Foes that punish many cards; block and thorns.
 
 ### 霞渡り — Mist Walk
 
 - **Core mechanic.** 身かわし: the next blow misses.
 - **Key cards.** 変わり身・見切り
-- **Supporting cards.** 空蝉・陽動・韋駄天・霞斬り・空蝉の極意・霞隠れ・朧月・霧隠れの術・多重影分身・朧月夜; colourless: 和睦・楯突き・以心伝心
+- **Supporting cards.** 空蝉・陽動・韋駄天・霞斬り・空蝉の極意・霞隠れ・朧月・霧隠れの術・多重影分身・水蜘蛛・朧月夜; colourless: 和睦・楯突き・以心伝心
 - **Payoff cards.** 闇討ち・残影・暗殺
 - **Combat flow.** 変わり身, 霞隠れ and 霧隠れの術 stack it, the latter anew every turn; 陽動 gathers the attacks where the evasion is. With 空蝉の極意 every dodge brings a card.
 - **Win condition.** 見切り strikes back at each miss; 霞斬り attacks and evades in one, 残影 strikes for all the evasion that is standing, 暗殺 finishes.
@@ -130,7 +130,7 @@ Ninjutsu. Rarely the strongest single card, always one more: poison, blades from
 
 - **Core mechanic.** 罠: goes off when the foe attacks.
 - **Key cards.** 撒菱・落とし穴・罠師
-- **Supporting cards.** 忍び返し・口封じ・影縫い・煙玉・幻術・からくり屋敷・煙遁・二重の罠; colourless: 逆茂木・買収・和睦
+- **Supporting cards.** 忍び返し・影縫い・煙玉・幻術・からくり屋敷・煙遁・二重の罠・待ち伏せ; colourless: 逆茂木・買収・和睦・一味同心
 - **Payoff cards.** 鎖鎌・仕掛け直し・起爆・闇夜の同士討ち
 - **Combat flow.** Lay traps on all; 封印 forces a foe back to plain attacks, straight into them, 惑い turns foes on each other.
 - **Win condition.** 仕掛け直し doubles, and the new 起爆 sets traps off on your own turn, so a foe that does not attack is no longer safe. With 二重の罠 half remains and the lord walks into it again next turn.
@@ -140,21 +140,21 @@ Ninjutsu. Rarely the strongest single card, always one more: poison, blades from
 
 - **Core mechanic.** Discarding: cards that work when thrown away, and effects that count what was thrown away.
 - **Key cards.** 軽業・流れ矢
-- **Supporting cards.** 投げ捨て・早変わり・隠れ蓑・煙遁・奇策・受け身・早耳・影戻し; colourless: 軍議・急報
-- **Payoff cards.** 隠し刃・捨て鉢・影法師・千本投げ
-- **Combat flow.** 軽業, 早変わり and 投げ捨て throw; 奇策 returns energy, 隠れ蓑 a card, 煙遁 block, 隠し刃 a blow. 受け身 makes each discard block for everyone.
+- **Supporting cards.** 投げ捨て・早変わり・隠れ蓑・煙遁・奇策・受け身・早耳・影戻し・神出鬼没・電光石火; colourless: 軍議・急報・車懸かりの陣
+- **Payoff cards.** 捨て鉢・影法師・千本投げ・捨て苦無
+- **Combat flow.** 軽業, 早変わり and 投げ捨て throw; 奇策 returns energy, 隠れ蓑 a card, 煙遁 block, 捨て苦無 two cards. 受け身 makes each discard block for everyone.
 - **Win condition.** 流れ矢 strikes for every discard; 千本投げ throws the whole hand and returns it as blades; 捨て鉢 (8 to all for each discard) and a free 影法師 end the turn.
 - **Weaknesses.** Needs both halves, the throwers and the thrown.
 
 ## 黄ノ国 (yellow)
 
-Curses. Works on things nobody else has: familiars, death marks, mana, the deck itself, and its own misfortune. 80 cards.
+Curses. Works on things nobody else has: familiars, death marks, mana, the deck itself, and its own misfortune. 79 cards.
 
 ### 式神使い — Familiars
 
 - **Core mechanic.** 式神: up to three sit beside the party and act at the end of every turn; one that is driven out acts strongly once more.
 - **Key cards.** 水の式札・闇の式札・陰陽の気
-- **Supporting cards.** 火の式札・風の式札・召鬼・百鬼招来・水鏡・十二神将・泰山府君・九尾の召喚・式神王; colourless: 以心伝心・先見の明
+- **Supporting cards.** 火の式札・風の式札・召鬼・百鬼招来・水鏡・十二神将・泰山府君・九尾の召喚・山彦・護法童子・禊の水・九字の印・式神王; colourless: 以心伝心・先見の明・威風堂々
 - **Payoff cards.** 呼び水・式神返し・式神総攻め
 - **Combat flow.** Fire and dark attack, water guards, wind brings 20 mana a turn: the seats are a budget to fill as the fight demands.
 - **Win condition.** 陰陽の気 strengthens each, 十二神将 adds seats, 式神総攻め and 式神返し strike for the number present.
@@ -164,34 +164,34 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 
 - **Core mechanic.** 死相: when the marks reach the remaining HP, the foe falls at the start of its turn.
 - **Key cards.** 呪詛・呪い釘
-- **Supporting cards.** 魂縛り・お札投げ・人魂・金縛り・丑の刻参り・深まる呪い・水鏡・狐の嫁入り・丑三つ時・百鬼夜行・怨霊の囁き・魂鎮め・写経・正夢・言霊縛り; colourless: 下剋上・秘策・冥府の門
-- **Payoff cards.** 祟り目・呪い返し・祟り神・呪殺・黄泉比良坂
-- **Combat flow.** Marks from one side, plain damage from the other. 魂鎮め turns the deepest mark into block for all, 言霊縛り seals the techniques of a lord while the count runs.
-- **Win condition.** 深まる呪い (now ×2 on one foe, reusable) and 呪い返し (×2 on all, once) bring any amount of HP into reach; 祟り神 and 呪殺 clear what is left. Marks survive a change of form, so the same count goes on felling form after form.
+- **Supporting cards.** 魂縛り・お札投げ・人魂・金縛り・丑の刻参り・深まる呪い・水鏡・狐の嫁入り・百鬼夜行・怨霊の囁き・魂鎮め・写経・正夢・言霊・山彦; colourless: 下剋上・秘策・威風堂々・冥府の門
+- **Payoff cards.** 祟り目・呪い返し・呪殺・黄泉比良坂
+- **Combat flow.** Marks from one side, plain damage from the other. 魂鎮め turns the deepest mark into block for all, 金縛り holds a lord back while the count runs.
+- **Win condition.** 深まる呪い (now ×2 on one foe, reusable) and 呪い返し (×2 on all, once) bring any amount of HP into reach; 呪殺 clears what is left. Marks survive a change of form, so the same count goes on felling form after form.
 - **Weaknesses.** 霊格 halves it, and the foe always acts once more.
 
 ### 霊力注ぎ — Mana
 
 - **Core mechanic.** 霊力 as fuel for great cards and for the unique techniques.
 - **Key cards.** 瞑想・霊撃
-- **Supporting cards.** 魂縛り・霊符・身削ぎの祈祷・供養・座敷童・写経・言霊縛り・護符壁・霊壁・正夢・龍脈・神懸かり・霊気の迸り・時止め・神隠し・天照の加護; colourless: 以心伝心・技の冴え・2ドロー＆攻撃
-- **Payoff cards.** 狐火の術・巫女の舞・呪術・領域切断・霊脈解放・天地開闢
-- **Combat flow.** 瞑想, 龍脈, 霊符 fill it; 霊撃 and the other cheap cards spend it at no cost in energy; 護符壁 turns spent mana into block, 霊壁 standing mana.
-- **Win condition.** 霊気の迸り strikes for every 5 mana spent, 呪術・領域切断 and the techniques (巫女の舞) spend it, 霊脈解放 empties what is left into one foe. 時止め and 神隠し answer a lord’s great move.
+- **Supporting cards.** 魂縛り・霊符・供養・写経・護符壁・霊壁・正夢・神懸かり・霊気の迸り・時止め・神隠し・言霊・山彦・九字の印・天照の加護; colourless: 以心伝心・2ドロー＆攻撃
+- **Payoff cards.** 狐火の術・巫女の舞・霊脈解放・龍脈の奔流・天地開闢
+- **Combat flow.** 瞑想, 写経, 霊符 fill it; 霊撃 and the other cheap cards spend it at no cost in energy; 護符壁 turns spent mana into block, 霊壁 standing mana.
+- **Win condition.** 霊気の迸り strikes for every 5 mana spent, 龍脈の奔流 (all foes) and the techniques (巫女の舞) spend it, 霊脈解放 empties what is left into one foe. 時止め and 神隠し answer a lord’s great move.
 - **Weaknesses.** Foes that drain mana; weak hands until it flows.
 
 ### 護摩 — Burnt Offering
 
 - **Core mechanic.** Firewood: misfortune is accepted for power now and burnt (放棄) for power later. Its old fault was that hardly anything was worth burning.
 - **Key cards.** 厄払い・厄神の加護・護摩行・百物語
-- **Supporting cards.** 禁呪・護摩木・身代わり人形・供養・煩悩焚き・霊符・結界・念仏・悪霊憑き・成仏・業火の契り・火宅・反魂・輪廻転生・禍津の契り; colourless: 清めの塩・陣中食・兵糧の備え
+- **Supporting cards.** 禁呪・護摩木・身代わり人形・供養・煩悩焚き・霊符・結界・悪霊憑き・成仏・業火の契り・火宅・反魂・輪廻転生・禍津の契り・万灯会・荒神の炉; colourless: 清めの塩・陣中食・兵糧の備え
 - **Payoff cards.** 送り火・火渡り・大祓・火生三昧・護摩焚き
 - **Combat flow.** In five steps, each with several cards:
   1. *Gather wood.* 厄神の加護 (block 12 for all, two 祟り in hand), 禁呪 (13 to all, one), 悪霊憑き and, turn after turn, 業火の契り (one more energy, one more 祟り).
      Good wood does more in the fire than when played: 護摩木 gives 2 energy, 身代わり人形 block 8 to all, 送り火 12 to all foes.
   2. *Burn it.* 厄払い, 供養, 煩悩焚き, 火渡り, 大祓, 護摩焚き; under 火宅 every guard and scheme costs nothing and burns by being used.
   3. *Live off the fire.* 護摩行 turns every burnt card into block 4 for all, 成仏 into a card, 火生三昧 into 5 damage to all, 焚火の香炉 into block.
-  4. *Tell the tale.* 百物語 strikes one foe for 10 per card burnt so far, itself not counted, and comes round again: 60 after six cards, 200 after twenty.
+  4. *Tell the tale.* 百物語 strikes one foe for 12 per card burnt so far, itself not counted, and comes round again: 72 after six cards, 240 after twenty.
   5. *Feed it further.* 古木の枝 gives a random card of the nation for every card burnt, which is new wood; 苦痛の印 gives one more energy and two 負傷, wood as well.
 - **Win condition.** 百物語, and nothing else in the pool grows like it. A finished deck burns about 22 cards in 7 turns. While it was being tuned, decks that had found it won 83 % against a late lord, decks without it 53 %.
 - **Weaknesses.** Both halves are needed: 祟り without a fire clogs the hand and hurts, a fire without wood goes out. A sealed or discarded hand puts it out as well.
@@ -200,7 +200,7 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 
 - **Core mechanic.** Burdens (states and curses) invited on purpose.
 - **Key cards.** 禁呪・厄返し
-- **Supporting cards.** 厄神の加護・厄払い・供養・魔縁・形代流し・悪霊憑き・厄除けの注連縄・業火の契り・禍津の契り・護摩行・成仏・火生三昧; colourless: 清めの塩・軍議・先見の明
+- **Supporting cards.** 厄神の加護・厄払い・供養・魔縁・悪霊憑き・厄除けの注連縄・業火の契り・禍津の契り・護摩行・成仏・火生三昧・言霊・万灯会・荒神の炉; colourless: 清めの塩・軍議・先見の明
 - **Payoff cards.** 疫病神・大祓
 - **Combat flow.** 禁呪, 厄神の加護, 魔縁, 悪霊憑き are above their price and bring 祟り into the hand or the deck. Drawing one hurts all foes (疫病神) and guards the party (厄除けの注連縄).
 - **Win condition.** 厄返し strikes all foes for every burden in the piles, 大祓 burns those in hand for 20 each, 禍津の契り makes them free cards that draw two. Clutter thrown in by foes becomes ammunition too.
@@ -208,15 +208,15 @@ Curses. Works on things nobody else has: familiars, death marks, mana, the deck 
 
 ## 黒ノ国 (black)
 
-Gunnery. Shares one belt of ammunition; the styles differ in what they do with it: fire it, load one great shot, not need it, spread it, or keep it. 76 cards.
+Gunnery. Shares one belt of ammunition; the styles differ in what they do with it: fire it, load one great shot, not need it, spread it, or keep it. 78 cards.
 
 ### 釣瓶撃ち — Rapid Fire
 
 - **Core mechanic.** Number of rounds fired.
-- **Key cards.** 二連筒・早込めの構え・三段の構え
-- **Supporting cards.** 種子島・早合・弾込め・山刀・物見櫓・試し撃ち・弾拾い・引き撃ち・砲術秘伝・控えの銃・弾薬庫・一斉装填・夜なべの弾作り・古筒解体・鉄砲頭の号令・鉄砲狭間・竹束の陣・尽きぬ弾倉・百発百中; colourless: 兵糧の備え・鬨の声
-- **Payoff cards.** 台尻打ち・三段撃ち・短筒・釣瓶撃ち・跳弾・掃射・早撃ち・撃ち尽くし・鉄砲三段・百雷
-- **Combat flow.** 早合, 早込めの構え and 控えの銃 keep the belt filled, 竹束の陣 makes loading a defence.
+- **Key cards.** 二連筒・三段の構え
+- **Supporting cards.** 種子島・早合・山刀・物見櫓・試し撃ち・弾拾い・引き撃ち・砲術秘伝・控えの銃・弾薬庫・一斉装填・古筒解体・鉄砲頭の号令・鉄砲狭間・竹束の陣・車撃ち・持ち楯・撃ち直し・尽きぬ弾倉・百発百中; colourless: 兵糧の備え・鬨の声・車懸かりの陣
+- **Payoff cards.** 三段撃ち・短筒・釣瓶撃ち・跳弾・掃射・早撃ち・撃ち尽くし・鉄砲三段・百雷・二の玉
+- **Combat flow.** 早合, 物見櫓 and 控えの銃 keep the belt filled, 竹束の陣 makes loading a defence.
 - **Win condition.** 跳弾 and 三段の構え add damage for every round; 撃ち尽くし and 百雷 empty the belt at once.
 - **Weaknesses.** Nothing happens on an empty belt; barriers and thorns count per blow.
 
@@ -224,8 +224,8 @@ Gunnery. Shares one belt of ammunition; the styles differ in what they do with i
 
 - **Core mechanic.** 火薬 (powder): waits, and goes entirely into the next shot.
 - **Key cards.** 火薬筒・火薬調合
-- **Supporting cards.** 種子島・土塁・鎧砕き・試し撃ち・引き撃ち・徹甲弾・火薬奉行・轟天雷・使い込んだ銃・百発百中; colourless: 鬨の声・兵糧の備え・2ドロー＆攻撃
-- **Payoff cards.** 貫き玉・至近弾・抱え大筒・狙撃・千里眼の銃・千貫筒・落城の一撃・国崩し・龍眼の一弾
+- **Supporting cards.** 種子島・土塁・鎧砕き・試し撃ち・引き撃ち・徹甲弾・火薬奉行・轟天雷・使い込んだ銃・伏せ火縄・持ち楯・撃ち直し・百発百中; colourless: 鬨の声・兵糧の備え・2ドロー＆攻撃
+- **Payoff cards.** 至近弾・抱え大筒・狙撃・千里眼の銃・千貫筒・落城の一撃・国崩し・裂け目撃ち・二の玉・龍眼の一弾
 - **Combat flow.** 火薬筒, 火薬調合 and 土塁 (which also guards) gather; nothing forces the shot, so the target and the turn are chosen.
 - **Win condition.** 抱え大筒 and 国崩し count powder twice, 千貫筒 three times; 落城の一撃 doubles on a wounded lord. With 徹甲弾 what a deadly shot has left over flies on to the strongest foe, so a guard in the way no longer wastes it. 轟天雷 costs the lord a turn.
 - **Weaknesses.** Evasion and barriers waste the one great shot; crowds need more shots than it has.
@@ -234,28 +234,28 @@ Gunnery. Shares one belt of ammunition; the styles differ in what they do with i
 
 - **Core mechanic.** 大筒: set up now, fires at all foes later, without ammunition.
 - **Key cards.** 木砲・大筒・砲術指南
-- **Supporting cards.** 竹束・砲台・臼砲・土塁・硝煙・物見櫓・万全の備え; colourless: 空城の計・殿軍・以心伝心
-- **Payoff cards.** 点火・天下砲・一斉砲撃・据え付け大筒・子母砲・砲列・神鳴りの巨砲
+- **Supporting cards.** 竹束・砲台・臼砲・土塁・硝煙・物見櫓・万全の備え・馬防柵・持ち楯; colourless: 殿軍・以心伝心・一味同心
+- **Payoff cards.** 点火・天下砲・一斉砲撃・据え付け大筒・子母砲・神鳴りの巨砲
 - **Combat flow.** 砲台 and 土塁 guard the wait, 物見櫓 finds the next gun.
-- **Win condition.** 砲術指南 makes each heavier; 点火 and 一斉砲撃 release the whole battery in one turn; 砲列 counts the guns.
+- **Win condition.** 砲術指南 makes each heavier; 点火 and 一斉砲撃 release the whole battery in one turn; 据え付け大筒 fires every round by itself.
 - **Weaknesses.** Always a turn late; block catches it.
 
 ### 焙烙火攻め — Fire Pots
 
 - **Core mechanic.** Explosions: the neighbours of the target burn too.
 - **Key cards.** 焙烙火矢・爆ぜ玉の工夫
-- **Supporting cards.** 竹束・投げ焙烙・散らし玉・鎧砕き・硝煙・引き撃ち・早合・弾拾い・試し撃ち・火樽・焙烙仕込み; colourless: 総崩れ・火牛の計
-- **Payoff cards.** 石火矢・焙烙玉・国崩し・火薬庫爆破・火龍の咆哮
+- **Supporting cards.** 竹束・投げ焙烙・鎧砕き・硝煙・引き撃ち・早合・弾拾い・試し撃ち・火樽・焙烙仕込み・退き焙烙; colourless: 総崩れ・火牛の計
+- **Payoff cards.** 石火矢・国崩し・火薬庫爆破・火龍の咆哮・裂け目撃ち
 - **Combat flow.** 火樽 and 鎧砕き open the armour of all, then fire.
-- **Win condition.** 爆ぜ玉の工夫 adds 7 to every explosion, 焙烙仕込み makes every single shot explode; 火龍の咆哮 doubles on opened armour, for the lord who is left alone.
+- **Win condition.** 爆ぜ玉の工夫 adds 12 to every explosion, 焙烙仕込み makes every single shot explode; 火龍の咆哮 doubles on opened armour, for the lord who is left alone.
 - **Weaknesses.** Once a single foe is left the explosions are wasted.
 
 ### 籠城 — Siege
 
 - **Core mechanic.** Rounds that are held, not fired.
 - **Key cards.** 鉄砲狭間・睨み筒・竹束の陣
-- **Supporting cards.** 竹束・早合・弾込め・鉄の楯列・弾拾い・物見櫓・山刀・弾薬庫・一斉装填・万全の備え・鉄砲頭の号令・夜なべの弾作り・尽きぬ弾倉; colourless: 石垣固め・籠城・楯突き
-- **Payoff cards.** 弾箱の陰・筒先の壁・撃ち尽くし・百雷
+- **Supporting cards.** 竹束・早合・鉄の楯列・弾拾い・物見櫓・山刀・弾薬庫・一斉装填・万全の備え・鉄砲頭の号令・不落の城・馬防柵・尽きぬ弾倉; colourless: 石垣固め・籠城・楯突き
+- **Payoff cards.** 弾箱の陰・筒先の壁・撃ち尽くし・百雷・逆寄せ
 - **Combat flow.** Loading guards (竹束の陣), a full belt guards again (弾箱の陰).
 - **Win condition.** 睨み筒 and 筒先の壁 strike for every round held without using it; 弾薬庫 raises the limit; 百雷 ends it.
 - **Weaknesses.** Clashes with every card that fires; long fights.
@@ -340,6 +340,8 @@ each shown on the foe and explained when it is touched:
 | 不屈 (every foe with several forms) | Cannot be stunned twice running: save the stun for the blow that matters |
 
 ## How they were measured
+
+*The tables below are from before the heavier cards of save version 21 (38 cards out, 40 in). How the new pools compare with them stands in [BALANCE.md](BALANCE.md).*
 
 `npx vite-node tests/styles.ts [style or nation …]` plays them. Every battle has a deck of its own, drafted at random the way rewards come
 (three cards on offer, the one that fits best is taken), so a style is judged by what a player will really have and not by a dream deck.

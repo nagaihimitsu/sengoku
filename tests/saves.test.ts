@@ -3,6 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { RECRUIT_IDS } from '../src/data/warriors';
 import * as G from '../src/engine/strategy';
+import { HEIRS_21 } from '../src/engine/save';
 import type { GameState, MajorId } from '../src/engine/types';
 import { Dice, faults, pressOn } from './anyone';
 import { botGame } from './bot';
@@ -20,6 +21,12 @@ describe('a save from before', () => {
     expect(people(s)).toEqual(expect.arrayContaining(people(was))); expect(G.territoriesOf(s, s.player)).toEqual(expect.arrayContaining(Object.keys(was.owner).filter((t) => was.owner[t] === was.player)));
     expect(faults(s)).toEqual([]); expect(G.deserialize(G.serialize(s))).toEqual(s);
     botGame(s, s.turn + 1, (x) => { expect(faults(x)).toEqual([]); }); expect(G.deserialize(G.serialize(s))).toEqual(s);
+  });
+  it.each([7, 8, 20])('of version %i that stopped in the middle of a choice with 焙烙玉 can be read, though the card has left', (version) => {
+    const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === version)!.save, 'base64')).toString()); was.deck.push('houroku');
+    if (was.battle) was.battle.choice = { ...was.battle.choice, kind: 'discover', offer: [{ uid: 9001, id: 'houroku', cost: 0 }] };
+    const s = G.deserialize(JSON.stringify(was))!; expect(s).not.toBeNull(); const heir = version < 9 ? 'kagyuu' : HEIRS_21.houroku; expect(s.deck.at(-1)).toBe(heir);
+    if (was.battle) expect(s.battle!.choice!.offer!.map((c) => c.id)).toEqual([heir]);
   });
 });
 

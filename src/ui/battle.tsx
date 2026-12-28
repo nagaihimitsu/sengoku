@@ -136,7 +136,7 @@ export function BattleScreen({ g }: { g: GameState }) {
   const sweep = () => {
     const to = field.current?.querySelector('.pilebtn.to')?.getBoundingClientRect();
     if (!to || calm()) return;
-    field.current!.querySelectorAll<HTMLElement>('.hc:not(.thrown)').forEach((h, i) => { const { ghost, r } = ghostOf(h); ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left + to.width / 2 - r.left - r.width / 2}px,${to.top + to.height / 2 - r.top - r.height / 2}px) scale(.18) rotate(14deg)`, opacity: 0.2 }], { duration: 240, delay: i * 24, easing: 'ease-in', fill: 'both' }).onfinish = () => ghost.remove(); });
+    field.current!.querySelectorAll<HTMLElement>('.hc:not(.thrown):not(.stays)').forEach((h, i) => { const { ghost, r } = ghostOf(h); ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left + to.width / 2 - r.left - r.width / 2}px,${to.top + to.height / 2 - r.top - r.height / 2}px) scale(.18) rotate(14deg)`, opacity: 0.2 }], { duration: 240, delay: i * 24, easing: 'ease-in', fill: 'both' }).onfinish = () => ghost.remove(); });
   };
 
   async function play(events: BattleEvent[]) {

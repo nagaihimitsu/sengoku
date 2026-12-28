@@ -141,9 +141,9 @@ describe('the black nation', () => {
     expect(battle().b.ammo).toBe(0); // the other nations have no guns
   });
   it('pierces, bursts, fires rapidly and at everyone', () => {
-    const p = gun('nukidama'); p.b.units[3].block = 50; playCard(p.b, 900, 3, p.r); expect([lost(p.b, 3), p.b.units[3].block]).toEqual([worth('nukidama'), 50]);
+    const p = gun('senri'); p.b.units[3].block = 50; playCard(p.b, 900, 3, p.r); expect([lost(p.b, 3), p.b.units[3].block]).toEqual([worth('senri'), 50]);
     const s = gun('hourokuhiya'); playCard(s.b, 900, 3, s.r); expect([3, 4, 5].map((i) => lost(s.b, i))).toEqual([11, 6, 6]);
-    const a = gun('souja'); a.b.ammo = 3; playCard(a.b, 900, null, a.r); expect([...[3, 4, 5].map((i) => lost(a.b, i)), a.b.ammo]).toEqual([18, 18, 18, 0]);
+    const a = gun('souja'); a.b.ammo = 3; a.b.energy = 3; playCard(a.b, 900, null, a.r); expect([...[3, 4, 5].map((i) => lost(a.b, i)), a.b.ammo]).toEqual([27, 27, 27, 1]);
     const f = gun('uchitsukushi'); f.b.ammo = 5; playCard(f.b, 900, 3, f.r); expect([lost(f.b, 3), f.b.ammo]).toEqual([5 * worth('uchitsukushi'), 0]);
   });
   it('sets up cannons that go off later, or at once when lit', () => {

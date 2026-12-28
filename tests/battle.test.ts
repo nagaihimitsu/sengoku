@@ -41,8 +41,8 @@ describe('shared deck', () => {
   });
   it('refuses a card when either resource is short, changing nothing', () => {
     const { b, r } = battle();
-    give(b, 'ryouiki', 'kenbu');
-    b.mana = CARDS.ryouiki.mana - 1; b.energy = 2;
+    give(b, 'hyakki', 'kenbu');
+    b.mana = CARDS.hyakki.mana - 1; b.energy = 2;
     const before = JSON.stringify(b);
     expect(playCard(b, 900, null, r)).toBeNull();
     expect(playCard(b, 901, 3, r)).toBeNull();
@@ -78,14 +78,14 @@ describe('shared deck', () => {
 describe('damage', () => {
   it('block absorbs damage first, piercing ignores it', () => {
     const { b, r } = battle();
-    give(b, 'naguru_red', 'yoroidoshi');
+    give(b, 'naguru_red', 'ansatsu');
     const t = b.units[3];
     t.block = 6;
     playCard(b, 900, 3, r);
     expect([t.maxHp - t.hp, t.block]).toEqual([4, 0]);
     t.block = 50;
     playCard(b, 901, 3, r);
-    expect([t.maxHp - t.hp, t.block]).toEqual([4 + worth('yoroidoshi'), 50]);
+    expect([t.maxHp - t.hp, t.block]).toEqual([4 + worth('ansatsu'), 50]);
   });
 });
 

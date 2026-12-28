@@ -3,6 +3,216 @@
 What was changed after the game was complete, why, and what it did. Newest first. The numbers come from the bot (`tests/bot.ts`), which plans one turn at a time; they show
 tendencies, not what a person can do.
 
+## Heavier cards (December 2026)
+
+**What was wrong.** "The cards feel cheap": of a nation's 72 to 76 cards 26 to 31 % cost no energy and only 11 to 18 % cost two or more. Counted card by card, the characters of Slay the Spire
+have 10 to 17 % at 0 and 22 to 30 % at 2 or more. Fewer zeros alone would have made everything cost 1; dearer cards alone would have weakened all four nations by 1.6 to 4 points (both were tried).
+
+**What was done.** The size of the pools stays, for more cards would mean seeing the same card less often. 38 cards hardly anybody plays went out, 40 new ones came in, almost all at 2 and 3,
+and 54 others changed their price together with their effect. Eleven of the twelve new cards at 3 last for the whole battle. No new rule was made: every new card uses effects the game had.
+
+| Nation | Cards | Energy 0 / 1 / 2 / 3 or more / all, before | After | Its model in Slay the Spire |
+|---|---|---|---|---|
+| 赤ノ国 | 75 → 75 | 31 / 53 / 11 / 3 / 3 | 19 / 55 / 19 / 7 / 1 | Ironclad 17 / 53 / 22 / 7 / 1 |
+| 青ノ国 | 74 → 75 | 27 / 59 / 11 / 3 / 0 | 17 / 53 / 17 / 8 / 4 | Silent 15 / 56 / 15 / 6 / 7 |
+| 黄ノ国 | 76 → 75 | 29 / 62 / 9 / 0 / 0 | 19 / 56 / 16 / 8 / 1 | Defect 17 / 55 / 15 / 8 / 4 |
+| 黒ノ国 | 72 → 74 | 26 / 54 / 15 / 4 / 0 | 14 / 58 / 16 / 9 / 3 | Watcher 10 / 61 / 17 / 8 / 4 |
+| 無色 | 37 → 37 | 46 / 35 / 14 / 5 / 0 | 35 / 24 / 32 / 8 / 0 | - |
+
+**How it was measured.** The bot played 400 campaigns with each version on the same seeds, and 180 that went straight for the capitals; every style fought each lord 120 times. A row of campaigns moves by five points from luck alone. A second bot that prefers cards at 2 and 3 went from 85 to 80 % over 400 campaigns: the game became a little harder, most for 青ノ国 (6 to 9 points). That is accepted: 青ノ国 gets no help for it, by decision of the owner.
+
+| Nation | Campaigns won | Turns | Straight for the capitals |
+|---|---|---|---|
+| 赤 | 87% → 84% | 19.6 → 20.7 | 51% → 49% |
+| 青 | 79% → 73% | 19.8 → 20.6 | 64% → 69% |
+| 黄 | 94% → 90% | 18.6 → 18.9 | 84% → 78% |
+| 黒 | 83% → 81% | 19.1 → 19.7 | 71% → 71% |
+| All | 86% → 82% | 19.3 → 19.9 | 68% → 67% |
+
+| Lord | Falls at the first attempt | Attempts |
+|---|---|---|
+| 1 | 56% → 54% | 1.6 → 1.6 |
+| 2 | 28% → 32% | 2.3 → 2.3 |
+| 3 | 55% → 54% | 1.5 → 1.6 |
+
+Decks that won a campaign, energy 0 / 1 / 2 / 3 or more / all (the model: finished decks of that character):
+
+| Nation | Before | After | Model |
+|---|---|---|---|
+| 赤（アイアンクラッド） | 23 / 62 / 10 / 2 / 3 | 15 / 62 / 15 / 7 / 0 | 14 / 60 / 22 / 4 / 1 |
+| 青（サイレント） | 18 / 64 / 16 / 2 / 0 | 13 / 58 / 19 / 9 / 2 | 17 / 64 / 12 / 3 / 4 |
+| 黄（ディフェクト） | 21 / 68 / 10 / 0 / 0 | 15 / 59 / 16 / 10 / 1 | 18 / 64 / 11 / 5 / 2 |
+| 黒（ウォッチャー） | 22 / 60 / 13 / 4 / 0 | 12 / 63 / 13 / 9 / 2 | 15 / 56 / 20 / 8 / 2 |
+
+**Kept in mind.** Pieces of the circles (decks that go round without end) cost no mana. 73 cards of the pools cost mana before, 51 do now, because many of the zeros that cost mana went back to costing energy; the prices follow the same rule
+as before (a turn uses 50 at the very most). 山彦, 百雷 and 火薬奉行 stay the strongest cards of their nations on purpose: a card for 3 that lasts must be worth the turn it takes.
+Old saves: a card that left becomes its heir (`HEIRS_21` in `src/engine/save.ts`).
+
+**Slips of the finger.** With more cards that spend all energy, a few small rules: such a card cannot be played with no energy left, nor one that spends all mana with less than 10; 妙手 needs a card in hand that costs energy; 開眼 doubles every second
+attack at most, however many copies lie there; 他流試合 does not offer cards that need rounds to a nation without any.
+
+**Without end, but not off the screen.** 不落の城 keeps block for good and 石垣固め doubles it, so a black deck built for it wins the longer the battle lasts (54 of 100 against the last lord with two copies, 13 without). That is a
+reward for building it and stays; block stops at 999 (`blockMost`). 静中の動 keeps the hand but never states and curses, which would have filled it for good.
+
+### The cards
+
+**赤ノ国** (0 / 1 / 2 / 3 or more / X): 75 cards: 31 % / 53 % / 11 % / 3 % / 3 %, 14 with mana → 75 cards: 19 % / 55 % / 19 % / 7 % / 1 %, 10 with mana
+
+| Card | Cost | Effect |
+|---|---|---|
+| ~~鎧通し~~ | 2 | out |
+| ~~気合~~ | 0 | out |
+| ~~背中合わせ~~ | 0+5 | out |
+| ~~血止め~~ | 0 | out |
+| ~~心眼~~ | 1 | out |
+| ~~攻防一体~~ | 0+5 | out |
+| ~~逆上~~ | 1 | out |
+| ~~五月雨斬り~~ | X | out |
+| **開眼** (new) | 3 | 剣気4を得る。攻撃札を使うたび、会心の気が5たまる |
+| **静中の動** (new) | 3 | 味方全員に防壁12。番を終えても手札が残る（邪魔な札は除く） |
+| **円陣** (new) | 2+5 | 味方全員に防壁14と反撃5 |
+| **鞘の内** (new) | 2+5 | 味方全員に防壁14。剣気5を得る |
+| **命の灯** (new) | 2 | 味方全員に防壁20 |
+| **鎧の隙** (new) | 2 | 札を1枚引く。合ごとに、最初の攻撃札を使うと、HPの最も多い敵に破れ1 |
+| **鬼面斬り** (new) | 2 | 敵全体に14ダメージと弱体1 |
+| **血時雨** (new) | 2 | 敵全体に14ダメージ。与えた傷の50%、大将のHPを回復 |
+| 峰打ち | 1 → 2 | 敵1体に15ダメージ。倒しきらず、HP1を残す → 敵1体に30ダメージ。倒しきらず、HP1を残す |
+| 居合 | 1 → 2 | 敵1体に10ダメージ。攻撃札を使う前なら2倍 → 敵1体に20ダメージ。攻撃札を使う前なら2倍 |
+| 連撃の構え | 0+5 → 1 | 同じ番に攻撃札3枚ごとに、味方全員に防壁9 → 同じ番に攻撃札3枚ごとに、味方全員に防壁12 |
+| 気の鎧 | 0+5 → 1 | 剣気を得るたび、味方全員に防壁3 → 剣気を得るたび、味方全員に防壁4 |
+| 連環の型 | 0+5 → 1 | 同じ番に攻撃札3枚ごとに、札を1枚引く → 同じ番に攻撃札3枚ごとに、札を2枚引く |
+| 仁王立ち | 2 | 味方1人に防壁18と挑発1 → 味方1人に防壁24と挑発1 |
+| 大業物 | 0+10 → 1+5 | 気力2以上の札の一撃のダメージ+12 |
+| 死中の活 | 2 | 敵全体に11ダメージ。大将のHPが半分以下なら2倍 → 敵全体に15ダメージ。大将のHPが半分以下なら2倍 |
+| 返り血 | 0+10 → 1 | 攻撃札が当たるたび、相手に裂傷1 → 攻撃札が当たるたび、相手に裂傷2 |
+| 不動心 | 2 → 3 | 反撃が、番が過ぎても消えない → 反撃が、番が過ぎても消えない。味方全員に反撃4 |
+
+**青ノ国** (0 / 1 / 2 / 3 or more / X): 74 cards: 27 % / 59 % / 11 % / 3 % / 0 %, 13 with mana → 75 cards: 17 % / 53 % / 17 % / 8 % / 4 %, 11 with mana
+
+| Card | Cost | Effect |
+|---|---|---|
+| ~~吹き矢~~ | 0 | out |
+| ~~口封じ~~ | 0 | out |
+| ~~隙を突く~~ | 0 | out |
+| ~~急所突き~~ | 1 | out |
+| ~~隠し刃~~ | 1 | out |
+| ~~毒酒~~ | 1 | out |
+| ~~急所見切り~~ | 0+10 | out |
+| ~~伝染~~ | 1 | out |
+| **鳥兜** (new) | 3 | 札・固有技・道具で与える毒+6。敵全体に毒3 |
+| **矢継ぎ早** (new) | 3 | 「手裏剣」3枚を手札に加える。同じ番に攻撃札3枚ごとに、気力2を得る |
+| **神出鬼没** (new) | 3 | 札を2枚引く。合ごとに引く札+3枚 |
+| **電光石火** (new) | 3 | 札を3枚引く。この番、手札の札すべての気力-3 |
+| **待ち伏せ** (new) | 2 | 味方全員に防壁9。攻撃札を使わずに番を終えると、次の番の気力+1 |
+| **水蜘蛛** (new) | 2+5 | 味方全員に防壁11。大将に身かわし1 |
+| **忍び装束** (new) | 2 | 味方全員に防壁9。「手裏剣」3枚を手札に加える |
+| **捨て苦無** (new) | X | 気力をすべて使い、1につき1回、敵1体に9ダメージ。捨てられると、札を2枚引く |
+| **刃時雨** (new) | X | 気力をすべて使い、1につき1回、敵全体に8ダメージ |
+| 影縫い | 0+5 | 敵1体に8ダメージと封印1 → 敵1体に8ダメージと封印2 |
+| 暗器仕込み | 0+10 → 1 | 気力0の攻撃札の一撃のダメージ+4 → 気力0の攻撃札の一撃のダメージ+5 |
+| 流れ矢 | 0+5 → 1 | 札を捨てるたび、ランダムな敵に6ダメージ → 札を捨てるたび、ランダムな敵に8ダメージ |
+| 煙遁 | 1 → X | 味方全員に防壁8。捨てられると、味方全員に防壁5 → 気力をすべて使い、1につき味方全員に防壁7。捨てられると、味方全員に防壁5 |
+| 吹き針の雨 | 1 → 2 | ランダムな敵に毒2を4回 → ランダムな敵に毒3を4回 |
+| 受け身 | 0+5 → 1 | 札を捨てるたび、味方全員に防壁4 → 札を捨てるたび、味方全員に防壁6 |
+| 影法師 | 3 | 敵1体に36ダメージ。この番に捨てた札1枚ごとに気力-1 → 敵1体に44ダメージ。この番に捨てた札1枚ごとに気力-1 |
+| 起爆 | 0 → 0+5 | 敵全体の罠を、その場で働かせる → 敵全体に罠4。敵全体の罠を、その場で働かせる |
+| 毒煙幕 | 1 → 2 | 合ごとに、敵全体に毒3 → 合ごとに、敵全体に毒4 |
+| 朧月 | 3 → 2 | 味方全員に霞1 |
+| 多重影分身 | 2 → 3 | 合ごとに、最初に使う札が2回働く |
+
+**黄ノ国** (0 / 1 / 2 / 3 or more / X): 76 cards: 29 % / 62 % / 9 % / 0 % / 0 %, 18 with mana → 75 cards: 19 % / 56 % / 16 % / 8 % / 1 %, 12 with mana
+
+| Card | Cost | Effect |
+|---|---|---|
+| ~~身削ぎの祈祷~~ | 0 | out |
+| ~~念仏~~ | 0 | out |
+| ~~座敷童~~ | 1 | out |
+| ~~形代流し~~ | 0 | out |
+| ~~言霊縛り~~ | 0+5 | out |
+| ~~祟り神~~ | 0+10 | out |
+| ~~丑三つ時~~ | 1 | out |
+| ~~呪術・領域切断~~ | 1+30 | out |
+| ~~龍脈~~ | 1 | out |
+| **言霊** (new) | 3 | 呪術の札の一撃のダメージと死相+6 |
+| **山彦** (new) | 3 | 合ごとに、最初に使う札が2回働く |
+| **万灯会** (new) | 3 | 札を放棄するたび、自国の札をでたらめに1枚得る |
+| **護法童子** (new) | 2 | 式神を呼ぶたび、味方全員に防壁5 |
+| **禊の水** (new) | 2 | 味方全員に防壁10。水の式を呼ぶ |
+| **荒神の炉** (new) | 2 | 味方全員に防壁14。手札を1枚放棄する |
+| **九字の印** (new) | X | 気力をすべて使い、1につき味方全員に防壁7 |
+| **龍脈の奔流** (new) | 2 | 霊力をすべて使い、10につき敵全体に5ダメージ |
+| 人魂 | 0+10 → 1+5 | 敵全体に5ダメージと死相5 → 敵全体に7ダメージと死相7 |
+| 百物語 | 1 → 2 | 敵1体に放棄した札の数×10ダメージ → 敵1体に放棄した札の数×12ダメージ |
+| 召鬼 | 2 | 火の式を2体呼ぶ → 火の式を3体呼ぶ |
+| 厄除けの注連縄 | 0+5 → 1 | 状態札か呪い札を引くたび、味方全員に防壁7 → 状態札か呪い札を引くたび、味方全員に防壁10 |
+| 巫女の舞 | 0+5 → 1 | 固有技を使うたび、敵全体に16ダメージ。初手 |
+| 時止め | 1+30 → 3 | 敵全体に気絶1 → 敵全体に気絶1。次の番に引く札+2枚 |
+| 火宅 | 2 → 3 | 「守」と「策」の札は気力0になり、使うと放棄される |
+| 禍津の契り | 1 → 2 | 状態札と呪い札を気力0で使える。使うと放棄し、札を2枚引く |
+| 泰山府君 | 2 → 3 | 合ごとに、式神をでたらめに1体呼ぶ → 式神をでたらめに1体呼ぶ。合ごとに、式神をでたらめに1体呼ぶ |
+| 九尾の召喚 | 1 → 2 | 火・水・風・闇の式をすべて呼ぶ |
+
+**黒ノ国** (0 / 1 / 2 / 3 or more / X): 72 cards: 26 % / 54 % / 15 % / 4 % / 0 %, 14 with mana → 74 cards: 14 % / 58 % / 16 % / 9 % / 3 %, 10 with mana
+
+| Card | Cost | Effect |
+|---|---|---|
+| ~~弾込め~~ | 1 | out |
+| ~~貫き玉~~ | 1 | out |
+| ~~散らし玉~~ | 1 | out |
+| ~~台尻打ち~~ | 1 | out |
+| ~~焙烙玉~~ | 1 | out |
+| ~~早込めの構え~~ | 0+5 | out |
+| ~~夜なべの弾作り~~ | 1 | out |
+| ~~砲列~~ | 1 | out |
+| **車撃ち** (new) | 3 | 弾を3発込める。砲術の札の一撃のダメージ+6 |
+| **不落の城** (new) | 3 | 味方全員に防壁10。防壁が、番が過ぎても消えない |
+| **馬防柵** (new) | 2 | 合ごとに、味方全員に防壁7 |
+| **逆寄せ** (new) | 2 | 敵全体に最も厚い防壁と同じダメージ |
+| **伏せ火縄** (new) | 2 | 味方全員に防壁10。火薬12を詰める |
+| **持ち楯** (new) | 2 | 味方全員に防壁7。気力のかかる次の札を、気力0で使える |
+| **退き焙烙** (new) | 2 | 敵1体に12ダメージ。爆発で、ほかの敵にも8ダメージ。味方全員に防壁13 |
+| **裂け目撃ち** (new) | 1 | 弾1発を使う。敵1体に16ダメージ。破れの相手には2倍 |
+| **二の玉** (new) | 0 | 弾1発を使う。敵1体に12ダメージ。倒せば手札に戻る |
+| **撃ち直し** (new) | 1 | 捨札から1枚選び、手札に戻す。弾を2発込める |
+| 投げ焙烙 | 0+5 → 1 | 敵1体に8ダメージ。爆発で、ほかの敵にも5ダメージ → 敵1体に10ダメージ。爆発で、ほかの敵にも6ダメージ |
+| 竹束の陣 | 0+5 → 1 | 弾を込めるたび、味方全員に防壁5 → 弾を込めるたび、味方全員に防壁8 |
+| 砲術秘伝 | 0+10 → 1 | 砲術の札の一撃のダメージ+2 → 砲術の札の一撃のダメージ+3 |
+| 臼砲 | 2 → 1 | 弾1発を使う。2番後の始めに、敵全体へ34ダメージの大筒を据える → 次の番の始めに、敵全体へ9ダメージの大筒を据える。札を1枚引く |
+| 砲術指南 | 0+10 → 1+5 | 据えた大筒のダメージ+6 → 据えた大筒のダメージ+10 |
+| 掃射 | 2 → X | 弾3発を使う。敵全体に6ダメージを3回 → 弾2発を使う。気力をすべて使い、1につき1回、敵全体に9ダメージ |
+| 爆ぜ玉の工夫 | 0+10 → 1+5 | 札の爆発のダメージ+10 → 札の爆発のダメージ+12 |
+| 鉄砲三段 | 3 | 弾3発を使う。敵全体に9ダメージを3回 → 弾3発を使う。敵全体に9ダメージを3回。この番の攻撃札1枚ごとに気力-1 |
+| 一斉砲撃 | 0+10 → 1+10 | 据えた大筒をすべて、今すぐ放つ。ダメージ+8 → 据えた大筒をすべて、今すぐ放つ。ダメージ+16 |
+| 百雷 | 2 → 3 | 残りの弾をすべて撃つ。弾1発につき1回、敵全体に6ダメージ → 残りの弾をすべて撃つ。弾1発につき1回、敵全体に5ダメージ |
+| 徹甲弾 | 0+10 → 1+5 | 弾で倒した一撃の余りが、最もHPの多い敵に当たる → 火薬12を詰める。弾で倒した一撃の余りが、最もHPの多い敵に当たる |
+| 火薬奉行 | 1 → 3 | 合ごとに、火薬7を詰める → 合ごとに、火薬10を詰める |
+| 火薬庫爆破 | 2 → X | 敵全体に32ダメージ → 気力をすべて使い、1につき敵全体に16ダメージ |
+| 焙烙仕込み | 0+10 → 1+5 | 弾を使って1体を撃つと、爆発でほかの敵にも7ダメージ → 弾を使って1体を撃つと、爆発でほかの敵にも9ダメージ |
+| 火龍の咆哮 | 0+10 → 1+10 | 弾2発を使う。敵全体に11ダメージ。破れの相手には2倍 → 弾2発を使う。敵全体に16ダメージ。破れの相手には2倍 |
+
+**無色** (0 / 1 / 2 / 3 or more / X): 37 cards: 46 % / 35 % / 14 % / 5 % / 0 %, 14 with mana → 37 cards: 35 % / 24 % / 32 % / 8 % / 0 %, 8 with mana
+
+| Card | Cost | Effect |
+|---|---|---|
+| ~~空城の計~~ | 0+10 | out |
+| ~~技の冴え~~ | 0+5 | out |
+| ~~助太刀~~ | 1 | out |
+| ~~勝ち鬨~~ | 1 | out |
+| ~~大将交代~~ | 0 | out |
+| **一味同心** (new) | 3 | 味方全員に防壁8。味方全員が受ける一撃のダメージ-4 |
+| **車懸かりの陣** (new) | 2 | 捨札をすべて山札に戻す。番ごとに一度、山札を切り直すと気力2を得る |
+| **妙手** (new) | 2 | 手札を1枚選び、この戦の間、気力0で使えるようにする |
+| **威風堂々** (new) | 2 | この戦の間、敵1体の一撃のダメージ-5 |
+| **印地打ち** (new) | 0 | 敵1体に5ダメージ。札を1枚引く |
+| 鶴翼の陣 | 2 | 敵全体に手札の数×3ダメージ → 敵全体に手札の数×4ダメージ |
+| 総崩れ | 1 | 敵全体の防壁と良い状態を消す → 敵全体の防壁と良い状態を消す。敵全体に破れ1 |
+| 殿軍 | 1+10 → 2 | 味方1人に防壁26 → 味方1人に防壁28 |
+| 捕り縄 | 0 | この番の捕縛を、もう一度試せる。札を1枚引く → 敵1体に12ダメージ。倒しきらず、HP1を残す。この番の捕縛を、もう一度試せる |
+| 懸賞首 | 1 → 2 | 敵1体に12ダメージ。倒せば金200を得る → 敵1体に24ダメージ。倒せば金250を得る |
+| 破城槌 | 3+15 → 3 | 敵1体に64ダメージ → 敵1体に44ダメージ。防壁のある敵には2倍 |
+| 籠城 | 0+10 → 2 | 合の始めに、防壁の50%が残る → 味方全員に防壁10。合の始めに、防壁の50%が残る |
+| 先見の明 | 0+15 → 2 | 合ごとに引く札+1枚 → 合ごとに引く札+2枚 |
+
 ## Techniques again, and mana for every nation (December 2026)
 
 **Enemies use their techniques as often as they like.** The rule "once in a battle" holds for the player's people only: it was made against healing without end, and nothing of that kind

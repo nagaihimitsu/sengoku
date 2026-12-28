@@ -103,6 +103,10 @@ export const goldCost = (b: BattleState, c: CardDef) => Math.round(((c.gold ?? 0
 export const ammoMax = (b: BattleState) => P.ammoMax + leaderMod(b, 'ally', 'ammoMax');
 /** Rounds a card needs; one that fires everything needs at least one. */
 export const ammoNeed = (c: CardDef): number => (c.ammo === 'all' ? 1 : c.ammo ?? 0);
+/** Cards still in hand when the next turn begins. Burdens are never kept by 静中の動: they would fill the hand for the rest of the battle. */
+export const staysInHand = (b: BattleState, c: HandCard) => !!CARDS[c.id].keep || (leaderMod(b, 'ally', 'keepHand') > 0 && !isJunk(CARDS[c.id]));
+/** A card that spends all the energy there is: with none left it would only be lost, together with its rounds, mana or blood. */
+const eatsEnergy = (c: CardDef) => (c.effect.type === 'damage' && c.effect.flurry === true) || ('per' in c.effect && c.effect.per === 'energy');
 /** Why a card in hand cannot be used now, in the player's words; null when it can. */
 export function refusal(b: BattleState, h: HandCard): string | null {
   const c = CARDS[h.id];
@@ -112,6 +116,9 @@ export function refusal(b: BattleState, h: HandCard): string | null {
   if (b.count.turnCards >= limit) return `呪縛のため、この番はもう札を使えない（${limit}枚まで）`;
   if (b.energy < costOf(b, h)) return '気力が足りない';
   if (b.mana < c.mana) return '霊力が足りない';
+  if (b.energy <= costOf(b, h) && !smoulders(b, c) && eatsEnergy(c)) return '使う気力がない';
+  if ('per' in c.effect && c.effect.per === 'mana' && b.mana < 10 && !smoulders(b, c)) return '霊力が足りない';
+  if (c.effect.type === 'awaken' && !awakenable(b).some((x) => x !== h)) return '気力のかかる札が手札にない';
   if (b.ammo < ammoNeed(c)) return '弾が足りない';
   if (c.gold && b.purse + b.gold < goldCost(b, c)) return '金が足りない';
   if (c.blood && (payer(b)?.hp ?? 0) <= c.blood) return '大将のHPが足りない';
@@ -120,9 +127,11 @@ export function refusal(b: BattleState, h: HandCard): string | null {
 export const canPlay = (b: BattleState, h: HandCard): boolean => refusal(b, h) === null;
 /** The player may act: it is their turn and no question is open. */
 const free = (b: BattleState) => b.phase === 'player' && !b.choice;
-/** Cards in hand an item could improve: those with a fixed amount of damage or block, or those that cost energy. */
+/** Cards in hand an item could improve: those with a fixed amount of damage or block, or those that cost energy for the whole battle, not only by a price or a surcharge of this turn. */
 export const honeable = (b: BattleState) => b.hand.filter((h) => { const e = CARDS[h.id].effect; return e.type === 'drawDamage' || ((e.type === 'damage' || e.type === 'block') && !e.per); });
-export const awakenable = (b: BattleState) => b.hand.filter((h) => !CARDS[h.id].unplayable && fullCost(b, h) > 0);
+export const awakenable = (b: BattleState) => b.hand.filter((h) => { const c = CARDS[h.id]; return !c.unplayable && !smoulders(b, c) && Math.min(c.energy, h.price ?? c.energy) > 0; });
+/** Cards in hand that cost energy at this moment, whatever they cost otherwise. */
+const costly = (b: BattleState) => b.hand.filter((h) => !CARDS[h.id].unplayable && fullCost(b, h) > 0);
 /** Why one effect of an item would do nothing right now; null when it would do something. */
 function idle(b: BattleState, e: Effect): string | null {
   const us = alive(b, 'ally');
@@ -134,7 +143,7 @@ function idle(b: BattleState, e: Effect): string | null {
     case 'cycle': return b.hand.length ? null : '手札がない';
     case 'hone': return honeable(b).length ? null : 'ダメージか防壁の札が手札にない';
     case 'awaken': return awakenable(b).length ? null : '気力のかかる札が手札にない';
-    case 'cheapen': return awakenable(b).some((h) => !e.attack || isAttack(CARDS[h.id])) ? null : `気力のかかる${e.attack ? '攻撃札' : '札'}が手札にない`;
+    case 'cheapen': return costly(b).some((h) => !e.attack || isAttack(CARDS[h.id])) ? null : `気力のかかる${e.attack ? '攻撃札' : '札'}が手札にない`;
     case 'crit': return b.crit < P.critFull ? null : '会心の気はもう満ちている';
     case 'load': return b.ammo < ammoMax(b) ? null : '弾はもう満ちている';
     case 'draw': return b.hand.length < P.handLimit && b.draw.length + b.discard.length ? null : 'もう札を引けない';
@@ -612,8 +621,9 @@ class Runner {
   }
   block(u: Unit, n: number) {
     if (u.state !== 'up' || n <= 0) return;
-    u.block += n;
-    this.emit({ type: 'block', to: u.index, amount: n });
+    const got = Math.min(n, P.blockMost - u.block); if (got <= 0) return;
+    u.block += got;
+    this.emit({ type: 'block', to: u.index, amount: got });
   }
   status(u: Unit, s: StatusId, n: number) {
     if (u.state !== 'up' || n <= 0) return;
@@ -760,7 +770,7 @@ class Runner {
       case 'copy': this.ask({ act: 'copy', from: 'hand', uids: b.hand.filter((c) => CARDS[c.id].effect.type !== 'copy').map((c) => c.uid), offer: [], min: 1, max: 1, value: e.value }); break; // copying the copier would never end
       case 'scry': if (!b.draw.length && b.discard.length) this.shuffleIn(); this.ask({ act: 'scry', from: 'draw', uids: b.draw.slice(-e.value).map((c) => c.uid), offer: [], min: 0, max: e.value, value: e.value }); break;
       case 'discover': {
-        const pool = shuffle(this.rng, POOL.filter((c) => (e.pool === 'own' ? c.school === b.school : c.school !== b.school && c.school !== 'free') && (!e.only || (e.only === 'attack' ? isAttack(c) : c.rarity === e.only)))).slice(0, 3);
+        const pool = shuffle(this.rng, POOL.filter((c) => (e.pool === 'own' ? c.school === b.school : c.school !== b.school && c.school !== 'free' && !(c.ammo && b.school !== 'gun')) && (!e.only || (e.only === 'attack' ? isAttack(c) : c.rarity === e.only)))).slice(0, 3);
         const offer = pool.map((c): HandCard => ({ uid: b.uid++, id: c.id, cost: 0 }));
         this.ask({ act: 'discover', from: 'offer', uids: offer.map((c) => c.uid), offer, min: 1, max: 1, value: 1 });
         break;
@@ -832,7 +842,7 @@ class Runner {
     const fleeting = b.hand.filter((c) => CARDS[c.id].fleeting);
     if (fleeting.length) this.burn(fleeting);
     if (b.phase !== 'player') return;
-    const stay = (c: HandCard) => !!CARDS[c.id].keep || (this.mod('keepHand') > 0 && CARDS[c.id].school !== 'curse');
+    const stay = (c: HandCard) => staysInHand(b, c);
     for (const c of b.hand) { delete c.cost; delete c.tax; const n = CARDS[c.id].keepGrow; if (n && stay(c)) c.bonus = (c.bonus ?? 0) + n; }
     b.discard.push(...b.hand.filter((c) => !stay(c)));
     b.hand = b.hand.filter(stay);
@@ -1023,7 +1033,7 @@ class Runner {
     if (isAttack(card)) {
       b.count.attacks++; b.count.firstAttack = true;
       this.blockAll(this.mod('attackBlock'));
-      if (this.mod('critGauge') && b.crit < P.critFull) { b.crit = Math.min(P.critFull, b.crit + this.mod('critGauge')); this.emit({ type: 'crit', amount: b.crit }); }
+      if (this.mod('critGauge') && b.crit < P.critFull) { b.crit = Math.min(P.critFull, b.crit + Math.min(P.critFull / 2, this.mod('critGauge'))); this.emit({ type: 'crit', amount: b.crit }); }
       if (b.phase === 'player' && this.mod('attackHeal')) this.heal(this.mostHurt(), this.mod('attackHeal'));
       if (b.count.attacks === 1 && (this.mod('openerWeak') || this.mod('openerVuln'))) {
         const t = [...alive(b, 'enemy')].sort((x, y) => y.hp - x.hp)[0];
