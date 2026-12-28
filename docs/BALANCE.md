@@ -121,6 +121,7 @@ Same seeds before (233c8bf) and after. The usual way takes land first, the strai
 **Reached.** The first lord takes two to three attempts; the usual way stays between 80 and 90 % and at 20 turns; black holds its own without hidden help.
 **Not reached.** The straight march was to win 63 % or less. It costs four turns, three battles and a life more than before, but whoever survives it wins as often, for a lord's wounds stay and land comes in on the way: 22 places by the time the first lord falls.
 A still stronger first lord (level 8, 90 block) did not bring it down clearly either (67.7 %, 640 campaigns).
+**Land pays.** Going for the first capital with 0 / 10 / 20 / 30 / 45 places wins 68 / 72 / 82 / 95 / 96 % (1,280, 160, 800, 160 and 160 campaigns).
 **Wider apart.** The nations now lie 18 points apart instead of 9 (±7 for one nation). Blue is the lowest and stays so on purpose: no adjustment is to help it.
 
 ## Heavier cards (December 2026)

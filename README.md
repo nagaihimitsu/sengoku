@@ -296,20 +296,17 @@ The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` i
 
 `tests/choices.ts` plays whole campaigns with the bot, once as well as it can and then without something or with another plan. The bot counts every blow in advance and never forgets a wound, so read it as a careful player, not as an average one. Ten campaigns with each nation, forty in a row (sixty without any land, a hundred with twenty places); a row moves by about six points from one set of campaigns to the next, single lords by more.
 
-**What land is worth.** The bot looks for the nearest rival capital once it holds so many places. The three columns of a lord are the share that falls at the first attempt, at the second or third, and later (what is missing never fell).
+**What land is worth.** The bot looks for the nearest rival capital once it holds so many places. The three columns of a lord are the share that falls at the first attempt, at the second or third, and later (what is missing never fell). Measured in December 2026 on many more campaigns than the rest of this section; the record is in [docs/BALANCE.md](docs/BALANCE.md).
 
-*Measured before the heavier cards and the stronger first lord; how the campaign stands today is in [docs/BALANCE.md](docs/BALANCE.md).*
+| Places held before the first assault | Campaigns | Wins | Turns | First lord | Second lord | Third lord | Lost after its first capital | People dead |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| none: straight at the capital | 1,280 | 68% | 25 | 0 / 6 / 74 | 62 / 33 / 4 | 65 / 33 / 2 | 14% | 8.0 |
+| 10 | 160 | 72% | 24 | 1 / 8 / 75 | 63 / 28 / 7 | 69 / 29 / 2 | 14% | 7.1 |
+| 20 | 800 | 82% | 20 | 28 / 55 / 13 | 37 / 51 / 12 | 58 / 41 / 1 | 11% | 4.4 |
+| 30 | 160 | 95% | 21 | 77 / 21 / 1 | 66 / 32 / 3 | 79 / 21 / 0 | 1% | 3.0 |
+| 45 | 160 | 96% | 24 | 100 / 0 / 0 | 98 / 2 / 0 | 100 / 0 / 0 | 0% | 2.4 |
 
-| Places held before the first assault | Wins | Turns | First lord | Second lord | Third lord | Lost after its first capital | Lord of the heavens beaten at the first try |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| none: straight at the capital | 65% | 22 | 0 / 25 / 58 | 60 / 29 / 10 | 52 / 44 / 4 | 22% | 69% |
-| 10 | 73% | 22 | 3 / 38 / 58 | 46 / 46 / 8 | 44 / 49 / 8 | 26% | 54% |
-| 20 | 76% | 20 | 52 / 46 / 0 | 23 / 62 / 15 | 47 / 49 / 3 | 20% | 66% |
-| 30 | 88% | 20 | 78 / 16 / 3 | 78 / 22 / 0 | 69 / 31 / 0 | 3% | 89% |
-| 45 | 93% | 23 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 0 / 0 | 0% | 100% |
-| 25, and the whole country before the last battle | 90% | 24 | 69 / 21 / 3 | 36 / 58 / 6 | 64 / 36 / 0 | 0% | 100% |
-
-This is the shape that was asked for: marching straight at a capital is the hardest way through the game, twice as many people die on it (7.4 against 3.8) and the first lord takes four attempts or more; twenty places make a lord a matter of one to three attempts, and whoever conquers the country first has the upper hand.
+This is the shape that was asked for: marching straight at a capital is the hardest way through the game, nearly twice as many people die on it and the first lord takes six attempts; twenty places make a lord a matter of one to three attempts, and whoever conquers the country first has the upper hand. The straight march still wins more often than intended (63 % was the goal), because a lord's wounds stay and land comes in while it keeps trying.
 
 ## Provisional decisions
 
