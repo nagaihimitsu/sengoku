@@ -33,8 +33,9 @@ describe('the lord of a rival nation', () => {
       for (const x of strength) expect(x, `${player} ${f}`).toEqual(strength[0]); expect(strength[0][3]).toBe(LORDS[0].fort);
     }
   });
-  it('is harder with every seat the player has taken, in everything', () => {
-    for (const [i, d] of LORDS.entries()) if (i) for (const k of ['level', 'bulk', 'forms', 'guard', 'fort'] as const) expect(d[k], k).toBeGreaterThanOrEqual(LORDS[i - 1][k]);
+  it('is harder with every seat the player has taken; only the wall is thickest at the first, against those who march straight there', () => {
+    for (const [i, d] of LORDS.entries()) if (i) for (const k of ['level', 'bulk', 'forms', 'guard'] as const) expect(d[k], k).toBeGreaterThanOrEqual(LORDS[i - 1][k]);
+    for (const d of LORDS.slice(1)) expect(LORDS[0].fort).toBeGreaterThan(d.fort);
     const s = game(), of = () => { drill(s, 'black'); const [u, a, b] = G.defenseParty(s, seat('black')); return { power: G.unitPower(u) * u.bulk!, fort: G.fortOf(s, seat('black')), guard: [a.defId, b.defId] }; }, first = of();
     expect(first.guard).toEqual(MUSTER.black[Math.min(4, LORDS[0].guard + EDGE.black!.guard) as Stage].guard);
     s.conqueredCapitals.push(seat('red')); const second = of(); s.conqueredCapitals.push(seat('yellow')); const third = of();

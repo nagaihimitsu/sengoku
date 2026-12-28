@@ -3,6 +3,20 @@
 What was changed after the game was complete, why, and what it did. Newest first. The numbers come from the bot (`tests/bot.ts`), which plans one turn at a time; they show
 tendencies, not what a person can do.
 
+## After the balance audit (December 2026)
+
+Changes that came out of the audit, one after the other. No new rule, only numbers and effects the game had. Campaign figures are differences on the same seeds.
+
+### 1. The first lord
+
+| | Level | Bodyguards of stage | Block at the start |
+|---|---|---|---|
+| First lord | 6 → 7 | 弐 → 参 | 32 → 60 |
+
+**Why.** Marching straight at the capitals was to be hard, and it still won 70 % of the campaigns against 85 % on the usual way. A lord's wounds stay, so weak parties got through by coming again.
+**Measured before it went in.** Straight 70 → 63 % (320 campaigns, ±7), the usual way 86 → 85 % (200). The first attempt at the first lord on the usual way succeeds in 38 % instead of 57 %, 2.3 attempts instead of 1.6; a campaign takes 21.2 turns.
+**Also tried.** Level 8, 3.3 times the HP and 90 block: straight 60 %, but the first attempt falls to 30 % for everybody. Less healing at home: no effect.
+
 ## Heavier cards (December 2026)
 
 **What was wrong.** "The cards feel cheap": of a nation's 72 to 76 cards 26 to 31 % cost no energy and only 11 to 18 % cost two or more. Counted card by card, the characters of Slay the Spire

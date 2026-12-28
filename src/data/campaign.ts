@@ -57,7 +57,7 @@ export const FORTIFIED = { from: 2, to: 30 };
  */
 export interface LordDef { level: number; /** this many times the HP of their level */ bulk: number; /** later forms they can take */ forms: number; /** the stage the two beside them are from */ guard: Stage; /** block for each of the three at the start */ fort: number }
 export const LORDS: LordDef[] = [
-  { level: 6, bulk: 2.9, forms: 2, guard: 2, fort: 32 },
+  { level: 7, bulk: 2.9, forms: 2, guard: 3, fort: 60 }, // the thickest wall of the three: it is met by whoever marches straight there, and land taken on the way is the answer to it
   { level: 8, bulk: 3.35, forms: 3, guard: 3, fort: 34 },
   { level: 8, bulk: 6, forms: 3, guard: 4, fort: 46 },
 ];

@@ -133,7 +133,7 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 
   | Lord | Level | HP | Later forms | Bodyguards of stage | Block at the start |
   | --- | --- | --- | --- | --- | --- |
-  | First | 6 | 2.9 times their own | 2 | 弐 | 32 |
+  | First | 7 | 2.9 times their own | 2 | 参 | 60 |
   | Second | 8 | 3.35 times | 3 | 参 | 34 |
   | Third | 8 | 6 times | 3 | 肆 | 46 |
 
