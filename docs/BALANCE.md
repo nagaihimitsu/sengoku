@@ -15,6 +15,7 @@ Changes that came out of the audit, one after the other. No new rule, only numbe
 
 **Why.** Marching straight at the capitals was to be hard, and it still won 70 % of the campaigns against 85 % on the usual way. A lord's wounds stay, so weak parties got through by coming again.
 **Measured before it went in.** Straight 70 → 63 % (320 campaigns, ±7), the usual way 86 → 85 % (200). The first attempt at the first lord on the usual way succeeds in 38 % instead of 57 %, 2.3 attempts instead of 1.6; a campaign takes 21.2 turns.
+**Measured again on more seeds, it does less than that.** See section 6: the march gets longer and bloodier, but in the end it succeeds about as often as before.
 **Also tried.** Level 8, 3.3 times the HP and 90 block: straight 60 %, but the first attempt falls to 30 % for everybody. Less healing at home: no effect.
 
 ### 2. The black nation without hidden help
@@ -78,8 +79,9 @@ Read low scores of 鎧の隙, 控えの銃, 兵糧の備え and such cards with 
 ### 4. People for hire: tried and taken back
 
 **What was tried.** Lower base salaries (and with them lower hiring prices) for six people who are no better than an 足軽: 弓衆 170 → 100, 刀鍛冶 160 → 110, 猟師 100 → 70, 飛脚 120 → 80, 漁師 80 → 60, 薬売り 100 → 80.
-**What it did.** Marching straight at the capitals went from 62.8 to 71.6 % (640 campaigns on the same seeds, +8.8 ±4.7), the opposite of what the first change was for. The other changes left it alone.
-Part of it is the bot, which hires the dearest first and so no longer ran into the 弓衆: with the order of hiring held fixed, all changes together still made the straight march about 4 points easier (±3). Cutting only the salary and leaving the price and the standing as they were did not help (69.1 %).
+**What it did.** With everything else in place the straight march wins 70.9 % with the lower pay and 68.3 % without (1,280 campaigns on the same seeds, +2.7 ±3.1), against 67.0 % before the audit. The lower pay alone is not proven to be the cause,
+but with it the whole set of changes makes the straight march easier than before (+4.0 ±3.4), without it no difference can be told (+1.3 ±3.6). A first reading of +8.8 on 640 campaigns was mostly the luck of those seeds.
+Part of what is left is the bot, which hires the dearest first and no longer ran into the 弓衆.
 **So** the six cost what they cost before. What stays is the sentence in the guide on what hiring is for: as many people as guards and administration need, and the best administrator at home.
 
 ### 5. Heirlooms nobody noticed, and names
@@ -96,9 +98,30 @@ Part of it is the bot, which hires the dearest first and so no longer ran into t
 | 口入れ屋の帳面 | hiring 25 % cheaper | and salaries 10 % lower |
 
 **Why.** Having them changed next to nothing in the trials, and two of them are rare finds for 2,600 gold.
+**Measured** (12,000 battles): each of the seven that matter in battle moved up by 0.2 to 1.6 points, about the size of the error (±1.4). They are a little less weak, none is strong.
 
 **Names.** 2ドロー＆攻撃 was a working title: 巻物斬り. 修羅道 was a style and a legend at once: the card is 修羅の化身. 抱え大筒 is no cannon: 抱え筒. Saved games keep working, for the ids stay. (Older entries below use the old names.)
 清めの塩 and 陣中食 are no longer advised for 護摩, nor 清めの塩 for 厄神, where they did harm.
+
+### 6. All together
+
+Same seeds before (233c8bf) and after. The usual way takes land first, the straight march attacks a capital as soon as it can reach one.
+
+| | Usual way, before | after | Straight, before | after |
+|---|---|---|---|---|
+| Campaigns | 800 | 800 | 1,280 | 1,280 |
+| Won | 84.0 % | 82.2 % (-1.8 ±3.4) | 67.0 % | 68.3 % (+1.3 ±3.6) |
+| Red / blue / yellow / black | 86 / 81 / 90 / 81 | 79 / 73 / 91 / 88 | 56 / 63 / 77 / 72 | 60 / 71 / 78 / 63 |
+| Turns to win | 20.0 | 20.2 | 22.7 | 24.6 |
+| First attempt at the first lord | 51 % | 28 % | 1 % | 0 % |
+| Attempts at the three lords | 1.7 / 2.4 / 1.6 | 2.3 / 2.1 / 1.5 | 4.5 / 1.8 / 1.7 | 5.8 / 1.6 / 1.5 |
+| First capital falls on turn | 11.3 | 12.6 | 14.3 | 18.4 |
+| Battles lost / people dead | 8.4 / 3.9 | 10.1 / 4.4 | 14.2 / 6.8 | 17.1 / 8.0 |
+
+**Reached.** The first lord takes two to three attempts; the usual way stays between 80 and 90 % and at 20 turns; black holds its own without hidden help.
+**Not reached.** The straight march was to win 63 % or less. It costs four turns, three battles and a life more than before, but whoever survives it wins as often, for a lord's wounds stay and land comes in on the way: 22 places by the time the first lord falls.
+A still stronger first lord (level 8, 90 block) did not bring it down clearly either (67.7 %, 640 campaigns).
+**Wider apart.** The nations now lie 18 points apart instead of 9 (±7 for one nation). Blue is the lowest and stays so on purpose: no adjustment is to help it.
 
 ## Heavier cards (December 2026)
 
