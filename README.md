@@ -298,6 +298,8 @@ The kinds of land of a territory (`TerritoryDef.grounds`) are listed in `LIKE` i
 
 **What land is worth.** The bot looks for the nearest rival capital once it holds so many places. The three columns of a lord are the share that falls at the first attempt, at the second or third, and later (what is missing never fell).
 
+*Measured before the heavier cards and the stronger first lord; how the campaign stands today is in [docs/BALANCE.md](docs/BALANCE.md).*
+
 | Places held before the first assault | Wins | Turns | First lord | Second lord | Third lord | Lost after its first capital | Lord of the heavens beaten at the first try |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | none: straight at the capital | 65% | 22 | 0 / 25 / 58 | 60 / 29 / 10 | 52 / 44 / 4 | 22% | 69% |

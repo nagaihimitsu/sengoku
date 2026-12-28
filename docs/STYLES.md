@@ -46,7 +46,7 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 
 - **Core mechanic.** 剣気 (resolve): a number that is added to every blow of an attack card and stays until something spends it.
 - **Key cards.** 研ぎ澄まし・気刃
-- **Supporting cards.** 抜き打ち・太刀風・正眼の構え・薙ぎ払い・三連斬・二段斬り・踏み込み・雑念断ち・得物選び・気の鎧・血刀の誓い・血潮・剣鬼・明鏡止水・納刀・開眼・鞘の内・修羅道; colourless: 兵糧の備え・以心伝心・他流試合
+- **Supporting cards.** 抜き打ち・太刀風・正眼の構え・薙ぎ払い・三連斬・二段斬り・踏み込み・雑念断ち・得物選び・気の鎧・血刀の誓い・血潮・剣鬼・明鏡止水・納刀・開眼・鞘の内・修羅の化身; colourless: 兵糧の備え・以心伝心・他流試合
 - **Payoff cards.** 気刃嵐・二刀流・奥義継承・鬼面斬り・血時雨・五輪の太刀
 - **Combat flow.** Gather with 研ぎ澄まし, 雑念断ち, 鞘の内 (behind a guard); meanwhile cards with several blows (三連斬, 二段斬り) profit from it several times. 気の鎧 turns every gain into block for the party, so gathering is also the defence.
 - **Win condition.** 明鏡止水 doubles the store, 気刃 (one foe) or 気刃嵐 (all) spends it at 7 / 5 damage a point; 二刀流 makes the release happen twice. 納刀 keeps half, so the next release comes much sooner: that is what carries it through the forms of a lord.
@@ -89,7 +89,7 @@ Swordsmanship. Everything is decided within reach of a blade: what is gathered, 
 - **Supporting cards.** 抜き打ち・間合い・峰打ち・得物選び・雑念断ち・仁王立ち・残心・初太刀・開眼・静中の動・鞘の内・鎧の隙; colourless: 軍神・兵糧の備え・破城槌・投石機・妙手・神鉄の大槌
 - **Payoff cards.** 居合・一意専心・冴え太刀・二刀流・奥義・剣舞・奥義継承・鬼面斬り・一の太刀
 - **Combat flow.** 間合い carries energy over, 初太刀 makes the first heavy card of a turn cheaper, 残心 gives 10 block to all for every heavy card: the turn that attacks is also the turn that defends.
-- **Win condition.** 大業物 adds 12 to each heavy blow; 開眼 fills the gauge whose blow counts double, and 二刀流 repeats 奥義・剣舞 (46) or a grown 冴え太刀. What a blow has left over now goes on into a lord’s next form.
+- **Win condition.** 大業物 adds 15 to each heavy blow; 開眼 fills the gauge whose blow counts double, and 二刀流 repeats 奥義・剣舞 (54) or a grown 冴え太刀. What a blow has left over now goes on into a lord’s next form.
 - **Weaknesses.** Many small foes, evasion, barriers that cap a single blow.
 
 ## 青ノ国 (blue)

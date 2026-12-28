@@ -78,7 +78,7 @@ export function Recruit({ g, page, onClose }: { g: GameState; page?: boolean; on
   );
 }
 function Person({ g, id, said }: { g: GameState; id: string; said: string }) {
-  const d = WARRIORS[id], level = G.recruitLevel(g, id), { income, salary } = G.forecast(g), left = income - salary - d.salary, open = G.handOpen(g, id);
+  const d = WARRIORS[id], level = G.recruitLevel(g, id), { income, salary } = G.forecast(g), left = income - salary - Math.round(d.salary * (1 - G.perk(g, 'salaryPct') / 100)), open = G.handOpen(g, id);
   return (
     <div class="wdetail">
       {said && <p class="note" role="status">{said}</p>}
