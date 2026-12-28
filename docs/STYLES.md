@@ -224,17 +224,17 @@ Gunnery. Shares one belt of ammunition; the styles differ in what they do with i
 
 - **Core mechanic.** 火薬 (powder): waits, and goes entirely into the next shot.
 - **Key cards.** 火薬筒・火薬調合
-- **Supporting cards.** 種子島・土塁・鎧砕き・試し撃ち・引き撃ち・徹甲弾・火薬奉行・轟天雷・使い込んだ銃・伏せ火縄・持ち楯・撃ち直し・百発百中; colourless: 鬨の声・兵糧の備え・2ドロー＆攻撃
+- **Supporting cards.** 種子島・早合・物見櫓・土塁・鎧砕き・試し撃ち・引き撃ち・徹甲弾・火薬奉行・轟天雷・使い込んだ銃・伏せ火縄・持ち楯・撃ち直し・百発百中; colourless: 鬨の声・兵糧の備え・2ドロー＆攻撃
 - **Payoff cards.** 至近弾・抱え大筒・狙撃・千里眼の銃・千貫筒・落城の一撃・国崩し・裂け目撃ち・二の玉・龍眼の一弾
 - **Combat flow.** 火薬筒, 火薬調合 and 土塁 (which also guards) gather; nothing forces the shot, so the target and the turn are chosen.
-- **Win condition.** 抱え大筒 and 国崩し count powder twice, 千貫筒 three times; 落城の一撃 doubles on a wounded lord. With 徹甲弾 what a deadly shot has left over flies on to the strongest foe, so a guard in the way no longer wastes it. 轟天雷 costs the lord a turn.
+- **Win condition.** 抱え大筒 and 国崩し count powder three times, 千貫筒 four times, 落城の一撃 twice, and it doubles on a wounded lord. With 徹甲弾 what a deadly shot has left over flies on to the strongest foe, so a guard in the way no longer wastes it. 轟天雷 costs the lord a turn.
 - **Weaknesses.** Evasion and barriers waste the one great shot; crowds need more shots than it has.
 
 ### 大筒組 — Cannons
 
 - **Core mechanic.** 大筒: set up now, fires at all foes later, without ammunition.
 - **Key cards.** 木砲・大筒・砲術指南
-- **Supporting cards.** 竹束・砲台・臼砲・土塁・硝煙・物見櫓・万全の備え・馬防柵・持ち楯; colourless: 殿軍・以心伝心・一味同心
+- **Supporting cards.** 竹束・砲台・臼砲・土塁・硝煙・物見櫓・馬防柵・持ち楯; colourless: 殿軍・以心伝心・一味同心
 - **Payoff cards.** 点火・天下砲・一斉砲撃・据え付け大筒・子母砲・神鳴りの巨砲
 - **Combat flow.** 砲台 and 土塁 guard the wait, 物見櫓 finds the next gun.
 - **Win condition.** 砲術指南 makes each heavier; 点火 and 一斉砲撃 release the whole battery in one turn; 据え付け大筒 fires every round by itself.
@@ -245,16 +245,16 @@ Gunnery. Shares one belt of ammunition; the styles differ in what they do with i
 - **Core mechanic.** Explosions: the neighbours of the target burn too.
 - **Key cards.** 焙烙火矢・爆ぜ玉の工夫
 - **Supporting cards.** 竹束・投げ焙烙・鎧砕き・硝煙・引き撃ち・早合・弾拾い・試し撃ち・火樽・焙烙仕込み・退き焙烙; colourless: 総崩れ・火牛の計
-- **Payoff cards.** 石火矢・国崩し・火薬庫爆破・火龍の咆哮・裂け目撃ち
-- **Combat flow.** 火樽 and 鎧砕き open the armour of all, then fire.
-- **Win condition.** 爆ぜ玉の工夫 adds 12 to every explosion, 焙烙仕込み makes every single shot explode; 火龍の咆哮 doubles on opened armour, for the lord who is left alone.
+- **Payoff cards.** 石火矢・国崩し・火薬庫爆破・火龍の咆哮・裂け目撃ち・撃ち尽くし・早撃ち・二連筒
+- **Combat flow.** 火樽 and 鎧砕き open the armour of all, then fire. The open armour makes the shots heavier, not the explosions.
+- **Win condition.** 爆ぜ玉の工夫 adds 14 to every explosion, 焙烙仕込み makes every blow at a single foe explode, so cards with many blows burn the most; 火龍の咆哮 doubles on opened armour, for the lord who is left alone.
 - **Weaknesses.** Once a single foe is left the explosions are wasted.
 
 ### 籠城 — Siege
 
 - **Core mechanic.** Rounds that are held, not fired.
 - **Key cards.** 鉄砲狭間・睨み筒・竹束の陣
-- **Supporting cards.** 竹束・早合・鉄の楯列・弾拾い・物見櫓・山刀・弾薬庫・一斉装填・万全の備え・鉄砲頭の号令・不落の城・馬防柵・尽きぬ弾倉; colourless: 石垣固め・籠城・楯突き
+- **Supporting cards.** 竹束・伏せ火縄・鉄の楯列・弾拾い・物見櫓・山刀・弾薬庫・一斉装填・万全の備え・鉄砲頭の号令・不落の城・馬防柵; colourless: 石垣固め・籠城・楯突き
 - **Payoff cards.** 弾箱の陰・筒先の壁・撃ち尽くし・百雷・逆寄せ
 - **Combat flow.** Loading guards (竹束の陣), a full belt guards again (弾箱の陰).
 - **Win condition.** 睨み筒 and 筒先の壁 strike for every round held without using it; 弾薬庫 raises the limit; 百雷 ends it.
@@ -298,7 +298,7 @@ This table and the lists below tell of the great revision of all four nations; [
 | 深まる呪い | death marks that grow with use | doubles the marks of one foe (死相見) |
 | 呪い返し | doubles them on one foe | on all foes (死相見) |
 | 反魂 | returns a card given up | and it costs nothing this turn (護摩) |
-| 抱え大筒, 国崩し | plain great shots | powder counts twice (一発必中) |
+| 抱え大筒, 国崩し | plain great shots | powder counts three times (一発必中) |
 | 徹甲弾 | rounds ignore block | what a deadly shot has left over hits the strongest foe (一発必中) |
 
 **Found more easily.** To common: 一喝, 変わり身, 闇討ち. To uncommon: 血吸いの刃, 武士道, くノ一の舞. Each is a foundation of its style and was too rare to build on.

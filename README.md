@@ -139,7 +139,7 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 
   A lord who holds the seat is left out of the healing at the end of a turn (`recover`) and learns nothing from being attacked, so every attempt goes on where the last one ended; the bodyguards are fresh each time. A battle that begins below the HP of a form begins in that form. A seat that has gone to another nation is a castle like any other.
 - **No standing still**: a foe with several forms that has lost a round to a stun cannot be stunned in the next (`steady` in `battle.ts`, shown as 不屈). Without that, a deck of stuns could hold a lord still for a whole battle.
-- **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. `EDGE_AGAINST` evens out the four nations: for whoever leads yellow rivals are two levels higher, for whoever leads black two lower; the HP of the lords is 25% less against blue, 5% less against yellow and 35% less against black, whose cannons suffer most from the block of a seat.
+- **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. `EDGE_AGAINST` evens out the four nations: for whoever leads yellow rivals are two levels higher; the HP of the lords is 25% less against blue and 5% less against yellow. Red and black fight without help on the map.
 
 ### Stars of ill omen
 

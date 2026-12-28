@@ -106,12 +106,12 @@ describe('the chains that make a style', () => {
     give(b, 't_tatari'); expect(playCard(b, 900, null, r)).toBeNull(); play(b, r, 'magatsu'); b.draw = [{ uid: 5, id: 'reifu' }, { uid: 6, id: 'reifu' }]; const e = b.energy; give(b, 't_tatari'); expect(playCard(b, 900, null, r)).not.toBeNull(); expect([b.energy, b.hand.length, b.exhausted.some((c) => c.id === 't_tatari')]).toEqual([e, 2, true]);
     const o = fresh(); give(o.b, 'ooharae', 't_tatari', 'onnen', 'reifu'); playCard(o.b, 900, null, o.r); expect(o.b.hand.map((c) => c.id)).toEqual(['reifu']); expect([3, 4, 5].reduce((n, i) => n + lost(o.b, i), 0)).toBe(40);
   });
-  it('一発必中: powder counts three times in 千貫筒', () => {
-    const { b, r } = fresh(); b.ammo = 6; play(b, r, 'chougou'); expect(b.powder).toBe(worth('chougou')); give(b, 'senganzutsu'); const n = cardDamage(b, 20, CARDS.senganzutsu); expect(n).toBe(20 + 3 * worth('chougou')); playCard(b, 900, 3, r); expect([lost(b, 3), b.powder]).toEqual([n, 0]);
-    play(b, r, 'tekkou'); b.units[4].hp = 5; b.units[5].hp = 480; b.units[3].hp = 200; give(b, 'shikin'); b.ammo = 3; playCard(b, 900, 4, r); expect([b.units[4].state, b.units[5].hp]).toEqual(['down', 480 - (worth('shikin') + worth('tekkou') * 0 + 12 - 5)]);
+  it('一発必中: powder counts four times in 千貫筒', () => {
+    const { b, r } = fresh(); b.ammo = 6; play(b, r, 'chougou'); expect(b.powder).toBe(worth('chougou')); give(b, 'senganzutsu'); const n = cardDamage(b, worth('senganzutsu'), CARDS.senganzutsu); expect(n).toBe(worth('senganzutsu') + 4 * worth('chougou')); playCard(b, 900, 3, r); expect([lost(b, 3), b.powder]).toEqual([n, 0]);
+    play(b, r, 'tekkou'); b.units[4].hp = 5; b.units[5].hp = 480; b.units[3].hp = 200; give(b, 'shikin'); b.ammo = 3; playCard(b, 900, 4, r); expect([b.units[4].state, b.units[5].hp]).toEqual(['down', 480 - (worth('shikin') + worth('tekkou') * 0 + 14 - 5)]);
   });
   it('焙烙火攻め and 籠城: single shots burst, and a full belt strikes without being fired', () => {
-    const { b, r } = fresh(); b.ammo = 6; const s = worth('hourokujikomi'); play(b, r, 'hourokujikomi', 'shikin'); expect([lost(b, 3), lost(b, 4), lost(b, 5)]).toEqual([25, s, s]); play(b, r, 'tsutsusaki'); expect([b.ammo, lost(b, 4)]).toEqual([5, s + 5 * worth('tsutsusaki')]);
+    const { b, r } = fresh(); b.ammo = 6; const s = worth('hourokujikomi'); play(b, r, 'hourokujikomi', 'shikin'); expect([lost(b, 3), lost(b, 4), lost(b, 5)]).toEqual([worth('shikin'), s, s]); play(b, r, 'tsutsusaki'); expect([b.ammo, lost(b, 4)]).toEqual([5, s + 5 * worth('tsutsusaki')]);
   });
 });
 

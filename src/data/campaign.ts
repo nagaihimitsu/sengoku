@@ -70,7 +70,7 @@ export interface Edge { /** the bodyguards of its lord are those of this many st
 export const EDGE: Partial<Record<MajorId, Edge>> = { black: { guard: 1, level: 2, levy: 1, generals: 1, bulk: 1.1 } };
 /** Whoever leads that nation meets rivals who are a little stronger in turn, or a little weaker, so that the campaign is much the same contest for all four. */
 export const EDGE_AGAINST: Partial<Record<MajorId, Edge>> = {
-  blue: { guard: 0, level: 0, levy: 0, generals: 0, bulk: 0.75 }, yellow: { guard: 0, level: 2, levy: 0, generals: 0, bulk: 0.95 }, black: { guard: 0, level: -2, levy: 0, generals: 0, bulk: 0.65 },
+  blue: { guard: 0, level: 0, levy: 0, generals: 0, bulk: 0.75 }, yellow: { guard: 0, level: 2, levy: 0, generals: 0, bulk: 0.95 },
 };
 export const NO_EDGE: Edge = { guard: 0, level: 0, levy: 0, generals: 0, bulk: 1 };
 

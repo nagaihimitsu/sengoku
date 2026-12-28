@@ -4,6 +4,7 @@ import type { CardDef, Cond, Effect, LeaderMod, MajorId, School, Shiki, StatusId
  * Card pools: one per nation, plus the colourless cards everyone shares. A card does one thing; at most one rider (`plus`)
  * rounds it off. All numbers are PROVISIONAL except 殴る (1 energy, 10 damage) and the costs of the cards named in the design.
  * Rule of thumb: 1 energy = 10 damage to one, 7 to all, 10 block on one, 6 on all. A round of ammunition is worth 4 damage; what goes off a turn later, half as much again.
+ * Black strikes about 15 % above this rule: without that its decks fail at the lords, and neither more rounds nor more block made up for it (docs/BALANCE.md).
  * Mana is the small change of a turn: 50 come back each turn, and that is the most a turn should ask for. Four cards that cost mana ask for 20 to 30
  * together: 5 for an ordinary card, 10 for a strong one, 15 to 30 for a rare one that turns a battle, never more than 40. About one card in five costs
  * mana, in every nation, mostly at no energy: above all stances and slow cards that nobody had a turn to spare for. A hand full of them can be played.
@@ -303,84 +304,84 @@ const load = (value: number, full?: true): Effect => ({ type: 'load', value, ...
 const powder = (value: number): Effect => ({ type: 'powder', value });
 const cannon = (value: number, turns = 1): Effect => ({ type: 'cannon', value, turns });
 const fires = (ammo: number | 'all', x: Extra = {}): Extra => ({ ammo, ...x });
-g0('tanegashima', '種子島', 1, one(14), 'musket', fires(1));
+g0('tanegashima', '種子島', 1, one(16), 'musket', fires(1));
 g0('taketaba', '竹束', 1, blk('ally', 8), 'bamboo', { plus: load(2) });
 
 g1('hayagou', '早合', 0, load(3), 'cartridge');
-g1('nirenju', '二連筒', 1, one(9, { hits: 2 }), 'doublebarrel', fires(2));
-g1('sandan', '三段撃ち', 2, rnd(12, 3), 'threeranks', fires(3));
-g1('hourokuhiya', '焙烙火矢', 1, one(11, { splash: 6 }), 'firerocket', fires(1));
-g1('nagehouroku', '投げ焙烙', 1, one(10, { splash: 6 }), 'nagehouroku');
-g1('kayakudutsu', '火薬筒', 0, powder(8), 'powderhorn');
-g1('yamagatana', '山刀', 1, one(8), 'hatchet', { plus: load(1) });
+g1('nirenju', '二連筒', 1, one(10, { hits: 2 }), 'doublebarrel', fires(2));
+g1('sandan', '三段撃ち', 2, rnd(14, 3), 'threeranks', fires(3));
+g1('hourokuhiya', '焙烙火矢', 1, one(15, { splash: 9 }), 'firerocket', fires(1));
+g1('nagehouroku', '投げ焙烙', 1, one(13, { splash: 9 }), 'nagehouroku');
+g1('kayakudutsu', '火薬筒', 0, powder(9), 'powderhorn');
+g1('yamagatana', '山刀', 1, one(9), 'hatchet', { plus: load(1) });
 g1('sazama', '鉄砲狭間', 1, blk('allies', 7), 'loophole', { plus: load(1) });
-g1('dorui', '土塁', 1, blk('ally', 9), 'earthwork', { plus: powder(6) });
+g1('dorui', '土塁', 1, blk('ally', 9), 'earthwork', { plus: powder(7) });
 g1('tatenarabi', '鉄の楯列', 1, blk('allies', 13), 'ironshields', { mana: 5 });
-g1('tandutsu', '短筒', 0, one(9), 'pistol', fires(1, { keep: true }));
-g1('yoroikudaki', '鎧砕き', 1, one(11), 'armorbreak', fires(1, { plus: st('vuln', 'one', 2) }));
+g1('tandutsu', '短筒', 0, one(10), 'pistol', fires(1, { keep: true }));
+g1('yoroikudaki', '鎧砕き', 1, one(13), 'armorbreak', fires(1, { plus: st('vuln', 'one', 2) }));
 g1('shouen', '硝煙', 1, blk('allies', 4), 'gunsmoke', { plus: st('weak', 'all', 1) });
-g1('kizutsu', '木砲', 1, cannon(11), 'woodcannon');
-g1('tsurube', '釣瓶撃ち', 1, all(7, { hits: 2 }), 'volleyfire', fires(2));
+g1('kizutsu', '木砲', 1, cannon(13), 'woodcannon');
+g1('tsurube', '釣瓶撃ち', 1, all(8, { hits: 2 }), 'volleyfire', fires(2));
 g1('monomi', '物見櫓', 1, draw(2), 'watchtower', { plus: load(2) });
-g1('tameshi', '試し撃ち', 1, one(13), 'testshot', fires(1, { plus: draw(1) }));
+g1('tameshi', '試し撃ち', 1, one(15), 'testshot', fires(1, { plus: draw(1) }));
 g1('tamahiroi', '弾拾い', 0, load(1), 'gatherballs', { plus: draw(1) });
-g1('shikin', '至近弾', 1, one(25), 'pointblank', fires(1, { blood: 4 }));
-g1('hikiuchi', '引き撃ち', 1, one(9), 'fallback', fires(1, { plus: blk('allies', 4) }));
+g1('shikin', '至近弾', 1, one(29), 'pointblank', fires(1, { blood: 4 }));
+g1('hikiuchi', '引き撃ち', 1, one(10), 'fallback', fires(1, { plus: blk('allies', 4) }));
 
-g2('ishibiya', '石火矢', 2, one(24, { splash: 12 }), 'mortarshot', fires(2));
-g2('kakaezutsu', '抱え大筒', 1, one(28, { heft: 2 }), 'handcannon', fires(2, { mana: 10 }));
+g2('ishibiya', '石火矢', 2, one(32, { splash: 16 }), 'mortarshot', fires(2));
+g2('kakaezutsu', '抱え大筒', 1, one(32, { heft: 3 }), 'handcannon', fires(2, { mana: 10 }));
 g2('danyakuko', '弾薬庫', 1, stance('ammoMax', 3), 'magazine', { plus: load(3), once: true });
 g2('taketabajin', '竹束の陣', 1, stance('loadBlock', 8), 'bamboowall', once);
 g2('hiden', '砲術秘伝', 1, stance('gunBonus', 3), 'gunmanual', once);
-g2('choudan', '跳弾', 1, stance('shotStrike', 4), 'ricochet', once);
-g2('sandangamae', '三段の構え', 1, stance('volley', 10), 'rankdrill', once);
-g2('oodutsu', '大筒', 2, cannon(22), 'bigcannon');
-g2('kyuuhou_g', '臼砲', 1, cannon(9), 'mortar', { plus: draw(1) });
-g2('tenka', '点火', 0, { type: 'fire', value: 1, boost: 6 }, 'linstock');
-g2('houdai', '砲台', 2, cannon(13), 'battery', { plus: blk('allies', 8) });
+g2('choudan', '跳弾', 1, stance('shotStrike', 7), 'ricochet', once);
+g2('sandangamae', '三段の構え', 1, stance('volley', 16), 'rankdrill', once);
+g2('oodutsu', '大筒', 2, cannon(25), 'bigcannon');
+g2('kyuuhou_g', '臼砲', 1, cannon(10), 'mortar', { plus: draw(1) });
+g2('tenka', '点火', 0, { type: 'fire', value: 1, boost: 12 }, 'linstock');
+g2('houdai', '砲台', 2, cannon(15), 'battery', { plus: blk('allies', 8) });
 g2('shinan', '砲術指南', 1, stance('cannonBonus', 10), 'gunnermaster', { mana: 5, once: true });
-g2('chougou', '火薬調合', 1, powder(15), 'mixing', { plus: draw(1) });
-g2('sogeki', '狙撃', 1, one(15, { first: true }), 'sniper', fires(1));
+g2('chougou', '火薬調合', 1, powder(17), 'mixing', { plus: draw(1) });
+g2('sogeki', '狙撃', 1, one(17, { first: true }), 'sniper', fires(1));
 g2('hikae', '控えの銃', 0, stance('emptyLoad', 4), 'sparegun', { mana: 5, once: true });
-g2('niramizutsu', '睨み筒', 1, one(5, { per: 'ammo' }), 'aimedgun');
-g2('souja', '掃射', 0, all(9, { flurry: true }), 'strafe', fires(2));
-g2('hidaru', '火樽', 1, all(8), 'firebarrel', { plus: st('vuln', 'all', 2) });
+g2('niramizutsu', '睨み筒', 1, one(6, { per: 'ammo' }), 'aimedgun');
+g2('souja', '掃射', 0, all(10, { flurry: true }), 'strafe', fires(2));
+g2('hidaru', '火樽', 1, all(9), 'firebarrel', { plus: st('vuln', 'all', 2) });
 g2('issaisouten', '一斉装填', 1, load(6, true), 'fullload');
-g2('tsukaikomi', '使い込んだ銃', 1, one(9), 'wornmusket', fires(1, { grow: 6 }));
-g2('hayauchi', '早撃ち', 0, one(7, { hits: 2 }), 'quickdraw', fires(2));
+g2('tsukaikomi', '使い込んだ銃', 1, one(10), 'wornmusket', fires(1, { grow: 6 }));
+g2('hayauchi', '早撃ち', 0, one(8, { hits: 2 }), 'quickdraw', fires(2));
 g2('tamabako', '弾箱の陰', 1, blk('allies', 2, { per: 'ammo' }), 'ammobox');
 g2('furuzutsu', '古筒解体', 0, burn('choose'), 'dismantle', { plus: load(2) });
-g2('hazeru', '爆ぜ玉の工夫', 1, stance('splashBonus', 12), 'burstball', { mana: 5, once: true });
-g2('uchitsukushi', '撃ち尽くし', 1, one(7, { flurry: 'ammo' }), 'emptying', fires('all'));
+g2('hazeru', '爆ぜ玉の工夫', 1, stance('splashBonus', 14), 'burstball', { mana: 5, once: true });
+g2('uchitsukushi', '撃ち尽くし', 1, one(8, { flurry: 'ammo' }), 'emptying', fires('all'));
 
-g3('kunikuzushi', '国崩し', 3, one(46, { splash: 18, heft: 2 }), 'cannon', fires(3));
-g3('teppou', '鉄砲三段', 3, all(9, { hits: 3 }), 'guns', fires(3, { cheaper: 'attacks' }));
-g3('tenkahou', '天下砲', 3, cannon(48, 2), 'greatcannon');
+g3('kunikuzushi', '国崩し', 3, one(53, { splash: 21, heft: 3 }), 'cannon', fires(3));
+g3('teppou', '鉄砲三段', 3, all(10, { hits: 3 }), 'guns', fires(3, { cheaper: 'attacks' }));
+g3('tenkahou', '天下砲', 3, cannon(55, 2), 'greatcannon');
 g3('issei', '一斉砲撃', 1, { type: 'fire', value: 9, boost: 16 }, 'allguns', { mana: 10 });
 g3('hyakurai', '百雷', 3, all(5, { flurry: 'ammo' }), 'hundredthunder', fires('all'));
-g3('suetsuke', '据え付け大筒', 2, stance('barrage', 7), 'mountedgun', once);
-g3('tekkou', '徹甲弾', 1, stance('gunThrough', 1), 'steelball', { mana: 5, plus: powder(12), once: true });
-g3('bugyou', '火薬奉行', 3, stance('powderTurn', 10), 'powdermaster', once);
-g3('kayakuko', '火薬庫爆破', 0, all(16, { per: 'energy' }), 'blowup', { blood: 10, once: true });
-g3('hourokujikomi', '焙烙仕込み', 1, stance('gunSplash', 9), 'hourokujikomi', { mana: 5, once: true });
-g3('senganzutsu', '千貫筒', 1, one(20, { heft: 3 }), 'senganzutsu', fires(2, { mana: 15 }));
-g3('tsutsusaki', '筒先の壁', 2, all(5, { per: 'ammo' }), 'tsutsusaki');
-g3('senri', '千里眼の銃', 1, one(14, { pierce: true }), 'longgun', fires(1, { keep: true, keepGrow: 10 }));
+g3('suetsuke', '据え付け大筒', 2, stance('barrage', 8), 'mountedgun', once);
+g3('tekkou', '徹甲弾', 1, stance('gunThrough', 1), 'steelball', { mana: 5, plus: powder(14), once: true });
+g3('bugyou', '火薬奉行', 3, stance('powderTurn', 12), 'powdermaster', once);
+g3('kayakuko', '火薬庫爆破', 0, all(18, { per: 'energy' }), 'blowup', { blood: 10, once: true });
+g3('hourokujikomi', '焙烙仕込み', 1, stance('gunSplash', 10), 'hourokujikomi', { mana: 5, once: true });
+g3('senganzutsu', '千貫筒', 1, one(23, { heft: 4 }), 'senganzutsu', fires(2, { mana: 15 }));
+g3('tsutsusaki', '筒先の壁', 2, all(6, { per: 'ammo' }), 'tsutsusaki');
+g3('senri', '千里眼の銃', 1, one(16, { pierce: true }), 'longgun', fires(1, { keep: true, keepGrow: 10 }));
 g3('gourei', '鉄砲頭の号令', 0, energy(2), 'guncommand', { plus: load(3), once: true });
-g3('gouten', '轟天雷', 1, one(20), 'thundercrash', fires(2, { plus: st('stun', 'one', 1), once: true }));
-g3('sokushahou', '子母砲', 1, cannon(12), 'breechloader', { grow: 6 });
-g3('karyuu', '火龍の咆哮', 1, all(16, { versus: 'vuln' }), 'firedragon', fires(2, { mana: 10 }));
+g3('gouten', '轟天雷', 1, one(23), 'thundercrash', fires(2, { plus: st('stun', 'one', 1), once: true }));
+g3('sokushahou', '子母砲', 1, cannon(14), 'breechloader', { grow: 7 });
+g3('karyuu', '火龍の咆哮', 1, all(18, { versus: 'vuln' }), 'firedragon', fires(2, { mana: 10 }));
 g3('banzen', '万全の備え', 1, load(6, true), 'readiness', { plus: next('energy', 2) });
-g3('rakujou', '落城の一撃', 2, one(28, when('halfHp')), 'castlefall', fires(2));
+g3('rakujou', '落城の一撃', 2, one(32, { ...when('halfHp'), heft: 2 }), 'castlefall', fires(2));
 g3('kurumauchi', '車撃ち', 3, stance('gunBonus', 6), 'kurumauchi', { plus: load(3), once: true });
 g3('furaku', '不落の城', 3, stance('keepBlockPct', 100), 'furaku', { plus: blk('allies', 10), once: true });
 g2('babousaku', '馬防柵', 2, stance('turnBlock', 7), 'babousaku', once);
 g2('sakayose', '逆寄せ', 2, all(1, { per: 'block' }), 'sakayose');
-g2('fusehinawa', '伏せ火縄', 2, blk('allies', 10), 'fusehinawa', { plus: powder(12) });
+g2('fusehinawa', '伏せ火縄', 2, blk('allies', 10), 'fusehinawa', { plus: powder(14) });
 g2('mochidate', '持ち楯', 2, blk('allies', 7), 'mochidate', { plus: { type: 'freeCards', value: 1 } });
-g2('nokihouroku', '退き焙烙', 2, one(12, { splash: 8 }), 'nokihouroku', { plus: blk('allies', 13) });
-g2('sakemeuchi', '裂け目撃ち', 1, one(16, { versus: 'vuln' }), 'sakemeuchi', fires(1));
-g2('ninotama', '二の玉', 0, one(12), 'ninotama', fires(1, { onKill: 'back' }));
+g2('nokihouroku', '退き焙烙', 2, one(14, { splash: 9 }), 'nokihouroku', { plus: blk('allies', 13) });
+g2('sakemeuchi', '裂け目撃ち', 1, one(18, { versus: 'vuln' }), 'sakemeuchi', fires(1));
+g2('ninotama', '二の玉', 0, one(14), 'ninotama', fires(1, { onKill: 'back' }));
 g2('uchinaoshi', '撃ち直し', 1, { type: 'fetch', from: 'discard', value: 1 }, 'uchinaoshi', { plus: load(2) });
 
 // =================================================================== 無色: from merchants, stories and captured castles
@@ -445,9 +446,9 @@ l3('l_yomotsu', '黄泉比良坂', 1, { type: 'amplify', target: 'all', status: 
 l3('l_amaterasu', '天照の加護', 1, stance('manaRegen', 50), 'l_sunblessing', once);
 l3('l_shikigami_ou', '式神王', 2, stance('shikiBonus', 5), 'l_shikiking', once);
 
-l4('l_ikazuchi', '神鳴りの巨砲', 3, cannon(58), 'l_thundergun');
+l4('l_ikazuchi', '神鳴りの巨砲', 3, cannon(66), 'l_thundergun');
 l4('l_mugen', '尽きぬ弾倉', 1, stance('loadTurn', 4), 'l_endlessammo', once);
-l4('l_ryuugan', '龍眼の一弾', 1, one(38, { pierce: true }), 'l_dragoneye', fires(3));
+l4('l_ryuugan', '龍眼の一弾', 1, one(44, { pierce: true }), 'l_dragoneye', fires(3));
 l4('l_hyappatsu', '百発百中', 2, stance('gunBonus', 5), 'l_bullseye', once);
 
 // =================================================================== made by other cards: gone after use

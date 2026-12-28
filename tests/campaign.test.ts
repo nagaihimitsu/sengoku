@@ -131,7 +131,7 @@ describe('the black nation', () => {
   const lost = (b: BattleState, i: number) => b.units[i].maxHp - b.units[i].hp;
   it('fires rounds that must be loaded: without enough of them a card cannot be played', () => {
     const { b, r } = gun('tanegashima', 'tanegashima', 'hayagou', 'tanegashima'); b.ammo = 1;
-    expect(playCard(b, 900, 3, r)).not.toBeNull(); expect([lost(b, 3), b.ammo]).toEqual([14, 0]);
+    expect(playCard(b, 900, 3, r)).not.toBeNull(); expect([lost(b, 3), b.ammo]).toEqual([worth('tanegashima'), 0]);
     expect(playCard(b, 901, 3, r)).toBeNull();
     playCard(b, 902, null, r); expect(b.ammo).toBe(worth('hayagou')); expect(playCard(b, 901, 3, r)).not.toBeNull(); expect(b.ammo).toBe(worth('hayagou') - 1);
   });
@@ -142,31 +142,31 @@ describe('the black nation', () => {
   });
   it('pierces, bursts, fires rapidly and at everyone', () => {
     const p = gun('senri'); p.b.units[3].block = 50; playCard(p.b, 900, 3, p.r); expect([lost(p.b, 3), p.b.units[3].block]).toEqual([worth('senri'), 50]);
-    const s = gun('hourokuhiya'); playCard(s.b, 900, 3, s.r); expect([3, 4, 5].map((i) => lost(s.b, i))).toEqual([11, 6, 6]);
-    const a = gun('souja'); a.b.ammo = 3; a.b.energy = 3; playCard(a.b, 900, null, a.r); expect([...[3, 4, 5].map((i) => lost(a.b, i)), a.b.ammo]).toEqual([27, 27, 27, 1]);
+    const s = gun('hourokuhiya'); playCard(s.b, 900, 3, s.r); expect([3, 4, 5].map((i) => lost(s.b, i))).toEqual([15, 9, 9]);
+    const a = gun('souja'); a.b.ammo = 3; a.b.energy = 3; playCard(a.b, 900, null, a.r); expect([...[3, 4, 5].map((i) => lost(a.b, i)), a.b.ammo]).toEqual([30, 30, 30, 1]);
     const f = gun('uchitsukushi'); f.b.ammo = 5; playCard(f.b, 900, 3, f.r); expect([lost(f.b, 3), f.b.ammo]).toEqual([5 * worth('uchitsukushi'), 0]);
   });
   it('sets up cannons that go off later, or at once when lit', () => {
     const { b, r } = gun('oodutsu', 'oodutsu', 'tenka'); playCard(b, 900, null, r); playCard(b, 901, null, r); expect([b.cannons.length, lost(b, 3)]).toEqual([2, 0]);
-    playCard(b, 902, null, r); expect([b.cannons.length, lost(b, 3)]).toEqual([1, 28]);
-    for (const u of b.units) u.block = 0; b.units.slice(3).forEach((u) => { u.intent = null; }); endTurn(b, r); expect(b.cannons.length).toBe(0); expect(lost(b, 3)).toBeGreaterThanOrEqual(28 + 10);
+    playCard(b, 902, null, r); expect([b.cannons.length, lost(b, 3)]).toEqual([1, 37]);
+    for (const u of b.units) u.block = 0; b.units.slice(3).forEach((u) => { u.intent = null; }); endTurn(b, r); expect(b.cannons.length).toBe(0); expect(lost(b, 3)).toBeGreaterThanOrEqual(37 + 25);
   });
   it('loose powder strengthens the next shot only', () => {
     const { b, r } = gun('kayakudutsu', 'naguru_black', 'tanegashima', 'tanegashima'); playCard(b, 900, null, r); playCard(b, 901, 4, r); expect(lost(b, 4)).toBe(10);
-    playCard(b, 902, 3, r); expect(lost(b, 3)).toBe(14 + worth('kayakudutsu')); playCard(b, 903, 3, r); expect(lost(b, 3)).toBe(28 + worth('kayakudutsu'));
+    playCard(b, 902, 3, r); expect(lost(b, 3)).toBe(worth('tanegashima') + worth('kayakudutsu')); playCard(b, 903, 3, r); expect(lost(b, 3)).toBe(2 * worth('tanegashima') + worth('kayakudutsu'));
   });
   it('owns the guns: no other book, colourless cards included, has a card about firearms', () => {
     const guns = /弾|銃|鉄砲|大筒|火薬|砲|焙烙/;
     for (const c of [...others('black').flatMap(bookOf), ...FREE_POOL]) expect(`${c.name} ${describeCard(c)} ${cardTags(c).map((t) => t[0]).join()}`, c.id).not.toMatch(guns);
     for (const f of others('black')) for (const id of ARRIVALS[f]) expect(WARRIORS[id].technique.effects.some((e) => ['load', 'powder', 'cannon'].includes(e.type)), id).toBe(false);
   });
-  it('is one step harder as a rival; whoever leads the nation that has it easiest meets stronger rivals, whoever leads the one that has it hardest weaker ones', () => {
+  it('is one step harder as a rival; whoever leads the nation that has it easiest meets stronger rivals, and black fights on the map without hidden help', () => {
     const at = (f: MajorId, progress = 0) => { const g = G.newGame(f, 5); g.progress = progress; for (const m of MAJORS) if (m !== f) drill(g, m); return g; };
     const level = (g: GameState, f: MajorId) => { const l = G.roster(g, f).filter((w) => !G.isNamed(w.defId)).map((w) => w.level); return l.reduce((n, x) => n + x, 0) / l.length; };
     const s = at('blue'), later = LEVEL_EVERY * 3;
     expect(level(s, 'black')).toBe(level(s, 'red') + 2); expect(edgeOf(s, 'black').bulk).toBeGreaterThan(edgeOf(s, 'red').bulk);
-    expect([level(at('yellow', later), 'red'), level(at('blue', later), 'red'), level(at('black', later), 'red')]).toEqual([6, 4, 2]);
-    expect(edgeOf(at('black'), 'black')).toMatchObject({ level: 0, levy: 0 });
+    expect([level(at('yellow', later), 'red'), level(at('blue', later), 'red'), level(at('black', later), 'red')]).toEqual([6, 4, 4]);
+    expect(edgeOf(at('black'), 'black')).toMatchObject({ level: 0, levy: 0 }); expect(edgeOf(at('black'), 'red')).toEqual(edgeOf(at('red'), 'blue'));
     const power = (g: GameState, f: MajorId) => G.defenseParty(g, FACTIONS[f].capital!).reduce((n, u) => n + G.unitPower(u) * (u.bulk ?? 1), 0);
     expect(G.defenseParty(s, FACTIONS.black.capital!).slice(1).map((u) => u.defId)).toEqual(MUSTER.black[(LORDS[0].guard + 1) as Stage].guard); // its lord stands among the elite of the next stage
     expect(G.defenseParty(at('black'), FACTIONS.red.capital!).slice(1).map((u) => u.defId)).toEqual(MUSTER.red[LORDS[0].guard].guard);

@@ -17,6 +17,38 @@ Changes that came out of the audit, one after the other. No new rule, only numbe
 **Measured before it went in.** Straight 70 → 63 % (320 campaigns, ±7), the usual way 86 → 85 % (200). The first attempt at the first lord on the usual way succeeds in 38 % instead of 57 %, 2.3 attempts instead of 1.6; a campaign takes 21.2 turns.
 **Also tried.** Level 8, 3.3 times the HP and 90 block: straight 60 %, but the first attempt falls to 30 % for everybody. Less healing at home: no effect.
 
+### 2. The black nation without hidden help
+
+**Why.** Black won as often as the others only because the game quietly gave the lords 35 % less HP against it and their soldiers two levels less. None of its styles could beat a third lord with a finished deck.
+Neither more rounds nor more block changed that in the trials; more damage did.
+
+**What was done.** (1) Cards and advice that did not fit together were put right. (2) Everything black shoots, throws or burns with hits about 15 % harder, powder included. 百雷, its strongest card, stays at 5 a round. (3) The help on the map is gone
+(`EDGE_AGAINST` has no entry for black any more). The last battle was not touched.
+
+| Card | Before | After |
+|---|---|---|
+| 抱え大筒 | 28, powder twice | 32, three times |
+| 国崩し | 46, bursts for 18, powder twice | 53, 21, three times |
+| 千貫筒 | 20, powder three times | 23, four times |
+| 落城の一撃 | 28 | 32, powder twice |
+| 跳弾 / 三段の構え | 4 / 10 | 7 / 16 |
+| 石火矢 | 24, bursts for 12 | 32, 16 |
+| 焙烙火矢 / 投げ焙烙 | 11 (6) / 10 (6) | 15 (9) / 13 (9) |
+| 点火 | +6 | +12 |
+| 種子島 / 二連筒 / 三段撃ち / 釣瓶撃ち | 14 / 9×2 / 12×3 / 7×2 | 16 / 10×2 / 14×3 / 8×2 |
+| 短筒 / 鎧砕き / 試し撃ち / 至近弾 / 引き撃ち / 山刀 | 9 / 11 / 13 / 25 / 9 / 8 | 10 / 13 / 15 / 29 / 10 / 9 |
+| 狙撃 / 掃射 / 早撃ち / 撃ち尽くし / 睨み筒 / 火樽 / 使い込んだ銃 | 15 / 9 / 7×2 / 7 / 5 / 8 / 9 | 17 / 10 / 8×2 / 8 / 6 / 9 / 10 |
+| 鉄砲三段 / 千里眼の銃 / 轟天雷 / 火龍の咆哮 / 筒先の壁 / 火薬庫爆破 | 9×3 / 14 / 20 / 16 / 5 / 16 | 10×3 / 16 / 23 / 18 / 6 / 18 |
+| 退き焙烙 / 裂け目撃ち / 二の玉 / 龍眼の一弾 | 12 (8) / 16 / 12 / 38 | 14 (9) / 18 / 14 / 44 |
+| 木砲 / 大筒 / 臼砲 / 砲台 / 天下砲 / 子母砲 / 神鳴りの巨砲 | 11 / 22 / 9 / 13 / 48 / 12 (+6) / 58 | 13 / 25 / 10 / 15 / 55 / 14 (+7) / 66 |
+| 据え付け大筒 / 焙烙仕込み / 爆ぜ玉の工夫 | 7 / 9 / 12 | 8 / 10 / 14 |
+| Powder: 火薬筒 / 土塁 / 火薬調合 / 徹甲弾 / 伏せ火縄 / 火薬奉行 | 8 / 6 / 15 / 12 / 12 / 10 | 9 / 7 / 17 / 14 / 14 / 12 |
+
+Advice of the styles: 狙撃 gets 早合 and 物見櫓; 大筒 loses 万全の備え; 籠城 has 伏せ火縄 instead of 早合 and 尽きぬ弾倉; 焙烙 gets 撃ち尽くし, 早撃ち and 二連筒, and its text now says that 破れ makes shots heavier, not explosions.
+
+**Measured** (200 black campaigns, both with the stronger first lord): 83 → 79.5 % (±7.5), so the help is gone without a loss that could be told from chance. First attempts 20 / 31 / 32 → 9 / 31 / 20 %, attempts 2.3 / 2.0 / 2.0 → 2.6 / 2.0 / 2.1.
+Finished decks within three attempts at a third lord: 狙撃 48 → 59 %, 籠城 83 → 98 %, the others stay at 93 to 100 %.
+
 ## Heavier cards (December 2026)
 
 **What was wrong.** "The cards feel cheap": of a nation's 72 to 76 cards 26 to 31 % cost no energy and only 11 to 18 % cost two or more. Counted card by card, the characters of Slay the Spire
