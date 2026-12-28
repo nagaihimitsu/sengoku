@@ -75,6 +75,14 @@ Finished decks within three attempts at a third lord: 狙撃 48 → 59 %, 籠城
 Read low scores of 鎧の隙, 控えの銃, 兵糧の備え and such cards with that in mind.
 **兵糧の備え in a deck without end.** It can pile up energy there, as it could before; three such decks, 40 battles each against a third lord, won no more often than without the card. 爆ぜ玉の工夫 was looked at again and stays: it is weak alone and pays in its own style.
 
+### 4. People for hire
+
+| | 弓衆 | 刀鍛冶 | 猟師 | 飛脚 | 漁師 | 薬売り |
+|---|---|---|---|---|---|---|
+| Base salary | 170 → 100 | 160 → 110 | 100 → 70 | 120 → 80 | 80 → 60 | 100 → 80 |
+
+**Why.** They were no better than an 足軽 and cost up to twice as much. The price of hiring follows the salary, so it falls with it. The guide now says what hiring is for: as many people as guards and administration need, and the best administrator at home.
+
 ## Heavier cards (December 2026)
 
 **What was wrong.** "The cards feel cheap": of a nation's 72 to 76 cards 26 to 31 % cost no energy and only 11 to 18 % cost two or more. Counted card by card, the characters of Slay the Spire
