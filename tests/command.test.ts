@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { TERRITORIES } from '../src/data/territories';
+import { WARRIORS } from '../src/data/warriors';
+import * as Shop from '../src/engine/shop';
+import * as G from '../src/engine/strategy';
+import type { GameState } from '../src/engine/types';
+import { SORTS, sortWarriors, type SortKey } from '../src/ui/order';
+
+/** Rules about who goes where, and what walking into empty land costs. */
+const game = () => G.newGame('blue', 11);
+const free = (s: GameState, n: number) => G.reserves(s, 'blue').slice(0, n).map((w) => w.id);
+const over = (s: GameState, won: boolean) => { s.battle!.phase = won ? 'won' : 'lost'; G.finishBattle(s); G.closeResult(s, null); if (s.phase === 'shop') Shop.leaveShop(s); };
+describe('what everybody is doing', () => {
+  it('is told apart at a glance and follows every change', () => {
+    const s = game(), w = G.reserves(s, 'blue')[0], t = G.territoriesOf(s, 'blue')[0];
+    expect(G.dutyOf(s, w)).toBe('ready');
+    w.hp = 1; expect(G.dutyOf(s, w)).toBe('hurt'); w.hp = G.maxHpOf(w);
+    G.assign(s, w.id, t); expect(G.dutyOf(s, w)).toBe('defense');
+    G.assign(s, w.id, t, 'admin'); expect(G.dutyOf(s, w)).toBe('admin');
+    G.assign(s, w.id, null); expect(G.dutyOf(s, w)).toBe('ready');
+    w.status = 'dead'; expect(G.dutyOf(s, w)).toBe('gone');
+  });
+});
+describe('empty land', () => {
+  const vacant = (s: GameState) => { const t = G.targetsOf(s, 'blue').filter((x) => TERRITORIES[x].kind === 'circle' && s.owner[x] === 'neutral'); for (const x of t) { const g = G.guardOf(s, x); if (g) delete s.warriors[g.id]; } return t; };
+  it('is taken without a battle and without an action, as often as there is some beside the own land', () => {
+    const s = game(), t = vacant(s);
+    expect(t.length).toBeGreaterThan(1);
+    for (const x of t) { expect([G.canOccupy(s, x), G.canAttack(s, x)]).toEqual([true, false]); expect(G.occupy(s, x)).toBe(true); expect([s.owner[x], s.actions, s.battle, s.phase]).toEqual(['blue', 2, null, 'player']); }
+    const next = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x))!;
+    expect(G.startAttack(s, next, free(s, 3))).not.toBeNull();
+    over(s, false);
+    expect(s.actions).toBe(1); s.actions = 0; // with every action spent, empty land is still free
+    const more = vacant(s); if (more.length) { expect(G.occupy(s, more[0])).toBe(true); }
+  });
+  it('has to lie beside the own land, belong to nobody and stand unguarded; nothing works out of turn', () => {
+    const s = game(), far = Object.keys(s.owner).find((x) => s.owner[x] === 'neutral' && !G.targetsOf(s, 'blue').includes(x))!; delete s.warriors[G.guardOf(s, far)!.id];
+    expect(G.occupy(s, far)).toBe(false);
+    const guarded = G.targetsOf(s, 'blue').find((x) => G.guardOf(s, x))!; expect(G.occupy(s, guarded)).toBe(false);
+    const t = vacant(s)[0]; s.owner[t] = 'red'; expect(G.canOccupy(s, t)).toBe(false); expect(G.canAttack(s, t)).toBe(true); // another nation's land is an invasion
+    s.owner[t] = 'neutral'; s.phase = 'ai'; expect(G.occupy(s, t)).toBe(false);
+  });
+});
+describe('lists of warriors', () => {
+  const s = game(), all = G.roster(s, 'blue');
+  all.forEach((w, i) => { w.hp = 5 + ((i * 7) % 20); }); all[3].level = 6; all[2].star = true;
+  const run = (k: SortKey, back = false) => sortWarriors(s, all, k, back).slice(1); // the marked one always leads
+  it('can be ordered by everything a player looks for, in both directions', () => {
+    for (const k of Object.keys(SORTS) as SortKey[]) for (const back of [false, true]) { const l = sortWarriors(s, all, k, back); expect(l[0]).toBe(all[2]); expect(new Set(l).size).toBe(all.length); }
+    expect(run('level')[0]).toBe(all[3]);
+    const hp = run('hp').map((w) => w.hp); expect(hp).toEqual([...hp].sort((a, b) => b - a)); expect(run('hp', true).map((w) => w.hp)).toEqual([...hp].reverse());
+    const max = run('maxHp').map(G.maxHpOf); expect(max).toEqual([...max].sort((a, b) => b - a));
+    const duty = run('duty').map((w) => G.dutyOf(s, w)); expect(duty.lastIndexOf('ready')).toBeLessThan(duty.indexOf('defense') === -1 ? Infinity : duty.indexOf('defense'));
+    const names = run('name').map((w) => WARRIORS[w.defId].name); expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'ja')));
+  });
+});
