@@ -75,13 +75,12 @@ Finished decks within three attempts at a third lord: 狙撃 48 → 59 %, 籠城
 Read low scores of 鎧の隙, 控えの銃, 兵糧の備え and such cards with that in mind.
 **兵糧の備え in a deck without end.** It can pile up energy there, as it could before; three such decks, 40 battles each against a third lord, won no more often than without the card. 爆ぜ玉の工夫 was looked at again and stays: it is weak alone and pays in its own style.
 
-### 4. People for hire
+### 4. People for hire: tried and taken back
 
-| | 弓衆 | 刀鍛冶 | 猟師 | 飛脚 | 漁師 | 薬売り |
-|---|---|---|---|---|---|---|
-| Base salary | 170 → 100 | 160 → 110 | 100 → 70 | 120 → 80 | 80 → 60 | 100 → 80 |
-
-**Why.** They were no better than an 足軽 and cost up to twice as much. The price of hiring follows the salary, so it falls with it. The guide now says what hiring is for: as many people as guards and administration need, and the best administrator at home.
+**What was tried.** Lower base salaries (and with them lower hiring prices) for six people who are no better than an 足軽: 弓衆 170 → 100, 刀鍛冶 160 → 110, 猟師 100 → 70, 飛脚 120 → 80, 漁師 80 → 60, 薬売り 100 → 80.
+**What it did.** Marching straight at the capitals went from 62.8 to 71.6 % (640 campaigns on the same seeds, +8.8 ±4.7), the opposite of what the first change was for. The other changes left it alone.
+Part of it is the bot, which hires the dearest first and so no longer ran into the 弓衆: with the order of hiring held fixed, all changes together still made the straight march about 4 points easier (±3). Cutting only the salary and leaving the price and the standing as they were did not help (69.1 %).
+**So** the six cost what they cost before. What stays is the sentence in the guide on what hiring is for: as many people as guards and administration need, and the best administrator at home.
 
 ### 5. Heirlooms nobody noticed, and names
 
