@@ -43,7 +43,7 @@ function onTheMap(s: GameState, dice: Dice) {
   else if (what < 0.27) { const w = dice.of(people); if (w) G.dismiss(s, w.id); }
   else if (what < 0.4) { const t = Sites.availableSites(s)[0]; if (t) Sites.visitSite(s, t); }
   else if (what < 0.5) { const t = Object.keys(s.dungeons).find((x) => !D.entryRefusal(s, x)); if (t) D.enterDungeon(s, t, best(D.dungeonPool(s, t))); }
-  else if (what < 0.85) { const t = dice.of(G.targetsOf(s, s.player)); if (t && !G.occupy(s, t)) G.startAttack(s, t, dice.maybe(0.8) ? best(G.sortiePool(s)) : dice.some(G.sortiePool(s), 3).map((w) => w.id)); }
+  else if (what < 0.85) { const t = dice.of(G.targetsOf(s, s.player)); if (t && !G.occupy(s, t)) G.startAttack(s, t, dice.maybe(0.8) ? best(G.sortiePool(s)) : dice.some(G.sortiePool(s), 1 + dice.below(3)).map((w) => w.id)); }
   else if (what < 0.87) { if (G.mayCall(s)) G.openFinale(s); }
   else { const seat = FACTIONS[s.player].capital!; if (!G.guardOf(s, seat) && people[0]) G.assign(s, people[0].id, seat); G.endPlayerTurn(s); }
 }
@@ -56,7 +56,7 @@ export function pressOn(s: GameState, dice: Dice) {
   }
   if (s.phase === 'player') onTheMap(s, dice);
   else if (s.phase === 'ai') G.stepAi(s);
-  else if (s.phase === 'defenseSelect') { const t = s.pending!.territory; G.startDefense(s, dice.some(G.reinforcements(s, t), G.reinforcementsDue(s, t)).map((w) => w.id)); }
+  else if (s.phase === 'defenseSelect') { const t = s.pending!.territory; G.startDefense(s, dice.some(G.reinforcements(s, t), dice.below(3)).map((w) => w.id)); }
   else if (s.phase === 'battle') fight(s, s.battle!, dice);
   else if (s.phase === 'result') { const r = s.result!; G.closeResult(s, dice.maybe(0.5) ? r.cards[0] ?? null : null, r.capitalBonus ? r.relics[0] ?? null : null); }
   else if (s.phase === 'shop') { for (let i = 0; i < 4; i++) Shop.buy(s, dice.of(['cards', 'free', 'relics', 'items'] as const), dice.below(4)); if (dice.maybe(0.3)) Shop.buyRemoval(s, dice.below(s.deck.length)); Shop.leaveShop(s); }
@@ -68,7 +68,7 @@ export function pressOn(s: GameState, dice: Dice) {
     else if (e.stage === 'remove' || e.stage === 'swap') Sites.giveUpCard(s, dice.below(s.deck.length));
     else if (e.stage !== 'party') Sites.leaveSite(s);
     else if (s.dungeon) D.fightInDungeon(s);
-    else Sites.startSiteFight(s, dice.some(G.helpersAt(s, G.tellerOf(s, e.site)!), 2).map((w) => w.id));
+    else Sites.startSiteFight(s, dice.some(G.helpersAt(s, G.tellerOf(s, e.site)!), dice.below(3)).map((w) => w.id));
   } else if (s.phase === 'dungeon') {
     const { stage } = s.dungeon!;
     if (dice.maybe(0.1)) D.takeLead(s, dice.of(D.partyOf(s)).id);
@@ -95,6 +95,8 @@ export function faults(s: GameState): string[] {
     wrong(G.isNamed(w.defId) && people.some((x) => x !== w && x.defId === w.defId), `${id} exists twice`);
   }
   for (const t of TERRITORY_IDS) for (const role of ['defense', 'admin'] as const) wrong(people.filter((w) => w.territory === t && w.role === role).length > 1, `two people do the same in ${t}`);
+  for (const t of TERRITORY_IDS) { const n = people.filter((w) => w.territory === t && w.role === 'escort').length; wrong(n > 2 || (n > 0 && (s.owner[t] === s.player || !G.guardOf(s, t))), `${n} escorts in ${t}`); }
+  wrong(people.some((w) => w.role === 'escort' && !w.territory), 'an escort of nobody');
   for (const k of ['relics', 'eliminated', 'conqueredCapitals', 'looted'] as const) wrong(twice(s[k]), `${k} hold something twice`);
   for (const f of s.eliminated) wrong(G.territoriesOf(s, f).length > 0, `${f} is gone and still holds land`);
   wrong(!whole(s.money, 0), `money ${s.money}`); wrong(!whole(s.actions, 0, G.maxActions(s)), `actions ${s.actions}`);

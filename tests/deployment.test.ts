@@ -55,12 +55,11 @@ describe('three deployments', () => {
       expect(G.startAttack(s, target, [w.id, ...free(s, 3).filter((id) => id !== w.id).slice(0, 2)])).not.toBeNull();
     }
   });
-  it('foot soldiers march when nobody is free', () => {
+  it('nobody marches when nobody is free', () => {
     const s = game(), lands = G.territoriesOf(s, 'blue');
     G.reserves(s, 'blue').forEach((w, i) => expect(G.assign(s, w.id, lands[i], 'admin')).toBe(true));
     expect(G.sortiePool(s)).toEqual([]);
-    expect(G.startAttack(s, foe(s), [])).not.toBeNull();
-    expect(s.battle!.units.slice(0, 3).every((u) => u.warriorId === null)).toBe(true);
+    expect(G.startAttack(s, foe(s), [])).toBeNull(); expect([s.battle, s.actions]).toEqual([null, 2]);
   });
   it('restore no HP, in whatever order they are changed; only the end of a turn does, as before', () => {
     const s = game(), w = G.reserves(s, 'blue')[0]; w.hp = 7;
@@ -76,7 +75,7 @@ describe('three deployments', () => {
     old.warriors[w.id].territory = null; old.result = { returned: [], vacated: [], exp: [], dead: [], captured: [], lostCaptured: [], cards: [], curses: [], relics: [], items: [] };
     const n = G.deserialize(JSON.stringify(old))!;
     expect([n.version, G.guardOf(n, FIELD)?.id, G.guardOf(n, SEAT)?.defId, 'posts' in n, n.result!.admins]).toEqual([G.SAVE_VERSION, gone.id, 'kaidou', false, []]);
-    expect(Object.values(n.warriors).every((x) => x.role === 'defense')).toBe(true);
+    expect(Object.values(n.warriors).every((x) => x.role === 'defense' || (x.role === 'escort' && x.faction !== n.player))).toBe(true);
   });
 });
 
@@ -88,7 +87,7 @@ describe('a place of the player under attack', () => {
       expect(G.startDefense(s, [...help.slice(0, 1), g].map((w) => w.id))).toBeNull(); // the commander is not among those chosen
       expect(G.startDefense(s, help.slice(0, 2).map((w) => w.id))).not.toBeNull();
       const us = s.battle!.units.filter((u) => u.side === 'ally');
-      expect(us.map((u) => u.leader)).toEqual([true, false, false]); expect(us[0].warriorId).toBe(g.id);
+      expect(us.map((u) => u.leader)).toEqual([true, false, false].slice(0, 1 + help.length)); expect(us[0].warriorId).toBe(g.id);
       expect(us.slice(1, 1 + Math.min(2, help.length)).map((u) => u.warriorId)).toEqual(help.slice(0, 2).map((w) => w.id));
     }
   });

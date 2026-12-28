@@ -54,7 +54,7 @@ export function ShopScreen({ g }: { g: GameState }) {
         {s.relics.map((r, i) => <button key={r.id} {...ware('relics', i)}><RelicLine id={r.id} />{tag(Shop.itemPrice(g, r), r.sold)}</button>)}
         <button type="button" class="ware purge" disabled={!Shop.canRemove(g)} onClick={() => { sfx('open'); setPurge(true); }}><span class="relicline"><span class="cut" aria-hidden="true"><Icon n="cut" /></span><p><b>札の引き取り</b><span>束から札を1枚取り除く。頼むたびに高くなる</span></p></span>{tag(fee, s.removed)}</button>
       </div>
-      <p class="note">召し抱えや俸禄にも金は要る。店の札は「1ターンに1枚まで」の数に入らない。{G.perk(g, 'discountPct') > 0 && '割符のおかげで値引きされている。'}</p>
+      <p class="note">召し抱えや俸禄にも金は要る。{G.perk(g, 'discountPct') > 0 && '割符のおかげで値引きされている。'}</p>
     </Modal>{bag.sheet}
   </>);
 }

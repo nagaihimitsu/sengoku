@@ -126,11 +126,11 @@ describe('labyrinths: finding the way down', () => {
 });
 
 describe('labyrinths: the party', () => {
-  it('is exactly three different people who are free, hold the castle or stand beside it, with the wounds they have', () => {
+  it('is one to three different people who are free, hold the castle or stand beside it, with the wounds they have', () => {
     const s = castle('soukai'); s.dungeons.soukai.found = true;
     const pool = D.dungeonPool(s, 'soukai'), ids = pool.map((w) => w.id), far = G.roster(s, 'blue').find((w) => w.territory && w.territory !== 'soukai' && !TERRITORIES.soukai.adjacent.includes(w.territory))!;
     expect(pool.some((w) => w.territory === 'soukai')).toBe(true);
-    for (const bad of [[], ids.slice(0, 2), [ids[0], ids[0], ids[1]], [ids[0], ids[1], far.id], [ids[0], ids[1], 'enjou'], [...ids.slice(0, 3), ids[3] ?? far.id]]) expect(D.enterDungeon(s, 'soukai', bad)).toBe(false);
+    for (const bad of [[], [ids[0], ids[0]], [ids[0], ids[0], ids[1]], [ids[0], ids[1], far.id], [ids[0], ids[1], 'enjou'], [...ids.slice(0, 3), ids[3] ?? far.id]]) expect(D.enterDungeon(s, 'soukai', bad)).toBe(false);
     expect([s.actions, s.dungeon]).toEqual([2, null]); // refused without spending anything
     s.warriors[ids[1]].hp = 17;
     expect(D.enterDungeon(s, 'soukai', ids.slice(0, 3))).toBe(true);
@@ -138,10 +138,11 @@ describe('labyrinths: the party', () => {
     expect(D.partyOf(s)[1]).toBe(s.warriors[ids[1]]); // the warrior, not a copy
     expect(D.partyOf(s)[1].hp).toBe(17);
   });
-  it('cannot go down when fewer than three are at hand, the castle is lost, or nobody holds it', () => {
+  it('cannot go down when the castle is lost, or nobody holds it', () => {
     const s = castle('soukai'); s.dungeons.soukai.found = true;
     const t = G.deserialize(G.serialize(s))!; for (const w of D.dungeonPool(t, 'soukai').slice(2)) w.status = 'dead';
-    expect(D.entryRefusal(t, 'soukai')).toContain('3人');
+    expect(D.entryRefusal(t, 'soukai')).toBeNull(); // two will do, and so will one
+    for (const w of D.dungeonPool(t, 'soukai')) w.status = 'dead'; expect(D.entryRefusal(t, 'soukai')).not.toBeNull();
     const u = G.deserialize(G.serialize(s))!; G.adminsOf(u, 'soukai')[0].territory = null; expect(D.entryRefusal(u, 'soukai')).not.toBeNull();
     const v = G.deserialize(G.serialize(s))!; v.owner.soukai = 'red'; expect(D.entryRefusal(v, 'soukai')).not.toBeNull();
     s.actions = 0; expect(D.entryRefusal(s, 'soukai')).toContain('行動');
@@ -336,14 +337,14 @@ describe('labyrinths: traps and events', () => {
       for (const o of all) expect(o.hint, `${id}: ${o.label} tells nothing beforehand`).toBeTruthy();
     }
   });
-  it('every choice of every one reaches its end, below ground, without touching the turn\'s one card', () => {
+  it('every choice of every one reaches its end, below ground', () => {
     for (const t of DUNGEON_SITES) for (const id of [...Object.keys(DUNGEONS[t].events), ...Object.keys(DUNGEONS[t].traps)]) for (let c = 0; c < 4; c++) {
       const s = inside(t, c + 3); D.descend(s); s.money = 9000; s.items = ['hiya', 'kizugusuri'];
       const kind = id.includes('.t') ? 'trap' as const : 'event' as const;
       dungeonOf(s).open = { kind, id }; dungeonOf(s).steps = 1; s.phase = 'event';
       s.event = { site: t, tale: id, node: 'start', stage: 'choose', text: '', notes: [], todo: [], cards: [] };
       tell(s, c);
-      expect([s.phase, dungeonOf(s).open, s.cardGained], id).toEqual(['dungeon', null, false]);
+      expect([s.phase, dungeonOf(s).open], id).toEqual(['dungeon', null]);
       expect(['walk', 'out']).toContain(s.dungeon!.stage);
       expect(s.money).toBeGreaterThanOrEqual(0);
       for (const w of D.partyOf(s)) expect(w.hp).toBeGreaterThanOrEqual(1);

@@ -125,12 +125,12 @@ export function Post({ id, level = 1 }: { id: string; level?: number }) {
   const d = WARRIORS[id];
   return <p class="post"><span title="内政を任せた領地の収入にかかる倍率。守将に就けても働かない"><Icon n="gold" />内政での収入 <b class={d.income > 100 ? 'good' : d.income < 100 ? 'bad' : ''}>{d.income}%</b></span><span title="内政を任せた地の、守りの戦の始めの防壁"><Icon n="shield" />内政での防壁 <b>+{adminBlock({ defId: id, level })}</b></span><span><Icon n="tag" />俸禄 <b>{fmt(d.salary)}</b>／ターン{personKind(d) === 'yokai' && !d.mob && <small>妖は銭を求めない</small>}</span>{!d.capturable && !d.recruit && <span>捕縛できない</span>}</p>;
 }
-/** One place in a party: whoever takes it, or the foot soldier who fills it. `small` where several parties stand below one another. */
-export function Slot({ w, tag, lead, none = '足軽（補充）', small, label, disabled, onClick }: { w?: WarriorState; tag?: string; lead?: boolean; /** said of an empty place */ none?: string; small?: boolean; label?: string; disabled?: boolean; onClick?: () => void }) {
+/** One place in a party: whoever takes it, or nobody. `small` where several parties stand below one another. */
+export function Slot({ w, tag, lead, none = '空き', small, label, disabled, onClick }: { w?: WarriorState; tag?: string; lead?: boolean; /** said of an empty place */ none?: string; small?: boolean; label?: string; disabled?: boolean; onClick?: () => void }) {
   const Tag = onClick ? 'button' : 'div', d = w && WARRIORS[w.defId];
   return (
     <Tag type={onClick && 'button'} class={`${small ? 'tslot' : 'slot'} ${lead ? 'leader' : ''} ${w ? '' : 'vacant'}`} aria-label={label} disabled={onClick && disabled} onClick={onClick}>
-      {tag && <i>{tag}</i>}<Sprite id={w ? w.defId : 'ashigaru'} size={small ? 54 : 84} /><b>{!d ? none : small ? shortName(d.name) : d.name}</b>{w && <HpBar w={w} />}{w && !small && <small>Lv{w.level}</small>}
+      {tag && w && <i>{tag}</i>}{w ? <Sprite id={w.defId} size={small ? 54 : 84} /> : <Icon n="person" />}<b>{!d ? none : small ? shortName(d.name) : d.name}</b>{w && <HpBar w={w} />}{w && !small && <small>Lv{w.level}</small>}
     </Tag>
   );
 }

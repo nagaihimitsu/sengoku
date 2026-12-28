@@ -44,6 +44,7 @@ export function Result({ g }: { g: GameState }) {
   const name = (id: string) => WARRIORS[(g.warriors[id] ?? { defId: id.split('#')[0] }).defId].name + (r.admins.includes(id) ? '（内政）' : ''), away = r.admins.filter((id) => !r.dead.includes(id) && !r.lostCaptured.includes(id)), place = r.territory ? TERRITORIES[r.territory].name : '', deep = g.dungeon ? DUNGEONS[g.dungeon.site] : null, lord = g.dungeon?.stage === 'boss';
   const title = deep ? (r.won ? (lord ? `「${deep.name}」の主を討った！` : '道は開けた！') : '力尽きた…') : r.kind === 'event' ? (r.won ? `${place}で勝利！` : `${place}で敗れた…`) : rank !== null ? (rank === 2 ? (r.won ? '天魔、討伐！' : '天魔に敗れた…') : `${RANKS[rank].name}${r.won ? 'を破った！' : 'に敗れた…'}`) : r.won ? (r.kind === 'offense' ? `${place}を制圧！` : `${place}を守り抜いた！`) : r.kind === 'offense' ? '攻略失敗…' : `${place}を失った…`;
   const p = G.params(g), bag = useBelongings(g), part = useParting(g), full = G.mustPart(g), cards = useSeen(), fought = r.exp.filter((e) => g.warriors[e.warriorId]); // whoever was just let go is no longer there
+  const slain = r.felled ?? [], held = r.fought && !r.won && r.territory && (r.kind === 'offense' || r.kind === 'defense') ? G.holders(g, r.territory).length : 0;
   const [joined, turned] = [true, false].map((x) => r.captured.filter((id) => !!g.warriors[id] && (g.warriors[id].faction === g.player && G.usable(g.warriors[id])) === x));
   useEffect(() => { if (r.exp.some((e) => e.levels)) { const t = setTimeout(() => sfx('level'), 500); return () => clearTimeout(t); } }, []);
   const done = (c: string | null, x: string | null = null) => {
@@ -61,7 +62,7 @@ export function Result({ g }: { g: GameState }) {
       </div>
       {r.eliminated && r.won && <p class="fanfare" style={{ '--c': FACTIONS[r.eliminated].color, '--d': FACTIONS[r.eliminated].dark }}><b>{FACTIONS[r.eliminated].name}、滅亡！</b>その全領地が我が国のものとなった。</p>}
       {!r.won && r.kind === 'offense' && r.territory && G.seatOf(g, r.territory) && <LordNote g={g} t={r.territory} lost />}
-      {deep && !r.won && <p class="note">三人は地上へ担ぎ出された。見つけた階段も、得た宝も、そのまま残る。</p>}
+      {deep && !r.won && <p class="note">一行は地上へ担ぎ出された。見つけた階段も、得た宝も、そのまま残る。</p>}
       <ul class="notes">
         {r.star && <li class="good"><Icon n="omen" /><span>天兵を討ち、<b>凶星を消した</b>{g.dungeons[r.territory!]?.door === g.turn && '。城の奥への入口が開いている'}</span></li>}
         {rank !== null && rank < 2 && <li class={r.won ? 'good' : 'bad'}><Icon n="swords" /><span>{r.won ? 'この陣は、もう戻らない。天魔に挑み直すことになっても、破れたまま' : `${WARRIORS[RANKS[rank].foes[0]].name}は傷を負ったまま、三の陣の後ろに控える`}</span></li>}
@@ -72,13 +73,14 @@ export function Result({ g }: { g: GameState }) {
         {!r.fought && !r.won && <li class="bad"><Icon n="castle" /><span>守将がおらず、戦わずに落ちた。内政の者は守りの戦には出られない</span></li>}
         {r.lostCaptured.length > 0 && <li class="bad"><Icon n="seal" /><span>敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</span></li>}
         {r.dead.length > 0 && <li class="bad"><Icon n="skull" /><span>討死：{r.dead.map(name).join('、')}</span></li>}
+        {slain.length > 0 && <li class="good"><Icon n="swords" /><span>討ち取った名将：{slain.map(name).join('、')}</span></li>}
+        {held > 0 && <li><Icon n="castle" /><span>{place}に残る敵は<b>{held}人</b>。討ち取った者は、もう戻らない</span></li>}
         {away.length > 0 && <li><Icon n="run" /><span>難を逃れた：{away.map(name).join('、')}　<small>待機に戻った</small></span></li>}
         {r.curses.length > 0 && <li class="bad"><Icon n="curse" /><span>呪い札が束に加わった：{r.curses.map((id) => CARDS[id].name).join('、')}</span></li>}
       </ul>
       {full ? part.body : <>
       {choice && <><Head icon="star">天下の宝を1つ選べ</Head><div class="treasures">{r.relics.map((id) => <button type="button" key={id} class={`ware ${relic === id ? 'on' : ''}`} aria-pressed={relic === id} onClick={() => { sfx('click'); setRelic(relic === id ? null : id); }}><RelicLine id={id} /></button>)}</div></>}
       {r.cards.length > 0 && <><Head icon="deck">札を1枚選べ</Head><div ref={cards.ref}><CardChoice ids={r.cards} value={card} onPick={setCard} /></div>{bag.buttons}</>}
-      {r.cardBlocked && <p class="note">このターンはすでに札を得ているため、新たな札は得られない。</p>}
       {!choice && r.relics.length > 0 && <><Head icon="star">戦利品</Head><div class="reliclist">{r.relics.map((id) => <RelicLine key={id} id={id} />)}</div></>}
       {r.items.length > 0 && <><Head icon="bag" note={`持ち歩けるのは${G.itemSlots(g)}つまで・今${g.items.length}つ`}>道具を見つけた</Head><div class="reliclist">{r.items.map((id) => <ItemLine key={id} id={id} />)}</div></>}
       </>}

@@ -40,17 +40,17 @@ function invariants(s: GameState) {
   expect(!!s.event).toBe(s.phase === 'event' || s.battle?.kind === 'event' || s.result?.kind === 'event' || (s.phase === 'shop' && s.shop!.next === 'event') || !!(s.dungeon && s.event));
   expect(s.actions).toBeGreaterThanOrEqual(0); expect(s.actions).toBeLessThanOrEqual(G.maxActions(s));
   for (const t of Object.keys(s.built)) { expect(s.built[t]).toBeGreaterThan(0); expect(s.built[t]).toBeLessThanOrEqual(3); }
-  for (const t of Object.keys(s.works)) { expect(s.works[t]).toBeGreaterThan(0); expect(s.works[t]).toBeLessThan(10); }
-  // A labyrinth: a party of three only while somebody is inside, two encounters a floor at most, no event twice, one hoard.
+  for (const t of Object.keys(s.works)) { expect(s.works[t]).toBeGreaterThan(0); expect(s.works[t]).toBeLessThan(3); }
+  // A labyrinth: a party of one to three only while somebody is inside, two encounters a floor at most, no event twice, one hoard.
   if (s.phase === 'dungeon') expect(s.dungeon).not.toBeNull();
   if (['player', 'ai', 'defenseSelect'].includes(s.phase)) expect(s.dungeon).toBeNull();
-  if (s.dungeon) { expect(new Set(s.dungeon.party).size).toBe(3); expect(s.dungeons[s.dungeon.site].found).toBe(true); }
+  if (s.dungeon) { expect(new Set(s.dungeon.party).size).toBe(s.dungeon.party.length); expect(s.dungeon.party.length).toBeGreaterThan(0); expect(s.dungeon.party.length).toBeLessThanOrEqual(3); expect(s.dungeons[s.dungeon.site].found).toBe(true); }
   for (const d of Object.values(s.dungeons)) {
     expect(d.steps).toBeLessThanOrEqual(2); expect(d.floor).toBeLessThanOrEqual(5); expect(new Set(d.events).size).toBe(d.events.length);
     for (let f = 1; f <= 5; f++) { const met = d.trail.filter((x) => x.floor === f).map((x) => x.kind); expect(met.length).toBeLessThanOrEqual(3); expect(met.indexOf('stairs')).toBe(met.includes('stairs') ? met.length - 1 : -1); }
     if (d.rewarded) expect(d.bossDown).toBe(true);
   }
-  if (s.battle) { expect(s.battle.units.length).toBe(6); expect(s.battle.mana).toBeLessThanOrEqual(100); }
+  if (s.battle) { for (const x of ['ally', 'enemy']) { const n = s.battle.units.filter((u) => u.side === x).length; expect(n).toBeGreaterThan(0); expect(n).toBeLessThanOrEqual(3); } expect(s.battle.mana).toBeLessThanOrEqual(100); }
   if (s.phase === 'victory' || s.phase === 'bossSelect') expect(s.conqueredCapitals.length).toBe(MAJORS.length - 1);
 }
 // Rules and content are shared by every game in a session: nothing may change them while playing.
@@ -60,8 +60,8 @@ export const campaign = (f: MajorId) => describe('whole campaign', () => {
   it(`${f} can be played to an ending without breaking any rule`, () => {
     const ends = [1, 2, 3, 4].map((seed) => {
       const own = (g: GameState) => g.deck.filter((id) => CARDS[id].school !== 'curse').length; // curses are a burden, not a gain
-      const s = G.newGame(f, seed * 101); let turn = 1, deck = own(s), size = deck, shop = false, bad = 0;
-      botGame(s, 140, (g) => { invariants(g); if (shop) deck += own(g) - size; /* bought cards and what a labyrinth holds are outside the limit */ shop = g.phase === 'shop' || !!g.dungeon; const left = g.deck.length - own(g); if (left < bad) deck += Math.min(bad - left, Math.max(0, own(g) - size)); /* a curse that a story turns into a card is an exchange */ bad = left; size = own(g); if (g.turn !== turn) { turn = g.turn; deck = own(g); } expect(own(g) - deck).toBeLessThanOrEqual(1); }, { hands: seed === 4 ? 40 : 16 }); // the last one hires whoever comes, up to the limit
+      const s = G.newGame(f, seed * 101); let size = own(s), bad = 0, free = false;
+      botGame(s, 140, (g) => { invariants(g); const left = g.deck.length - own(g); if (!free && g.phase !== 'shop' && !g.dungeon) expect(own(g) - size).toBeLessThanOrEqual(1 + Math.max(0, bad - left)); /* one card at a time; a curse that a story turns into a card is an exchange, and what is bought or found in a labyrinth is apart */ free = g.phase === 'shop' || !!g.dungeon; bad = left; size = own(g); }, { hands: seed === 4 ? 40 : 16 }); // the last one hires whoever comes, up to the limit
       return s.phase;
     });
     expect(ends.every((e) => e === 'victory' || e === 'gameover')).toBe(true);

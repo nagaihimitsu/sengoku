@@ -3,9 +3,9 @@ import { FACTIONS } from '../data/factions';
 import { RANKS } from '../data/finale';
 import { stepsFrom, TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { note } from './annals';
-import { createBattle } from './battle';
+import { createBattle, maxHpAt } from './battle';
 import { burning } from './stars';
-import { arts, byStrength, fillParty, finalReady, hpShare, log, mustPart, params, playerLost, playerMods, roster, startNextTurn, territoriesOf } from './strategy';
+import { arts, byStrength, finalReady, hpShare, log, mustPart, params, playerLost, playerMods, roster, seedsOf, startNextTurn, territoriesOf } from './strategy';
 import type { BattleEvent, Finale, GameState, MajorId } from './types';
 
 /**
@@ -38,18 +38,18 @@ export function openFinale(s: GameState) {
 export const heavenFit = (s: GameState) => roster(s, s.player).filter((w) => w.level >= P.finaleLevel && hpShare(w) >= P.finaleHp);
 /** The battles that still have to be fought. */
 export const openRanks = (s: GameState): number[] => [0, 1, 2].filter((i) => i === 2 || !s.finale?.beaten[i]);
-/** A proposal: the best three against the lord of the heavens, the others shared out evenly. */
+/** A proposal: the best three against the lord of the heavens, the others shared out evenly, and somebody in every battle if there are enough people. */
 export function suggestTeams(s: GameState): [string[], string[], string[]] {
   const out: [string[], string[], string[]] = [[], [], []], open = openRanks(s).filter((i) => i < 2), l = roster(s, s.player).sort((a, b) => Number(hpShare(a) < P.deepWound) - Number(hpShare(b) < P.deepWound) || byStrength(a, b)).map((w) => w.id);
-  out[2] = l.splice(0, CONFIRMED.partySize);
+  out[2] = l.splice(0, Math.max(1, Math.min(CONFIRMED.partySize, l.length - open.length)));
   for (let i = 0; open.length && l.length && i < CONFIRMED.partySize * open.length; i++) { const round = Math.floor(i / open.length), k = i % open.length; out[open[round % 2 ? open.length - 1 - k : k]].push(l.shift()!); }
   return out;
 }
-/** Everybody is given a battle. Foot soldiers stand in for those who are missing. */
+/** Everybody is given a battle, one to three in each. Only a nation with fewer people than battles may leave one to the enemy. */
 export function beginFinale(s: GameState, teams: string[][]): boolean {
   const f = s.finale, open = openRanks(s), ids = teams.flat(), here = new Set(roster(s, s.player).map((w) => w.id));
   if (s.phase !== 'bossSelect' || !f || f.teams || teams.length !== 3 || new Set(ids).size !== ids.length || ids.some((id) => !here.has(id)) || teams.some((t, i) => t.length > CONFIRMED.partySize || (t.length > 0 && !open.includes(i)))) return false;
-  if (!teams[2].length) return false;
+  if (!teams[2].length || (here.size >= open.length && open.some((i) => !teams[i].length))) return false;
   f.teams = [[...teams[0]], [...teams[1]], [...teams[2]]]; f.at = open[0] as Finale['at']; f.tries++;
   return true;
 }
@@ -63,9 +63,10 @@ export function fightFinale(s: GameState): BattleEvent[] | null {
   const f = s.finale;
   if (s.phase !== 'bossSelect' || !f?.teams) return null;
   const rank = RANKS[f.at], last = f.at === 2, pool = roster(s, s.player), team = f.teams[f.at].map((id) => pool.find((w) => w.id === id)).filter((w) => !!w);
+  if (!team.length) { settleFinale(s, false, Math.round(maxHpAt(rank.foes[0], rank.level) * against(s))); return []; } // nobody stands in the way
   const { battle, events } = createBattle({
     kind: 'boss', attacker: 'heaven', defender: s.player, territory: null, terrain: 'heaven', deck: s.deck, params: params(s), land: { ally: playerMods(s), enemy: {} }, ...arts(s), stage: 4,
-    allies: fillParty(s, s.player, team), enemies: rank.foes.map((defId, i) => ({ warriorId: null, defId, level: rank.level, bulk: against(s) * (last && !i ? heavenBulk(s) : 1), ...(last && !i ? { forms: heavenForms(s) } : {}) })),
+    allies: seedsOf(team), enemies: rank.foes.map((defId, i) => ({ warriorId: null, defId, level: rank.level, bulk: against(s) * (last && !i ? heavenBulk(s) : 1), ...(last && !i ? { forms: heavenForms(s) } : {}) })),
     ...(last && f.joined.length ? { reserve: f.joined.map((x) => ({ ...x, level: RANKS.find((r) => r.foes[0] === x.defId)!.level })) } : {}),
   }, s);
   s.battle = battle;

@@ -243,9 +243,9 @@ describe('spoils and saves', () => {
     s.phase = 'player'; for (const w of G.roster(s, 'blue').slice(0, 3)) if (w.territory) G.assign(s, w.id, null);
     expect(G.startAttack(s, tid, G.reserves(s, 'blue').slice(0, 3).map((w) => w.id))).not.toBeNull(); return win(s);
   }
-  it('a castle or landmark yields a relic the first time only; a plain space never', () => {
+  it('no ordinary battle yields a relic, neither at a castle or landmark nor anywhere else', () => {
     const s = G.newGame('blue', 3), r = assault(s, 'taki');
-    expect([r.relics.length, s.relics]).toEqual([1, r.relics]); expect(['common', 'uncommon', 'rare']).toContain(RELICS[r.relics[0]].rarity);
+    expect([r.relics, s.relics, s.looted]).toEqual([[], [], ['taki']]);
     G.closeResult(s, null); s.shop = null; G.conquer(s, 'taki', 'neutral'); Object.values(s.warriors).find((w) => w.faction === 'neutral' && w.territory)!.territory = 'taki'; expect(assault(s, 'taki').relics).toEqual([]);
     const p = G.newGame('blue', 3); expect(assault(p, 'n19').relics).toEqual([]);
   });

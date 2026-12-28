@@ -60,7 +60,7 @@ describe('actions on the map', () => {
     for (let i = 1; i >= 0; i--) { expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull(); expect(s.actions).toBe(i); settle(s, false); s.phase = 'player'; }
     expect([Sites.visitSite(s, t), G.startAttack(s, 'n19', ids(s)), s.actions]).toEqual([false, null, 0]);
     expect(G.actRefusal(s)).toContain('行動'); // the reason shown on the buttons
-    const u = game(); expect([G.startAttack(u, 'kinrei', ids(u)), G.startAttack(u, 'n19', ids(u, 2)), u.actions]).toEqual([null, null, 2]);
+    const u = game(); expect([G.startAttack(u, 'kinrei', ids(u)), G.startAttack(u, 'n19', []), u.actions]).toEqual([null, null, 2]);
   });
   it('everything else costs none: vacant land, guards, hiring, wares, and being attacked', () => {
     const s = game(), free = G.targetsOf(s, 'blue')[0]; G.guardOf(s, free)!.territory = null; s.owner[free] = 'neutral'; s.actions = 0; s.money = 90000;
@@ -105,14 +105,13 @@ describe('the defence of the player', () => {
     expect(s.battle!.units.slice(0, 3).map((u) => u.warriorId)).toEqual(['kaidou', ...near.slice(0, 2).map((w) => w.id)]);
     expect(near.every((w) => w.territory)).toBe(true); // they keep their posts
   });
-  it('goes on with foot soldiers when too few stand nearby', () => {
+  it('is held by those who are there when few stand nearby: nobody fills the gaps, and nobody has to come', () => {
     for (const n of [0, 1]) {
       const s = under(game()), near = G.reinforcements(s, 'aomine'); near.slice(n).forEach((w) => { w.territory = null; });
-      expect(G.reinforcementsDue(s, 'aomine')).toBe(n);
       expect(G.startDefense(s, near.slice(0, n).map((w) => w.id))).not.toBeNull();
-      const a = s.battle!.units.slice(0, 3);
-      expect(a.map((u) => u.defId).slice(1 + n)).toEqual(Array(2 - n).fill('ashigaru')); expect(a.filter((u) => u.warriorId).length).toBe(1 + n);
+      expect(s.battle!.units.filter((u) => u.side === 'ally').map((u) => u.warriorId)).toEqual(['kaidou', ...near.slice(0, n).map((w) => w.id)]);
     }
+    const s = under(game()); expect(G.reinforcements(s, 'aomine').length).toBeGreaterThan(1); expect(G.startDefense(s, [])).not.toBeNull(); expect(s.battle!.units.filter((u) => u.side === 'ally').length).toBe(1);
   });
   it('starts behind the block of the place', () => {
     const s = under(game()); s.built.aomine = 2;
@@ -123,7 +122,7 @@ describe('the defence of the player', () => {
 
 describe('the defence of the rivals', () => {
   it('every place of every rival has three defenders of its own', () => {
-    for (const f of MAJORS) { const s = game(f); for (const t of TERRITORY_IDS.filter((x) => s.owner[x] !== f && G.guardOf(s, x))) { const d = G.defenseParty(s, t); expect(d.length, t).toBe(3); expect(d[0].warriorId).toBe(G.guardOf(s, t)!.id); expect(d.slice(1).every((u) => u.warriorId === null), t).toBe(true); } }
+    for (const f of MAJORS) { const s = game(f); for (const t of TERRITORY_IDS.filter((x) => s.owner[x] !== f && G.guardOf(s, x))) { const d = G.defenseParty(s, t); expect(d.length, t).toBe(3); expect(d[0].warriorId).toBe(G.guardOf(s, t)!.id); expect(d.slice(1).map((u) => u.warriorId), t).toEqual(G.escortsOf(s, t).map((w) => w.id)); } }
   });
   it('an attack on one weakens none beside it, whether it is won or lost', () => {
     for (const won of [true, false]) {
@@ -134,8 +133,8 @@ describe('the defence of the rivals', () => {
       const door = TERRITORIES[t].adjacent.find((x) => s.owner[x] === 'blue') ?? TERRITORIES[t].adjacent[0]; s.owner[door] = 'blue';
       const seen = rest.filter((x) => x !== door), was = JSON.stringify(seen.map((x) => G.defenseParty(s, x)));
       expect(G.startAttack(s, t, ids(s))).not.toBeNull();
-      const here = s.battle!.units.slice(3).map((u) => u.warriorId).filter(Boolean);
-      expect(here).toEqual([G.guardOf(s, t)!.id]); // nobody from next door
+      const here = s.battle!.units.slice(3).map((u) => u.warriorId), own = G.holders(s, t).map((w) => w.id);
+      expect(here).toEqual(own); // nobody from next door
       settle(s, won);
       expect(JSON.stringify(seen.map((x) => G.defenseParty(s, x)))).toBe(was);
       expect(before.length).toBeGreaterThan(10);

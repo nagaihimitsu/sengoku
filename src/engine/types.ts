@@ -186,7 +186,7 @@ export interface WarriorDef {
   id: string; name: string; title: string; faction: FactionId; /** gold per turn */ salary: number; /** what a human of this standing would be paid: how much they count for in a battle nobody plays, and the price of a hire */ worth: number;
   /** Maximum HP at level 1. income: percent of a territory's income while they govern it (as its defender they earn nothing). */ hp: number; income: number;
   technique: Technique; leaderSkill: LeaderSkill;
-  capturable: boolean; startLevel: number; sprite: SpriteSpec;
+  capturable: boolean; startLevel: number; /** Not in the world before a rival takes them into its service (ai.recruitFamed). */ famed?: boolean; sprite: SpriteSpec;
   /** Generic soldier used to fill an incomplete party; never part of a roster on its own. */
   mob?: 'human' | 'yokai' | 'heaven';
   /** Ordinary person: hired for gold if human (data/recruits.ts says when), met in stories if not. Named warriors must never have this: they are won by capture. */
@@ -382,7 +382,7 @@ export interface BattleState {
   territory: string | null; terrain: Terrain; turn: number; phase: 'player' | 'won' | 'lost';
   energy: number; energyPerTurn: number; mana: number; manaRegen: number; drawPerTurn: number;
   draw: HandCard[]; hand: HandCard[]; discard: HandCard[]; exhausted: HandCard[]; units: Unit[]; captureUsed: boolean;
-  uid: number; stances: Mods;
+  uid: number; stances: Mods; /** 防壁 the enemies have from a rest: gone when the first exchange is over, whatever else lets them keep theirs */ ward?: number;
   /** Fills with every attack card; at ten the next one counts double. */ crit: number;
   /** Which nation's cards this side draws on. */
   school: School; kenki: number; shiki: Shiki[];
@@ -414,7 +414,7 @@ export interface BattleEvent {
  * What a warrior is at their territory for: to fight for it, or to govern it. The third state, undeployed, is having no territory at all;
  * strategy.ts tells the three apart in deploymentOf and moves people only through place(), which never touches their HP.
  */
-export type Role = 'defense' | 'admin';
+export type Role = 'defense' | 'admin' | /** Beside the guard of a place that is not the player's: see strategy.escortsOf. */ 'escort';
 export interface WarriorState {
   id: string; defId: string; faction: FactionId; homeFaction: FactionId; level: number; exp: number;
   /** Which of the two paths was taken at the fork; see data/growth.ts. */ path?: number;
@@ -425,6 +425,7 @@ export interface WarriorState {
   status: 'alive' | 'captured' | 'dead' | 'ronin' | 'away' | 'held'; territory: string | null; role: Role;
   /** Neutral groups: which encounter they fight as (see data/encounters.ts). */
   band?: string;
+  /** Neutral groups on the road: the leader whom an escort follows until they settle again. */ lead?: string;
   /** Marked by the player: always at the head of every list. */ star?: boolean;
 }
 /** What one of the player's people has done: battles won, enemies struck down, turns of administration. */
@@ -446,10 +447,10 @@ export interface BattleResult {
   fought: boolean;
   won: boolean; kind: BattleState['kind']; territory: string | null; ownerChanged: boolean; attacker: BattleState['attacker'];
   exp: Array<{ warriorId: string; gained: number; levels: number; level: number; /** extra share for those who lag behind, in percent */ catchUp: number }>;
-  dead: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
+  dead: string[]; /** enemies of name who were struck down */ felled?: string[]; captured: string[]; lostCaptured: string[]; eliminated: FactionId | null; capitalBonus: boolean;
   /** The player's administrators at a place that fell: they did not fight, but share its fate. Whoever is neither in `dead` nor in `lostCaptured` got away. */
   admins: string[];
-  cards: string[]; cardBlocked: boolean;
+  cards: string[];
   /** Curses that will stay in the deck. */
   curses: string[];
   /** People who can be hired now and could not before this land was taken. */ hands: string[];
@@ -486,10 +487,10 @@ export interface GameState {
   eliminated: FactionId[]; warriors: Record<string, WarriorState>; nextId: number;
   /** The same number for the whole campaign, to tell its scroll from others. */ born: number;
   /** by defId */ deeds: Record<string, Deed>; annals: Annal[];
-  deck: string[]; cardGained: boolean; /** what can still be done on the map this turn; see maxActions */ actions: number; conqueredCapitals: string[];
+  deck: string[]; /** what can still be done on the map this turn; see maxActions */ actions: number; conqueredCapitals: string[];
   /** How far the player has built up a territory; whoever takes it from them destroys one step. */ built: Record<string, number>;
   /** Turns that administrators have worked there towards the next step. They stay when the administrator goes. */ works: Record<string, number>;
-  queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[] } | null;
+  queue: FactionId[]; battle: BattleState | null; pending: { attacker: FactionId; territory: string; party: string[]; /** 防壁 a rested rival brings along; see `rested` */ ward?: number } | null;
   result: BattleResult | null; event: SiteVisit | null; shop: ShopState | null;
   relics: string[]; omens: Omen[];
   /** Consumable items carried, apart from the deck. More than fit on the belt only until the player has chosen what to leave behind. */
@@ -498,6 +499,8 @@ export interface GameState {
   progress: number; stageSeen: Stage;
   /** Rivals: rounds since each last marched, and how often the player's land was attacked in this round. */
   idle: Partial<Record<MajorId, number>>; sieges: number; /** rounds the player's guarded places are still left alone by them */ respite: number; /** the rival that has already taken vacant land in its turn */ settled: MajorId | null;
+  /** Rivals that rested in their last turn and have to attack in the next. 'ready': the 防壁 they have gathered is still there; 'spent': a battle has used it (engine/ai.ts). */
+  rested: Partial<Record<MajorId, 'ready' | 'spent'>>;
   /** Levels gained by the player's warriors that have not been shown yet. */
   promotions: Array<{ warriorId: string; from: number; to: number }>;
   /** Warriors of the player who have not been paid this turn and refuse to march. */ unpaid: string[];

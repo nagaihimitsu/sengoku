@@ -301,6 +301,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       for (let free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t)); free; free = G.territoriesOf(s, 'neutral').find((t) => G.canOccupy(s, t))) if (!G.occupy(s, free)) throw new Error('occupation refused');
       const far = distances(s, !off('stars')), edge = Math.min(0.25, 0.012 * (s.deck.length - 11 + 2 * s.relics.length)); // cards and relics count too
       const able = G.targetsOf(s, s.player)
+        .filter((t) => !G.guardOf(s, t) || G.sortiePool(s).length)
         .map((t) => ({ t, p: G.guardOf(s, t) ? G.winChance(marchers(s, strong).map((w) => ({ warriorId: w.id, defId: w.defId, level: w.level, hp: ignoreWounds ? undefined : w.hp })), G.defenseParty(s, t)) + edge : 1 }))
         .filter((x) => !G.seatOf(s, x.t))
         .filter((x) => x.p > 0.42 - 0.02 * Math.max(0, s.turn - marched - 2))
@@ -316,7 +317,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       if (G.canAct(s) && target) {
         const party = marchers(s, strong).map((w) => w.id);
         marched = s.turn;
-        if (!G.startAttack(s, target.t, party)) throw new Error('attack refused');
+        if (!G.startAttack(s, target.t, G.guardOf(s, target.t) ? party : [])) throw new Error('attack refused');
       } else {
         station(s, !off('admins'));
         G.endPlayerTurn(s);

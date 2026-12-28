@@ -182,7 +182,7 @@ describe('consumable items: in the campaign', () => {
     const s = G.newGame('blue', 5); s.money = 9999; s.items = ['hiya', 'hiya']; Shop.openShop(s, 'player');
     expect(s.shop!.items.length).toBe(P.shopItems); expect(new Set(s.shop!.items.map((x) => x.id)).size).toBe(P.shopItems);
     const paid = Shop.itemPrice(s, s.shop!.items[0]), deck = s.deck.length; expect(Shop.buy(s, 'items', 0)).toBe(true);
-    expect([s.items.length, s.money, s.deck.length, s.cardGained]).toEqual([3, 9999 - paid, deck, false]);
+    expect([s.items.length, s.money, s.deck.length]).toEqual([3, 9999 - paid, deck]);
     expect([G.beltFull(s), Shop.buy(s, 'items', 1), G.overladen(s)]).toEqual([true, false, false]);
     G.gainItem(s, 'hiyaku'); expect(G.overladen(s)).toBe(true); expect(G.dropItem(s, 0)).toBe(true); expect([G.overladen(s), s.items[2]]).toEqual([false, 'hiyaku']);
     s.relics.push('dounran'); expect([G.itemSlots(s), Shop.buy(s, 'items', 1)]).toEqual([P.itemSlots + 1, true]);

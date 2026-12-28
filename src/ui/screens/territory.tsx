@@ -76,7 +76,7 @@ export function TerritoryPanel({ g, t, onClose, onAssign, onAttack, onVisit, onL
             {own ? <>
               <button type="button" class={`wide ${admins.length ? '' : 'none'}`} onClick={() => show('rule')}><small><Icon n="book" />内政</small><b>{!admins.length ? 'なし' : admins.length === 1 ? WARRIORS[admins[0].defId].name : admins.map((w) => shortName(WARRIORS[w.defId].name)).join('・')}</b></button>
               <button type="button" class={`dev ${works.going || !works.need ? '' : 'none'}`} aria-label={`開発 ${works.level}/${works.max}段${works.need ? `、進み${works.done}/${works.need}ターン` : ''}`} onClick={() => show('rule')}><small><Icon n="up" />開発 {works.level}/{works.max}段</small><b>{!works.need ? '最高段' : works.going ? `あと${works.left}ターン` : works.done ? '停止中' : '未着手'}</b><Gauge n={works.done} of={works.need} /></button></>
-              : guard && <button type="button" class="wide" aria-label={`守る三人：${G.defenseParty(g, t).map((u) => WARRIORS[u.defId].name).join('、')}`} onClick={() => show('guard')}><small><Icon n="warriors" />守る三人</small><span class="three">{G.defenseParty(g, t).map((u, i) => <Face key={i} id={u.defId} f={f} size={26} flip />)}</span></button>}
+              : guard && <button type="button" class="wide" aria-label={`守る者：${G.defenseParty(g, t).map((u) => WARRIORS[u.defId].name).join('、')}`} onClick={() => show('guard')}><small><Icon n="warriors" />守る{G.defenseParty(g, t).length}人</small><span class="three">{G.defenseParty(g, t).map((u, i) => <Face key={i} id={u.defId} f={f} size={26} flip />)}</span></button>}
             {look !== 'none' && <button type="button" class={look} onClick={() => (Sites.canVisit(g, t) ? onVisit() : show('story'))}><small><Icon n={label === '迷宮' ? 'stairs' : 'bubble'} />{label}</small><b>{word}</b></button>}
             {(d.bonus || !own) && <button type="button" onClick={() => show('land')}><small><Icon n={prize ? 'flame' : d.bonus ? 'shrine' : 'land'} />{prize ? '褒美' : d.bonus ? '加護' : '隣の地'}</small><b>{prize ? prize.name : d.bonus ? (own ? '発動中' : 'あり') : `${d.adjacent.length}か所`}</b></button>}
           </div>
@@ -95,12 +95,12 @@ function Guarding({ g, t, onLook }: { g: GameState; t: string; onLook: (t: strin
   if (!own) return guard ? <>
     <Walls g={g} t={t} />{G.seatOf(g, t) && <LordNote g={g} t={t} />}
     <Lineup ids={G.defenseParty(g, t).map((u) => u.defId)} name={band?.name} tip={band?.tip ?? foeOf(guard.defId).tip} lead={describeLeader(WARRIORS[guard.defId].leaderSkill, 'enemy')} />
-    <p class="note">この地だけを守る三人。ほかの地を攻めても減らず、隣から加勢も来ない。{g.owner[t] !== 'neutral' && '敵の内政に誰が就いているかは、うかがえない。'}{G.mayYield(g, t) && !G.yields(g, t) && `こちらの領地が${P.yieldLand}か所以上（今は${G.territoriesOf(g, g.player).length}）で、待機中の上位${CONFIRMED.partySize}人の力がこの者たちの${P.yieldOdds}倍以上（今は${(Math.floor(G.oddsAt(g, t) * 10) / 10).toFixed(1)}倍）になると、ターンの始めに自ら降ってくる。行動は使わない。`}</p>
+    <p class="note">この地だけを守る{G.holders(g, t).length}人。隣から加勢は来ず、討ち取った者は戻らない。{g.owner[t] !== 'neutral' && '敵の内政に誰が就いているかは、うかがえない。'}{G.mayYield(g, t) && !G.yields(g, t) && `こちらの領地が${P.yieldLand}か所以上（今は${G.territoriesOf(g, g.player).length}）で、待機中の上位${CONFIRMED.partySize}人の力がこの者たちの${P.yieldOdds}倍以上（今は${(Math.floor(G.oddsAt(g, t) * 10) / 10).toFixed(1)}倍）になると、ターンの始めに自ら降ってくる。行動は使わない。`}</p>
   </> : <p class="note">{G.isVacant(g, t) ? '誰のものでもない空き地。行動を使わずに占領できる。' : '守る者がいない。戦わずに占領できるが、出陣として行動を1使う。'}</p>;
   return <>
     {!guard && <p class="bad alarm"><Icon n="skull" /><span>守将がいない。攻められると戦わずに落ちる。{G.adminsOf(g, t).length > 0 && '内政の者は戦えず、捕縛や討死のおそれもある。'}</span></p>}
     <Walls g={g} t={t} />
-    <div class="adj"><small>隣の地　攻められた時は、隣で守備に就く者から{CONFIRMED.partySize - 1}人まで駆けつける{G.reinforcements(g, t).length === 0 && <b class="bad">（今は誰も来られず、足軽が補う）</b>}</small><Neighbours g={g} t={t} onLook={onLook} /></div>
+    <div class="adj"><small>隣の地　攻められた時は、隣で守備に就く者から{CONFIRMED.partySize - 1}人まで駆けつける{G.reinforcements(g, t).length === 0 && <b class="bad">（今は誰も来られない）</b>}</small><Neighbours g={g} t={t} onLook={onLook} /></div>
   </>;
 }
 /** Where the income of a place comes from, sum by sum. */
@@ -147,5 +147,5 @@ function SiteNote({ g, t, onVisit, onDescend }: { g: GameState; t: string; onVis
     return <div class="site deepsite" style={{ '--tint': d.tint, '--scene': `url("${sceneUrl(d.terrain)}")` }}><p><b>地下迷宮「{d.name}」</b><span>{rest ? `最後の階段：地下${rest}階「${d.floors[rest - 1].name}」` : '入口が開いている。まだ誰も降りていない'}</span></p><Pips n={rest} of={CONFIRMED.dungeonFloors} /><Btn kind="primary" icon="stairs" disabled={!!no} onClick={onDescend}>{no ?? <>迷宮へ降りる<ActTag n={entryCost(g, t)} /></>}</Btn></div>;
   }
   if (st === 'available') return <div class="site ready"><p><b>！ 逸話</b>{WARRIORS[ruler.defId].name}が{g.sites.done.includes(t) ? '、まだ誰も知らないこと' : '何か'}に気づいた。</p><Btn kind="primary" icon="bubble" disabled={!Sites.canVisit(g, t)} onClick={onVisit}>{refusal ?? <>訪れる<ActTag /></>}</Btn></div>;
-  return <p class="site"><b>？ 逸話</b>{!mine ? 'この地には言い伝えがある。領有して内政を任せると、何かに気づくことがある。' : ruler ? `${WARRIORS[ruler.defId].name}は、まだ何も見つけていない。` : g.sites.noticed.includes(t) ? '気配は残っている。内政の者を置けば、確かめに行ける。' : '内政を任せた者だけが、何かに気づくことがある。'}</p>;
+  return <p class="site"><b>？ 逸話</b>{!mine ? 'この地には言い伝えがある。領有して内政を任せ、開発が1段進むと、必ず見つかる。' : ruler ? G.builtUp(g, t) ? `次のターンに、${WARRIORS[ruler.defId].name}が見つける。` : `開発が1段進むと、${WARRIORS[ruler.defId].name}が必ず見つける。` : g.sites.noticed.includes(t) ? '気配は残っている。内政の者を置けば、確かめに行ける。' : G.builtUp(g, t) ? '内政を任せると、次のターンに見つかる。' : '内政を任せ、開発が1段進むと、必ず見つかる。'}</p>;
 }

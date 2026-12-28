@@ -7,14 +7,14 @@ import { FACTIONS, MAJORS } from '../data/factions';
 import { RANKS } from '../data/finale';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { ROSTER_IDS, WARRIORS } from '../data/warriors';
-import { arrive, drill, edgeOf, rivals, spawn, stageOf, tidyRaiders, wildBand } from './ai';
+import { arrive, drill, edgeOf, foundGarrisons, rivals, spawn, stageOf, tidyRaiders, wildBand } from './ai';
 import { freshArts, maxHpAt, sumMods, upgradeBattle } from './battle';
 import { freshDungeons } from './dungeon';
 import { freshFinale } from './finale';
 import { flaw } from './integrity';
 import { modernMods, oldMaxHp } from './legacy';
 import { pick } from './rng';
-import { adminBlock, adminsOf, freshExtras, guardOf, isNamed, landBonus, log, maxActions, maxHpOf, place, playerMods, roster, taken, territoriesOf, usable } from './strategy';
+import { adminBlock, adminsOf, escortsOf, freshExtras, guardOf, isNamed, landBonus, log, maxActions, maxHpOf, place, playerMods, roster, taken, territoriesOf, usable } from './strategy';
 import type { BattleState, GameState, HandCard } from './types';
 
 /**
@@ -38,8 +38,9 @@ import type { BattleState, GameState, HandCard } from './types';
  * 19  ambitions (gone again since 20), stars of ill omen, a last battle of nine
  * 20  the scroll: what happened to whom; unifying the realm before the last battle
  * 21  unused cards made way for heavier ones
+ * 22  those beside a guard are people of their own, parties of one to three, rivals that rest and take generals into service
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -124,6 +125,17 @@ function recast(s: GameState, heirs: Record<string, string>) {
   for (const x of [s.event, s.result, s.dungeon?.spoils, ...chests]) if (x?.cards) x.cards = [...new Set(x.cards.map(now))]; // two that left may share an heir
   const b = s.battle;
   if (b) { for (const p of [b.draw, b.hand, b.discard, b.exhausted, b.choice?.offer]) each(p); if (b.playing?.used) each([b.playing.used]); delete (b.land?.ally as Record<string, number> | undefined)?.startCurse; } // what 髑髏の金盃 did has happened already
+}
+/** The two beside a guard used to be made up for every battle. Now they are people: every garrison gets its own, and those who are fighting right now are the ones standing there. */
+function giveEscorts(s: GameState) {
+  foundGarrisons(s);
+  const p = s.pending, b = s.battle, camp = p?.attacker === 'neutral' ? s.warriors[p.party[0]]?.territory : null;
+  if (p && camp) p.party.push(...escortsOf(s, camp).map((w) => w.id));
+  const there = b?.kind === 'offense' ? b.territory : b?.kind === 'defense' ? camp : null, two = there ? escortsOf(s, there) : [];
+  for (const u of b ? [...b.fallen, ...b.units] : []) {
+    const i = u.side === 'enemy' && !u.warriorId ? two.findIndex((w) => w.defId === u.defId) : -1;
+    if (i >= 0) u.warriorId = two.splice(i, 1)[0].id;
+  }
 }
 export function deserialize(text: string): GameState | null {
   try {
@@ -242,9 +254,20 @@ export function deserialize(text: string): GameState | null {
       for (const f of rivals(s)) drill(s, f);
       s.version = 20;
     }
-    if ((s.version as number) === 20) s.version = SAVE_VERSION; // cards were taken care of at the start
+    if ((s.version as number) === 20) s.version = 21; // cards were taken care of at the start
+    if ((s.version as number) === 21) {
+      s.rested = {};
+      delete (s as unknown as Record<string, unknown>).cardGained;
+      if (s.result) delete (s.result as unknown as Record<string, unknown>).cardBlocked;
+      for (const [t, n] of Object.entries(s.works)) s.works[t] = Math.min(n, Math.max(1, (P.buildTurns[s.built[t] ?? 0] ?? 1) - 1)); // a step takes less time: what is due comes next turn
+      giveEscorts(s);
+      s.version = SAVE_VERSION;
+    }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;
-    if (s.pending) s.pending.party = s.pending.party.filter((id) => s.warriors[id]); // the oldest saves: some who were on the march have no place in the world of today
+    if (s.pending) { // the oldest saves: some who were on the march have no place in the world of today
+      s.pending.party = s.pending.party.filter((id) => s.warriors[id]);
+      if (!s.pending.party.length && s.phase === 'defenseSelect') { s.pending = null; s.phase = 'ai'; } // nobody is left to attack, and the turn goes on
+    }
     const wrong = flaw(s); // it refers to content which no longer exists, or its scene is missing
     if (wrong) console.warn(`A save was refused: ${wrong}`);
     return wrong ? null : s;

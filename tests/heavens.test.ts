@@ -27,7 +27,7 @@ describe('stars of ill omen', () => {
       const s = game(f, seed); s.progress = 6; const t = G.fallStar(s)!;
       expect(DUNGEON_SITES).toContain(t); expect([s.owner[t], G.guardOf(s, t)!.band]).toEqual(['neutral', 'hoshi2']); expect(s.news).toEqual([{ kind: 'star', of: t }]);
       s.progress = 13; const u = G.fallStar(s)!; expect(u).not.toBe(t); expect([TERRITORIES[u].kind === 'circle', !!TERRITORIES[u].capital]).toEqual([false, false]); expect(G.guardOf(s, u)!.band).toBe('hoshi3'); expect(G.burning(s).length).toBe(2);
-      expect(Object.values(s.warriors).filter((w) => w.territory === t).length).toBe(1);
+      expect(Object.values(s.warriors).filter((w) => w.territory === t).map((w) => w.defId)).toEqual(ENCOUNTER.hoshi2.foes);
     }
   });
   it('fall when a stage begins, once each', () => {
@@ -76,11 +76,11 @@ describe('when the last rival has fallen', () => {
 });
 
 describe('the last battle', () => {
-  it('needs everybody once, the best against the lord of the heavens; foot soldiers fill the gaps', () => {
+  it('needs everybody once, the best against the lord of the heavens; one can hold a rank, nobody cannot', () => {
     const s = last(), teams = G.suggestTeams(s), all = G.roster(s, 'blue').sort(G.byStrength).map((w) => w.id); expect(teams[2]).toEqual(all.slice(0, 3)); expect(new Set(teams.flat()).size).toBe(teams.flat().length);
     expect(G.beginFinale(s, [teams[2], [], teams[2]])).toBe(false); expect(G.beginFinale(s, [teams[0], teams[1], []])).toBe(false); expect(G.beginFinale(s, [[], ['nobody'], teams[2]])).toBe(false);
-    expect(G.beginFinale(s, [[], [], teams[2]])).toBe(true); G.fightFinale(s);
-    expect(s.battle!.units.filter((u) => u.side === 'ally').map((u) => u.defId)).toEqual(['ashigaru', 'ashigaru', 'ashigaru']); expect(s.battle!.units.filter((u) => u.side === 'enemy').map((u) => u.defId)).toEqual(RANKS[0].foes);
+    expect(G.beginFinale(s, [[], [], teams[2]])).toBe(false); expect(G.beginFinale(s, [teams[0].slice(0, 1), teams[1], teams[2]])).toBe(true); G.fightFinale(s);
+    expect(s.battle!.units.filter((u) => u.side === 'ally').map((u) => u.warriorId)).toEqual(teams[0].slice(0, 1)); expect(s.battle!.units.filter((u) => u.side === 'enemy').map((u) => u.defId)).toEqual(RANKS[0].foes);
   });
   it('a battle won stays won; a general who wins stands behind the lord of the heavens with the wounds they have', () => {
     const s = last(); G.beginFinale(s, G.suggestTeams(s));
@@ -140,7 +140,7 @@ describe('older saves', () => {
   });
   it('in the middle of the old one it is fought to its end', () => {
     for (const won of [true, false]) {
-      const s = last(); G.beginFinale(s, [[], [], G.suggestTeams(s)[2]]); s.finale!.at = 2; G.fightFinale(s); const o = old(s); for (const u of o.battle.units) delete u.forms;
+      const s = last(); expect(G.beginFinale(s, G.suggestTeams(s))).toBe(true); s.finale!.at = 2; G.fightFinale(s); const o = old(s); for (const u of o.battle.units) delete u.forms;
       const n = G.deserialize(JSON.stringify(o))!; expect(n.finale).toMatchObject({ at: 2, beaten: [true, true] }); settle(n, won); G.closeResult(n, null); expect(n.phase).toBe(won ? 'victory' : 'bossSelect');
     }
   });

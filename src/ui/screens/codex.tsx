@@ -12,7 +12,7 @@ import { cardsOf, STYLES } from '../../data/styles';
 import { ITEMS } from '../../data/items';
 import { RELICS } from '../../data/relics';
 import { CARD_RARITY, describeEffect, describeLeader, ITEM_KIND, PASSIVE_TEXT, RELIC_RARITY, SCHOOL, SCHOOL_NOTE, STATUS_INFO, traitName, WORDS, type Real } from '../../data/text';
-import { WARRIORS } from '../../data/warriors';
+import { FAMED, WARRIORS } from '../../data/warriors';
 import { foeDamage, nextPhase } from '../../engine/battle';
 import type { BattleState, CardDef, FactionId, FoeDef, ItemKind, Move, PassiveId, RelicRarity, School, Stage, StatusId, Unit } from '../../engine/types';
 import { CardFace, Glossary, StyleCards, StyleNote } from '../cards';
@@ -58,7 +58,7 @@ export function FoeInfo({ foe, b, u }: { foe: FoeDef; b?: BattleState; u?: Unit 
 const FOES: Record<FactionId, Array<[string, Stage]>> = (() => {
   const seen = new Set<string>(DUNGEON_SITES.flatMap((t) => dungeonFoesOf(t).map(([id]) => id))), out = { neutral: [] } as unknown as Record<FactionId, Array<[string, Stage]>>;
   for (const f of MAJORS) {
-    const list: Array<[string, Stage]> = [[ARRIVALS[f][0], 1]];
+    const list: Array<[string, Stage]> = [[ARRIVALS[f][0], 1], ...FAMED[f].map((id): [string, Stage] => [id, 1])];
     for (const st of STAGES) for (const id of [...MUSTER[f][st.id].soldiers, ...MUSTER[f][st.id].guard]) if (id !== 'ashigaru' && !list.some(([x]) => x === id)) list.push([id, st.id]);
     for (const p of foeOf(ARRIVALS[f][0]).phases ?? []) for (const e of [...p.enter, ...p.moves.flatMap((m) => m.effects)]) if (e.type === 'call' && !list.some(([x]) => x === e.id)) list.push([e.id, p.stage]);
     out[f] = list; for (const [id] of list) seen.add(id);
@@ -109,7 +109,7 @@ export function Codex({ onClose }: { onClose: () => void }) {
           <div class="wdetail" key={who}><Hero id={who} f={home} level={1} /><Abilities id={who} level={1} /><Post id={who} />
             <Head icon="up" note={`最大Lv${maxLevel(who)}・Lvごとに最大HP+${GROWTH[who].hp}`}>成長の道</Head><ol class="ladder">{ladder(who).slice(1).map((r) => <li key={r.level}><span class="lv"><small>Lv</small>{r.level}</span><div><b class="step">{STEP[r.kind]}</b>{r.kind === 'tech' ? <p>{riderText(who, r)}</p> : r.traits.map((t) => <p key={t.name}><strong>{t.name}</strong>{describeLeader(t)}</p>)}</div></li>)}</ol></div></div></>}
       {tab === 'relics' && <><Tabs items={(Object.keys(RELIC_RARITY) as RelicRarity[]).map((r) => [r, RELIC_RARITY[r]])} value={rank} onPick={setRank} />
-        <p class="note">{{ common: '戦利品、逸話、旅商人から手に入る。', uncommon: '戦利品、逸話、旅商人から手に入る。', rare: 'めったに手に入らない。', shop: '旅商人だけが扱う。', treasure: '敵国の本拠を落とすと、3つの中から1つ選べる。強い力には代償がある。', unique: '決まった土地の逸話でだけ手に入る。', depth: '地下迷宮の主を討った時だけ、極みの札と引き換えに選べる。' }[rank]}</p>
+        <p class="note">{{ common: '逸話、旅商人、迷宮で手に入る。', uncommon: '逸話、旅商人、迷宮で手に入る。', rare: 'めったに手に入らない。', shop: '旅商人だけが扱う。', treasure: '敵国の本拠を落とすと、3つの中から1つ選べる。強い力には代償がある。', unique: '決まった土地の逸話でだけ手に入る。', depth: '地下迷宮の主を討った時だけ、極みの札と引き換えに選べる。' }[rank]}</p>
         <div class="codexrelics">{relics.map((r) => <RelicLine key={r.id} id={r.id} />)}</div></>}
       {tab === 'items' && <><p class="note">札とは別に持ち歩き、戦の最中に使う物。旅商人、戦の戦利品、逸話、空き地の占領で手に入る。国ごとの道具は、その国で始めた時だけ現れる。（{Object.keys(ITEMS).length}種）</p>
         {(Object.keys(ITEM_KIND) as ItemKind[]).map((k) => <Fragment key={k}><Head note={`${ofKind(k).length}種`}>{ITEM_KIND[k]}</Head><div class="codexrelics">{ofKind(k).map((x) => <ItemLine key={x.id} id={x.id} />)}</div></Fragment>)}

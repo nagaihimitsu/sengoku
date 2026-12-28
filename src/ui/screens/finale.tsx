@@ -58,11 +58,11 @@ function Muster({ g, onAside }: { g: GameState; onAside: () => void }) {
   const inTeam = (id: string) => teams.findIndex((t) => t.includes(id)), full = of(at).length >= CONFIRMED.partySize;
   const toggle = (id: string) => setTeams((o) => { const was = o.findIndex((t) => t.includes(id)), out = o.map((t) => t.filter((x) => x !== id && alive.has(x))); if (was !== at) { if (out[at].length >= CONFIRMED.partySize) out[at].pop(); out[at].push(id); } return out; });
   const lead = (i: number, id: string) => setTeams((o) => o.map((t, k) => (k === i ? [id, ...t.filter((x) => x !== id)] : t)));
-  const hurt = open.flatMap(of).filter((id) => G.hpShare(g.warriors[id]) < P.deepWound), doomed = G.doomed(g), seat = doomed.length >= G.territoriesOf(g, g.player).length, short = open.some((i) => of(i).length < CONFIRMED.partySize), names = doomed.slice(0, 3).map((t) => TERRITORIES[t].name).join('、');
+  const hurt = open.flatMap(of).filter((id) => G.hpShare(g.warriors[id]) < P.deepWound), doomed = G.doomed(g), seat = doomed.length >= G.territoriesOf(g, g.player).length, empty = open.filter((i) => !of(i).length), short = empty.length > 0 && pool.length >= open.length, names = doomed.slice(0, 3).map((t) => TERRITORIES[t].name).join('、');
   const go = () => { if (!G.beginFinale(g, teams.map((_, i) => (open.includes(i) ? of(i) : [])))) return; commit(); };
   return (<>
     <Modal title="総力戦" wide kind="muster finale" sub={<button type="button" class="btn sm aside" onClick={() => { sfx('close'); onAside(); }}><Icon n="land" />地図を見る</button>}
-      foot={<><Btn icon="rest" onClick={() => setRest(true)}>1ターン休む</Btn><Btn kind="danger" icon="swords" snd="drum" disabled={!of(2).length} onClick={go}>{of(2).length ? 'この陣立てで挑む' : '三の陣に人がいない'}</Btn></>}>
+      foot={<><Btn icon="rest" onClick={() => setRest(true)}>1ターン休む</Btn><Btn kind="danger" icon="swords" snd="drum" disabled={!of(2).length || short} onClick={go}>{!of(2).length || short ? `${KANJI[empty.at(-1)!]}の陣に人がいない` : 'この陣立てで挑む'}</Btn></>}>
       <p class="story">{f.tries ? `天魔はなお天にある。${f.beaten.some(Boolean) ? '破った陣は、破れたまま。' : ''}闇はもう${f.swallowed.length}か所を呑んだ。` : '天が裂け、異形の神が降りてきた。三つの陣を続けて戦う。同じ者は、一つの陣にしか出られない。'}</p>
       <Road g={g} />
       <p class="note">一と二の陣で敗れると、その将が三の陣の後ろに控える。三の陣で敗れるか、1ターン休むと、天の闇が国の端から領地を呑んでいく。次は{G.nextNight(g)}か所。本拠まで呑まれたら終わり。この総力戦では、力尽きても討死しない。</p>
@@ -72,9 +72,9 @@ function Muster({ g, onAside }: { g: GameState; onAside: () => void }) {
           <div class="teams">{open.map((i) => (
             <div key={i} class={`team ${at === i ? 'on' : ''}`}>
               <button type="button" class="tname" aria-pressed={at === i} onClick={() => { sfx('click'); setAt(i); }}><b>{RANKS[i].name}</b><small>{of(i).length}/{CONFIRMED.partySize}</small></button>
-              {Array.from({ length: CONFIRMED.partySize }, (_, k) => { const w = g.warriors[of(i)[k] ?? '']; return <Slot key={k} small w={w} lead={!k} tag={k ? undefined : '大将'} none="足軽" label={w ? `${WARRIORS[w.defId].name}${k ? 'を大将にする' : ' 大将'}` : '足軽が入る'} onClick={() => { sfx(w && k ? 'stamp' : 'click'); setAt(i); if (w && k) lead(i, w.id); }} />; })}
+              {Array.from({ length: CONFIRMED.partySize }, (_, k) => { const w = g.warriors[of(i)[k] ?? '']; return <Slot key={k} small w={w} lead={!k} tag={k ? undefined : '大将'} none="空き" label={w ? `${WARRIORS[w.defId].name}${k ? 'を大将にする' : ' 大将'}` : '空き'} onClick={() => { sfx(w && k ? 'stamp' : 'click'); setAt(i); if (w && k) lead(i, w.id); }} />; })}
             </div>))}</div>
-          {short && <p class="note">空いた所には足軽が入る。人が足りなければ、今からでも募兵できる。</p>}
+          {open.some((i) => of(i).length < CONFIRMED.partySize) && <p class="note">どの陣も1人から戦える。空いた所には誰も入らない。人が足りなければ、今からでも募兵できる。</p>}
           {hurt.length > 0 && <p class="bad alarm"><Icon n="heart" /><span>深手の者がいる：{hurt.map((id) => shortName(WARRIORS[g.warriors[id].defId].name)).join('、')}</span></p>}
         </div>
         <div class="col">

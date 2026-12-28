@@ -121,7 +121,7 @@ export function Strategy({ g }: { g: GameState }) {
       {extra === 'endwarn' && <Modal title="本拠が無防備" ask onClose={() => setExtra(null)} foot={<><Btn onClick={() => setExtra(null)}>やめる</Btn><Btn kind="danger" onClick={endTurn}>このまま終える</Btn></>}><p>{TERRITORIES[FACTIONS[g.player].capital!].name}に守将がいない。攻められると戦わずに落ち、その場で敗北となる。</p></Modal>}
       {assignFor && (assignFor.role === 'admin' ? <GovernModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} /> : <AssignModal g={g} t={assignFor.t} onClose={() => setAssignFor(null)} />)}
       {attack && mine && <PartyModal key={attack} g={g} title={`${TERRITORIES[attack].name}へ出陣`} pool={G.sortiePool(g)} foe={{ f: g.owner[attack], guard: G.guardOf(g, attack) }} foes={G.defenseParty(g, attack).map((u) => u.defId)}
-        extra={<><Walls g={g} t={attack} /><LordNote g={g} t={attack} /></>} rules="出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。" note={`${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length < CONFIRMED.partySize ? '足りない分は足軽が補う。' : ''}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
+        extra={<><Walls g={g} t={attack} /><LordNote g={g} t={attack} /></>} rules="出陣できるのは、待機中の者だけ。守備や内政に就く者は、「武将」の一覧で待機へ移すと選べる。" note={`${g.unpaid.length ? '俸禄を払えなかった者は、このターンは出陣しない。' : ''}${G.sortiePool(g).length ? `1人から${CONFIRMED.partySize}人まで。行くのは選んだ者だけ。` : '待機中の者がいないので、出陣できない。'}`} size={CONFIRMED.partySize} onClose={() => setAttack(null)} go={<>出陣する<ActTag /></>} onGo={(ids) => { if (beginBattle(G.startAttack(g, attack, ids))) setAttack(null); }} />}
       {down && mine && <DescendModal g={g} t={down} onClose={() => setDown(null)} />}
       {g.phase === 'defenseSelect' && g.pending && <Defense g={g} />}
       {last && !rising && !aside && g.finale && <Finale g={g} onAside={() => { setPage(null); setAside(true); }} />}
@@ -141,7 +141,7 @@ function IdleBar({ g, onOpen, onHire, onPosts }: { g: GameState; onOpen: (id: st
     <div class={`idlebar ${free.length ? '' : 'none'}`} role="group" aria-label="手の空いている武将">
       <button type="button" class="idlehead" onClick={() => onOpen(null)}><span class="duty d-ready"><Icon n={DUTY.ready.icon} />待機<b>{count('ready')}</b></span>{hurt > 0 && <span class="duty d-hurt"><Icon n={DUTY.hurt.icon} />療養<b>{hurt}</b></span>}{unpaid > 0 && <span class="duty d-unpaid"><Icon n={DUTY.unpaid.icon} />拒否<b>{unpaid}</b></span>}</button>
       {free.length ? <div class="idlers">{free.map((w) => <button type="button" key={w.id} class={G.dutyOf(g, w)} aria-label={`${WARRIORS[w.defId].name} Lv${w.level} HP${w.hp}/${G.maxHpOf(w)} ${DUTY[G.dutyOf(g, w)].name}`} onClick={() => onOpen(w.id)}><Face id={w.defId} f={w.faction} size={40} /><HpBar w={w} />{G.dutyOf(g, w) === 'hurt' && <Icon n="heart" />}{G.dutyOf(g, w) === 'unpaid' && <Icon n="gold" />}</button>)}</div>
-        : <button type="button" class="idlenone" onClick={onHire}>待機中の者がいない。出陣は足軽だけになる</button>}
+        : <button type="button" class="idlenone" onClick={onHire}>待機中の者がいない。このままでは出陣できない</button>}
       {g.phase === 'player' && G.suggestPosts(g).length > 0 && <button type="button" class="idleauto" onClick={onPosts}><Icon n="fan" />おまかせ<small>配置</small></button>}
     </div>
   );
@@ -167,7 +167,7 @@ function Deck({ g, onClose }: { g: GameState; onClose: () => void }) {
   return (
     <Modal title="札の束" sub={<span class="headnote">{g.deck.length}枚</span>} wide page onClose={onClose}>
       <DeckView ids={g.deck} />
-      <p class="note">3人の武将がこの束を共有して戦う。戦や逸話で得る札は1ターンに1枚まで。旅商人から買う札と、迷宮で見つけた札は別。{g.cardGained && '今ターンはすでに札を得た。'}</p>
+      <p class="note">戦に出る武将がこの束を共有して戦う。戦に勝つたびに、札を1枚選んで加えられる。</p>
       {(g.relics.length > 0 || g.omens.length > 0) && <><Head icon="star" note={g.relics.length > 0 && `${g.relics.length}つ`}>家宝</Head><RelicRow g={g} /></>}
       <Glossary ids={g.deck} />
     </Modal>
