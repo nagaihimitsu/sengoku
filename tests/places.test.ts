@@ -8,6 +8,7 @@ import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import { describeRelic } from '../src/data/text';
 import { WARRIORS } from '../src/data/warriors';
 import { endTurn } from '../src/engine/battle';
+import { stepAi } from '../src/engine/ai';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
@@ -66,28 +67,28 @@ describe('stories of places: data', () => {
 });
 
 describe('stories of places: rules', () => {
-  it('are noticed only by administrators of the place: not by its defender, not by the undeployed, not by those who govern elsewhere', () => {
+  it('are found by administrators of a place that has been developed: not by its defender, not by the undeployed, not by those who govern elsewhere', () => {
     for (let seed = 1; seed <= 30; seed++) {
-      const s = game(seed), roll = () => { for (let i = 0; i < 12; i++) Sites.rollNotices(s); return s.sites.noticed; };
+      const s = game(seed), roll = () => { Sites.findStories(s); return s.sites.noticed; };
+      s.built.aomine = 1;
       expect(roll()).toEqual([]); // the seat has a story and a defender, and nobody who governs
       G.conquer(s, 'yu', 'blue'); expect(roll()).toEqual([]); // held but empty, with people at hand
       G.assign(s, G.reserves(s, 'blue')[0].id, 'yu'); expect(roll()).toEqual([]); // a defender does not find out either
-      const w = govern(s, 'yu'); expect(roll()).toEqual(['yu']);
+      const w = govern(s, 'yu'); for (let i = 0; i < 9; i++) roll(); expect(roll()).toEqual([]); // nor somebody who has only just begun
+      s.built.yu = 1; expect(roll()).toEqual(['yu']); expect(roll()).toEqual(['yu']);
       expect([s.sites.noticed, Sites.siteStatus(s, 'yu'), w.role]).toEqual([['yu'], 'available', 'admin']);
       G.assign(s, w.id, 'aomine'); expect([Sites.siteStatus(s, 'yu'), Sites.canVisit(s, 'yu')]).toEqual(['dormant', false]); // the same person as a defender: no
     }
   });
-  it('signal at most a few at a time and not at once', () => {
-    let first = 0;
-    for (let seed = 1; seed <= 100; seed++) {
-      const s = game(seed);
-      expect(s.sites.noticed).toEqual([]);
-      const w = govern(s, 'aomine'); Sites.rollNotices(s); first += Number(s.sites.noticed.includes('aomine')); G.assign(s, w.id, null);
-      ['yu', 'yuki', 'taki'].forEach((t) => { G.conquer(s, t, 'blue'); govern(s, t); });
-      for (let i = 0; i < 20; i++) Sites.rollNotices(s);
-      expect(Sites.availableSites(s).length).toBe(P.noticeMax); // what was noticed in the seat waits until somebody governs there again
+  it('are found for certain on the turn a step of the development is done, however many at once, and each only once', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = game(seed), at = ['aomine', 'yu', 'yuki'];
+      at.forEach((t) => { if (s.owner[t] !== 'blue') G.conquer(s, t, 'blue'); govern(s, t); });
+      const next = () => { s.phase = 'ai'; s.queue = []; stepAi(s); };
+      for (let i = 1; i < P.buildTurns[0]; i++) { next(); expect(s.sites.noticed).toEqual([]); }
+      next(); expect(at.map((t) => s.built[t])).toEqual([1, 1, 1]); expect([...s.sites.noticed].sort()).toEqual([...at].sort());
+      const told = s.sites.noticed.length; next(); expect(s.sites.noticed.length).toBe(told);
     }
-    expect(first).toBeGreaterThan(30); expect(first).toBeLessThan(70);
   });
   it('need the warrior to be there, and the turn’s action to be unspent', () => {
     const s = ready(game(), 'yu');
@@ -115,7 +116,7 @@ describe('stories of places: rules', () => {
     s = G.deserialize(G.serialize(s))!;
     G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.actions = 2;
     govern(s, 'yu');
-    for (let i = 0; i < 30; i++) Sites.rollNotices(s);
+    s.built.yu = 3; Sites.findStories(s);
     expect(Sites.siteStatus(s, 'yu')).toBe('done');
     expect(s.sites.noticed).not.toContain('yu');
   });
@@ -222,8 +223,8 @@ describe('travelling merchant', () => {
     const s = game(); s.deck.push('onnen', 'nanadai'); Shop.openShop(s, 'player');
     expect(Shop.buyRemoval(s, s.deck.indexOf('nanadai'))).toBe(false); expect(Shop.buyRemoval(s, s.deck.indexOf('onnen'))).toBe(true); expect(s.deck).toContain('nanadai');
   });
-  it('sells once, only for enough gold, and bought cards leave the free-card limit alone', () => {
-    const s = game(); s.cardGained = true; Shop.openShop(s, 'player');
+  it('sells once, only for enough gold, and what is bought goes into the deck', () => {
+    const s = game(); Shop.openShop(s, 'player');
     const price = Shop.itemPrice(s, s.shop!.cards[0]), had = s.money;
     expect(Shop.buy(s, 'cards', 0)).toBe(true);
     expect([s.money, s.deck.length]).toEqual([had - price, 12]);

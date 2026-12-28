@@ -16,23 +16,23 @@ export interface StageDef {
   /** soldiers a rival can raise in one round, whatever its purse; more when it has hardly anyone left */ levy: number;
   /** guarded places of the player that the rivals together may attack in one round */ sieges: number;
   /** rounds after such an attack in which the rivals leave the player's guarded places alone and turn on others */ respite: number;
-  /** chance that a rival with a promising target marches */ boldness: number;
+  /** chance that a rival uses its turn to march; otherwise it takes a general into service or rests */ boldness: number;
   /** chance that the independent groups act */ unrest: number;
   /** spaces up to which a rival takes land from the independent groups; beyond, it turns on its fellow nations */ reach: number;
 }
 export const STAGES: StageDef[] = [
   { id: 1, name: '群雄割拠', from: 0, text: '各国は足軽を集め、野には若い妖と獣がうろつく。今のうちに足場を固めよう。',
     signs: ['敵国の兵は足軽と一般武士', '野には小鬼、子狐、小河童、山犬', 'ただし、本拠の大名だけは初めから手ごわい'],
-    generals: 2, levy: 2, sieges: 1, respite: 1, boldness: 0.75, unrest: 0.4, reach: 9 },
+    generals: 2, levy: 2, sieges: 1, respite: 1, boldness: 0.5, unrest: 0.4, reach: 9 },
   { id: 2, name: '戦火拡大', from: 6, text: '名のある将が戦場に現れ、各国が得意の兵種を繰り出す。妖も群れの頭を持ち始めた。',
     signs: ['敵国の武将が次々に参陣する', '抜刀隊、罠師、呪符師、鉄砲衆など専門の兵', '妖狐、大河童、赤鬼、狼、骸武者'],
-    generals: 4, levy: 3, sieges: 1, respite: 1, boldness: 0.8, unrest: 0.5, reach: 11 },
+    generals: 4, levy: 3, sieges: 1, respite: 1, boldness: 0.55, unrest: 0.5, reach: 11 },
   { id: 3, name: '妖魔跳梁', from: 13, text: '各国の精鋭が前に立ち、札そのものを狙う技が増える。深山からは古い妖が下りてきた。',
     signs: ['剣豪、上忍、陰陽師、大筒組などの精鋭', '札を重くする、山札を奪う、斬り返す技', '白狐、黒河童、獄卒鬼、千疋狼、骸将'],
-    generals: 6, levy: 3, sieges: 1, respite: 1, boldness: 0.85, unrest: 0.6, reach: 12 },
+    generals: 6, levy: 3, sieges: 1, respite: 1, boldness: 0.6, unrest: 0.6, reach: 12 },
   { id: 4, name: '天下争乱', from: 21, text: '伝説の者たちが目を覚ました。どの国も、残る力のすべてを戦場へ送り出す。',
     signs: ['剣聖の高弟、影衆、護法神将、神雷組', '天狐、地獄河童、大嶽丸、大蛇、がしゃどくろ', '敵国の軍勢が、自国を一度に何か所も攻める'],
-    generals: 9, levy: 4, sieges: 2, respite: 1, boldness: 0.9, unrest: 0.7, reach: 13 },
+    generals: 9, levy: 4, sieges: 2, respite: 1, boldness: 0.65, unrest: 0.7, reach: 13 },
 ];
 export const CONSOLIDATION = 4;
 /** One level for everyone under arms for this much progress: independent groups, rivals, and the people for hire. */

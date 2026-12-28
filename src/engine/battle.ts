@@ -19,6 +19,7 @@ export interface BattleSetup {
   school?: School; purse?: number; goldScale?: number;
   /** Consumable items on the belt. */ items?: string[];
   /** Stage of the campaign: which later forms great foes know. */ stage?: Stage; reserve?: BattleState['reserve'];
+  /** 防壁 for every enemy that lasts for the first exchange only. */ ward?: number;
 }
 export const STATUSES: StatusId[] = ['power', 'focus', 'evade', 'taunt', 'riposte', 'mist', 'regen', 'thorns', 'weak', 'vuln', 'bleed', 'poison', 'doom', 'trap', 'confuse', 'seal', 'stun'];
 /** What a lord shakes off when they take another form. */
@@ -960,6 +961,7 @@ class Runner {
     b.count.wounded = false;
     this.foesMove = true;
     this.emit({ type: 'turn', amount: b.turn, text: 'enemy' });
+    if (b.ward) { for (const u of alive(b, 'enemy')) u.block = Math.max(0, u.block - b.ward); delete b.ward; }
     this.clearBlock('enemy');
     this.turnBonuses('enemy');
     this.upkeep('enemy');
@@ -1074,12 +1076,13 @@ export const freshArts = (): Pick<BattleState, 'crit' | 'kenki' | 'shiki' | 'ech
 });
 /** Harm that comes by itself, whatever is going on when it takes effect. */
 const SLOW: Partial<Record<BattleEvent['type'], string>> = { poison: '毒', doom: '死相', trap: '罠', shiki: '式神', beat: '威圧' };
-function makeUnit(seed: UnitSeed, side: Side, index: number, leader: boolean): Unit {
+/** `beat`: where in its habits an enemy starts. It depends on the place in its own line, not on how many stand opposite. */
+function makeUnit(seed: UnitSeed, side: Side, index: number, leader: boolean, beat = index): Unit {
   const def = WARRIORS[seed.defId], hp = Math.round(maxHpAt(seed.defId, seed.level) * (seed.bulk ?? 1));
   return {
     index, side, leader, warriorId: seed.warriorId, defId: seed.defId, name: def.name, level: seed.level,
     maxHp: hp, hp: seed.hp === undefined ? hp : Math.max(1, Math.round(seed.hp * (seed.bulk ?? 1))), block: 0, capturable: def.capturable, mods: side === 'ally' ? sumMods(traitsAt(seed.defId, seed.level, seed.path).map((t) => t.mods)) : {}, path: seed.path, ...(seed.forms === undefined ? {} : { forms: seed.forms }),
-    status: freshStatus(), state: 'up', intent: null, charge: 1 + (index % 2), step: index % 3, grow: 0, stolen: 0,
+    status: freshStatus(), state: 'up', intent: null, charge: 1 + (beat % 2), step: beat % 3, grow: 0, stolen: 0,
   };
 }
 export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState; events: BattleEvent[] } {
@@ -1091,8 +1094,8 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
     land: s.land ?? { ally: {}, enemy: {} },
     turn: 0, phase: 'player', energy: 0, energyPerTurn: s.params.energy, mana: CONFIRMED.manaStart,
     manaRegen: s.params.manaRegen, drawPerTurn: s.params.draw, draw: [...shuffled.filter((c) => !opening(c)), ...shuffled.filter(opening)], hand: [], discard: [], exhausted: [],
-    units: [...s.allies.map((a, i) => makeUnit(a, 'ally', i, i === 0)), ...s.enemies.map((e, i) => makeUnit(e, 'enemy', i + s.allies.length, i === 0))],
-    captureUsed: false, uid, stances: {}, school: s.school ?? 'free', purse: Math.max(0, s.purse ?? 0), goldScale: s.goldScale ?? 1, ...freshArts(), stage: s.stage ?? 1, items: [...(s.items ?? [])], ...(s.reserve?.length ? { reserve: s.reserve.map((x) => ({ ...x })) } : {}),
+    units: [...s.allies.map((a, i) => makeUnit(a, 'ally', i, i === 0)), ...s.enemies.map((e, i) => makeUnit(e, 'enemy', i + s.allies.length, i === 0, i + CONFIRMED.partySize))],
+    captureUsed: false, uid, stances: {}, school: s.school ?? 'free', purse: Math.max(0, s.purse ?? 0), goldScale: s.goldScale ?? 1, ...freshArts(), stage: s.stage ?? 1, items: [...(s.items ?? [])], ...(s.reserve?.length ? { reserve: s.reserve.map((x) => ({ ...x })) } : {}), ...(s.ward ? { ward: s.ward } : {}),
   };
   const r = new Runner(battle, rng);
   for (const side of ['ally', 'enemy'] as Side[]) {
@@ -1102,7 +1105,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
   }
   for (const side of ['ally', 'enemy'] as Side[]) {
     for (const u of alive(battle, side)) {
-      r.block(u, leaderMod(battle, side, 'startBlock'));
+      r.block(u, leaderMod(battle, side, 'startBlock') + (side === 'enemy' ? battle.ward ?? 0 : 0));
       r.status(u, 'power', leaderMod(battle, side, 'openingPower'));
       r.status(u, 'evade', leaderMod(battle, side, 'startEvade') + passive(u, 'evade') + own(u, 'selfEvade'));
       r.status(u, 'thorns', passive(u, 'thorns'));

@@ -3,6 +3,24 @@
 What was changed after the game was complete, why, and what it did. Newest first. The numbers come from the bot (`tests/bot.ts`), which plans one turn at a time; they show
 tendencies, not what a person can do.
 
+## Garrisons that stay worn down, and rivals that rest (December 2026)
+
+Rules, not numbers: every won battle grants its card, no ordinary battle yields a relic, a step of development takes three turns instead of five and finds the story of the place, parties are one to three people with nobody
+added, an enemy who is struck down is gone for good, and a rival attacks, takes a general into service or rests.
+
+Same seeds before (f505aec) and after, 60 campaigns for each nation and way.
+
+| | Usual way, before | after | Straight, before | after |
+|---|---|---|---|---|
+| Won | 190 of 240 | 185 of 240 | 159 of 240 | 165 of 240 |
+| Red / blue / yellow / black | 43 / 43 / 54 / 50 | 47 / 44 / 52 / 42 | 30 / 43 / 50 / 36 | 39 / 40 / 51 / 35 |
+| Turns to win | 20.3 | 19.3 | 25.3 | 20.2 |
+| Attempts at the first lord | 2.0 | 1.6 | 4.8 | 3.6 |
+
+**No difference in wins can be told** with so few campaigns (±7 points for all four together, ±16 for one nation). **The straight march is five turns shorter:** a lord's bodyguards who fell do not stand there again at the next attempt.
+**What the bot does not show.** It stops taking cards at 24, so more cards a turn hardly change its deck; a person who takes every card gets a bigger one. It finds two to six relics fewer in a campaign.
+`boldness` in `campaign.ts` is now the chance that a rival uses its turn to march: 50 / 55 / 60 / 65 % in the four stages, the rest is shared evenly between recruiting and resting.
+
 ## After the balance audit (December 2026)
 
 Changes that came out of the audit, one after the other. No new rule, only numbers and effects the game had. Campaign figures are differences on the same seeds.

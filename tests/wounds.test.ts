@@ -136,7 +136,7 @@ describe('recovery', () => {
     expect(G.restBeforeFinale(s)).toBe(false);
     for (const t of ['hinomiya', 'kinrei', 'tengen']) G.conquer(s, t, 'blue'); G.openFinale(s);
     const party = G.roster(s, 'blue').slice(0, 3).map((w) => w.id), turn = s.turn;
-    G.beginFinale(s, [party, [], [G.roster(s, 'blue')[3].id]]); G.fightFinale(s); settle(s, false, [0, 0, 0], [50, 50, 50]); G.closeResult(s, null);
+    const more = G.roster(s, 'blue').slice(3).map((w) => w.id); expect(G.beginFinale(s, [party, more.slice(1, 2), more.slice(0, 1)])).toBe(true); G.fightFinale(s); settle(s, false, [0, 0, 0], [50, 50, 50]); G.closeResult(s, null);
     expect([s.phase, s.turn, ...party.map((id) => s.warriors[id].hp)]).toEqual(['bossSelect', turn, 1, 1, 1]); // between the battles nobody heals
     expect(G.restBeforeFinale(s)).toBe(false); // and nobody rests
     s.finale!.teams = null;

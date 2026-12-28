@@ -7,9 +7,9 @@ import { TERRITORIES } from '../data/territories';
 import { describeFx } from '../data/text';
 import { WARRIORS } from '../data/warriors';
 import { afterTale, doorOpen, findCard, openDoor, partyOf } from './dungeon';
-import { chance, pick, rand, shuffle } from './rng';
+import { pick, rand, shuffle } from './rng';
 import {
-  canAct, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster, adminsOf, tellerOf,
+  builtUp, canAct, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster, adminsOf, tellerOf,
 } from './strategy';
 import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome, SiteVisit, TaleDef, WarriorState } from './types';
 
@@ -37,15 +37,12 @@ export const availableSites = (s: GameState) => SITE_EVENTS.map((x) => x.site).f
 /** A visit costs one action, like marching out. */
 export const canVisit = (s: GameState, tid: string) => canAct(s) && siteStatus(s, tid) === 'available';
 
-/** Start of a turn: administrators may notice something about the place they govern. */
-export function rollNotices(s: GameState) {
-  for (const { site } of shuffle(s, SITE_EVENTS)) {
-    if (availableSites(s).length >= P.noticeMax) return;
-    if (siteStatus(s, site) !== 'dormant' || !staffed(s, site) || s.sites.noticed.includes(site)) continue;
-    if (chance(s, P.noticeChance)) {
-      s.sites.noticed.push(site);
-      log(s, `${WARRIORS[adminsOf(s, site)[0].defId].name}が${TERRITORIES[site].name}で何かに気づいた`, s.player);
-    }
+/** Start of a turn: whoever governs a place that has been developed by a step at least comes upon its story, for certain and once. */
+export function findStories(s: GameState) {
+  for (const { site } of SITE_EVENTS) {
+    if (siteStatus(s, site) !== 'dormant' || !staffed(s, site) || !builtUp(s, site) || s.sites.noticed.includes(site)) continue;
+    s.sites.noticed.push(site);
+    log(s, `${WARRIORS[adminsOf(s, site)[0].defId].name}が${TERRITORIES[site].name}で何かに気づいた`, s.player);
   }
 }
 
@@ -93,7 +90,7 @@ function advance(s: GameState): void {
     if (x.t === 'fight') { e.stage = 'party'; return; }
     if ((x.t === 'remove' || x.t === 'swap') && removable(s)) { e.stage = x.t; return; }
     if (x.t === 'offer' && s.items.length) { e.stage = 'offer'; return; }
-    if (x.t === 'pick' && (below(s) || !s.cardGained)) { e.cards = rollCards(s, 'event', x.pool); e.stage = 'pick'; return; }
+    if (x.t === 'pick') { e.cards = rollCards(s, 'event', x.pool); e.stage = 'pick'; return; }
     e.todo.shift();
     apply(s, x);
   }

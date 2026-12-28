@@ -26,7 +26,7 @@ export function GovernModal({ g, t, onClose }: { g: GameState; t: string; onClos
   const list = [...now, ...shown.filter((w) => !now.includes(w))];
   return (
     <Modal title={`${TERRITORIES[t].name}の内政`} onClose={onClose} foot={<Btn kind="primary" onClick={onClose}>閉じる</Btn>}
-      rules="内政の者は、領地の収入に自分の倍率をかけ、ターンごとに開発を進め、守る三人の防壁を増やし、逸話に気づく。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。">
+      rules="内政の者は、領地の収入に自分の倍率をかけ、ターンごとに開発を進め、守る者の防壁を増やし、開発が進めば逸話を見つける。戦には出ず、出陣もできない。領地が落ちると、捕縛や討死のおそれがある。HPは回復しない。">
       <p class="seats"><Pips n={now.length} of={CONFIRMED.adminSeats} /><b>{now.length}/{CONFIRMED.adminSeats}人</b><span>守りの備え　防壁<b class={gain ? 'good' : ''}>+{gain}</b></span></p>
       {full && <p class="note">1つの地に{CONFIRMED.adminSeats}人だけ。替えるには、先に今の者に触れて外す。</p>}
       <Works g={g} t={t} />
@@ -47,20 +47,20 @@ export function AssignModal({ g, t, onClose }: { g: GameState; t: string; onClos
   );
 }
 interface PartyProps {
-  g: GameState; title: string; pool: WarriorState[]; size: number; /** fewer than `size` will do from this many on */ least?: number; fixed?: WarriorState; note?: string; /** what holds every time, kept behind a question mark */ rules?: string;
+  g: GameState; title: string; pool: WarriorState[]; size: number; /** so many have to come; up to `size` can */ least?: number; fixed?: WarriorState; note?: string; /** what holds every time, kept behind a question mark */ rules?: string;
   foe?: { f: FactionId; guard: WarriorState | null }; intro?: string; foes?: string[]; /** what the button says once enough have been chosen */ go?: preact.ComponentChildren; /** laid between the chosen and the list */ extra?: preact.ComponentChildren; onGo: (ids: string[]) => void; onClose?: () => void;
 }
 /** Who goes to battle. The enemy above, the own three below, everybody available underneath. */
 export function PartyModal({ g, title, pool, size, least, fixed, note, rules, foe, intro, foes, go, extra, onGo, onClose }: PartyProps) {
-  const need = Math.min(size, pool.length), enough = Math.min(need, least ?? need), { shown, bar } = useMuster(g, pool);
-  const [ids, setIds] = useState<string[]>(() => [...pool].sort((a, b) => (fixed ? Number(G.hpShare(a) < P.deepWound) - Number(G.hpShare(b) < P.deepWound) : 0) || strongest(a, b)).slice(0, enough).map((w) => w.id));
+  const need = Math.min(size, pool.length), enough = least ?? (fixed ? 0 : 1), { shown, bar } = useMuster(g, pool);
+  const [ids, setIds] = useState<string[]>(() => pool.filter((w) => !fixed || G.hpShare(w) >= P.deepWound).sort(strongest).slice(0, need).map((w) => w.id)); // a proposal: anyone can be sent home again
   const picked = ids.map((id) => pool.find((w) => w.id === id)!).filter(Boolean), party = fixed ? [fixed, ...picked] : picked;
-  const traits = party.flatMap((w) => traitsAt(w.defId, w.level, w.path).map((t) => ({ w, t }))), narrow = useMedia(NARROW), choice = pool.length > enough; // with nobody to spare, the three above are all there is
+  const traits = party.flatMap((w) => traitsAt(w.defId, w.level, w.path).map((t) => ({ w, t }))), narrow = useMedia(NARROW), choice = pool.length > enough; // with nobody to spare, those above are all there is
   const leader = party[0], hurt = party.filter((w) => G.hpShare(w) < P.deepWound);
   const toggle = (id: string) => setIds((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length < need ? [...o, id] : [...o.slice(0, -1), id]));
   const band = foe?.guard ? G.bandOf(foe.guard) : null;
   return (
-    <Modal title={title} wide kind="muster" onClose={onClose} rules={rules} ruled={pool.length < size} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : `あと${enough - picked.length}人`}</Btn></>}>
+    <Modal title={title} wide kind="muster" onClose={onClose} rules={rules} ruled={pool.length < size} foot={<>{onClose && <Btn onClick={onClose}>やめる</Btn>}<Btn kind="danger" icon="swords" snd="drum" disabled={picked.length < enough} onClick={() => onGo(ids)}>{picked.length >= enough ? go ?? '戦を始める' : pool.length ? `あと${enough - picked.length}人` : '行ける者がいない'}</Btn></>}>
       {intro && <p class="story">{intro}</p>}
       <div class="ranks">
         <div class="col">
@@ -86,14 +86,14 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, rules, fo
 }
 /** Only those stationed right beside a place can reach it in time; the guard of the place leads. */
 export function Defense({ g }: { g: GameState }) {
-  const p = g.pending!, t = p.territory, guard = G.guardOf(g, t)!, help = G.reinforcements(g, t), due = G.reinforcementsDue(g, t), admins = G.adminsOf(g, t);
-  return <PartyModal g={g} title={`${TERRITORIES[t].name}を守れ！`} fixed={guard} size={CONFIRMED.partySize - 1} least={due} pool={help} foe={{ f: p.attacker, guard: g.warriors[p.party[0]] }} go="守りの戦を始める" onGo={(ids) => beginBattle(G.startDefense(g, ids))}
+  const p = g.pending!, t = p.territory, guard = G.guardOf(g, t)!, help = G.reinforcements(g, t), admins = G.adminsOf(g, t);
+  return <PartyModal g={g} title={`${TERRITORIES[t].name}を守れ！`} fixed={guard} size={CONFIRMED.partySize - 1} pool={help} foe={{ f: p.attacker, guard: g.warriors[p.party[0]] }} foes={p.party.map((id) => g.warriors[id].defId)} go="守りの戦を始める" onGo={(ids) => beginBattle(G.startDefense(g, ids))}
     extra={<div class="adj"><Walls g={g} t={t} /><small>{TERRITORIES[t].name}の隣　加勢できるのは、ここで守備に就いている者だけ</small><Neighbours g={g} t={t} /></div>}
-    note={`${FACTIONS[p.attacker].name}が攻めてきた。守将${WARRIORS[guard.defId].name}が必ず大将となる。${help.length ? `隣から駆けつける者を${CONFIRMED.partySize - 1}人まで選べ。` : '隣に守将がいないため、誰も駆けつけられない。'}${help.length < CONFIRMED.partySize - 1 || due < Math.min(help.length, CONFIRMED.partySize - 1) ? '足りない分は足軽が補う。' : ''}${admins.length ? `内政の${admins.map((w) => WARRIORS[w.defId].name).join('と')}は戦わない。敗れると、捕縛や討死のおそれがある。` : ''}`} />;
+    note={`${FACTIONS[p.attacker].name}が攻めてきた。守将${WARRIORS[guard.defId].name}が必ず大将となる。${help.length ? `隣から駆けつける者を${CONFIRMED.partySize - 1}人まで選べる。呼ばずに守ってもよい。` : '隣に守将がいないため、一人で守る。'}${p.ward ? `敵は兵を休めて備えていた。最初の合だけ、全員が防壁${p.ward}を持つ。` : ''}${admins.length ? `内政の${admins.map((w) => WARRIORS[w.defId].name).join('と')}は戦わない。敗れると、捕縛や討死のおそれがある。` : ''}`} />;
 }
 export function SiteFight({ g }: { g: GameState }) {
   const e = g.event!, x = e.todo[0], lead = G.tellerOf(g, e.site)!;
   if (x?.t !== 'fight') return null;
-  return <PartyModal g={g} title={`${TERRITORIES[e.site].name}の変事`} fixed={lead} size={CONFIRMED.partySize - 1} intro={e.text} foes={x.foes} note="逸話に気づいた者が大将となる。加勢する2人を選べ。負けても領地は失わない。"
+  return <PartyModal g={g} title={`${TERRITORIES[e.site].name}の変事`} fixed={lead} size={CONFIRMED.partySize - 1} intro={e.text} foes={x.foes} note="逸話に気づいた者が大将となる。加勢を2人まで選べる。負けても領地は失わない。"
     pool={G.helpersAt(g, lead)} onGo={(ids) => beginBattle(startSiteFight(g, ids))} />;
 }

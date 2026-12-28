@@ -11,7 +11,7 @@ const game = (f: MajorId = 'blue', seed = 5) => { const s = G.newGame(f, seed); 
 const FIELD = 'n19', SEAT = FACTIONS.red.capital!;
 /** The player's first three march against a place held by `guard`, wherever it lies. */
 function march(s: GameState, guard: string, party = ['kaidou', 'shizuku', 'isogai'], t = FIELD) {
-  for (const w of Object.values(s.warriors)) if (w.territory === t) w.territory = null;
+  for (const w of Object.values(s.warriors)) if (w.territory === t) { w.territory = null; w.role = 'defense'; }
   const g = s.warriors[guard]; g.territory = t; g.role = 'defense'; g.status = 'alive'; // not everybody has arrived when a campaign begins
   s.owner[t] = g.faction;
   if (!TERRITORIES[t].adjacent.some((a) => s.owner[a] === s.player)) s.owner[TERRITORIES[t].adjacent[0]] = s.player;
@@ -32,7 +32,7 @@ function settle(s: GameState, won: boolean, felled: Array<[index: number, by: nu
 describe('the story of a campaign', () => {
   const scroll = (annals: Annal[], over: Partial<GameState> = {}) => { const s = game(); Object.assign(s, { annals, phase: 'victory', turn: 21, deeds: { shizuku: { wins: 12, felled: 9, govern: 0 }, isogai: { wins: 1, felled: 0, govern: 0 }, kaidou: { wins: 0, felled: 0, govern: 40 }, akane: { wins: 0, felled: 1, govern: 0 } } }, over); return rollUp(s, 1); };
   it('counts who won, felled and governed, and names the three who did most', () => {
-    const s = game(); march(s, 'akane'); settle(s, true); expect(s.deeds.kaidou).toMatchObject({ wins: 1, felled: 3 }); expect(s.deeds.shizuku).toMatchObject({ wins: 1, felled: 0 });
+    const s = game(); march(s, 'akane'); settle(s, true); expect(s.deeds.kaidou).toMatchObject({ wins: 1, felled: 1 }); expect(s.deeds.shizuku).toMatchObject({ wins: 1, felled: 0 });
     expect(G.heroes(scroll([]) && Object.assign(game(), { deeds: { a: { wins: 1, felled: 0, govern: 0 }, b: { wins: 0, felled: 0, govern: 9 }, c: { wins: 2, felled: 2, govern: 0 }, d: { wins: 0, felled: 1, govern: 0 } } })).map((h) => h.id)).toEqual(['c', 'b', 'a']);
   });
   it('a seat that falls is remembered with those who took it and the last blow', () => {

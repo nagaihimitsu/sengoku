@@ -50,12 +50,12 @@ export function entryRefusal(s: GameState, site: string): string | null {
   if (!doorOpen(s, site)) return '入れない';
   if (s.owner[site] !== s.player) return '城が他国のものになっている';
   if (!tellerOf(s, site)) return '城に武将を置くと入れる';
-  if (dungeonPool(s, site).length < CONFIRMED.dungeonParty) return `動ける武将が${CONFIRMED.dungeonParty}人いない`;
+  if (!dungeonPool(s, site).length) return '動ける武将がいない';
   if (s.actions < entryCost(s, site)) return '行動が残っていない';
   return null;
 }
 export function enterDungeon(s: GameState, site: string, ids: string[]): boolean {
-  if (entryRefusal(s, site) || ids.length !== CONFIRMED.dungeonParty || new Set(ids).size !== ids.length) return false;
+  if (entryRefusal(s, site) || !ids.length || ids.length > CONFIRMED.dungeonParty || new Set(ids).size !== ids.length) return false;
   const pool = dungeonPool(s, site);
   if (ids.some((id) => !pool.some((w) => w.id === id))) return false;
   s.actions -= entryCost(s, site);

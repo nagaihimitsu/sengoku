@@ -231,6 +231,19 @@ const NAMED: Record<string, Trait> = {
   kogetsu: ['healer', { guardian: 1 }, '湖月が立つ限り、仲間の傷は半分になる。'], iwakura: ['wall', { shell: 3 }, '石の殻が毎合厚くなる。貫くか、剥がすこと。'], okimaru: ['dead', { venom: 1 }],
   r_musou: ['fierce', { avenge: 4 }], r_ayame: ['shadow', { evade: 1 }], r_daikoku: ['commander', { steal: 100 }, '斬られるたびに金を取られる。倒せば戻る。'],
   r_hanzou: ['shadow', { evade: 2 }, '二度まで必ず身をかわす。'], r_biwa: ['dead'], r_tetsu: ['cannoneer', { thorns: 3 }, '触れた者を傷つける具足。'],
+  // --- the generals whom rivals take into service ---
+  m_homura: ['fierce', { ritual: 1 }, '火勢は合を追うごとに増す。'], m_suzaku: ['commander', { tempo: 1 }], m_hibashiri: ['rush', { evade: 1 }, '一度だけ身をかわす。'], m_okon: ['shadow', { cutting: 1 }],
+  m_sekishuu: ['wall', { counter: 4 }, '攻撃札を続けると、返し太刀が大将へ飛ぶ。'], m_gurenbou: ['fierce', { thorns: 3 }, '触れた者を火の粉が焼く。'], m_tachibana: ['fierce', { avenge: 4 }, '仲間が倒れるたび、太刀が重くなる。'], m_yagura: ['wall', { shell: 4 }, '門のような防壁が毎合積まれる。'],
+  m_kagari: ['shadow', { explode: 8 }, '倒れると、抱えた火種が爆ぜる。'], m_musashino: ['commander', { cutting: 1 }],
+  m_ryuusui: ['shadow', { evade: 1 }, '流れるように一度だけ身をかわす。'], m_isaribi: ['sage'], m_shirasagi: ['healer', { evade: 1 }], m_unabara: ['rush', { ritual: 1 }],
+  m_kirishima: ['shadow', { venom: 1 }, '刃に毒が塗られている。'], m_kurage: ['poison'], m_fukami: ['healer', { regrow: 4 }], m_namikiri: ['shooter', { evade: 1 }],
+  m_tsurara: ['frost', { thorns: 2 }], m_utsuho: ['sorcerer', { thorns: 3 }, '迂闊に触れると仕掛けが跳ねる。'],
+  m_narukami: ['commander', { manabite: 6 }, '稲光に触れるたび霊力を失う。'], m_tsukuyo: ['sage', { cap: 34 }, '星の障壁が一撃の傷を抑える。'], m_hotaru: ['sage', { ritual: 1 }], m_donkai: ['wall', { regrow: 5 }, '行の力で、毎合傷がふさがる。'],
+  m_kinugasa: ['sorcerer', { evade: 1 }], m_shishio: ['rush', { avenge: 4 }], m_byakue: ['healer', { resist: 1 }], m_koyomi: ['commander', { tempo: 1 }, '札数の多い番を読んでくる。'],
+  m_magatama: ['dead', { regrow: 4 }], m_inazuma: ['fierce', { cap: 36 }, '厚い体が一撃の傷を抑える。'],
+  m_sumibi: ['gunner', { battery: 2 }, '弟子たちが毎合全員を撃つ。'], m_tsutsumori: ['cannoneer', { shell: 3 }, '砲台の防壁が毎合積まれる。'], m_karasuba: ['shooter', { evade: 1 }, '梢に紛れ、一度だけ身をかわす。'], m_haiai: ['sage', { explode: 8 }, '倒れると、懐の薬が爆ぜる。'],
+  m_hayami: ['rush', { evade: 1 }], m_teppeki: ['wall', { guardian: 1 }, '岩見が立つ限り、仲間の傷は半分になる。'], m_otowa: ['gunner', { evade: 1 }], m_nawate: ['gunner', { ritual: 1 }],
+  m_namari: ['cannoneer', { ritual: 2 }, '長引くほど弾が重くなる。'], m_yoizuki: ['shooter', { tempo: 1 }],
 };
 /** Ordinary people of the player's kind, should they ever stand on the other side. */
 const PLAIN: FoeDef = style('手堅く攻め、時に守る。', [atk('斬りつけ', hit(17)), def('守り', guard(12))], [0, 0, 1]);

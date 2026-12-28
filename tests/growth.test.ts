@@ -4,7 +4,7 @@ import { CARDS, startingDeck } from '../src/data/cards';
 import { capitalParams, expToNext, PROVISIONAL as P } from '../src/data/config';
 import { GROWTH, growthHp, ladder, maxLevel, mustChoose, techniqueAt, traitsAt } from '../src/data/growth';
 import { describeEffects, describeLeader, PART_NAME, PASSIVE_TEXT } from '../src/data/text';
-import { FOLK_IDS, ROSTER_IDS, WARRIORS } from '../src/data/warriors';
+import { FAMED_IDS, FOLK_IDS, ROSTER_IDS, WARRIORS } from '../src/data/warriors';
 import { alive, attackPreview, cardDamage, createBattle, endTurn, foresee, leaderMod, maxHpAt, playCard, techniqueCost, techniqueDamage, useTechnique, type Part, type UnitSeed } from '../src/engine/battle';
 import { oldMaxHp } from '../src/engine/legacy';
 import * as G from '../src/engine/strategy';
@@ -91,7 +91,7 @@ describe('会心 and other promises instead of luck', () => {
 describe('the road of a warrior', () => {
   const roads = Object.entries(GROWTH);
   it('everyone who can serve has one, and no two are the same', () => {
-    expect(Object.keys(GROWTH).sort()).toEqual([...ROSTER_IDS, ...FOLK_IDS].sort());
+    expect(Object.keys(GROWTH).sort()).toEqual([...ROSTER_IDS, ...FOLK_IDS, ...FAMED_IDS].sort());
     const whole = roads.map(([, g]) => JSON.stringify([g.trait.mods, g.up.mods, g.paths?.map((p) => p.mods), g.rider, g.peak?.mods])); expect(new Set(whole).size).toBe(whole.length);
     const named = roads.filter(([, g]) => g.paths); expect(new Set(named.map(([, g]) => JSON.stringify(g.peak!.mods))).size).toBeGreaterThan(named.length * 0.8);
   });

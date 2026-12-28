@@ -1,4 +1,5 @@
 import { PROVISIONAL } from './config';
+import { MAJORS } from './factions';
 import type { Effect, FactionId, LeaderMod, MajorId, SpriteSpec, StatusId, WarriorDef } from '../engine/types';
 
 /**
@@ -6,7 +7,7 @@ import type { Effect, FactionId, LeaderMod, MajorId, SpriteSpec, StatusId, Warri
  * they develop. Warriors have no attack or defence values: what sets them apart is what they do.
  */
 type S = [hp: number, income: number];
-interface Extra { lv?: number; capturable?: boolean; mob?: WarriorDef['mob']; recruit?: boolean; home?: MajorId; yokai?: boolean }
+interface Extra { lv?: number; famed?: boolean; capturable?: boolean; mob?: WarriorDef['mob']; recruit?: boolean; home?: MajorId; yokai?: boolean }
 /** Bodies that no human has. Those among the spirits who look like people are marked one by one. */
 export const YOKAI_BODIES = new Set(['oni', 'kappa', 'fox', 'skeleton', 'tengu', 'flame', 'golem', 'dragon', 'spider', 'wall', 'umbrella', 'wheel', 'wave', 'centipede', 'beast', 'serpent', 'lantern',
   'crab', 'jelly', 'octopus', 'shellfish', 'fish', 'boat', 'chest', 'bell', 'doll', 'cart', 'furnace', 'hand', 'coffin', 'moth', 'rat', 'mermaid', 'colossus', 'pillar']);
@@ -20,7 +21,7 @@ const w = (
   hp: s[0], income: s[1],
   technique: { name: tech[0], mana: tech[1], effects: tech.slice(2) as Effect[] },
   leaderSkill: { name: leader[0], mods: leader[1] },
-  capturable: x.capturable ?? true, startLevel: x.lv ?? 1, mob: x.mob, recruit: x.recruit, home: x.home, ...(isYokai(sprite, x) ? { yokai: true } : {}),
+  capturable: x.capturable ?? true, startLevel: x.lv ?? 1, mob: x.mob, recruit: x.recruit, home: x.home, ...(x.famed ? { famed: true } : {}), ...(isYokai(sprite, x) ? { yokai: true } : {}),
 });
 function isYokai(sprite: SpriteSpec, x: Extra): boolean { return !!x.yokai || YOKAI_BODIES.has(sprite.body); }
 const hit = (value: number, o: Partial<Extract<Effect, { type: 'damage' }>> = {}): Effect => ({ type: 'damage', target: 'one', value, ...o });
@@ -28,6 +29,7 @@ const sweep = (value: number, hits?: number): Effect => ({ type: 'damage', targe
 const flurry = (value: number, hits: number): Effect => ({ type: 'damage', target: 'random', value, hits });
 const guard = (value: number, target: 'self' | 'allies' = 'allies'): Effect => ({ type: 'block', target, value });
 const heal = (value: number, target: 'self' | 'allies' = 'allies'): Effect => ({ type: 'heal', target, value });
+const stars = (value: number): Effect => ({ type: 'create', id: 't_shuriken', value });
 const st = (status: StatusId, target: 'one' | 'all' | 'self' | 'allies', value: number): Effect => ({ type: 'status', status, target, value });
 
 /** An ordinary person without a name of their own: weaker than named warriors, hired for gold, never captured. */
@@ -37,6 +39,10 @@ const hire = (id: string, name: string, title: string, s: S, salary: number, tec
 /** Enemies of the open country. They follow their pattern in foes.ts; the technique is only a name for the info window. */
 const foe = (id: string, name: string, title: string, hp: number, sprite: SpriteSpec, mob: 'human' | 'yokai' | 'heaven' = 'yokai') =>
   w(id, name, title, 'neutral', [hp, 60], 130, ['—', 0], ['—', {}], sprite, { capturable: false, mob });
+
+/** A general of a nation whom nobody serves with at the start: a rival takes them in during the campaign, one at a time. */
+const famed = (id: string, name: string, title: string, faction: MajorId, s: S, salary: number, tech: Parameters<typeof w>[6], leader: Parameters<typeof w>[7], sprite: SpriteSpec, lv: number) =>
+  w(id, name, title, faction, s, salary, tech, leader, sprite, { lv, famed: true });
 
 const list: WarriorDef[] = [
   // ===== 赤ノ国 =====
@@ -157,7 +163,92 @@ const list: WarriorDef[] = [
     { body: 'ninja', main: '#2a2a34', sub: '#c03a4a', head: 'cowl', weapon: 'dual' }, { lv: 3 }),
   w('r_biwa', '芳玄', '亡者に琵琶を聴かせる法師', 'neutral', [52, 95], 310, ['壇ノ浦の段', 55, st('doom', 'all', 30)], ['鎮魂の調べ', { turnDoom: 4 }],
     { body: 'robe', main: '#4a3a5a', sub: '#d8c8a0', head: 'cowl', weapon: 'staff' }, { lv: 2 }),
-  // ===== 補充兵（部隊が3人に満たない時だけ加わる）=====
+  // ===== 各国の名将（はじめは誰にも仕えず、敵となった国が登用していく。engine/ai.ts）=====
+  // --- 赤ノ国 ---
+  famed('m_homura', '焔 十郎太', '火の山の太刀持ち', 'red', [62, 85], 330, ['火柱の太刀', 55, hit(34), sweep(12)], ['火の粉の陣', { firstAttack: 5, might: 1 }],
+    { body: 'samurai', main: '#e05a28', sub: '#3a2430', head: 'spike', hair: '#f0a040', weapon: 'katana' }, 3),
+  famed('m_suzaku', '朱雀院 綾', '朱の舞扇', 'red', [50, 125], 310, ['朱雀の舞', 45, sweep(16), guard(10)], ['舞の手ほどき', { combo3Block: 4, attackBlock: 1 }],
+    { body: 'robe', main: '#e8524a', sub: '#f8d878', head: 'long', hair: '#3a1a20', weapon: 'fan' }, 2),
+  famed('m_hibashiri', '火走 新九郎', '早駆けの使番', 'red', [48, 100], 290, ['韋駄天走り', 35, { type: 'energy', value: 1 }, { type: 'draw', value: 3 }], ['早駆けの伝令', { firstDraw: 1, firstAttack: 3 }],
+    { body: 'samurai', main: '#c84a2a', sub: '#f0e8d8', head: 'jingasa', weapon: 'katana' }, 2),
+  famed('m_okon', '鬼灯 お紺', '槍さばきの女丈夫', 'red', [56, 90], 310, ['鬼灯乱れ突き', 50, flurry(11, 6)], ['赤提灯の宴', { swordBonus: 1, killHeal: 3 }],
+    { body: 'robe', main: '#b03040', sub: '#f08a3a', head: 'pony', hair: '#241a2a', weapon: 'spear' }, 3),
+  famed('m_sekishuu', '赤銅 石舟', '刀を持たぬ剣の翁', 'red', [46, 130], 330, ['無刀取り', 45, st('weak', 'one', 3), st('vuln', 'one', 3), guard(14)], ['無刀の教え', { riposteTurn: 4, startBlock: 4 }],
+    { body: 'robe', main: '#9a5a48', sub: '#e8e0d0', head: 'topknot', hair: '#d8d4cc', weapon: 'none', beard: true }, 3),
+  famed('m_gurenbou', '紅蓮坊', '焼け寺の僧兵', 'red', [72, 70], 320, ['火渡り', 50, sweep(20), st('power', 'self', 2)], ['火中の行', { desperate: 5, thorns: 2 }],
+    { body: 'robe', main: '#8a2a24', sub: '#f0c878', head: 'cowl', weapon: 'naginata', beard: true }, 2),
+  famed('m_tachibana', '橘 真緒', '朱鞘の若武者', 'red', [52, 95], 300, ['朱鞘の抜き打ち', 40, hit(22), { type: 'kenki', value: 6 }], ['朱鞘の誓い', { startKenki: 4, swordBonus: 1 }],
+    { body: 'samurai', main: '#d83a50', sub: '#f8f0e0', head: 'plain', weapon: 'katana' }, 2),
+  famed('m_yagura', '矢倉 大膳', '城門の仁王', 'red', [80, 95], 340, ['閂の構え', 55, guard(26), st('vuln', 'all', 2)], ['門前の備え', { armor: 1, startBlock: 9 }],
+    { body: 'samurai', main: '#6a2a2a', sub: '#d8b060', head: 'horns', weapon: 'club' }, 3),
+  famed('m_kagari', '篝', '夜討ちの火付け', 'red', [48, 80], 300, ['火攻め', 50, st('bleed', 'all', 7), sweep(10)], ['夜討ちの合図', { openingBleed: 4, attackBleed: 1 }],
+    { body: 'ninja', main: '#5a2430', sub: '#f0803a', head: 'hood', weapon: 'dual' }, 2),
+  famed('m_musashino', '武蔵野 源次', '荒野の二刀', 'red', [60, 85], 340, ['荒野十文字', 60, hit(28, { hits: 2 })], ['二刀の構え', { critGauge: 1, combo3Strike: 5 }],
+    { body: 'robe', main: '#a8683a', sub: '#40302a', head: 'pony', hair: '#5a4a40', weapon: 'dual', beard: true }, 3),
+  // --- 青ノ国 ---
+  famed('m_ryuusui', '流水 左近', '水面を斬る剣', 'blue', [56, 95], 320, ['流水剣', 45, hit(20, { hits: 2 }), st('evade', 'self', 1)], ['水の構え', { turnBlock: 2, evadeStrike: 7 }],
+    { body: 'robe', main: '#3a78c0', sub: '#e0f0f8', head: 'long', hair: '#24344a', weapon: 'katana' }, 3),
+  famed('m_isaribi', '漁火 与一郎', '夜釣りの網使い', 'blue', [58, 115], 280, ['漁火の投げ網', 40, st('trap', 'one', 22), st('weak', 'one', 2)], ['網元の仕込み', { trapBonus: 5 }],
+    { body: 'ninja', main: '#205078', sub: '#f0a850', head: 'straw', weapon: 'spear' }, 2),
+  famed('m_shirasagi', '白鷺 雪乃', '雪中の舞い手', 'blue', [50, 120], 310, ['雪舞い', 50, guard(16), st('evade', 'allies', 1)], ['白羽の袖', { startEvade: 1, turnHeal: 2 }],
+    { body: 'robe', main: '#e8f0f8', sub: '#5a90d0', head: 'long', hair: '#304060', weapon: 'fan' }, 2),
+  famed('m_unabara', '海原 玄海', '鯨捕りの頭', 'blue', [78, 90], 350, ['鯨突き', 60, hit(46), st('trap', 'all', 12)], ['大漁の歌', { maxHpPct: 10, might: 1 }],
+    { body: 'samurai', main: '#184060', sub: '#e0c890', head: 'topknot', hair: '#402a20', weapon: 'spear', beard: true }, 3),
+  famed('m_kirishima', '霧島 丈', '霧に棲む刺客', 'blue', [48, 75], 320, ['霧中の三刺し', 45, hit(13, { hits: 3 }), st('poison', 'one', 6)], ['霧の掟', { attackPoison: 1, ninjaBonus: 1 }],
+    { body: 'ninja', main: '#4a6078', sub: '#c0d8e8', head: 'cowl', weapon: 'dual' }, 3),
+  famed('m_kurage', '海月', '毒針の娘', 'blue', [46, 95], 300, ['海月の毒針', 45, st('poison', 'all', 9)], ['毒の水底', { openingPoison: 4 }],
+    { body: 'robe', main: '#7a90d8', sub: '#f0d0e8', head: 'pony', hair: '#c8d8f0', weapon: 'fan' }, 2),
+  famed('m_fukami', '深見 宗庵', '薬草に明るい医者', 'blue', [52, 135], 290, ['起き上がりの薬', 50, heal(14), { type: 'cleanse' }], ['養生訓', { healBonus: 2, winHealPct: 6 }],
+    { body: 'robe', main: '#4a7a88', sub: '#f0ead8', head: 'topknot', hair: '#8a8a90', weapon: 'staff', beard: true }, 2),
+  famed('m_namikiri', '波切 太刀丸', '早舟の船頭', 'blue', [54, 105], 290, ['早舟の一閃', 40, hit(18), { type: 'draw', value: 2 }, stars(2)], ['櫂の拍子', { startStar: 2, firstDraw: 1 }],
+    { body: 'ninja', main: '#2a70a8', sub: '#f0f0e0', head: 'spike', hair: '#d0a060', weapon: 'staff' }, 2),
+  famed('m_tsurara', '氷柱 静', '凍る弦の射手', 'blue', [50, 90], 310, ['凍て矢', 50, sweep(14), st('weak', 'all', 2)], ['冬の弓陣', { openerWeak: 1, critGauge: 1 }],
+    { body: 'robe', main: '#a0c8e8', sub: '#30486a', head: 'long', hair: '#e8f0f8', weapon: 'bow' }, 3),
+  famed('m_utsuho', '洞 幻斎', '罠師の隠居', 'blue', [50, 110], 330, ['千の仕掛け', 55, st('trap', 'all', 20)], ['隠居の庭', { startBlock: 5, trapBonus: 4 }],
+    { body: 'robe', main: '#38506a', sub: '#b8a878', head: 'straw', weapon: 'staff', beard: true }, 3),
+  // --- 黄ノ国 ---
+  famed('m_narukami', '鳴神 巴', '雷を呼ぶ女武者', 'yellow', [60, 85], 340, ['鳴神落とし', 60, sweep(20), st('stun', 'one', 1)], ['雷雲の号令', { leaderTechBonus: 12, manaRegen: 6 }],
+    { body: 'samurai', main: '#e0b030', sub: '#4a3a7a', head: 'antlers', weapon: 'naginata' }, 3),
+  famed('m_tsukuyo', '月夜見 朔', '星を占う陰陽師', 'yellow', [46, 120], 320, ['星読み', 40, { type: 'draw', value: 3 }, { type: 'mana', value: 20 }], ['月の暦', { firstDraw: 1, manaRegen: 5 }],
+    { body: 'robe', main: '#5a4a90', sub: '#f0e0a0', head: 'long', hair: '#201a38', weapon: 'fan' }, 2),
+  famed('m_hotaru', '蛍', '灯の式使い', 'yellow', [44, 105], 300, ['蛍火の群れ', 45, { type: 'summon', kind: 'fire', value: 2 }, sweep(10)], ['灯の行列', { startShiki: 1, shikiBonus: 1 }],
+    { body: 'robe', main: '#d8e070', sub: '#4a6a3a', head: 'pony', hair: '#4a3a20', weapon: 'staff' }, 2),
+  famed('m_donkai', '曇海', '千日回峰の行者', 'yellow', [70, 90], 310, ['千日の護摩', 50, guard(15), { type: 'mana', value: 15 }], ['行者の道', { exhaustBlock: 2, turnHeal: 2 }],
+    { body: 'robe', main: '#b89050', sub: '#f8f4e8', head: 'cowl', weapon: 'staff', beard: true }, 2),
+  famed('m_kinugasa', '絹笠 志乃', '糸で縛る呪い手', 'yellow', [48, 100], 320, ['絹縛り', 50, st('doom', 'one', 22), st('seal', 'one', 1)], ['呪いの糸車', { openingSeal: 1, doomBonus: 1 }],
+    { body: 'robe', main: '#c05a8a', sub: '#f8f0d8', head: 'long', hair: '#1a1420', weapon: 'none' }, 3),
+  famed('m_shishio', '獅子尾 兵馬', '金の鬣の騎馬武者', 'yellow', [66, 95], 330, ['鬣の突撃', 50, hit(44), guard(10, 'self')], ['獅子の先陣', { openingPower: 1, startBlock: 4 }],
+    { body: 'samurai', main: '#e8a828', sub: '#b04028', head: 'sun', weapon: 'spear', beard: true }, 3),
+  famed('m_byakue', '白衣 御前', '祓い清めの斎', 'yellow', [50, 130], 300, ['大祓', 55, heal(12), { type: 'strip', target: 'all' }], ['清めの庭', { startBlock: 6, healBonus: 1 }],
+    { body: 'robe', main: '#fbf4e4', sub: '#e0a030', head: 'long', hair: '#3a2a1a', weapon: 'staff' }, 2),
+  famed('m_koyomi', '暦 善之丞', '日取りを読む軍師', 'yellow', [48, 140], 320, ['吉日の采配', 40, st('power', 'allies', 2), { type: 'draw', value: 1 }], ['吉日選び', { techCost: 15, expPct: 20 }],
+    { body: 'robe', main: '#806a30', sub: '#f0e8c8', head: 'topknot', hair: '#2a2420', weapon: 'fan' }, 3),
+  famed('m_magatama', '勾玉', '古墳の口寄せ', 'yellow', [46, 100], 310, ['四魂の口寄せ', 55, { type: 'summon', kind: 'every', value: 1 }], ['古き声', { summonBlock: 3, startShiki: 1 }],
+    { body: 'robe', main: '#3a8a70', sub: '#e8d8a0', head: 'pony', hair: '#181818', weapon: 'none' }, 2),
+  famed('m_inazuma', '稲妻 伝内', '辻相撲の大関', 'yellow', [82, 80], 340, ['雷張り手', 50, hit(15, { hits: 3 }), st('vuln', 'one', 2)], ['土俵入り', { maxHpPct: 8, techStrike: 5 }],
+    { body: 'robe', main: '#d08020', sub: '#5a2a5a', head: 'topknot', hair: '#141414', weapon: 'none' }, 3),
+  // --- 黒ノ国 ---
+  famed('m_sumibi', '炭火 鉄心', '熾火の砲術師範', 'black', [60, 95], 330, ['熾火の一斉', 50, sweep(13, 2)], ['火縄の師範', { splashBonus: 3, startAmmo: 1 }],
+    { body: 'samurai', main: '#3a2a2a', sub: '#f06a30', head: 'jingasa', weapon: 'gun', beard: true }, 3),
+  famed('m_tsutsumori', '筒守 段八', '大筒の番人', 'black', [74, 90], 340, ['据え筒二連', 55, { type: 'cannon', value: 18, turns: 1 }, { type: 'cannon', value: 18, turns: 2 }], ['砲台の守り', { cannonBonus: 5 }],
+    { body: 'samurai', main: '#40484a', sub: '#d0a050', head: 'horns', weapon: 'club', beard: true }, 3),
+  famed('m_karasuba', '烏羽', '黒羽の狙撃手', 'black', [46, 80], 330, ['烏の眼', 50, st('vuln', 'one', 2), hit(34, { pierce: true })], ['羽音の合図', { vulnBonus: 3, openingVuln: 1 }],
+    { body: 'ninja', main: '#1e2028', sub: '#7a88b0', head: 'hood', weapon: 'gun' }, 3),
+  famed('m_haiai', '灰合 玄庵', '煙を操る薬師', 'black', [48, 125], 300, ['煙幕玉', 40, st('weak', 'all', 3), st('evade', 'allies', 1)], ['煙の帳', { openingWeak: 1, startBlock: 4 }],
+    { body: 'robe', main: '#7a7a80', sub: '#d8c8a0', head: 'topknot', hair: '#505058', weapon: 'staff' }, 2),
+  famed('m_hayami', '速水 隼人', '馬上筒の使い手', 'black', [54, 95], 310, ['馬上筒', 45, hit(14, { hits: 2 }), { type: 'energy', value: 1 }, { type: 'load', value: 1 }], ['早駆け撃ち', { firstAttack: 5, startAmmo: 1 }],
+    { body: 'samurai', main: '#4a5a80', sub: '#e8e0c8', head: 'antlers', weapon: 'gun' }, 2),
+  famed('m_teppeki', '鉄楯 岩見', '楯組の頭', 'black', [80, 85], 330, ['鉄楯囲い', 50, guard(22), st('thorns', 'allies', 4)], ['楯の列', { thorns: 3, armor: 1 }],
+    { body: 'samurai', main: '#585c68', sub: '#a8b0c0', head: 'crescent', weapon: 'club' }, 2),
+  famed('m_otowa', '音羽', '耳で撃つ娘', 'black', [44, 100], 310, ['聴き撃ち', 45, flurry(13, 4), st('focus', 'self', 1)], ['耳を澄ます', { critGauge: 1, shotStrike: 1 }],
+    { body: 'robe', main: '#5a4a6a', sub: '#e8b8a0', head: 'long', hair: '#d8d0c8', weapon: 'gun', eyepatch: true }, 3),
+  famed('m_nawate', '縄手 火之介', '火縄回しの達者', 'black', [50, 90], 290, ['火縄回し', 40, { type: 'powder', value: 10 }, { type: 'load', value: 3 }], ['絶えぬ火縄', { loadTurn: 1, powderTurn: 1 }],
+    { body: 'ninja', main: '#7a3a2a', sub: '#f0d080', head: 'spike', hair: '#e07830', weapon: 'gun' }, 2),
+  famed('m_namari', '鉛 権六', '弾鋳りの荒くれ', 'black', [70, 85], 320, ['鉛玉ぶちまけ', 55, hit(38, { splash: 10 })], ['溶けた鉛', { bigBonus: 4, maxHpPct: 5 }],
+    { body: 'robe', main: '#4a4a50', sub: '#e09a50', head: 'topknot', hair: '#604030', weapon: 'club', beard: true }, 3),
+  famed('m_yoizuki', '宵月 お凛', '夜目の利く物見', 'black', [48, 115], 300, ['物見の合図', 35, st('vuln', 'all', 3), { type: 'draw', value: 1 }], ['夜目', { openingVuln: 1, firstDraw: 1 }],
+    { body: 'ninja', main: '#2e2a48', sub: '#f0e4a0', head: 'pony', hair: '#38304a', weapon: 'bow' }, 2),
+  // ===== 足軽（敵国の兵の始まりの姿）=====
   w('ashigaru', '足軽', '雑兵', 'neutral', [40, 90], 60, ['槍衾', 35, hit(16), st('thorns', 'self', 6)], ['烏合の衆', {}],
     { body: 'samurai', main: '#7a7060', sub: '#c8b890', head: 'jingasa', weapon: 'spear' }, { capturable: false, mob: 'human', recruit: true }),
   w('nobushi', '野武士', '山野の荒くれ', 'neutral', [44, 80], 160, ['荒くれ斬り', 40, hit(18, { versus: 'vuln' })], ['山賊の勢い', { might: 1 }],
@@ -405,8 +496,11 @@ export const WARRIORS: Record<string, WarriorDef> = Object.fromEntries(list.map(
 export const BOSS_PARTY = ['tenma', 'nichirin', 'gachirin', 'tenhei_y', 'tenhei_i'];
 /** Creatures and those who come from the heavens: what charms against evil are made for. */
 export const isSpirit = (id: string): boolean => !!WARRIORS[id].yokai || WARRIORS[id].mob === 'yokai' || WARRIORS[id].mob === 'heaven' || BOSS_PARTY.includes(id);
-/** Named warriors, each existing once in the world. Mobs, hired hands and boss units are created on demand. */
-export const ROSTER_IDS = list.filter((d) => !d.mob && !d.recruit && !BOSS_PARTY.includes(d.id)).map((d) => d.id);
+/** Named warriors, each existing once in the world from the start. Mobs, hired hands and boss units are created on demand. */
+export const ROSTER_IDS = list.filter((d) => !d.mob && !d.recruit && !d.famed && !BOSS_PARTY.includes(d.id)).map((d) => d.id);
+/** Named as well, and each existing once, but not in the world before a rival has taken them into its service (ai.recruitFamed). */
+export const FAMED = Object.fromEntries(MAJORS.map((f) => [f, list.filter((d) => d.famed && d.faction === f).map((d) => d.id)])) as Record<MajorId, string[]>;
+export const FAMED_IDS = Object.values(FAMED).flat();
 /** Everyone without a name of their own who can serve: people for hire, and spirits who join in a story. */
 export const FOLK_IDS = list.filter((d) => d.recruit).map((d) => d.id);
 /** For hire: human beings only. When each of them answers the call is in recruits.ts. */

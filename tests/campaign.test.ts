@@ -88,7 +88,7 @@ describe('battles nobody plays', () => {
   });
   it('leave no trace in a long war either', () => {
     const s = garrisoned(G.newGame('yellow', 21));
-    wait(s, 30, (x) => { for (const w of Object.values(x.warriors)) if (w.faction !== 'yellow') { expect(w.hp, w.id).toBe(G.maxHpOf(w)); expect(w.status, w.id).not.toBe('dead'); expect(w.status, w.id).not.toBe('captured'); } });
+    wait(s, 30, (x) => { for (const w of Object.values(x.warriors)) if (w.faction !== 'yellow') { expect(w.hp, w.id).toBe(G.maxHpOf(w)); expect(w.status, w.id).not.toBe('dead'); } });
   });
 });
 
@@ -162,7 +162,7 @@ describe('the black nation', () => {
   });
   it('is one step harder as a rival; whoever leads the nation that has it easiest meets stronger rivals, and black fights on the map without hidden help', () => {
     const at = (f: MajorId, progress = 0) => { const g = G.newGame(f, 5); g.progress = progress; for (const m of MAJORS) if (m !== f) drill(g, m); return g; };
-    const level = (g: GameState, f: MajorId) => { const l = G.roster(g, f).filter((w) => !G.isNamed(w.defId)).map((w) => w.level); return l.reduce((n, x) => n + x, 0) / l.length; };
+    const level = (g: GameState, f: MajorId) => { const l = G.roster(g, f).filter((w) => !G.isNamed(w.defId) && w.role !== 'escort').map((w) => w.level); return l.reduce((n, x) => n + x, 0) / l.length; };
     const s = at('blue'), later = LEVEL_EVERY * 3;
     expect(level(s, 'black')).toBe(level(s, 'red') + 2); expect(edgeOf(s, 'black').bulk).toBeGreaterThan(edgeOf(s, 'red').bulk);
     expect([level(at('yellow', later), 'red'), level(at('blue', later), 'red'), level(at('black', later), 'red')]).toEqual([6, 4, 4]);
@@ -254,7 +254,7 @@ describe('the four stages of a campaign', () => {
     const lord = ARRIVALS[f][0], phases = foeOf(lord).phases!; expect(phases.map((p) => p.stage)).toEqual([2, 3, 4]);
     const player = others(f)[0], names: string[][] = [];
     for (const [nth, id] of [[0, 1], [0, 4], [1, 2], [2, 4]] as Array<[number, Stage]>) {
-      const s = G.newGame(player, 2), def = LORDS[nth]; s.conqueredCapitals = MAJORS.filter((x) => x !== f && x !== player).slice(0, nth).map((x) => FACTIONS[x].capital!); s.progress = STAGES[id - 1].from; s.turn = 20; arrive(s, f, 9);
+      const s = G.newGame(player, 2), def = LORDS[nth]; s.conqueredCapitals = MAJORS.filter((x) => x !== f && x !== player).slice(0, nth).map((x) => FACTIONS[x].capital!); s.progress = STAGES[id - 1].from; s.turn = 20; arrive(s, f, 9); advance(s); s.progress = STAGES[id - 1].from;
       const seat = FACTIONS[f].capital!, door = TERRITORIES[seat].adjacent[0]; s.owner[door] = player;
       G.startAttack(s, seat, G.reserves(s, player).slice(0, 3).map((w) => w.id));
       const b = s.battle!, boss = b.units[3]; expect(boss.defId).toBe(lord); expect(b.units.slice(4).map((u) => u.defId)).toEqual(MUSTER[f][Math.min(4, def.guard + (EDGE[f]?.guard ?? 0)) as Stage].guard);

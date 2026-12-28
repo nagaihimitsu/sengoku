@@ -36,11 +36,11 @@ export const STEPS: Step[] = [
   { id: 'end', at: '.battle:not(.busy) .res .end.call', when: (g) => fight(g) && g.battle!.turn <= 2, text: '使える札がなくなった。<b>番を終える</b>と、敵が動く。' },
   { id: 'round', at: '.battle:not(.busy) .energy', ok: true, when: (g) => fight(g) && g.battle!.turn === 2, text: '気力が戻り、新しい札が来た。敵の次の一手を見て、攻めるか守るかを選ぶ。戦はこの繰り返し。' },
   // ---------- after it, and before it ----------
-  { id: 'spoils', at: '.spoils .choices', when: (g) => g.phase === 'result' && !!g.result?.won && g.result.cards.length > 0, text: '勝つと、札を1枚もらえる。札は三人で使う一つの束に入る。迷ったら、好きな絵で選んでよい。' },
+  { id: 'spoils', at: '.spoils .choices', when: (g) => g.phase === 'result' && !!g.result?.won && g.result.cards.length > 0, text: '勝つと、札を1枚もらえる。札は皆で使う一つの束に入る。迷ったら、好きな絵で選んでよい。' },
   { id: 'defend', at: '.muster footer .btn.danger', when: (g) => g.phase === 'defenseSelect', text: '攻めてきた。その地の<b>守備の者が大将</b>になり、隣で守備に就く者が駆けつける。' },
   { id: 'march', at: '.muster footer .btn.danger', when: free, text: '左端が<b>大将</b>。大将技は、大将のものだけが働く。並びは触れて替えられる。よければ出陣。' },
   // ---------- the first turn ----------
-  { id: 'attack', at: '.tpanel footer .btn.danger:not([disabled])', when: (g) => free(g) && g.turn <= 2, text: '守る三人と、敵が初めに持つ防壁が見える。勝てそうなら<b>攻め込む</b>。' },
+  { id: 'attack', at: '.tpanel footer .btn.danger:not([disabled])', when: (g) => free(g) && g.turn <= 2, text: '守る者と、敵が初めに持つ防壁が見える。勝てそうなら<b>攻め込む</b>。' },
   { id: 'first', at: (g) => `.pin[data-t="${easiest(g)}"]`, place: (g) => easiest(g)!, when: (g) => free(g) && g.turn === 1 && g.actions === G.maxActions(g) && !!easiest(g), text: (g) => `交差した刀の印がある所へは、攻め込める。まずは守りの薄い<b>${name(easiest(g))}</b>に触れる。` },
   { id: 'acts', at: '.acts', ok: true, when: (g) => free(g) && g.turn === 1 && g.actions > 0 && g.actions < G.maxActions(g), text: '1ターンに<b>行動は二つ</b>。もう一度攻めてもよいし、傷が深ければ休んでもよい。傷は、ターンごとに少しずつ癒える。' },
   { id: 'posts', at: '.idleauto', ok: true, when: (g) => free(g) && g.turn <= 2 && g.actions < G.maxActions(g), text: '手の空いた者は、役に就ける。<b>守備</b>は攻められた時の大将、<b>内政</b>は金と開発を増やす。「おまかせ」で一度に決められる。' },

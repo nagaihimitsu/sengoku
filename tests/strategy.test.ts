@@ -68,10 +68,10 @@ describe('assignment and attack', () => {
     expect(G.assign(s, 'shizuku', 'hinomiya')).toBe(false);
     expect(G.assign(s, 'enjou', 'aomine')).toBe(false);
   });
-  it('assigned warriors cannot attack, and the party must be exactly three', () => {
+  it('assigned warriors cannot attack, and the party is one to three of the others', () => {
     const s = game();
     expect(G.startAttack(s, 'n19', ['kaidou', ...ids(s, 2)])).toBeNull();
-    expect(G.startAttack(s, 'n19', ids(s, 2))).toBeNull();
+    expect(G.startAttack(s, 'n19', [])).toBeNull(); expect(G.startAttack(s, 'n19', [...ids(s), 'kaidou'])).toBeNull(); expect(G.startAttack(s, 'n19', [ids(s)[0], ids(s)[0]])).toBeNull();
     expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull();
     expect(s.battle!.units.length).toBe(6);
   });
@@ -100,9 +100,9 @@ describe('assignment and attack', () => {
 describe('defence', () => {
   const near = (s: GameState, n = 2) => G.reinforcements(s, 'aomine').slice(0, n).map((w) => w.id);
   const invade = (s: GameState) => { s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane', 'tsubame', 'rasetsu'] }; };
-  it('makes the stationed warrior the leader and needs two helpers', () => {
+  it('makes the stationed warrior the leader; up to two come to help', () => {
     const s = game(); invade(s);
-    expect(G.startDefense(s, near(s, 1))).toBeNull();
+    expect(G.startDefense(s, near(s, 3))).toBeNull();
     expect(G.startDefense(s, ids(s, 2))).toBeNull(); // nobody comes from the reserve
     G.startDefense(s, near(s));
     expect(s.battle!.units[0]).toMatchObject({ warriorId: 'kaidou', leader: true });
@@ -199,20 +199,19 @@ describe('economy, progression and rewards', () => {
     expect([w.level, w.exp]).toEqual([lv + 1, 5]);
     expect(maxHpAt('isogai', lv + 1) - maxHpAt('isogai', lv)).toBe(growthHp('isogai'));
   });
-  it('grants at most one card per full turn across attack, defence and stories', () => {
-    const s = game();
+  it('grants a card for every battle that is won, however many there are in a turn, and for stories as well', () => {
+    const s = game(), size = s.deck.length;
     G.startAttack(s, 'n19', ids(s));
     const r = settle(s, true);
     expect(r.cards.length).toBe(3);
-    s.merchant.wins = 0; // no merchant in this test
+    s.merchant.wins = -9; // no merchant in this test
     G.closeResult(s, r.cards[0]);
-    expect(s.deck.length).toBe(12);
-    s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: ['akane'] };
-    G.startDefense(s, G.reinforcements(s, 'aomine').slice(0, 2).map((w) => w.id));
-    expect(settle(s, true)).toMatchObject({ cards: [], cardBlocked: true });
-    G.closeResult(s, 'naguru_red');
-    expect(G.gainCard(s, 'togi')).toBe(false); // the same gate serves the stories of places
-    expect(s.deck.length).toBe(12);
+    for (let i = 2; i <= 3; i++) {
+      s.phase = 'defenseSelect'; s.pending = { attacker: 'red', territory: 'aomine', party: [Object.values(s.warriors).find((w) => w.faction === 'red' && w.status === 'alive' && G.guardOf(s, w.territory ?? '') !== w)!.id] };
+      G.startDefense(s, []);
+      const x = settle(s, true); expect(x.cards.length).toBe(3); G.closeResult(s, x.cards[0]); expect(s.deck.length).toBe(size + i);
+    }
+    expect(G.gainCard(s, 'togi')).toBe(true); expect([s.deck.length, s.turn]).toEqual([size + 4, 1]);
   });
   it('captured warriors serve the captor and return when recaptured', () => {
     const s = game(), w = s.warriors.shizuku;

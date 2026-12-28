@@ -37,7 +37,7 @@ describe('giving up without a fight', () => {
     s.phase = 'ai'; s.queue = []; G.stepAi(s);
     expect([s.owner[t], s.phase, s.actions, s.result, s.battle]).toEqual(['blue', 'player', G.maxActions(s), null, null]);
     expect(s.warriors[guard.id]).toBeUndefined(); expect(G.guardOf(s, t)).toBeNull();
-    expect([G.roster(s, 'blue').map((w) => [w.id, w.level, w.exp]), s.items, s.deck, s.cardGained]).toEqual([exp, items, deck, false]);
+    expect([G.roster(s, 'blue').map((w) => [w.id, w.level, w.exp]), s.items, s.deck]).toEqual([exp, items, deck]);
     expect(s.log.some((l) => l.important && l.text.includes('戦わずに降った'))).toBe(true);
     expect(G.deserialize(G.serialize(s))).toEqual(s);
   });

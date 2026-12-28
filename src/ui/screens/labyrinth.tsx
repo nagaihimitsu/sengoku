@@ -32,12 +32,12 @@ import { SiteModal } from './story';
 const STEP: Record<StepKind, { name: string; icon: IconName }> = { stairs: { name: '階段', icon: 'stairs' }, enemy: { name: '敵', icon: 'swords' }, chest: { name: '宝箱', icon: 'bag' }, trap: { name: '罠', icon: 'skull' }, event: { name: '異変', icon: 'eye' } };
 const START = '入口';
 
-/** Three of those who can come, before the way down. The windows for a sortie and for this one are the same. */
+/** Up to three of those who can come, before the way down. The windows for a sortie and for this one are the same. */
 export function DescendModal({ g, t, onClose }: { g: GameState; t: string; onClose: () => void }) {
   const d = DUNGEONS[t], st = g.dungeons[t], rest = D.restingFloor(st), cost = D.entryCost(g, t);
   return <PartyModal g={g} title={`${d.name}へ降りる`} pool={D.dungeonPool(g, t)} size={CONFIRMED.dungeonParty} onClose={onClose} go={<>降りる<ActTag n={cost} /></>}
     intro={rest ? `見つけてある最後の階段、地下${rest}階「${d.floors[rest - 1].name}」から続ける。` : d.motto}
-    note={`待機中の者と、${TERRITORIES[t].name}やその隣を守る者から、ちょうど${CONFIRMED.dungeonParty}人。傷は地上のまま持ち込まれ、階段を見つけるまで引き返せず、敵からも逃げられない。${cost ? '' : '見つけたばかりの今は、行動を使わずに降りられる。'}`}
+    note={`待機中の者と、${TERRITORIES[t].name}やその隣を守る者から、${CONFIRMED.dungeonParty}人まで。傷は地上のまま持ち込まれ、階段を見つけるまで引き返せず、敵からも逃げられない。${cost ? '' : '見つけたばかりの今は、行動を使わずに降りられる。'}`}
     onGo={(ids) => { if (D.enterDungeon(g, t, ids)) { sfx('drum'); commit(); onClose(); } }} />;
 }
 

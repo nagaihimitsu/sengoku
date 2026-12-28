@@ -34,7 +34,7 @@ function battle(b: BattleState): boolean {
   return [b.draw, b.hand, b.discard, b.exhausted, ...(b.choice ? [b.choice.offer] : [])].every((p) => Array.isArray(p) && known(p.map((c) => c?.id), CARDS)) && known(b.items, ITEMS)
     && side(b.attacker) && side(b.defender) && (b.territory === null || Object.hasOwn(TERRITORIES, b.territory)) && [b.land?.ally, b.land?.enemy, b.stances].every((m) => numbers(m)) && numbers(b.next) && record(b.count) && record(b.echo)
     && lists(b, ['shiki', 'cannons', 'afflicted', 'fallen']) && numbers(b, ['turn', 'energy', 'mana', 'purse', 'gold', 'kenki', 'crit', 'ammo', 'powder', 'uid'])
-    && b.units?.length === 6 && b.units.every((u, i) => record(u) && u.index === i && Object.hasOwn(WARRIORS, u.defId) && numbers(u, ['hp', 'maxHp', 'block', 'level']) && numbers(u.mods) && numbers(u.status, STATUSES)
+    && b.units?.length <= 6 && (['ally', 'enemy'] as const).every((x) => b.units.some((u) => u?.side === x)) && b.units.every((u, i) => record(u) && u.index === i && Object.hasOwn(WARRIORS, u.defId) && numbers(u, ['hp', 'maxHp', 'block', 'level']) && numbers(u.mods) && numbers(u.status, STATUSES)
       && (none(u.intent) || b.units[u.intent?.target ?? -1]));
 }
 /** What has to be there for a phase to be shown. (bossSelect may still lack its finale: the player has not decided to begin it.) */
@@ -46,7 +46,7 @@ const PHASES: Phase[] = ['player', 'event', 'dungeon', 'shop', 'ai', 'defenseSel
 /** One after the other: later ones may rely on what the earlier ones have made sure of. */
 const CHECKS: Array<[string, (s: GameState) => unknown]> = [
   ['parts', (s) => lists(s, ['stars', 'news', 'eliminated', 'annals', 'deck', 'conqueredCapitals', 'queue', 'relics', 'omens', 'items', 'promotions', 'unpaid', 'looted', 'log']) && lists(s.sites, ['noticed', 'done'])
-    && [s.owner, s.warriors, s.deeds, s.idle, s.exiles, s.dungeons, s.merchant].every(record)],
+    && [s.owner, s.warriors, s.deeds, s.idle, s.rested, s.exiles, s.dungeons, s.merchant].every(record)],
   ['numbers', (s) => numbers(s, ['rng', 'turn', 'money', 'nextId', 'actions', 'progress', 'born', 'itemLuck', 'sieges', 'respite']) && numbers(s.built) && numbers(s.works)],
   ['phase', (s) => PHASES.includes(s.phase) && (!SCENE[s.phase] || SCENE[s.phase]!(s))],
   ['land', (s) => TERRITORY_IDS.every((t) => FACTIONS[s.owner[t]]) && known(s.queue, FACTIONS)],
@@ -60,7 +60,7 @@ const CHECKS: Array<[string, (s: GameState) => unknown]> = [
   ['labyrinths', (s) => DUNGEON_SITES.every((t) => { const d = s.dungeons[t]; return lists(d, ['trail', 'packs', 'events', 'traps']) && numbers(d, ['floor', 'steps']) && met(t, d.open); })],
   ['descent', ({ dungeon: d, ...s }) => !d || (record(s.dungeons[d.site]) && known(d.party, s.warriors) && Array.isArray(d.haul) && (!d.spoils || loot(d.spoils)) && (d.stage !== 'loot' || loot((s.dungeons[d.site].open as { loot?: DungeonLoot } | null)?.loot)))],
   ['finale', ({ finale: f }) => none(f) || ([0, 1, 2].includes(f!.at) && lists(f, ['beaten', 'joined', 'swallowed']) && each(f!.joined, (x) => Object.hasOwn(WARRIORS, x.defId) && Number.isFinite(x.hp)) && (f!.teams === null || (f!.teams?.length === 3 && f!.teams.every(Array.isArray))))],
-  ['defence', ({ pending: p, warriors }) => !p || (Object.hasOwn(TERRITORIES, p.territory) && Object.hasOwn(FACTIONS, p.attacker) && known(p.party, warriors))],
+  ['defence', ({ pending: p, warriors, phase }) => !p || (Object.hasOwn(TERRITORIES, p.territory) && Object.hasOwn(FACTIONS, p.attacker) && known(p.party, warriors) && (p.party.length > 0 || phase === 'battle'))],
 ];
 /** The first thing that is wrong with a state, or null. */
 export const flaw = (s: GameState): string | null => CHECKS.find(([, sound]) => !sound(s))?.[0] ?? null;

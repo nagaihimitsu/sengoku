@@ -5,7 +5,7 @@ import { note } from './annals';
 import { scatter, spawnBand } from './ai';
 import { openDoor } from './dungeon';
 import { pick } from './rng';
-import { guardOf, log, stageOf, territoriesOf } from './strategy';
+import { holders, log, place, stageOf, territoriesOf } from './strategy';
 import type { GameState, Star } from './types';
 
 /**
@@ -23,11 +23,12 @@ function landing(s: GameState): string | null {
   return list.length ? pick(s, list.slice(0, s.stars.length ? P.starSpread : P.starSpread - 1)) : null;
 }
 export function fallStar(s: GameState): string | null {
-  const t = landing(s), g = t && guardOf(s, t);
+  const t = landing(s);
   if (!t) return null;
+  const out = holders(s, t), wild = s.owner[t] === 'neutral';
+  for (const w of Object.values(s.warriors)) if (w.territory === t) place(s, w, null);
+  if (wild) scatter(s, out, t);
   s.owner[t] = 'neutral';
-  for (const w of Object.values(s.warriors)) if (w !== g && w.territory === t) w.territory = null;
-  if (g) { if (g.faction === 'neutral') scatter(s, g, t); else g.territory = null; }
   spawnBand(s, `hoshi${stageOf(s).id}`, t);
   s.stars.push({ site: t, turn: s.turn });
   s.news.push({ kind: 'star', of: t });

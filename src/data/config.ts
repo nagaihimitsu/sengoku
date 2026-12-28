@@ -63,6 +63,8 @@ export const PROVISIONAL = {
   fitToMarch: 0.5,            // share of HP needed to be sent out
   aiMinWinChance: 0.5, aiMinWinFloor: 0.25, idleDares: 0.08, // a rival marches at this chance to win, and at less the longer it has sat still
   idleMax: 3,                 // after this many quiet rounds a rival marches whatever its mood
+  winOverChance: 0.2,         // a general in a place attacked by a rival goes over to it, whatever becomes of the battle
+  restBlock: 20,              // 防壁 for each of a rested rival in its next battle, for the first exchange only
   aiCapitalWinChance: 0.45,   // but never on the player's capital with less than this
   raidMinWinChance: 0.25,     // independent groups bother nations other than the player only with this chance to win
   growChance: 0.3,            // per round: a group of a lower stage grows into its elder form
@@ -85,7 +87,7 @@ export const PROVISIONAL = {
   adminBlock: 5, adminBlockPerLevel: 0.3, // block the administrator adds for every defender there: the first x their talent (WarriorDef.income, 1 = 100%), and more with every level
 
   // --- building up a territory: whoever governs it does so by themselves, turn after turn. No action, no gold, no button ---
-  buildTurns: [5, 5, 5],      // turns of administration that each step takes. As many steps as there are numbers
+  buildTurns: [3, 3, 3],      // turns of administration that each step takes. As many steps as there are numbers
   buildIncome: 200, buildBlock: 4, // income before the guard's share is counted, and block for every defender there, per step
 
   // --- labyrinths ---
@@ -97,8 +99,6 @@ export const PROVISIONAL = {
   priceGrowthPerCapital: 1.25,
 
   // --- stories tied to a place ---
-  noticeChance: 0.5,          // per turn, for each stationed place whose story is untold
-  noticeMax: 2,               // stories signalled at the same time
   siteFoeLevel: 5, siteFoeLevelPer: 4, // level of the foes in a story, and progress of the campaign for one more
 
   // --- travelling merchant ---
@@ -121,7 +121,6 @@ export const PROVISIONAL = {
   cardChance: { rare: 0.12, uncommon: 0.38 },          // the rest is common
   freeRare: 0.3,              // colourless cards are uncommon or rare
   // --- spoils ---
-  relicChance: { rare: 0.15, uncommon: 0.35 },         // first conquest of a castle or landmark
   treasureChoices: 3,         // offered for each rival capital; one may be taken
   // --- consumable items (their effects: items.ts) ---
   itemSlots: 3,               // how many fit on the belt

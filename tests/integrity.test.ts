@@ -25,7 +25,8 @@ describe('a save', () => {
   it.each<[string, Phase, (s: Raw) => void]>([
     ['the battle is missing', 'battle', (s) => { s.battle = null; }],
     ['the result is missing', 'result', (s) => { s.result = null; }],
-    ['somebody is missing in the battle', 'battle', (s) => { s.battle.units.pop(); }],
+    ['somebody is missing in the battle', 'battle', (s) => { s.battle.units.shift(); }],
+    ['one side of the battle is empty', 'battle', (s) => { s.battle.units = s.battle.units.filter((u: Raw) => u.side === 'ally'); }],
     ['a card in the hand is not known', 'battle', (s) => { s.battle.hand.push({ uid: 9999, id: 'nothing' }); }],
     ['a card in the deck is not known', 'player', (s) => { s.deck.push('nothing'); }],
     ['a relic is not known', 'player', (s) => { s.relics.push('nothing'); }],
@@ -44,9 +45,9 @@ describe('a save', () => {
     ['a story goes on with a fight against nobody', 'event', (s) => { s.event.todo = [{ t: 'fight', foes: [], tier: 1, win: [], lose: [] }]; }],
     ['the merchant leads nowhere', 'shop', (s) => { s.shop.next = 'nothing'; }],
   ])('is refused when %s', (_, phase, spoil) => { expect(G.deserialize(seen.get(phase)!)).not.toBeNull(); expect(broken(phase, spoil)).toBeNull(); });
-  it('in which an attacker no longer exists leaves the attack to the others', () => {
+  it('in which an attacker no longer exists calls the attack off', () => {
     const s = broken('player', (x) => { x.phase = 'defenseSelect'; x.pending = { attacker: 'neutral', territory: Object.keys(x.owner).find((t) => x.owner[t] === x.player), party: ['gone'] }; })!;
-    expect(s.pending!.party).toEqual([]); expect(G.fillParty(s, 'neutral', []).length).toBe(3);
+    expect([s.pending, s.phase]).toEqual([null, 'ai']); // nobody makes up for them
   });
 });
 

@@ -274,7 +274,7 @@ export function BattleScreen({ g }: { g: GameState }) {
     const it = u.intent, move = B.moveOf(u), form0 = enemy ? B.habits(u) : null, trait = form0?.passive ?? {}, blow = move?.effects.find((x) => x.type === 'damage'), aimAt = B.preyOf(b, u);
     const f = enemy && plan && u.state === 'up' ? B.foresee(b, plan, u.index) : null, fore = f && (f.loss || f.blocked || f.down) ? f : null, share = s.hp / s.maxHp;
     return (
-      <div key={u.index} data-u={u.index} class={`unit ${u.side} s${u.index % 3} ${s.state} ${targetable ? 'aim' : ''} ${hover === u.index ? 'hot' : ''} ${ready && !sel ? 'ready' : ''} ${sel?.kind === 'tech' && sel.index === u.index ? 'casting' : ''} ${big ? 'big' : ''} ${u.fled ? 'fled' : ''} ${s.block > 0 ? 'walled' : ''}`}
+      <div key={u.index} data-u={u.index} class={`unit ${u.side} s${u.side === 'ally' ? u.index : u.index - allies} ${s.state} ${targetable ? 'aim' : ''} ${hover === u.index ? 'hot' : ''} ${ready && !sel ? 'ready' : ''} ${sel?.kind === 'tech' && sel.index === u.index ? 'casting' : ''} ${big ? 'big' : ''} ${u.fled ? 'fled' : ''} ${s.block > 0 ? 'walled' : ''}`}
         onClickCapture={(ev) => { if (!targetable) return; ev.stopPropagation(); fire(u.index); }}>
         {enemy && s.state === 'up' && !busy && it && (
           <div class={`intent ${it.type} ${move?.icon ?? ''}`} title={move ? `${move.name}：${describeEffects(move.effects)}` : undefined}>
@@ -294,7 +294,7 @@ export function BattleScreen({ g }: { g: GameState }) {
       </div>
     );
   };
-  const iu = info === null ? null : b.units[info], place = b.territory ? TERRITORIES[b.territory].name : '天上', lead = b.units.find((u) => u.side === 'ally' && u.leader)!, stances = Object.keys(b.stances).length;
+  const iu = info === null ? null : b.units[info], place = b.territory ? TERRITORIES[b.territory].name : '天上', lead = b.units.find((u) => u.side === 'ally' && u.leader)!, stances = Object.keys(b.stances).length, allies = b.units.filter((u) => u.side === 'ally').length, chief = b.units.find((u) => u.side === 'enemy' && u.leader);
   const aimText = many ? (aim === 'enemy' ? '光っている敵に触れると使う' : '光っている味方に触れると使う') : null;
   const helpers = b.units.filter((u) => u.side === 'ally' && u.state === 'up').flatMap((u) => traitsAt(u.defId, u.level, u.path).map((t) => ({ u, t })));
   const hud = rest ?? { turn: b.turn, energy: b.energy, mana: b.mana, draw: b.draw.length, discard: b.discard.length };
@@ -355,7 +355,7 @@ export function BattleScreen({ g }: { g: GameState }) {
             {b.powder > 0 && <li><b>火薬 {b.powder}</b>次に弾を使って攻撃する札の、一撃のダメージ+{b.powder}</li>}{b.cannons.map((c, i) => <li key={i}><b>大筒</b>{cannonText(b, c)}</li>)}</ul>}
           {(b.kenki > 0 || b.shiki.length > 0) && <ul class="effects">{b.kenki > 0 && <li><b>剣気 {b.kenki}</b>攻撃札の一撃ごとに、ダメージ+{b.kenki}</li>}{b.shiki.map((k, i) => <li key={i} style={{ '--c': SHIKI[k].tint }}><b>{SHIKI[k].name}</b>{SHIKI[k].text(B.shikiPower(b, k, false), B.shikiPower(b, k, true))}</li>)}</ul>}
           <Head icon="stance">この戦で得た構え</Head>{stances ? <ul class="effects">{Object.entries(b.stances).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">「構え」と記された札を使うと、ここに積み重なる。</p>}
-          <Head icon="crown">大将技</Head><ul class="effects"><li><b>{shortName(lead.name)}</b>{describeLeader(WARRIORS[lead.defId].leaderSkill)}</li>{b.units[3].leader && describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy') !== '効果なし' && <li class="foeside"><b>敵将 {shortName(b.units[3].name)}</b>{describeLeader(WARRIORS[b.units[3].defId].leaderSkill, 'enemy')}</li>}</ul>
+          <Head icon="crown">大将技</Head><ul class="effects"><li><b>{shortName(lead.name)}</b>{describeLeader(WARRIORS[lead.defId].leaderSkill)}</li>{chief && describeLeader(WARRIORS[chief.defId].leaderSkill, 'enemy') !== '効果なし' && <li class="foeside"><b>敵将 {shortName(chief.name)}</b>{describeLeader(WARRIORS[chief.defId].leaderSkill, 'enemy')}</li>}</ul>
           <Head icon="star" note="立っている間だけ働く">特性</Head>{helpers.length ? <ul class="effects">{helpers.map(({ u, t }) => <li key={u.index + t.name}><b>{shortName(u.name)}・{t.name}</b>{describeLeader(t)}</li>)}</ul> : <p class="note">なし</p>}
           <Head icon="shrine">家宝・名所・前触れ・守りの備え</Head>{Object.keys(b.land.ally).length ? <ul class="effects">{Object.entries(b.land.ally).map(([k, v]) => <li key={k}>{describeLeader({ mods: { [k]: v } })}</li>)}</ul> : <p class="note">なし</p>}
           {Object.keys(b.land.enemy).length > 0 && <><Head icon="skull">敵の守りの備えと名所の加護</Head><ul class="effects">{Object.entries(b.land.enemy).map(([k, v]) => <li key={k} class="foeside">{describeLeader({ mods: { [k]: v } }, 'enemy')}</li>)}</ul></>}
