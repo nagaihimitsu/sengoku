@@ -21,7 +21,7 @@ npx vite-node tests/last.ts      # the last battle by itself: GATHER=1 F=red FIL
 npx vite-node tests/styles.ts    # how every deck style fares from the first weeks to the last battle, lords at one and at three attempts (append styles or nations; N=battles, CELLS=0,4,8)
 ```
 
-`dist/` is static with relative URLs: put it on any web host. (Opening `index.html` through `file://` does not work; browsers block modules there.)
+`dist/` is static with relative URLs: put it on any web host. Every push to `main` is tested, built and put on GitHub Pages by `.github/workflows/pages.yml`: <https://nagaihimitsu.github.io/sengoku/>. (Opening `index.html` through `file://` does not work; browsers block modules there.)
 
 ## How to play
 
