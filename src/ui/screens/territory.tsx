@@ -15,7 +15,7 @@ import type { FactionId, GameState } from '../../engine/types';
 import { ActTag, Gauge, Neighbours, Pips, Walls, Works } from '../acts';
 import { HeavenNote } from '../heavens';
 import { LordNote } from '../lord';
-import { sceneUrl } from '../art';
+import { isTall, sceneUrl } from '../art';
 import { Btn, Chip, Crest, fmt, Icon, shortName, Tabs } from '../kit';
 import { sfx } from '../sfx';
 import { Face, HpBar, Rank, Sprite } from '../warriors';
@@ -130,7 +130,7 @@ function Rule({ g, t }: { g: GameState; t: string }) {
 export function Lineup({ ids, name, tip, lead, head }: { ids: string[]; name?: string; tip: string; lead?: string; head?: { f: FactionId; level: number } }) {
   return (
     <div class="lineup">
-      <div class="foes">{ids.map((id, i) => <span key={i} class={i === 0 ? 'first' : ''}><Sprite id={id} size={i === 0 ? 64 : 52} flip /><small>{i === 0 && <i>将</i>}{shortName(WARRIORS[id].name)}{i === 0 && head ? ` Lv${head.level}` : ''}</small></span>)}</div>
+      <div class="foes">{ids.map((id, i) => <span key={i} class={i === 0 ? 'first' : ''}><Sprite id={id} size={Math.round((i === 0 ? 64 : 52) * (isTall(WARRIORS[id].sprite) ? 1.25 : 1))} flip /><small>{i === 0 && <i>将</i>}{shortName(WARRIORS[id].name)}{i === 0 && head ? ` Lv${head.level}` : ''}</small></span>)}</div>
       <p>{name && <b>{name}</b>}<span class="tipline"><Icon n="eye" />{tip}</span>{lead && lead !== '効果なし' && <small><i class="tag lead">大将技</i>{lead}</small>}</p>
     </div>
   );

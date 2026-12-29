@@ -51,7 +51,7 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   clock: { name: '刻限', text: (n) => `札を${n}枚使われるたび、その番を終わらせ、一撃のダメージ+${P.clockGrow}。番が変わっても数え続ける` },
   beat: { name: '威圧', text: (n) => `札を使われるたび、味方全員に${n}ダメージ（防壁で防げる）` },
   dish: { name: '皿の水', text: (n) => `水がある間、攻撃から受けるダメージは半分。誰にも攻撃せずに番を終えるか、${n}以上の一撃を当てると水がこぼれ、一度動けず、破れ2を負う。水は戻らない` },
-  kindle: { name: '燃え移り', text: (n) => `倒れると、すぐ隣の敵に${n}ダメージ` },
+  kindle: { name: '延焼', text: (n) => `倒れると、すぐ隣の敵に${n}ダメージ` },
   loner: { name: '独りを嫌う', text: () => '仲間がいなくなると、次の番に去る。去った敵の経験と金は得られない' },
   battery: { name: '砲列', text: (n) => `毎合の始めに、味方全員へ${n}の砲撃（防壁で防げる）` },
 };

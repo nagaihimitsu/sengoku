@@ -150,7 +150,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 50, text: '大鬼がいびきをかき始めた。盃は、勝者のものだ。角の丸い小鬼が一匹、「おめえ、つええな」とついてきた。', fx: [relic('onihai'), join('y_kooni')] },
         { weight: 50, text: '目が覚めると、身ぐるみ剥がされていた。', fx: [gold(-1000), exp(60)] }] },
       { label: '良い酒を樽で差し入れる', cost: 700, outcomes: [{ text: '「気に入った！」鬼は喧嘩の奥義を身振りで教え、飲み残しの樽まで担がせてくれた。', fx: [pick('free'), exp(60), item('sakadaru')] }] },
-      { label: '酔ったところを襲い、宝を奪う', outcomes: [{ text: '「酒の席で刀を抜くか！」鬼たちが目を吊り上げた！', fx: [fight(['kooni', 'hihi', 'kooni'], 3, [gold(3000)], [gold(-600)])] }] },
+      { label: '酔ったところを襲い、宝を奪う', outcomes: [{ text: '「酒の席で刀を抜くか！」鬼たちが目を吊り上げた！', fx: [fight(['hihi', 'kooni'], 3, [gold(3000)], [gold(-600)])] }] },
     ] } } },
   { site: 'inari', title: '狐の嫁入り', who: 'kuzunoha', nodes: { start: {
     text: '晴れた空から雨が降る。稲荷大社の参道を、提灯の列が進んでいく。\n見てはならぬ、狐の嫁入りだ。\n列の先頭がぴたりと止まり、こちらを向いた。',
@@ -223,7 +223,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '新しい蓑を着せてやる', cost: 700, outcomes: [{ text: '翌朝、案山子は消えていた。小さな写し身だけが、枕元に立っている。', fx: [relic('kakashi')] }] },
       { label: '村の刈り入れを手伝う', outcomes: [{ text: '日暮れまで鎌を振るった。握り飯がうまい。残りは腰に下げて帰った。', fx: [heal(30), gold(500), item('koshibyoro')] }] },
-      { label: '案山子の見張る先へ踏み込む', outcomes: [{ text: '稲の向こうから、案山子が恐れていたものが這い出してきた！', fx: [fight(['oomukade', 'kooni', 'kooni'], 2, [gold(1700), exp(60, true)])] }] },
+      { label: '案山子の見張る先へ踏み込む', outcomes: [{ text: '稲の向こうから、案山子が恐れていたものが這い出してきた！', fx: [fight(['oomukade', 'kooni'], 2, [gold(1700), exp(60, true)])] }] },
     ] } } },
   { site: 'n39', title: '鞠の音', who: 'kohaku', nodes: { start: {
     text: '誰も住まぬ古屋敷で、鞠をつく音がする。\n奥の間の暗がりに、おかっぱ頭の子どもがひとり。\n「あそぼ。負けたほうが、ここに残るの」',

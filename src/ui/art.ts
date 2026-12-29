@@ -88,6 +88,10 @@ function humanoid(s: SpriteSpec): string {
   return hairBack(s) + body + weapon(s) + (s.weapon && s.weapon !== 'none' ? hand(150, 154) : hand(154, 158)) + face(s) + headgear(s);
 }
 const yokaiEye = (x: number, y: number, c = '#ffe45c') => e(x, y, 10, 8, c, 3) + e(x + 2, y, 3.5, 6, INK, 0);
+/** The dish on a kappa's head: that it is full, and later that it is not, has to be seen from across the field. */
+const dish = (d: SpriteSpec['dish']) => d === 'dry' ? e(103, 36, 38, 12, '#cbbf9c') + e(103, 35, 28, 7, '#8d7f5c', 0) + l('M92 30L99 36L94 41M112 30L108 37', INK, 2.5)
+  : d === 'full' ? e(103, 34, 45, 14, '#f4fbff') + p('M60 31Q103 6 146 31Q144 44 103 45Q62 44 60 31Z', '#3aa7ea', 3.5) + f('M72 29Q98 14 124 21Q98 23 82 34Z', '#d8f4ff', 0.95) + p('M58 44Q66 56 58 61Q49 56 58 44ZM150 42Q158 55 150 60Q141 55 150 42Z', '#7fd3ff', 2.5)
+    : e(103, 36, 38, 12, '#f4fbff') + e(103, 35, 27, 7, '#7cc8f0', 0);
 function monster(s: SpriteSpec): string {
   const { main, sub } = s, dk = tone(main, -0.28), lt = tone(main, 0.3);
   switch (s.body) {
@@ -99,7 +103,7 @@ function monster(s: SpriteSpec): string {
       + p('M74 100Q100 92 128 100Q124 116 101 117Q78 116 74 100Z', '#6a1c28', 3.5) + f('M80 101L87 88L93 100ZM109 100L115 88L122 101Z', '#fff');
     case 'kappa': return e(76, 154, 42, 48, '#8a6a3c') + l('M50 134Q66 150 50 172M70 112Q82 150 66 196', '#6a4e28', 4) + p('M80 180L70 206L100 206L102 184ZM112 184L114 206L142 206L130 180Z', main) + e(108, 156, 32, 36, main) + e(114, 160, 21, 27, '#f3eab4', 3)
       + o('M84 142Q62 152 60 170', main, 12) + weapon({ ...s, weapon: 'staff' }) + o('M132 140Q150 142 154 152', main, 12) + p('M52 78Q50 38 102 38Q154 38 152 78Q152 118 104 120Q54 118 52 78Z', main) + f('M64 62Q76 46 98 46Q78 56 74 78Z', lt, 0.7)
-      + p('M50 58L60 34L70 58L84 36L96 60L110 36L124 58L138 34L154 58Q104 74 50 58Z', '#33453a') + e(103, 36, 38, 12, '#f4fbff') + e(103, 35, 27, 7, '#7cc8f0', 0) + e(86, 80, 11, 13, '#fff', 3) + e(126, 80, 11, 13, '#fff', 3) + e(89, 82, 5, 7, INK, 0) + e(129, 82, 5, 7, INK, 0)
+      + p('M50 58L60 34L70 58L84 36L96 60L110 36L124 58L138 34L154 58Q104 74 50 58Z', '#33453a') + dish(s.dish) + (s.dish === 'dry' ? l('M77 74L93 82L77 90M137 74L121 82L137 90', INK, 5) : e(86, 80, 11, 13, '#fff', 3) + e(126, 80, 11, 13, '#fff', 3) + e(89, 82, 5, 7, INK, 0) + e(129, 82, 5, 7, INK, 0))
       + p('M88 98Q108 88 132 98Q128 112 109 113Q92 112 88 98Z', sub, 3.5) + l('M92 101Q109 106 128 101', INK, 2.5);
     case 'fox': return (s.tails ? Array.from({ length: s.tails }, (_, i) => [-78 + (i * 128) / (s.tails! - 1), 14 - (i * 14) / (s.tails! - 1), 1.02 + 0.16 * Math.sin((i * Math.PI) / (s.tails! - 1))]) : [[-62, 12, 0.92], [-34, 4, 1.02], [-6, 0, 1.05]]).map(([a, x, k]) => `<g transform="rotate(${a} 74 168) translate(${74 + x} 168) scale(${k})">${p('M0 0Q-34 -50 -14 -98Q6 -124 16 -92Q34 -46 0 0Z', main)}${p('M-19 -76Q-12 -116 4 -112Q18 -104 21 -74Q10 -86 2 -74Q-8 -86 -19 -76Z', sub, 3)}</g>`).join('')
       + p('M72 164Q70 204 78 206L94 206L98 184L112 184L118 206L136 206Q146 176 132 146Q104 120 78 144Z', main) + p('M96 138Q120 132 128 150Q126 178 112 182Q96 176 96 138Z', '#fff', 0) + p('M60 66L56 8L98 42ZM146 62L156 8L114 40Z', main) + f('M68 50L66 24L86 42ZM140 48L147 24L126 42Z', sub)
@@ -189,6 +193,8 @@ function tenma(s: SpriteSpec): string {
 const cache = new Map<string, string>();
 const uri = (key: string, make: () => string) => { let u = cache.get(key); if (!u) cache.set(key, (u = `data:image/svg+xml,${encodeURIComponent(make())}`)); return u; };
 export const isBig = (s: SpriteSpec) => s.body === 'tenma';
+/** Ogres stand a head taller than people. */
+export const isTall = (s: SpriteSpec) => s.body === 'oni';
 export const figureUrl = (id: string, s: SpriteSpec) => uri(id, () => {
   const art = s.body === 'tenma' ? tenma(s) : (s.aura ? omen(s) : '') + (['samurai', 'robe', 'ninja'].includes(s.body) ? humanoid(s) : monster(s));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${isBig(s) ? '-48 -22 296 244' : '-6 -10 212 224'}" width="424" height="448"><g stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;

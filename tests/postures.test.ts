@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../src/data/encounters';
 import { PROVISIONAL as P } from '../src/data/config';
 import { foeOf, MOB_FOES, NAMED_FOES, opening } from '../src/data/foes';
+import { MUSTER } from '../src/data/campaign';
+import { signOf } from '../src/data/signs';
 import { TERRITORIES } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
 import { foundGarrison, tierOf } from '../src/engine/ai';
@@ -47,11 +49,11 @@ describe('鎌鼬: three brothers', () => {
   it('the second goes for whoever the first is about to trip, and the third heals half of what was cut', () => {
     for (let i = 0; i < 6; i++) { const { b } = trio(); expect(moveOf(b.units[3])!.effects[0]).toMatchObject({ trip: true }); expect(b.units[4].intent!.target).toBe(b.units[3].intent!.target); expect(moveOf(b.units[5])!.effects[0].type).toBe('salve'); }
     const { b, r } = trio(), t = b.units[3].intent!.target!; b.units[t].block = 60; endTurn(b, r);
-    const cut = 6 + 22; expect(lost(b, t)).toBe(cut - cut / 2); expect(b.units[t].block).toBe(0);
+    const cut = 8 + 26; expect(lost(b, t)).toBe(cut - cut / 2); expect(b.units[t].block).toBe(0);
   });
   it('without the first the block holds, and without the third the wound stays', () => {
     const one = trio(), t = one.b.units[4].intent!.target!; one.b.units[3].state = 'down'; one.b.units[t].block = 60; endTurn(one.b, one.r); expect(lost(one.b, t)).toBe(0);
-    const two = trio(), v = two.b.units[4].intent!.target!; two.b.units[5].state = 'down'; endTurn(two.b, two.r); expect(lost(two.b, v)).toBe(28);
+    const two = trio(), v = two.b.units[4].intent!.target!; two.b.units[5].state = 'down'; endTurn(two.b, two.r); expect(lost(two.b, v)).toBe(34);
   });
   it('whoever dodges is not tripped, and somebody who draws the blows upon them takes both', () => {
     const a = trio(), t = a.b.units[3].intent!.target!; dull(a.b, 3); a.b.units[t].block = 30; a.b.units[t].status.evade = 1; endTurn(a.b, a.r); expect(lost(a.b, t)).toBe(0);
@@ -77,6 +79,10 @@ describe('鬼火: fire that jumps', () => {
 });
 
 describe('ogres, the wall, and how a battle begins', () => {
+  it('there is a short line for the first look at everybody met above ground', () => {
+    const met = new Set([...ENCOUNTERS.flatMap((e) => e.foes), ...Object.keys(RETINUE), ...Object.values(MUSTER).flatMap((m) => Object.values(m).flatMap((x) => [...x.soldiers, ...x.guard])), ...NAMED_FOES]);
+    for (const id of met) { const line = signOf(id); expect(line, id).toBeTruthy(); expect(line!.length, id).toBeLessThanOrEqual(22); }
+  });
   it('ogres outlast and outhit the people of their stage, without a trick, and are fewer', () => {
     for (const [ogre, people] of [['kooni', ['ashigaru', 'nobushi']], ['akaoni', ['aka_yari', 'nukenin']], ['gokusotsu', ['aka_kengou', 'hitokiri']]] as const) {
       for (const p of people) expect(WARRIORS[ogre].hp, ogre).toBeGreaterThan(WARRIORS[p].hp * 1.3);

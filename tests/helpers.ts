@@ -1,7 +1,7 @@
 import { createBattle, type BattleSetup } from '../src/engine/battle';
 import { capitalParams } from '../src/data/config';
 import { CARDS, SCHOOL_OF, startingDeck } from '../src/data/cards';
-import { assign, reserves } from '../src/engine/strategy';
+import { assign, companions, guardOf, reserves } from '../src/engine/strategy';
 import type { GameState, MajorId, WarriorState } from '../src/engine/types';
 
 export const rng = { rng: 1 };
@@ -21,6 +21,8 @@ export function govern(s: GameState, tid: string): WarriorState {
   if (!assign(s, w.id, tid, 'admin')) throw new Error(`nobody can govern ${tid}`);
   return w;
 }
+/** How many stand at a place nobody has fought for yet: three, or as many as there are in the group that lives there. */
+export const groupSize = (s: GameState, tid: string): number => { const g = guardOf(s, tid)!; return 1 + ((s.owner[tid] === 'neutral' && companions(g)) || ['', '']).length; };
 /** Puts specific cards into the hand. */
 export function give(b: ReturnType<typeof battle>['b'], ...ids: string[]) { b.hand = ids.map((id, i) => ({ uid: 900 + i, id })); }
 /** The number written on a card, so that exact tests of a rule do not have to follow every change of balance. */

@@ -5,7 +5,7 @@ import { mustChoose } from '../src/data/growth';
 import { DUNGEONS, DUNGEON_SITES } from '../src/data/dungeons';
 import { ITEMS } from '../src/data/items';
 import { leanings, stylesFor, stylesOf } from '../src/data/styles';
-import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique } from '../src/engine/battle';
+import { alive, attackPreview, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique, wet } from '../src/engine/battle';
 import * as D from '../src/engine/dungeon';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
@@ -167,12 +167,16 @@ export function bestLine(b: BattleState, rng: HasRng, width = 5): Act | null {
   }
   return best;
 }
+/** With RUDE=1 the bot has never heard of a courtesy: it strikes at the water in the dish until it is dry or its owner down. */
+const RUDE = !!globalThis.process?.env.RUDE;
+/** Whether this turn is better spent without a blow: all who stand there have water in their dish. With somebody else among them who goes on striking, it is not worth it. */
+const courteous = (b: BattleState) => !RUDE && !b.count.struck && alive(b, 'enemy').every(wet);
 /**
  * Tries everything that can be done now on a copy of the battle and takes what improves the outlook most. `favour` marks a card under test.
  * When nothing is worth the energy any more, whatever is still better than letting the rest of it go to waste is played as well.
  */
 function bestAct(b: BattleState, rng: HasRng, favour?: string): Act | null {
-  const acts = actsOf(b).map((a) => { const x = copy(b); return { a, x: perform(x, a, { rng: rng.rng ^ 0x5bd1e995 }) ? x : null }; });
+  const calm = courteous(b), acts = actsOf(b).map((a) => { const x = copy(b), done = perform(x, a, { rng: rng.rng ^ 0x5bd1e995 }); return { a, x: done && !(calm && x.count.struck) ? x : null }; });
   const top = (worth: (x: BattleState) => number, bonus: (a: Act) => number) => {
     let best: Act | null = null, gain = worth(b) + 0.4;
     for (const { a, x } of acts) if (x) { const v = worth(x) + bonus(a); if (v > gain) { gain = v; best = a; } }

@@ -16,7 +16,7 @@ npm test           # rule tests, including whole automated campaigns, random pla
 npm run e2e        # plays the real UI in Chromium at desktop and phone size (needs a `playwright` install on NODE_PATH; ONLY=tunes,depths runs only those parts)
 npm run e2e:offline   # builds, downloads the game in Chromium, takes the server away and plays on (same `playwright`)
 npx vite-node tests/balance.ts   # bot win rates over whole campaigns, for tuning
-npx vite-node tests/measure.ts foes|sites|cards|decks|lords   # how hard each fight is, what each card and deck is worth (append a nation to measure only that one)
+npx vite-node tests/measure.ts foes|first|sites|cards|decks|lords # how hard each fight is, what each card and deck is worth (append a nation to measure only that one)
 npx vite-node tests/choices.ts   # do the choices matter: whole campaigns played without something, or with another plan (append rows; N=campaigns per nation, F=one nation, SET='P.deathChance = 0; LORDS[0].bulk = 3' tries other numbers)
 npx vite-node tests/last.ts      # the last battle by itself: GATHER=1 F=red FILES=red.json keeps where campaigns stood before it, FILES=red.json,blue.json fights it (STARS=burning stars)
 npx vite-node tests/styles.ts    # how every deck style fares from the first weeks to the last battle, lords at one and at three attempts (append styles or nations; N=battles, CELLS=0,4,8)
@@ -46,7 +46,7 @@ npx vite-node tests/styles.ts    # how every deck style fares from the first wee
    Development needs no button, no action and no gold: every turn that passes with an administrator in place counts one. Without one it rests, and what has been reached stays for whoever comes next. The panel of the place shows the step, the turns counted and the turns left.
 
    A territory without a defender falls without a battle, whoever governs it. Rivals and independent groups defend by another rule: every place of theirs has a garrison of its own, up to three people, whom an attack next door neither weakens nor calls. **Whoever of them is struck down is gone for good**, also when you retreat or lose: the next attempt meets only those who are left, and whoever takes a place of yours holds it with the survivors. Its panel also shows its 備え, the block they start with. Who governs a place of a rival cannot be found out.
-4. Battle: one to three warriors share one deck; only those you choose go. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana), **once in a battle for each of them**. The label over an enemy shows its next action; tap the enemy for its habits and full move list. From battle turn 9 enemies grow angrier each turn.
+4. Battle: one to three warriors share one deck; only those you choose go. Cards cost 気力 (energy); tapping a warrior uses their technique for 霊力 (mana), **once in a battle for each of them**. A line at the start hints at what the enemy is about; the label over an enemy shows its next action, and a heavy technique is announced one turn before (「次：…」). Tap the enemy for its habits and full move list. An enemy who leaves the field unbeaten yields no experience and no money, but the choice of cards is the same. From battle turn 9 enemies grow angrier each turn.
    On a phone or tablet, touching a card or a warrior first shows what it does in large type. Then press 「使う」, touch the card again, or push it up and let go; cards with a target go on the glowing enemy or friend. Slide sideways to leaf through the hand.
    The round medallions are **consumable items** (道具), kept apart from the deck, three at most. Use one at any moment of your turn: it costs neither energy nor mana, does not count as a card, and is gone afterwards.
    HP carries over between battles, won or lost. Everyone regains 20% of their maximum when a full turn ends, so rotate your warriors.
@@ -122,7 +122,7 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 - **A card deals the number written on it.** Warriors have no attack, defence or luck. Whatever changes a number is an effect the player can see: a flat bonus from a leader skill, trait, relic or stance is added first, then 攻勢 ×1.3, 弱体 ×0.75, 破れ ×1.4 and 会心 ×2 apply, then block. The chosen card lists every step (内訳), and `Part[]` in `battle.ts` is where they are recorded. The announced number of an enemy is the number it deals.
 - **会心 is a gauge, not a chance.** It fills with attack cards when somebody in the party has a source for it, and doubles the next attack card when full.
 - **Warriors differ by what they do.** The leader's leader skill and the traits of everyone standing work for the whole party, so three warriors make a combination. The leader wields the cards; techniques belong to their owner.
-- **A technique works once in a battle** for each of the player's people (`Unit.techUsed`, `techniqueRefusal` in `battle.ts`), which makes it strong and its moment a decision. Without that, a healer could leave one weak enemy standing and mend everybody before the end, and a battle cost nothing. Enemies use theirs every fourth turn (`enemyTechniqueEvery`): it is what makes them who they are.
+- **A technique works once in a battle** for each of the player's people (`Unit.techUsed`, `techniqueRefusal` in `battle.ts`), which makes it strong and its moment a decision. Without that, a healer could leave one weak enemy standing and mend everybody before the end, and a battle cost nothing. Enemies use theirs on their second turn and every fourth after that (`enemyTechniqueEvery`): it is what makes them who they are.
 - **Mana is the second purse** (100 at the start, 50 a turn), and for cards it is small change: 5 for an ordinary card, 10 for a strong one, 15 to 40 for the few that turn a battle. Four such cards ask for 20 to 30 together, so a hand full of them can be played. 52 cards cost mana, about half of them instead of energy: `mana` in `cards.ts`. Energy costs can be brought down to nothing and mana costs cannot, so no card that a deck goes round with costs mana, except in yellow, which wins it back. [Why](docs/BALANCE.md).
 - **Levels** (`growth.ts`): each gives a little maximum HP without healing. Named warriors start with a trait, which grows stronger at 3, choose one of two paths at 5, improve their technique at 7 and gain a last ability at 10. Recruits stop at 7 with two steps. Whoever is behind the nation's best gains 20% more experience per missing level, at most double, so late recruits catch up and a rotating party loses little.
 
@@ -132,7 +132,7 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 
 | Stage | From | Rivals | Open country |
 | --- | --- | --- | --- |
-| 壱 群雄割拠 | 0 | Foot soldiers and ordinary warriors, two generals | 子狐, 子河童, 小鬼, 山犬, ... |
+| 壱 群雄割拠 | 0 | Foot soldiers and ordinary warriors, two generals | 子狐, 子河童, 小鬼, 山犬, 鎌鼬, 塗壁, ... |
 | 弐 戦火拡大 | 6 | Specialists of the nation, four generals | 妖狐, 大河童, 赤鬼, 狼, ... with status effects and formations |
 | 参 妖魔跳梁 | 13 | Elites who disrupt cards, six generals | 白狐, 黒河童, 獄卒鬼, 千疋狼, ... |
 | 肆 天下争乱 | 21 | Legends of the nation, all generals, two sieges a turn | 天狐, 地獄河童, 大嶽丸, 八岐ノ大蛇, ... |
@@ -258,6 +258,18 @@ filtered by them, and 図鑑 explains them. The reasoning, all eight points for 
 | 障壁 `cap` | no blow does more than so much | iron and stone |
 | 刻限 `clock` | counts cards over the turns; at every twelfth the turn ends at once and its blows grow by `clockGrow` | the lord under 骸城, last form |
 | 威圧 `beat` | every card used costs the whole party HP; block stands in its way | the last battle |
+
+**Enemies with a character of their own.** They need not play by the rules of the player's people. Each shows by its look what it is about (`ui/art.ts`, `data/signs.ts`), can be beaten by force as well, and is easier for whoever has understood it:
+
+| Who | What is peculiar |
+| --- | --- |
+| 子河童 `dish` | The water in the dish halves every blow. A turn in which nobody was struck is answered with a bow, and the water is gone for good: they lose a move and stand open. A blow of 20 spills it as well. Cards, items and techniques that wound are blows; poison and familiars are not |
+| 鎌鼬 | Three brothers: the first trips somebody and strips the block (`trip`), the second cuts the same one (`follow`), the third heals half of what was cut (`salve`) and leaves when alone (`loner`). Whoever falls leaves their part undone |
+| 鬼火 `kindle` | Burns those right beside it when it falls, so that three can go out together |
+| 鬼 | No trick at all: tougher than people, harder blows, a head taller, and fewer of them |
+| 塗壁 | Piles up block and halves the wounds of those behind it (`guardian`) |
+
+Every enemy begins with the move it is about (`opening` in `foes.ts`), so that nobody falls before having shown it.
 
 Some cards stop to ask for cards (`BattleState.choice`); nothing else can be done until `choose` answers, and the question survives a reload.
 

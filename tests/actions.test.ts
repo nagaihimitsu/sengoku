@@ -7,6 +7,7 @@ import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import * as Sites from '../src/engine/sites';
 import * as G from '../src/engine/strategy';
 import type { GameState, MajorId } from '../src/engine/types';
+import { groupSize } from './helpers';
 
 const game = (f: MajorId = 'blue', seed = 5) => { const s = G.newGame(f, seed); s.merchant.wins = -99; return s; };
 const ids = (s: GameState, n = 3) => G.reserves(s, s.player).slice(0, n).map((w) => w.id);
@@ -122,7 +123,7 @@ describe('the defence of the player', () => {
 
 describe('the defence of the rivals', () => {
   it('every place of every rival has three defenders of its own, or a group of the open country as large as it is', () => {
-    for (const f of MAJORS) { const s = game(f); for (const t of TERRITORY_IDS.filter((x) => s.owner[x] !== f && G.guardOf(s, x))) { const d = G.defenseParty(s, t); expect(d.length, t).toBe(G.bandOf(G.guardOf(s, t)!)?.foes.length ?? 3); expect(d[0].warriorId).toBe(G.guardOf(s, t)!.id); expect(d.slice(1).map((u) => u.warriorId), t).toEqual(G.escortsOf(s, t).map((w) => w.id)); } }
+    for (const f of MAJORS) { const s = game(f); for (const t of TERRITORY_IDS.filter((x) => s.owner[x] !== f && G.guardOf(s, x))) { const d = G.defenseParty(s, t); expect(d.length, t).toBe(groupSize(s, t)); expect(d[0].warriorId).toBe(G.guardOf(s, t)!.id); expect(d.slice(1).map((u) => u.warriorId), t).toEqual(G.escortsOf(s, t).map((w) => w.id)); } }
   });
   it('an attack on one weakens none beside it, whether it is won or lost', () => {
     for (const won of [true, false]) {

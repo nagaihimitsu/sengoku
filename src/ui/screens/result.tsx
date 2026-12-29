@@ -69,6 +69,7 @@ export function Result({ g }: { g: GameState }) {
         {rank === 2 && !r.won && <li class="bad"><Icon n="skull" /><span>1ターンが過ぎ、天の闇が領地を呑む：{G.doomed(g).slice(0, 4).map((t) => TERRITORIES[t].name).join('、')}{G.doomed(g).length > 4 && `など${G.doomed(g).length}か所`}</span></li>}
         {joined.length > 0 && <li class="good"><Icon n="seal" /><span>捕縛：{joined.map(name).join('、')}　<small>我が軍に加わった</small></span></li>}
         {turned.length > 0 && <li class={full ? 'good' : ''}><Icon n="seal" /><span>捕縛：{turned.map(name).join('、')}　<small>{full ? '迎える場所がない' : '召し抱えずに放した'}</small></span></li>}
+        {!!r.fled && <li><Icon n="wind" /><span>去った敵：{r.fled}体　<small>倒していないので、その分の経験と金は得られない</small></span></li>}
         {r.gold !== 0 && <li class={r.gold > 0 ? 'good' : 'bad'}><Icon n="gold" /><span>{r.gold > 0 ? `金${fmt(r.gold)}を得た` : `金${fmt(-r.gold)}を失った`}</span></li>}
         {!r.fought && !r.won && <li class="bad"><Icon n="castle" /><span>守将がおらず、戦わずに落ちた。内政の者は守りの戦には出られない</span></li>}
         {r.lostCaptured.length > 0 && <li class="bad"><Icon n="seal" /><span>敵に捕らわれた：{r.lostCaptured.map(name).join('、')}</span></li>}

@@ -46,7 +46,7 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('kumonosu', 2, '蜘蛛の巣', ['tsuchigumo', 'onibi', 'tsuchigumo'], ['cave', 'forest'], '毒と糸。長居は無用。'),
   en('hinokuruma', 2, '火の車', ['wanyudo', 'onibi', 'onibi'], ['plain', 'waste', 'cave'], '輪入道は合を追うごとに強くなる。'),
   en('numanushi', 2, '沖の黒い影', ['umibouzu', 'kogappa', 'kogappa'], ['sea'], '泥が札の山を濁らせる。'),
-  en('hihi1', 2, '狒々の縄張り', ['hihi', 'kooni', 'kooni'], ['mountain', 'forest'], '振り上げた腕を見逃すな。'),
+  en('hihi1', 2, '狒々の縄張り', ['hihi', 'kooni'], ['mountain', 'forest'], '振り上げた腕を見逃すな。'),
   en('yomi', 2, '黄泉の使い', ['shinigami', 'gaikotsu', 'gaikotsu'], ['waste', 'cave', 'forest'], '死相が残りHPに届くと即座に倒れる。'),
   en('mukade1', 2, '百足退治', ['oomukade', 'gaikotsu', 'kooni'], ['cave', 'waste', 'mountain'], '毒が回る前に決めよ。'),
   // --- tier 3 ---
@@ -71,7 +71,7 @@ export const ENCOUNTERS: EncounterDef[] = [
   // --- tier 4: legends ---
   en('tenko1', 4, '天狐の行列', ['tenko', 'byakko', 'byakko'], ['forest', 'plain', 'castle'], '天狐は二つの姿を持つ。大技を一つ残しておけ。'),
   en('jigoku1', 4, '血の池の主', ['jigokugappa', 'kurogappa', 'kurogappa'], ['sea', 'plain', 'cave'], '防壁を切らすと、霊力まで空になる。'),
-  en('ootake1', 4, '大嶽丸', ['ootake', 'gokusotsu', 'gokusotsu'], ['mountain', 'cave', 'waste', 'castle'], '鬼神の姿になったら、手数で攻めよ。'),
+  en('ootake1', 4, '大嶽丸', ['ootake', 'gokusotsu'], ['mountain', 'cave', 'waste', 'castle'], '鬼神の姿になったら、手数で攻めよ。'),
   en('makami1', 4, '真神の森', ['makami', 'senbiki', 'senbiki'], ['forest', 'mountain', 'plain', 'waste'], '弱った者を庇いながら、群れを崩せ。'),
   en('gasha1', 4, 'がしゃどくろ', ['gasha', 'gaishou', 'musha_g'], ['waste', 'cave', 'castle'], '骸は何度でも集まる。大骸だけを狙え。'),
   en('orochi1', 4, '八岐ノ大蛇', ['orochi', 'mizuchi', 'mizuchi'], ['sea', 'cave'], '毒が回る前に、鱗を貫け。'),
@@ -83,10 +83,10 @@ export const ENCOUNTERS: EncounterDef[] = [
 export const ENCOUNTER: Record<string, EncounterDef> = Object.fromEntries(ENCOUNTERS.map((x) => [x.id, x]));
 
 /** Who stands beside a named warrior of no nation. */
-export const RETINUE: Record<string, [string, string]> = {
+export const RETINUE: Record<string, string[]> = {
   munechika: ['tatemochi', 'hitokiri'], kurogane_d: ['tatemochi', 'taikouchi'], yubana: ['kogitsune', 'nobushi'], takimaru: ['kogappa', 'kogappa'],
-  tengu: ['kamaitachi', 'karakasa'], shuten: ['kooni', 'kooni'], kuzunoha: ['kogitsune', 'kogitsune'], kodama: ['onibi', 'tsuchigumo'], mukuro_o: ['gaikotsu', 'shinigami'],
-  sunagami: ['nurikabe', 'gaikotsu'], sabaku: ['nobushi', 'nusubito'], tsuji: ['nukenin', 'nobushi'], nagi: ['kogappa', 'nobushi'], ishikura_g: ['tatemochi', 'inoshishi'],
+  tengu: ['kamaitachi', 'karakasa'], shuten: ['kooni'], kuzunoha: ['kogitsune', 'kogitsune'], kodama: ['onibi', 'tsuchigumo'], mukuro_o: ['gaikotsu', 'shinigami'],
+  sunagami: ['gaikotsu', 'gaikotsu'], sabaku: ['nobushi', 'nusubito'], tsuji: ['nukenin', 'nobushi'], nagi: ['kogappa', 'nobushi'], ishikura_g: ['tatemochi', 'inoshishi'],
   kawataro: ['kogappa', 'kogappa'], okitsu: ['umibouzu', 'kogappa'], rikka: ['yukinko', 'yukinko'], raiga: ['kamaitachi', 'onibi'], kogetsu: ['noppera', 'kogitsune'],
   iwakura: ['kooni', 'onmyoji'], okimaru: ['umibouzu', 'gaikotsu'], r_musou: ['nobushi', 'nobushi'], r_ayame: ['nukenin', 'nukenin'], r_daikoku: ['tatemochi', 'nusubito'],
   r_hanzou: ['nukenin', 'nusubito'], r_biwa: ['shinigami', 'noppera'], r_tetsu: ['nobushi', 'ashigaru'], danzou: ['nobushi', 'tatemochi'],
