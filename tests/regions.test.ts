@@ -5,7 +5,7 @@ import { ENCOUNTER, ENCOUNTERS } from '../src/data/encounters';
 import { MOB_FOES } from '../src/data/foes';
 import { HOMES, LOCALS } from '../src/data/homes';
 import { TERRITORIES } from '../src/data/territories';
-import { stirBands, wildBand } from '../src/engine/ai';
+import { hardness, stirBands, wildBand } from '../src/engine/ai';
 import { createBattle } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { GameState, Stage } from '../src/engine/types';
@@ -44,13 +44,21 @@ describe('the people of each place', () => {
 
 describe('which of them a campaign meets', () => {
   it('is drawn by difficulty: a quarter easy, half usual, a quarter hard', () => {
-    const s = G.newGame('blue', 1), n = [0, 0, 0]; for (let i = 0; i < 4000; i++) { const e = wildBand(s, 'n7', 1); n[HOMES.n7[1].findIndex((l) => l.includes(e))]++; }
-    n.forEach((x, i) => expect(Math.abs(x / 4000 - P.bandOdds[i])).toBeLessThan(0.03));
+    const s = G.newGame('blue', 1), n = [0, 0, 0], all = Object.keys(HOMES); for (s.born = 1; s.born <= 200; s.born++) for (const t of all) n[hardness(s, t)]++;
+    n.forEach((x, i) => expect(Math.abs(x / 200 / all.length - P.bandOdds[i])).toBeLessThan(0.03));
+    for (const t of all) for (const k of STAGE) expect(HOMES[t][k][hardness(s, t)]).toContain(wildBand(s, t, k));
   });
   it('differs from campaign to campaign, and is the same for the same one', () => {
     const [a, b, again] = [1, 2, 1].map((seed) => bands(G.newGame('red', seed))); expect(again).toEqual(a);
     expect(Object.keys(HOMES).filter((t) => a[t] !== b[t]).length).toBeGreaterThan(20);
     for (const t of Object.keys(HOMES)) expect(HOMES[t][1].flat().map((e) => e.id)).toContain(a[t]);
+  });
+  it('is as hard at every later stage as it was at first, and loses nobody for it', () => {
+    for (const [t, by] of Object.entries(HOMES)) for (const i of [0, 1, 2]) for (const k of [2, 3, 4] as Stage[]) if (STAGE.some((j) => j < k && by[j][i].some((e) => e.foes.length === 3))) expect(by[k][i].some((e) => e.foes.length === 3), `${t} ${k} ${i}`).toBe(true);
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = G.newGame('red', seed), lot = (t: string) => { const e = ENCOUNTER[G.guardOf(s, t)!.band!]; return HOMES[t][e.tier].findIndex((l) => l.includes(e)); }, was = Object.fromEntries(Object.keys(HOMES).map((t) => [t, [lot(t), G.holders(s, t).length]]));
+      for (const at of [6, 13, 21]) { s.progress = at; for (let i = 0; i < 25; i++) stirBands(s); for (const t of Object.keys(HOMES)) expect([lot(t), G.holders(s, t).length], `${seed} ${t} ${at}`).toEqual(was[t]); }
+    }
   });
   it('stays through the rounds of a stage and through saving, and grows into people of the same place', () => {
     const s = G.newGame('yellow', 4), a = bands(s); for (let i = 0; i < 12; i++) stirBands(s); expect(bands(s)).toEqual(a); expect(bands(G.deserialize(G.serialize(s))!)).toEqual(a);

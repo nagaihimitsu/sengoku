@@ -4,7 +4,8 @@ import type { EncounterDef, Party, Stage, Terrain } from '../engine/types';
  * Who lives where. Every place of the open country that belongs to nobody, is no landmark and has no famous warrior of its own keeps its own
  * people: for each stage of the campaign some groups that are easy, some that are usual and some that are hard. One of them is drawn when a
  * campaign begins (engine/ai.ts, wildBand) and stays until it grows with the world, is beaten, or is driven out; so a place is not the same
- * in every campaign, and yet always itself.
+ * in every campaign, and yet always itself. How hard it is stays for the whole campaign: a hard group is followed by a hard one of the next stage.
+ * Therefore a difficulty that ever has three foes needs a group of three at every later stage as well, so that nobody is lost in growing up.
  *
  * To add a group, write a line `b(name, foes, tip)` into the list of the place, the stage and the difficulty where it belongs. The first foe leads and
  * is seen on the map. The name is also what saved games remember, so it has to be unique, and must not change without a step in save.ts.
@@ -115,7 +116,7 @@ const ROAMERS: Record<string, [Terrain, Partial<Record<Stage, Draft[]>>]> = {
   // 外海の浜
   umi: ['sea', {
     2: [
-      b('沖の大入道', 'umibouzu d_funayurei', '大波のあとに柄杓が伸びる。長引かせるな。'),
+      b('沖の大入道', 'umibouzu d_funayurei d_kurage', '大波のあとに柄杓が伸びる。長引かせるな。'),
       b('赤潮', 'd_same d_kurage', '血の匂いと毒の海。弱った者を庇え。'),
     ],
     3: [
@@ -176,7 +177,7 @@ const ROAMERS: Record<string, [Terrain, Partial<Record<Stage, Draft[]>>]> = {
       b('砂の下の足音', 'oomukade d_hakate', '足を掴まれ、毒が回る。清めの塩を。'),
     ],
     3: [
-      b('荒れ野の毒牛', 'ushioni oomukade', '棘と毒。触れる回数を減らせ。'),
+      b('荒れ野の毒牛', 'ushioni oomukade d_hakate', '棘と毒。触れる回数を減らせ。'),
       b('荒野の対陣', 'gaishou musha_g', 'どちらも一度では倒れない。将から討て。'),
       b('屍を追う狼', 'senbiki shinigami ookami', '死相の出た者の後を、群れがついてくる。'),
     ],
@@ -390,7 +391,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     ],
     3: [
       ['帰れぬ小道', b('塚の主', 'gaishou gaikotsu gaikotsu', '骨を呼び戻す将から討て。')],
-      ['杉の間の罠', b('林の荒くれ', 'onikuma kibajishi', '厚い毛皮と厚い防壁。長引けば傷がふさがる。')],
+      ['杉の間の罠', b('林の荒くれ', 'onikuma kibajishi saru', '厚い毛皮と厚い防壁。長引けば傷がふさがる。')],
       [b('牛を牽く婆', 'ushioni yamauba', '角に触れると手を切る。婆は弱った者を見ている。'), '社を渡る白狐'],
     ],
     4: [
@@ -453,7 +454,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
       [b('紅葉の幕の内', 'kogitsune karakasa kogitsune', '幕の向こうの笑い声は、三つとも人ではない。'), b('酔いどれ侍', 'nobushi ashigaru ashigaru', '数が揃っている間は強気だ。')],
     ],
     2: [
-      [b('紅い猿', 'hihi saru', '紅葉より赤い顔が、腕を振り上げた。'), b('酌をする娘', 'youko kooni', '袖の中に札が消える。鬼の金棒に気をつけよ。')],
+      [b('紅い猿', 'hihi saru saru', '紅葉より赤い顔が、腕を振り上げた。'), b('酌をする娘', 'youko kooni', '袖の中に札が消える。鬼の金棒に気をつけよ。')],
       [b('宴の女主人', 'yamauba kogitsune kooni', '面を外せば、裂けた口が笑う。'), b('宴の囃子方', 'taikouchi nobushi nukenin', '太鼓が鳴るほど、一撃が重くなる。')],
       ['森の化け比べ', '木の上の火'],
     ],
@@ -685,7 +686,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     2: [
       ['沖の大入道', b('惑わせの歌', 'd_ningyo d_nukeni', '歌で船を寄せ、荷を抜く。喉を塞げ。')],
       ['赤潮', b('船荷の番人', 'd_same d_nukeni d_nukeni', '荷を狙う者を、鮫に食わせている。')],
-      [b('沈船の守り', 'd_suishi d_kani', '塞がる具足と、棘のある甲羅。'), b('嵐の先駆け', 'd_raiju d_kurage', '動くたびに速くなる。痺れて霊力を失う。')],
+      [b('沈船の守り', 'd_suishi d_kani d_funayurei', '塞がる具足と、棘のある甲羅。'), b('嵐の先駆け', 'd_raiju d_kurage', '動くたびに速くなる。痺れて霊力を失う。')],
     ],
     3: [
       [b('もう一つの灯台', 'd_shin d_funayurei d_funayurei', '灯が二つ見えたら、片方は貝の口だ。'), '蜃気楼の漁場'],
@@ -707,7 +708,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     ],
     2: [
       [b('草原の追い込み', 'kibajishi ookami', '狼に追われた牙猪が、一直線に来る。'), '山を下りた大猪'],
-      [b('狐を狙う狼', 'ookami kogitsune', '先に喰われるのは、弱った者だ。'), b('狐の子育て', 'youko kogitsune', '母は三つの狐火を重ねる。身かわしを剥がせ。')],
+      [b('狐を狙う狼', 'ookami kogitsune', '先に喰われるのは、弱った者だ。'), b('狐の子育て', 'youko kogitsune kogitsune', '母は三つの狐火を重ねる。身かわしを剥がせ。')],
       ['夜祭りの帰り', b('草むしろの賭場', 'nukenin nobushi nobushi', '負けの込んだ三人が、刀で払うと言う。')],
     ],
     3: [
@@ -730,7 +731,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     ],
     2: [
       [b('虫送りの呪い師', 'onmyoji d_tesso d_tesso', '送るふりをして、鼠を呼んでいる。'), '山を下りた大猪'],
-      [b('相撲の相手', 'akaoni inoshishi', '奉納相撲の相手が、本物の鬼だった。'), b('稲刈り婆', 'yamauba kogitsune', '鎌を研ぐ音がする。弱った者を守れ。')],
+      [b('相撲の相手', 'akaoni inoshishi', '奉納相撲の相手が、本物の鬼だった。'), b('稲刈り婆', 'yamauba kogitsune d_tesso', '鎌を研ぐ音がする。弱った者を守れ。')],
       ['夜祭りの帰り', b('米蔵の嫁', 'youko d_tesso kogitsune', '嫁に来てから、米の減りが早い。')],
     ],
     3: [
@@ -983,12 +984,12 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     ],
     2: [
       [b('積まれた髑髏', 'd_dokurotou d_hakate', '倒れた者の代わりを呼ぶ。塔から崩せ。'), '砂の下の足音'],
-      [b('棺負いの行', 'd_kanoke gaikotsu', '棺の中身が一度だけ起き上がる。'), b('塚守の武者', 'musha_g d_yomiga', '一度は起きる。蛾を先に落とせ。')],
+      [b('棺負いの行', 'd_kanoke gaikotsu gaikotsu', '棺の中身が一度だけ起き上がる。'), b('塚守の武者', 'musha_g d_yomiga', '一度は起きる。蛾を先に落とせ。')],
       [b('骨拾いの婆', 'yamauba gaikotsu d_yomiga', '拾った骨で、弱った者の代わりを作る。'), '枯れ井戸の火'],
     ],
     3: [
-      [b('髑髏の陣', 'd_dokurotou gaishou gaikotsu', '代わりを呼ぶ者が二人。長引けば終わらない。'), '荒れ野の毒牛'],
-      [b('墓穴の一族', 'd_junsou d_junsou d_kanoke', '倒すほど怒る。そろえて弱らせよ。'), '荒野の対陣'],
+      [b('髑髏の陣', 'd_dokurotou gaishou gaikotsu', '代わりを呼ぶ者が二人。長引けば終わらない。'), b('墓穴の一族', 'd_junsou d_junsou d_kanoke', '倒すほど怒る。そろえて弱らせよ。')],
+      ['荒れ野の毒牛', '荒野の対陣'],
       ['屍を追う狼', b('骨の市', 'd_kanoke d_dokurotou musha_g', '骨を売る者と、積む者。大技は二度目に。')],
     ],
     4: [
@@ -1005,8 +1006,8 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
       [b('境の口利き', 'kooni nusubito', '通りたければ鬼に払え、と盗人が言う。'), b('砂つむじ', 'kama_ten kamaitachi nusubito', '風に転ばされ、起きたら荷がない。')],
     ],
     2: [
-      [b('国境の番犬', 'ookami yamainu', 'どちらの国の犬でもない。吠える前に減らせ。'), '砂の下の足音'],
-      [b('古墳荒らしの末路', 'musha_g nusubito', '盗んだ刀が、持ち主ごとついてきた。'), b('砂上の楼閣', 'youko d_yomiga kogitsune', '幻の宿に泊まると、死相が積もる。')],
+      [b('古墳荒らしの末路', 'musha_g nusubito nusubito', '盗んだ刀が、持ち主ごとついてきた。'), '砂の下の足音'],
+      [b('国境の番犬', 'ookami yamainu yamainu', 'どちらの国の犬でもない。吠える前に減らせ。'), b('砂上の楼閣', 'youko d_yomiga kogitsune', '幻の宿に泊まると、死相が積もる。')],
       ['枯れ井戸の火', b('砂抜けの道', 'nukenin nobushi nusubito', '水の代金に、命まで払わされる。')],
     ],
     3: [
@@ -1033,8 +1034,8 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
       [b('主なき近衛', 'd_junsou gaikotsu gaikotsu', '仲間が倒れるほど怒る。そろえて弱らせよ。'), '枯れ井戸の火'],
     ],
     3: [
-      [b('砂を泳ぐもの', 'oomukade oomukade d_hakate', '二匹の百足が、足音を追ってくる。'), '荒れ野の毒牛'],
-      [b('王の副葬', 'd_junsou d_junsou gaishou', '将が呼び、兵が怒る。将から討て。'), '荒野の対陣'],
+      [b('砂を泳ぐもの', 'oomukade oomukade d_hakate', '二匹の百足が、足音を追ってくる。'), b('王の副葬', 'd_junsou d_junsou gaishou', '将が呼び、兵が怒る。将から討て。')],
+      ['荒れ野の毒牛', '荒野の対陣'],
       [b('塚の裁き', 'gokusotsu d_hakate d_hakate', '罪は墓荒らし。言い訳は聞かれない。'), '屍を追う狼'],
     ],
     4: [

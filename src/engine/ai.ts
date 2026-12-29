@@ -121,22 +121,31 @@ export function spawnBand(s: GameState, band: EncounterDef | string, tid: string
 }
 const bandsFor = (tid: string, tier: Stage) => ENCOUNTERS.filter((e) => e.tier === tier && e.terrain.includes(TERRITORIES[tid].terrain));
 const faces = (e: EncounterDef) => [...e.foes].sort().join();
+/** How hard a place is in this campaign, as an index into its lots (homes.ts). It follows from the campaign alone, so it is the same at every stage. */
+export function hardness(s: GameState, tid: string): number {
+  let seed = s.born; for (const c of tid) seed = Math.imul(seed ^ c.charCodeAt(0), 0x01000193);
+  let at = rand({ rng: seed }) * P.bandOdds.reduce((n, x) => n + x, 0);
+  return Math.max(0, P.bandOdds.findIndex((x) => (at -= x) < 0));
+}
+/** How hard a group is: where it stands now, or else in the place it has come from; if it has no place of its own, as hard as the ground it holds. */
+function hardnessOf(s: GameState, e: EncounterDef, tid: string): number {
+  for (const t of [tid, ...Object.keys(HOMES)]) { const i = HOMES[t]?.[e.tier].findIndex((l) => l.includes(e)) ?? -1; if (i >= 0) return i; }
+  return hardness(s, tid);
+}
 /**
- * Some group that could live in a place now, with room for so many. Where people of its own live (homes.ts), the difficulty is drawn first and then one of
- * its groups; elsewhere it is whoever suits the ground. `used` counts who has been met already, so that the map repeats itself as little as possible.
+ * Some group that could live in a place now, with room for so many. Where people of its own live (homes.ts), it is one of those of the given difficulty (the
+ * nearest one if they have no room); elsewhere it is whoever suits the ground. `used` counts who has been met already, so that the map repeats itself as little as possible.
  */
-export function wildBand(s: GameState, tid: string, tier = tierOf(s, tid), room = 1, used: Record<string, number> = {}): EncounterDef {
+export function wildBand(s: GameState, tid: string, tier = tierOf(s, tid), room = 1, hard = hardness(s, tid), used: Record<string, number> = {}): EncounterDef {
   const fits = (l: EncounterDef[]) => l.filter((e) => e.foes.length >= room), rarest = (l: EncounterDef[]) => { const n = Math.min(...l.map((e) => used[faces(e)] ?? 0)); return pick(s, l.filter((e) => (used[faces(e)] ?? 0) === n)); };
-  const lots = (HOMES[tid]?.[tier] ?? []).map((l, i) => ({ l: fits(l), odds: P.bandOdds[i] })).filter((x) => x.l.length);
-  if (!lots.length) return rarest(fits(bandsFor(tid, tier)));
-  let at = rand(s) * lots.reduce((n, x) => n + x.odds, 0);
-  return rarest((lots.find((x) => (at -= x.odds) < 0) ?? lots[lots.length - 1]).l);
+  const lots = (HOMES[tid]?.[tier] ?? []).map((l, i) => ({ l: fits(l), off: Math.abs(i - hard) })).filter((x) => x.l.length).sort((a, b) => a.off - b.off);
+  return rarest(lots[0]?.l ?? fits(bandsFor(tid, tier)));
 }
 /** The open country at the start: one of its own groups on every free space. It stays until it is beaten or driven out, or grows with the world. */
 export function settleBands(s: GameState) {
   const used: Record<string, number> = {};
   for (const t of shuffle(s, TERRITORY_IDS.filter((x) => isVacant(s, x)))) {
-    const e = wildBand(s, t, tierOf(s, t), 1, used), who = faces(e);
+    const e = wildBand(s, t, tierOf(s, t), 1, undefined, used), who = faces(e);
     used[who] = (used[who] ?? 0) + 1;
     spawnBand(s, e, t);
   }
@@ -154,10 +163,10 @@ export function stirBands(s: GameState) {
     }
     const now = isBand(w) ? ENCOUNTER[w.band!] : null;
     if (!now || now.tier >= tier || !chance(s, P.growChance)) continue;
-    const up = (now.tier + 1) as Stage, heir = now.grows ? ENCOUNTER[now.grows] : null, own = heir && HOMES[t] && heir.terrain.length ? null : heir; // a place with people of its own finds the next of them itself; only a star keeps its line
+    const up = (now.tier + 1) as Stage, heir = now.grows ? ENCOUNTER[now.grows] : null, own = heir && HOMES[t] && heir.terrain.length ? null : heir; // a place with people of its own finds the next of them itself, as hard as the last; only a star keeps its line
     if (own && own.tier > tier) continue; // some lines skip a stage and wait for the next
     const all = holders(s, t).filter((y) => !isNamed(y.defId)); // nobody is lost in growing up: a stranger's shape has to have room for everybody
-    const e = own && (!own.terrain.length || own.terrain.includes(TERRITORIES[t].terrain)) ? own : wildBand(s, t, up, all.length);
+    const e = own && (!own.terrain.length || own.terrain.includes(TERRITORIES[t].terrain)) ? own : wildBand(s, t, up, all.length, hardnessOf(s, now, t));
     const free = now.foes.map((_, i) => i); // each grows into the one who has their place in the elder form; a gap stays a gap
     for (const x of all) {
       const i = Math.max(0, free.findIndex((k) => now.foes[k] === x.defId));

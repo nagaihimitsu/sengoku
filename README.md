@@ -155,7 +155,8 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
 
 The 38 places of the open country that belong to nobody, are no landmark and have no famous warrior have people of their own (`src/data/homes.ts`). Each has six groups for every stage: two easy, two usual, two hard, chosen for its ground, its neighbours and the stories told there.
 
-- **Drawn once**: `wildBand` first draws the difficulty (`bandOdds`: 25, 50 and 25 %), then one of its groups, preferring a party that is not on the map yet. A new campaign draws anew.
+- **Drawn once**: a place is easy, usual or hard for the whole campaign (`hardness`, by `bandOdds`: 25, 50 and 25 %). `wildBand` draws one of the groups of that difficulty, preferring a party that is not on the map yet. A new campaign draws anew.
+- **Its difficulty stays**: a hard group is followed by a hard one of the next stage, an easy one by an easy one. Newcomers on land that has fallen empty are as hard as the place was.
 - **It stays**: a group is not drawn again while the campaign lasts. It changes only when it grows with the world (then into a group of the same place; whoever is missing stays missing), or when the land has fallen empty and somebody new moves in.
 - **Later stages are other creatures**, not the same with more HP. Some groups of stages 2 to 4 roam a whole stretch of country and are shared by its places (`ROAMERS`).
 - **To add a group**, write a line `b(name, foes, tip)` into the list of the place, the stage and the difficulty. Saved games remember the name. `tests/regions.test.ts` checks the rest.
