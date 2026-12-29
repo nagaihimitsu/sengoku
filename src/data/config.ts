@@ -68,6 +68,7 @@ export const PROVISIONAL = {
   restBlock: 20,              // 防壁 for each of a rested rival in its next battle, for the first exchange only
   aiCapitalWinChance: 0.45,   // but never on the player's capital with less than this
   raidMinWinChance: 0.25,     // independent groups bother nations other than the player only with this chance to win
+  bandOdds: [0.25, 0.5, 0.25], // how often a place is held by an easy, a usual and a hard group of those that live there (homes.ts)
   growChance: 0.3,            // per round: a group of a lower stage grows into its elder form
   landPerSiege: 8,            // for so many places the player holds, the rivals together may attack one more of them in a round
   // --- stars of ill omen, and the last battle (engine/stars.ts, engine/finale.ts) ---

@@ -1,7 +1,9 @@
 import type { EncounterDef, Party, Stage, Terrain } from '../engine/types';
+import { LOCALS } from './homes';
 
 /**
- * Groups that hold the open country and raid from it. The first of the three leads and is the one seen on the map.
+ * Groups that can turn up on any ground that suits them: where land that had an owner has fallen empty. The open country itself has people of its own, place
+ * by place (homes.ts). The first of the three leads and is the one seen on the map.
  * The tier is the stage of the campaign (campaign.ts) at which a group is common: tier 1 holds the land at the start, tier 4 is the stuff of
  * legend. As the world moves on, a group gives way to one of the next tier; `grows` names its own elder form, and without one any
  * group that suits the ground may come.
@@ -81,7 +83,8 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('jorou1', 4, '女郎蜘蛛の館', ['jorou', 'ushioni', 'tsuchigumo'], ['cave', 'forest', 'castle'], '糸の札は手札に残る。早めに使え。'),
   en('gedou1', 4, '外道丸', ['gedou', 'hitokiri', 'hitokiri'], ['plain', 'forest', 'mountain', 'sea', 'waste', 'castle', 'cave'], '斬り返しに備え、重い一枚で仕留めよ。'),
 ];
-export const ENCOUNTER: Record<string, EncounterDef> = Object.fromEntries(ENCOUNTERS.map((x) => [x.id, x]));
+/** Every group there is, those of the single places included. */
+export const ENCOUNTER: Record<string, EncounterDef> = Object.fromEntries([...ENCOUNTERS, ...LOCALS].map((x) => [x.id, x]));
 
 /** Who stands beside a named warrior of no nation. */
 export const RETINUE: Record<string, string[]> = {

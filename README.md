@@ -78,7 +78,7 @@ Progress autosaves in the browser; 設定 has a separate manual save, and 書き
 
 | Path | Purpose |
 | --- | --- |
-| `src/data/` | Warriors, cards, relics, consumable items (`items.ts`), territories, factions, stories of places (`sites.ts`), enemy behaviour (`foes.ts`), who fights beside whom (`encounters.ts`), balance (`config.ts`), generated descriptions |
+| `src/data/` | Warriors, cards, relics, consumable items (`items.ts`), territories, factions, stories of places (`sites.ts`), enemy behaviour (`foes.ts`), who fights beside whom (`encounters.ts`), who lives in which place (`homes.ts`), balance (`config.ts`), generated descriptions |
 | `src/data/styles.ts` | The styles (流派): which cards make up each archetype, how it fights, wins and fails ([docs/STYLES.md](docs/STYLES.md)) |
 | `src/data/campaign.ts` | The four stages: when they begin, who takes the field, how bold the rivals are, what every creature grows into; and what the lords of the rival nations are made of |
 | `src/engine/battle.ts` | Combat rules. Pure state plus an event list the UI animates |
@@ -150,6 +150,16 @@ Descriptions, figures, roster and combat follow from the data. **Change the map*
   A lord who holds the seat is left out of the healing at the end of a turn (`recover`) and learns nothing from being attacked, so every attempt goes on where the last one ended; the bodyguards are fresh each time. A battle that begins below the HP of a form begins in that form. A seat that has gone to another nation is a castle like any other.
 - **No standing still**: a foe with several forms that has lost a round to a stun cannot be stunned in the next (`steady` in `battle.ts`, shown as 不屈). Without that, a deck of stuns could hold a lord still for a whole battle.
 - **The black nation** holds the centre castle and is about one step ahead as a rival (`EDGE`): two levels, one more general, one more recruit a turn, and bodyguards of the next stage beside its lord. `EDGE_AGAINST` evens out the four nations: for whoever leads yellow rivals are two levels higher; the HP of the lords is 25% less against blue and 5% less against yellow. Red and black fight without help on the map.
+
+### Who lives in which place
+
+The 38 places of the open country that belong to nobody, are no landmark and have no famous warrior have people of their own (`src/data/homes.ts`). Each has six groups for every stage: two easy, two usual, two hard, chosen for its ground, its neighbours and the stories told there.
+
+- **Drawn once**: `wildBand` first draws the difficulty (`bandOdds`: 25, 50 and 25 %), then one of its groups, preferring a party that is not on the map yet. A new campaign draws anew.
+- **It stays**: a group is not drawn again while the campaign lasts. It changes only when it grows with the world (then into a group of the same place; whoever is missing stays missing), or when the land has fallen empty and somebody new moves in.
+- **Later stages are other creatures**, not the same with more HP. Some groups of stages 2 to 4 roam a whole stretch of country and are shared by its places (`ROAMERS`).
+- **To add a group**, write a line `b(name, foes, tip)` into the list of the place, the stage and the difficulty. Saved games remember the name. `tests/regions.test.ts` checks the rest.
+- Everything else is as before: nations, castles, landmarks, famous warriors and their retinues, stars, stories. Such land, once it is empty, takes whoever suits its ground (`encounters.ts`).
 
 ### Stars of ill omen
 
@@ -226,7 +236,7 @@ A road without a third value in `roads.json` is traced from the art. An entry wi
 | Stories | 40 + 44 | 40 at the places of the map; four second stories and forty events in the labyrinths, with twenty traps. Each story and event happens once per campaign |
 | Recruits | 51 | Ordinary people, modest but each with a technique of their own: 34 without a nation, 3 of each nation, and 5 spirits who are met, not hired. Spirits ask for a fraction of the salary (`yokaiSalaryPct`) |
 | Named warriors | 58 | 7 of red, blue and yellow each, 9 of black, 28 without a nation. Only by capture, apart from those you start with |
-| Enemy groups | 62 + 28 | 62 roaming groups in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
+| Enemy groups | 622 + 62 + 28 | 622 at home in the 38 free places of the open country ([how](#who-lives-in-which-place)); 62 that turn up on any other ground, in four tiers, one for each stage; 28 retinues that belong to a named warrior. About 90 common enemies with their own moves and habits, soldiers of the nations included |
 
 A stance (構え) lasts for the battle. 放棄 cards leave the deck until the battle ends; tokens vanish and do not count as 放棄.
 Every card keeps one effect. `tests/content.test.ts` plays every card, checks counts and rejects duplicates; `tests/styles.test.ts` holds the pools to their styles, plays out each chain of cards with exact numbers, checks that decks may go round without end and what answers them; `tests/siege.test.ts` sends every style against a lord, up to three times; `tests/lords.test.ts` covers the lords and what stays of an attempt, `tests/heavens.test.ts` the stars, the choice after the last seat and the last battle, `tests/scroll.test.ts` the scroll; `tests/mechanics.test.ts` covers states, enemy habits, stances and relics; `tests/actions.test.ts` covers the actions of a turn and both ways of defending; `tests/development.test.ts` covers development through administration; `tests/deployment.test.ts` covers defence, administration and the undeployed, the fate of administrators and the 備え of the rivals; `tests/roster.test.ts` covers the thirty places, farewells, returning warriors and surplus captives, `tests/recruit.test.ts` the conditions for hiring; `tests/music.test.ts` reads every score, checks the tuning of the instruments and the loudness of each piece; `tests/dungeon.test.ts` covers the labyrinths, every choice of every trap and event included; `tests/items.test.ts` uses every item and covers how they are found, bought, carried and left behind; `tests/campaign.test.ts` covers the rivals, the black nation and the four stages under seven orders of conquest.

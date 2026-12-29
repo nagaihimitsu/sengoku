@@ -243,7 +243,7 @@ export function BattleScreen({ g }: { g: GameState }) {
   useEffect(() => {
     live.current = true;
     const ev = store.opening; store.opening = [];
-    if (ev.length) { const line = b.units.filter((u) => u.side === 'enemy').map((u) => signOf(u.defId)).find((x) => x); void (async () => { if (line) await reveal(line); if (live.current) await play(ev); })(); } else if (b.phase !== 'player') finish();
+    if (ev.length) { const line = b.kind === 'dungeon' ? null : b.units.filter((u) => u.side === 'enemy').map((u) => signOf(u.defId)).find((x) => x); void (async () => { if (line) await reveal(line); if (live.current) await play(ev); })(); } else if (b.phase !== 'player') finish();
     return () => { live.current = false; };
   }, []);
 

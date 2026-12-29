@@ -17,6 +17,12 @@ const MOBS: Record<string, string> = {
   musha_g: '斬られた跡のまま、構えを崩さない', tsurube: '頭の上で、火がみしりと揺れた', byakko: '白い毛並みが、見るたびに近い', kurogappa: '黒い水が、足首に絡みつく', gokusotsu: '読み上げられる罪状が、もう長い', senbiki: '千の足音が、ひとつに揃う',
   onikuma: '古い傷が、見る間に塞がっていく', mizuchi: '霧の奥で、鱗が鳴る', gaishou: '骸たちが、将の声を待っている', jigokugappa: '血の色の水が、皿で煮えている', ootake: '見上げるほどの鬼神が、笑っている', tenko: '九つの尾が、天をおおう', makami: '傷の匂いに、白い鼻先が向く', gasha: '地面だと思ったものが、骨だった',
   orochi: '八つの首が、別々の方を見ている', daitengu: '羽団扇が、こちらの手数を数えている', kasha: '火の車が、熱を上げていく', jorou: '白い指から、糸が垂れている', gedou: '血の匂いに酔った目が、笑っている',
+  // creatures of the deep who also come up to the light
+  d_tesso: '鉄の歯が、何かをかじっている', d_nureonna: '濡れた髪の下で、舌が二つに割れた', d_amefuri: '傘をかぶった子の周りだけ、雨だ', d_yomiga: '翅の粉が、灯の中を舞っている',
+  d_onryo: '誰かが、こちらの名を呼んだ', d_raiju: '毛の先で、青い火花が弾ける', d_hakate: '土の中から、指が覗いている', d_dokurotou: '髑髏の塔が、かたかたと笑う',
+  d_funayurei: '濡れた手が、柄杓を差し出した', d_suishi: '具足の隙間から、水が滴っている', d_kurage: '触手の先に、毒の雫が光る', d_same: '血の匂いを、嗅ぎ分けている',
+  d_shin: '貝の口から、楼閣が立ちのぼる', d_ningyo: '歌声が、手足を重くする', d_kani: '甲羅の顔が、こちらを睨んだ', d_isonade: '波の下で、長い尾が揺れた',
+  d_nukeni: '縄の輪が、くるくると回っている', d_kanoke: '背中の棺が、内側から叩かれた', d_junsou: '土の兵が、主の前に並んだ', d_karakuri: 'ばねを巻く音が、きりきりと鳴る', d_daisha: '荷台の火薬が、ごとりと揺れた',
   // the stars of ill omen
   hoshikuzu: '砕けた星が、また瞬きはじめる', hoshimori: '星の天蓋が、頭上に開く', hoshiyomi: '星を読む声に、札が重くなる', tenpeichou: '動くたび、天の目がこちらを射る', araboshi: '落ちた星が、まだ熱を増している',
 };
@@ -32,7 +38,7 @@ const WAYS: Record<NonNullable<ReturnType<typeof styleOf>>, string> = {
   fierce: '大きく息を吸い、得物を握り直した', commander: '声ひとつで、隊が整った', wall: '一歩も引かぬ構えだ', shooter: '矢弾の先が、ぴたりと止まる', shadow: '目を離すと、姿を見失いそうだ', poison: '刃に、嫌な色がついている', sage: '辺りの霊力が、ざわめいている', healer: '柔らかな光が、傷をふさいでいく',
   gunner: '火縄に、もう火がついている', cannoneer: '砲座が、地に据えられていく', sorcerer: '低い呪が、足元から這い上がる', rush: '馬首が、まっすぐこちらへ向いた', beast: '牙の間から、荒い息がもれる', frost: '吐く息が、白くなった', dead: '背すじを、冷たいものが撫でた',
 };
-/** What the first look at an enemy shows. The labyrinths have no lines of their own: the way there has told enough. */
+/** What the first look at an enemy above ground shows. In the labyrinths nobody asks: the way there has told enough. */
 export function signOf(defId: string): string | null {
   const way = styleOf(defId);
   return MOBS[defId] ?? NATIONS[defId] ?? (way && !foeOf(defId).phases ? WAYS[way] : null);

@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../src/data/encounters';
+import { ENCOUNTER, RETINUE } from '../src/data/encounters';
 import { CARDS } from '../src/data/cards';
 import { PROVISIONAL as P } from '../src/data/config';
 import { foeOf, MOB_FOES, NAMED_FOES, opening } from '../src/data/foes';
@@ -114,7 +114,7 @@ describe('雪ん子: a snowball that comes down in the third round', () => {
     const d = big(); d.b.units[1].status.evade = 1; d.go(); expect(down(d.b)).toEqual([150, 0, 150]);
     const f = big(); f.child.hp = 1; give(f.b, 'naguru_red'); playCard(f.b, 900, 3, f.r); expect(f.child.state).toBe('down'); f.go(); expect(down(f.b)).toEqual([0, 0, 0]);
   });
-  it('takes one place, beside two others, wherever it is met', () => { for (const e of ENCOUNTERS) if (e.foes.includes('yukinko')) { expect(e.foes.length).toBe(3); expect(e.foes.filter((x) => x === 'yukinko').length).toBe(1); } expect(WARRIORS.yukidama).toBeUndefined(); });
+  it('takes one place, beside two others, wherever it is met', () => { for (const e of Object.values(ENCOUNTER)) if (e.foes.includes('yukinko')) { expect(e.foes.length).toBe(3); expect(e.foes.filter((x) => x === 'yukinko').length).toBe(1); } expect(WARRIORS.yukidama).toBeUndefined(); });
 });
 
 describe('土蜘蛛: threads round the hand', () => {
@@ -141,7 +141,7 @@ describe('のっぺらぼう: a face that tells nothing', () => {
 
 describe('ogres, the wall, and how a battle begins', () => {
   it('there is a short line for the first look at everybody met above ground', () => {
-    const met = new Set([...ENCOUNTERS.flatMap((e) => e.foes), ...Object.keys(RETINUE), ...Object.values(MUSTER).flatMap((m) => Object.values(m).flatMap((x) => [...x.soldiers, ...x.guard])), ...NAMED_FOES]);
+    const met = new Set([...Object.values(ENCOUNTER).flatMap((e) => e.foes), ...Object.keys(RETINUE), ...Object.values(MUSTER).flatMap((m) => Object.values(m).flatMap((x) => [...x.soldiers, ...x.guard])), ...NAMED_FOES]);
     for (const id of met) { const line = signOf(id); expect(line, id).toBeTruthy(); expect(line!.length, id).toBeLessThanOrEqual(22); }
   });
   it('ogres outlast and outhit the people of their stage, without a trick, and are fewer', () => {
@@ -171,7 +171,7 @@ describe('who beside the named wanders in, and what is won of those who leave', 
       for (const w of G.holders(s, t)) delete s.warriors[w.id];
       s.warriors[id] = { id, defId: id, faction: 'neutral', homeFaction: 'red', level: 3, exp: 0, hp: 60, status: 'alive', territory: t, role: 'defense' };
       foundGarrison(s, t); const two = G.escortsOf(s, t).map((w) => w.defId); expect(two.length).toBe(2);
-      expect(ENCOUNTERS.some((e) => e.tier === tierOf(s, t) && e.terrain.includes(TERRITORIES[t].terrain) && two.every((x) => e.foes.includes(x)))).toBe(true);
+      expect(Object.values(ENCOUNTER).some((e) => e.tier === tierOf(s, t) && e.terrain.includes(TERRITORIES[t].terrain) && two.every((x) => e.foes.includes(x)))).toBe(true);
     }
   });
   const settle = (left: number, set: (s: GameState) => void = () => {}) => {
