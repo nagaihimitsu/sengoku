@@ -42,7 +42,7 @@ export const STEPS: Step[] = [
   // ---------- the first turn ----------
   { id: 'attack', at: '.tpanel footer .btn.danger:not([disabled])', when: (g) => free(g) && g.turn <= 2, text: '守る者と、敵が初めに持つ防壁が見える。勝てそうなら<b>攻め込む</b>。' },
   { id: 'first', at: (g) => `.pin[data-t="${easiest(g)}"]`, place: (g) => easiest(g)!, when: (g) => free(g) && g.turn === 1 && g.actions === G.maxActions(g) && !!easiest(g), text: (g) => `交差した刀の印がある所へは、攻め込める。まずは守りの薄い<b>${name(easiest(g))}</b>に触れる。` },
-  { id: 'acts', at: '.acts', ok: true, when: (g) => free(g) && g.turn === 1 && g.actions > 0 && g.actions < G.maxActions(g), text: '1ターンに<b>行動は二つ</b>。もう一度攻めてもよいし、傷が深ければ休んでもよい。傷は、ターンごとに少しずつ癒える。' },
+  { id: 'acts', at: '.acts', ok: true, when: (g) => free(g) && g.turn === 1 && g.actions > 0 && g.actions < G.maxActions(g), text: '1ターンに<b>行動は二つ</b>。もう一度攻めてもよいし、傷が深ければ休んでもよい。行動を残してターンを終えるほど、傷はよく癒える。' },
   { id: 'posts', at: '.idleauto', ok: true, when: (g) => free(g) && g.turn <= 2 && g.actions < G.maxActions(g), text: '手の空いた者は、役に就ける。<b>守備</b>は攻められた時の大将、<b>内政</b>は金と開発を増やす。「おまかせ」で一度に決められる。' },
   { id: 'over', at: '.cmd .btn.end:not([disabled])', when: (g) => free(g) && g.turn === 1 && g.actions < G.maxActions(g), text: 'することが済んだら<b>ターン終了</b>。ほかの国も、同じように動く。' },
   // ---------- the second ----------

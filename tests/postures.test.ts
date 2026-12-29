@@ -9,7 +9,7 @@ import { signOf } from '../src/data/signs';
 import { TERRITORIES } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
 import { foundGarrison, tierOf } from '../src/engine/ai';
-import { alive, attackPreview, ballOf, breakFree, brewing, canPlay, endTurn, foresee, headsOf, hitsOf, LEAVE, marching, moveOf, playCard, refusal, tailsOf, techniqueOf, techniqueRefusal, useItem, useTechnique, veiled } from '../src/engine/battle';
+import { alive, attackPreview, ballOf, breakFree, brewing, canPlay, endTurn, foresee, headsOf, hitsOf, marching, moveOf, playCard, refusal, tailsOf, techniqueOf, techniqueRefusal, useItem, useTechnique, veiled } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { BattleState, GameState } from '../src/engine/types';
 import { battle, give } from './helpers';
@@ -45,26 +45,17 @@ describe('河童: the water in the dish', () => {
   });
 });
 
-describe('鎌鼬: three brothers', () => {
-  const trio = () => foes('kama_ten', 'kamaitachi', 'kama_yaku');
-  it('the second goes for whoever the first is about to trip, and the third heals half of what was cut', () => {
-    for (let i = 0; i < 6; i++) { const { b } = trio(); expect(moveOf(b.units[3])!.effects[0]).toMatchObject({ trip: true }); expect(b.units[4].intent!.target).toBe(b.units[3].intent!.target); expect(moveOf(b.units[5])!.effects[0].type).toBe('salve'); }
-    const { b, r } = trio(), t = b.units[3].intent!.target!; b.units[t].block = 60; endTurn(b, r);
-    const cut = 8 + 26; expect(lost(b, t)).toBe(cut - cut / 2); expect(b.units[t].block).toBe(0);
+describe('鎌鼬: one weasel with two sickles', () => {
+  it('cuts twice, each time leaving a wound open, and then rides the wind', () => {
+    const { b, r } = foes('kamaitachi'), hit = () => { const was = [0, 1, 2].map((i) => b.units[i].hp); endTurn(b, r); return was.map((n, i) => n - b.units[i].hp).filter((n) => n > 0); };
+    expect(attackPreview(b, b.units[3])).toBe(26); expect(hit()).toEqual([26]); expect(b.units.slice(0, 3).some((u) => u.status.bleed > 0)).toBe(true);
+    expect(hit().length).toBe(1); expect(hit()).toEqual([]); expect(b.units[3].status.evade).toBe(1);
   });
-  it('without the first the block holds, and without the third the wound stays', () => {
-    const one = trio(), t = one.b.units[4].intent!.target!; one.b.units[3].state = 'down'; one.b.units[t].block = 60; endTurn(one.b, one.r); expect(lost(one.b, t)).toBe(0);
-    const two = trio(), v = two.b.units[4].intent!.target!; two.b.units[5].state = 'down'; endTurn(two.b, two.r); expect(lost(two.b, v)).toBe(34);
+  it('is stopped by block, and fights on when it is the last one left', () => {
+    const { b, r } = foes('kamaitachi', 'karakasa'); b.units[4].state = 'down'; for (let i = 0; i < 3; i++) b.units[i].block = 60;
+    expect(b.units[3].intent!.type).toBe('move'); endTurn(b, r); expect([0, 1, 2].map((i) => lost(b, i))).toEqual([0, 0, 0]); expect(b.units[3].state).toBe('up');
   });
-  it('whoever dodges is not tripped, and somebody who draws the blows upon them takes both', () => {
-    const a = trio(), t = a.b.units[3].intent!.target!; dull(a.b, 3); a.b.units[t].block = 30; a.b.units[t].status.evade = 1; endTurn(a.b, a.r); expect(lost(a.b, t)).toBe(0);
-    const c = trio(), bait = (c.b.units[3].intent!.target! + 1) % 3; dull(c.b, 3, 4); c.b.units[bait].status.taunt = 2; c.b.units[bait].block = 40; endTurn(c.b, c.r); expect([0, 1, 2].map((i) => lost(c.b, i) > 0)).toEqual([0, 1, 2].map((i) => i === bait));
-  });
-  it('the third leaves when nobody else is left, but not before it has shown that it will', () => {
-    const { b, r } = trio(); b.units[4].state = 'down'; b.units[3].hp = 1; give(b, 'naguru_red'); playCard(b, 900, 3, r);
-    expect([b.phase, b.units[5].intent!.type, moveOf(b.units[5])]).toEqual(['player', 'leave', LEAVE]);
-    endTurn(b, r); expect([b.phase, b.units[5].fled]).toEqual(['won', true]);
-  });
+  it('has no brothers any more', () => { expect(MOB_FOES.filter((id) => id.startsWith('kama'))).toEqual(['kamaitachi']); });
 });
 
 describe('鬼火: fire that jumps', () => {
@@ -232,9 +223,9 @@ describe('who beside the named wanders in, and what is won of those who leave', 
   it('whoever falls to the fire of a companion counts as beaten', () => {
     const { b, r } = foes('onibi', 'onibi'); b.units[3].hp = 1; b.units[4].hp = 9; give(b, 'naguru_red'); playCard(b, 900, 3, r); expect([b.phase, b.units[4].fled]).toEqual(['won', undefined]);
   });
-  it('a campaign from before keeps its wounds and gives each weasel a part', () => {
+  it('a campaign from before keeps its wounds and has one weasel in a group', () => {
     const text = gunzipSync(Buffer.from(KEPT.find((x) => x.version === 22)!.save, 'base64')).toString(), was = JSON.parse(text) as GameState, s = G.deserialize(text)!; let ogres = 0;
-    expect(Object.values(s.warriors).filter((w) => w.band === 'kaze' && w.territory).map((w) => w.defId).sort()).toEqual(expect.arrayContaining(['kama_ten', 'kama_yaku', 'kamaitachi']));
+    const wind = Object.values(s.warriors).filter((w) => w.band === 'kaze' && w.territory); expect(wind.length).toBeGreaterThan(0); for (const w of wind) expect(ENCOUNTER.kaze.foes).toContain(w.defId);
     for (const w of Object.values(s.warriors)) if (w.defId === 'kooni' && !was.battle!.units.some((u) => u.warriorId === w.id)) { ogres++; expect(w.hp - was.warriors[w.id].hp).toBe(18); expect(w.hp).toBeLessThanOrEqual(G.maxHpOf(w)); }
     expect(ogres).toBeGreaterThan(0);
   });

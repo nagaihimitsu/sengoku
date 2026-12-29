@@ -104,7 +104,7 @@ export function WarriorDetail({ w }: { w: WarriorState }) {
         <p class="where">{own ? <DutyTag g={store.game!} w={w} /> : <><Icon n={w.territory ? 'land' : 'rest'} />{statusText(w)}</>}{own && <button type="button" class={`star ${w.star ? 'on' : ''}`} aria-pressed={!!w.star} aria-label="一覧の先頭に出す" title="一覧の先頭に出す" onClick={() => { w.star = !w.star; sfx('click'); commit(); }}><Icon n="star" />{w.star ? '先頭に出している' : '先頭に出す'}</button>}</p>
         {grows && <ExpBar w={w} />}
       </Hero>
-      {w.status !== 'dead' && <div class="hpline"><Icon n="heart" /><HpBar w={w} /><small>{w.hp >= maxHpOf(w) ? '万全' : `全快まで${turnsToHeal(w, store.game ?? undefined)}ターン`}</small></div>}
+      {w.status !== 'dead' && <div class="hpline"><Icon n="heart" /><HpBar w={w} /><small>{w.hp >= maxHpOf(w) ? '万全' : `全快まで${w.faction === store.game?.player ? '最長' : ''}${turnsToHeal(w, store.game ?? undefined)}ターン`}</small></div>}
       <Abilities id={w.defId} level={w.level} path={w.path} enemy={!grows} />
       <Post id={w.defId} level={w.level} />
       {grows && <><Head icon="up" note={`最大Lv${maxLevel(w.defId)}・Lvごとに最大HP+${GROWTH[w.defId].hp}`}>成長の道</Head><Road w={w} own={own} /></>}

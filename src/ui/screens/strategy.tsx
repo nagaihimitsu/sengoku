@@ -109,7 +109,7 @@ export function Strategy({ g }: { g: GameState }) {
         {NAV.map(([k, icon, label]) => (
           <button type="button" key={k} class={`tab ${page === k ? 'on' : ''}`} aria-pressed={page === k} onClick={() => turnTo(k)}><Icon n={icon} /><span>{label}</span>{k === 'deck' && <small>{g.deck.length}</small>}{k === 'roster' && forks > 0 && <i class="dot" title="道を選べる者がいる">{forks}</i>}{k === 'roster' && !forks && idle > 0 && <small class="idle" title="待機中の人数">待{idle}</small>}</button>
         ))}
-        <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? <span class="endlabel">ターン終了{g.actions > 0 && <small>行動 残り{g.actions}</small>}</span> : <>{last ? (g.finale ? '天魔、降臨' : '国の行く末') : <><span class="spin" />他国の番</>}</>}</Btn>
+        <Btn kind="end" disabled={!mine} snd="click" onClick={askEnd}>{mine ? <span class="endlabel">ターン終了{g.actions > 0 && <small>行動 残り{g.actions}</small>}<small class="resting">HP{G.restShare(g)}%回復</small></span> : <>{last ? (g.finale ? '天魔、降臨' : '国の行く末') : <><span class="spin" />他国の番</>}</>}</Btn>
       </nav>
       {turned && <StageNews g={g} />}
       {omen && <HeavenNews key={g.news.length} g={g} onLook={(t) => { setLook(null); setTimeout(() => { setLook(t); setSel(t); }); }} />}

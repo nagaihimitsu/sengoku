@@ -80,8 +80,11 @@ export const freshExtras = (): Pick<GameState, 'shop' | 'relics' | 'omens' | 'si
 export const usable = (w: WarriorState) => w.status === 'alive' || w.status === 'captured';
 export const maxHpOf = (w: WarriorState) => maxHpAt(w.defId, w.level);
 export const hpShare = (w: WarriorState) => w.hp / maxHpOf(w);
-export const recoveryOf = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) * Math.max(1, P.recoveryPct + (s && w.faction === s.player ? perk(s, 'restPct') : 0))) / 100);
-export const turnsToHeal = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) - w.hp) / recoveryOf(w, s));
+/** Share of HP, in percent, the player's people regain if the turn ends with `left` actions unspent: whoever does less rests more. The last battle knows no actions, and so no better rest. */
+export const restShare = (s: GameState, left = s.actions) => Math.min(100, Math.max(1, (left > 0 && !s.finale ? P.idleRecoveryPct[Math.min(left, P.idleRecoveryPct.length) - 1] : P.recoveryPct) + perk(s, 'restPct')));
+export const recoveryOf = (w: WarriorState, s?: GameState, left?: number) => Math.ceil((maxHpOf(w) * (s && w.faction === s.player ? restShare(s, left) : P.recoveryPct)) / 100);
+/** At the slowest: with every action spent. */
+export const turnsToHeal = (w: WarriorState, s?: GameState) => Math.ceil((maxHpOf(w) - w.hp) / recoveryOf(w, s, 0));
 export const roster = (s: GameState, f: FactionId) => Object.values(s.warriors).filter((w) => w.faction === f && usable(w));
 /** Named warriors exist once; everyone else is an ordinary hand or a mob. */
 export const isNamed = (defId: string) => !WARRIORS[defId].mob && !WARRIORS[defId].recruit;
@@ -103,7 +106,7 @@ export const territoriesOf = (s: GameState, f: FactionId) => TERRITORY_IDS.filte
 export const targetsOf = (s: GameState, f: FactionId) =>
   TERRITORY_IDS.filter((t) => s.owner[t] !== f && TERRITORIES[t].adjacent.some((a) => s.owner[a] === f));
 // ---------- actions on the map ----------
-/** Marching out and going down into a labyrinth cost one each. Nothing else does, stories included, and nothing is saved up. */
+/** Marching out and going down into a labyrinth cost one each. Nothing else does, stories included, and nothing is saved up; what is left at the end of the turn heals (restShare). */
 export const maxActions = (s: GameState) => CONFIRMED.actions + CONFIRMED.actionsPerCapital * s.conqueredCapitals.length;
 export const canAct = (s: GameState) => s.phase === 'player' && s.actions > 0 && !mustPart(s);
 /** Why nothing at all can be done right now, or null. */
@@ -684,7 +687,7 @@ export function settleEconomy(s: GameState) {
   if (s.unpaid.length) log(s, `俸禄が${Math.round(-left).toLocaleString('ja-JP')}足りず、${s.unpaid.map((id) => WARRIORS[s.warriors[id].defId].name).join('、')}が出陣を拒んだ`, s.player, true);
   s.economy = { income, salary };
 }
-/** Everyone regains some HP once a full turn (player, rivals, neutrals) is over. */
+/** Everyone regains some HP once a full turn (player, rivals, neutrals) is over, the player's people more for every action left unspent. */
 export function recover(s: GameState) {
   for (const w of Object.values(s.warriors)) if (w.status !== 'dead') {
     if (w.territory && lordAt(s, w.territory) === w) continue; // what an attempt at a lord has got done stays done (lords.ts)

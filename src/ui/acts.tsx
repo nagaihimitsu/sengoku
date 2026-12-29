@@ -31,6 +31,8 @@ export function ActsInfo({ g, onClose }: { g: GameState; onClose: () => void }) 
         <li><b>迷宮</b>見つけた地下迷宮へ降りる</li>
       </ul>
       <p class="note">逸話を訪れること、空き地の占領、守備や内政の配置、内政による開発、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
+      <Head icon="heart" note="残すほど、よく休める">ターン終了時の回復</Head>
+      <ul class="effects">{[0, 1, 2].map((n) => <li key={n}><b>残り{n}{n === 2 && '以上'}</b>自国の全員が、最大HPの{G.restShare(g, n)}%回復</li>)}</ul>
       <Head icon="crown">1ターンの行動の数</Head>
       <div class="actsrc"><p class="got"><Icon n="home" /><span>はじめから</span><b>{CONFIRMED.actions}</b></p>
         {rivals.map((f) => <p key={f} class={got.includes(f) ? 'got' : ''}><Crest f={f} size={24} /><span>{FACTIONS[f].name}の本拠{got.includes(f) ? 'を落とした' : 'を落とせば'}</span><b>+{CONFIRMED.actionsPerCapital}</b></p>)}</div>

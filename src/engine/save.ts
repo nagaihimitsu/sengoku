@@ -43,8 +43,9 @@ import type { BattleState, GameState, HandCard, WarriorState } from './types';
  * 23  tougher ogres, three weasels with a part each
  * 24  bones, snow children and the faceless have other HP
  * 25  a snow child and its ball are one, and come with companions
+ * 26  鎌鼬 is one creature again, and others of its place stand where its brothers were
  */
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -297,6 +298,24 @@ export function deserialize(text: string): GameState | null {
         u.name = WARRIORS[u.defId].name; u.step = 0; if (u.intent?.type === 'move') u.intent.move = foeOf(u.defId).pattern[0];
       }
       Object.assign(s, JSON.parse(JSON.stringify(s).replaceAll('"yukidama"', '"yukinko"'))); // where somebody only remembers it
+      s.version = 25;
+    }
+    if ((s.version as number) === 25) { // the two brothers of 鎌鼬 have left: whoever belongs to their group today takes their place, as wounded as they were
+      const gone = ['kama_ten', 'kama_yaku'], named: Record<string, string> = { 吹き下ろしの三兄弟: '吹き下ろしの刃', 風紋の三兄弟: '風紋の主' }, all = Object.values(s.warriors);
+      for (const w of all) if (w.band && named[w.band]) w.band = named[w.band];
+      for (const w of all) {
+        if (!gone.includes(w.defId)) continue;
+        const free = [...(ENCOUNTER[w.band ?? '']?.foes ?? ['kamaitachi', 'karakasa', 'kogitsune'])], share = Math.min(1, w.hp / maxHpAt('kamaitachi', w.level)); // all three were equally tough
+        for (const x of all) if (x !== w && w.territory && x.territory === w.territory && free.includes(x.defId)) free.splice(free.indexOf(x.defId), 1);
+        w.defId = free.pop() ?? 'kamaitachi';
+        w.hp = Math.min(maxHpOf(w), Math.max(1, Math.round(maxHpOf(w) * share)));
+      }
+      for (const u of s.battle ? [...s.battle.units, ...s.battle.fallen] : []) {
+        if (!gone.includes(u.defId)) continue;
+        u.defId = (u.warriorId && s.warriors[u.warriorId]?.defId) || 'karakasa';
+        u.name = WARRIORS[u.defId].name; u.step = 0; if (u.intent) u.intent = { type: 'move', move: foeOf(u.defId).pattern[0], target: u.intent.target ?? 0 };
+      }
+      Object.assign(s, JSON.parse(gone.reduce((text, id) => text.replaceAll(`"${id}"`, '"kamaitachi"'), JSON.stringify(s)))); // where somebody only remembers them
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

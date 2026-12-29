@@ -10,7 +10,7 @@ const MOBS: Record<string, string> = {
   nukenin: '傷ついた者を、暗い目が追っている', tatemochi: '大盾の陰に、仲間が身を寄せている', taikouchi: '太鼓の音が、だんだん速くなる', teppoushu: '火縄の匂い。筒先がこちらを向いた', hitokiri: '柄に手を添え、こちらの手数を数えている',
   // spirits and beasts
   onibi: '隣り合う火が、ちろちろと繋がっている', kooni: '人より一回り大きい。棍棒が地を擦る', kogappa: '皿の水が、なみなみと満ちている', kogitsune: '尻尾の影が、一つ多い', gaikotsu: '骨が、足並みを揃えて坂を上ってくる', yukinko: '子どもが、小さな雪玉を転がしている',
-  karakasa: '一つ目が、面白いものを待っている', noppera: '背を向けた人が、しくしく泣いている', kama_ten: '三つのつむじ風が、順に並んだ', kamaitachi: '足元を、鋭い風が抜けていく', kama_yaku: '風の中に、薬の匂いがする', yamauba: '研ぎたての包丁。目は、弱った者を見ている',
+  karakasa: '一つ目が、面白いものを待っている', noppera: '背を向けた人が、しくしく泣いている', kamaitachi: '足元を、鋭い風が抜けていく', yamauba: '研ぎたての包丁。目は、弱った者を見ている',
   tsuchigumo: '手元の札に、もう糸が絡んでいる', nurikabe: '道が、壁でふさがっている。後ろで何かが笑う', wanyudo: '車輪が、少しずつ速く回りだす', umibouzu: '黒い波が、音もなく盛り上がる', hihi: '長い腕が、ゆっくりと振り上がる', ushioni: '触れれば切れる角が、ずらりと並ぶ',
   oomukade: '硬い殻の下で、毒の牙が鳴る', shinigami: '誰かの名を、静かに書いている', yamainu: '群れの目が、藪の中で光る', inoshishi: '前足が、地を掻いている', saru: '石を手に、けたけたと笑っている', youko: '三つの狐火が、輪を描いている',
   oogappa: '皿の水を舐め、にたりと笑う', akaoni: '金棒が、肩の高さへ持ち上がる', ookami: '遠吠えに、遠吠えが応えた', kibajishi: '牙が、土をえぐって沈む', higuma: '巨体が、二本の足で立ち上がる', karasu: '羽音が渦を巻き、札があおられる',

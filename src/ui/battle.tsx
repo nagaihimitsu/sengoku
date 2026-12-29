@@ -353,7 +353,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
         {B.canRetreat(b) ? <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn> : <span class="noway" title="迷宮の戦からは退けない">退路なし</span>}
       </div>
-      <div class={`stage ${aim ? 'aiming' : ''} ${chain || b.units.some((u) => u.side === 'enemy' && foeOf(u.defId).moves.some((m) => m.follow)) ? 'inrow' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
+      <div class={`stage ${aim ? 'aiming' : ''} ${chain ? 'inrow' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
         {chain && <Fire at={stage} units={b.units} standing={b.units.map((u) => (snap?.[u.index] ?? u).state === 'up')} />}
         {b.units.map(unitView)}
         <button type="button" class="auras" aria-label="働いている効果" onClick={() => { sfx('open'); setAura(true); }}><Gathered b={b} /></button>

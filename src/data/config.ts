@@ -54,6 +54,7 @@ export const PROVISIONAL = {
   // --- wounds: HP carries over from battle to battle, for every faction ---
   deepWound: 0.4,             // below this share of HP a warrior counts as nursing wounds; still free to fight, but warned about
   recoveryPct: 20,            // share of maximum HP regained at the end of each full turn
+  idleRecoveryPct: [50, 100], // the same for the player's people when one action was left unspent, or two and more
 
   // --- death / capture consequences (undecided in the design) ---
   deathChance: 0.12,          // a warrior reduced to 0 HP dies with this chance, otherwise survives with 1 HP

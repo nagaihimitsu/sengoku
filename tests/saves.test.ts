@@ -1,6 +1,7 @@
 // A campaign belongs to the player for good: whatever was saved can be taken up again, at any moment and from every version there has been.
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { ENCOUNTER } from '../src/data/encounters';
 import { RECRUIT_IDS } from '../src/data/warriors';
 import * as G from '../src/engine/strategy';
 import { HEIRS_21 } from '../src/engine/save';
@@ -28,6 +29,15 @@ describe('a save from before', () => {
     const groups = Object.keys(s.owner).map((t) => Object.values(s.warriors).filter((w) => w.territory === t && w.defId === 'yukinko').length); expect(Math.max(...groups)).toBe(1);
     const foes = s.battle!.units.filter((u) => u.side === 'enemy'); expect(was.battle!.units.some((u) => u.defId === 'yukidama')).toBe(true); expect(foes.filter((u) => u.defId === 'yukinko').length).toBe(1); expect(foes.map((u) => [u.state, u.hp])).toEqual(was.battle!.units.filter((u) => u.side === 'enemy').map((u) => [u.state, u.hp]));
     for (const u of foes) if (u.warriorId) expect(s.warriors[u.warriorId].defId).toBe(u.defId);
+  });
+  it('of version 25 has one 鎌鼬 in every group, and others of the place where its brothers were', () => {
+    const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === 25)!.save, 'base64')).toString()) as GameState, s = G.deserialize(JSON.stringify(was))!; expect(JSON.stringify(was)).toContain('"kama_yaku"'); expect(JSON.stringify(s)).not.toMatch(/"kama_(ten|yaku)"/);
+    for (const [id, w] of Object.entries(was.warriors)) if (/^kama_/.test(w.defId)) { const n = s.warriors[id]; expect([n.territory, n.role]).toEqual([w.territory, w.role]); expect(ENCOUNTER[n.band!].foes).toContain(n.defId); expect(n.hp).toBe(G.maxHpOf(n)); }
+    const at = s.battle!.territory!, foes = s.battle!.units.filter((u) => u.side === 'enemy'); expect(G.holders(s, at).map((w) => w.defId).sort()).toEqual([...ENCOUNTER[G.guardOf(s, at)!.band!].foes].sort());
+    expect(foes.map((u) => [u.state, u.hp])).toEqual(was.battle!.units.filter((u) => u.side === 'enemy').map((u) => [u.state, u.hp])); for (const u of foes) expect(s.warriors[u.warriorId!].defId).toBe(u.defId);
+    // a campaign that had met one of the two groups which are called otherwise today, and one brother who was about to leave
+    Object.values(was.warriors).filter((w) => w.band === '石段の風').forEach((w) => { w.band = '風紋の三兄弟'; }); const last = was.battle!.units.find((u) => u.defId === 'kama_yaku')!; (last.intent as { type: string }).type = 'leave';
+    const t = G.deserialize(JSON.stringify(was))!; expect(G.guardOf(t, at)!.band).toBe('風紋の主'); expect(t.battle!.units[last.index].intent!.type).toBe('move');
   });
   it.each([7, 8, 20])('of version %i that stopped in the middle of a choice with 焙烙玉 can be read, though the card has left', (version) => {
     const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === version)!.save, 'base64')).toString()); was.deck.push('houroku');
