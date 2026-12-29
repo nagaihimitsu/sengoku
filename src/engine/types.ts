@@ -33,7 +33,7 @@ export type Effect =
     type: 'damage'; target: 'one' | 'all' | 'random'; value: number; hits?: number; pierce?: boolean; drain?: number;
     per?: Per; /** double against a target with this status */ versus?: StatusId; /** double as the turn's first attack card */ first?: boolean;
     /** energy gained when this fells the target */ killEnergy?: number;
-    when?: Cond; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
+    when?: Cond; /** a sweep of the legs: if it lands, all block of the target is gone first */ trip?: boolean; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
     /** every blow also bursts: this much damage to each other enemy, softened by block, never dodged */ splash?: number;
     /** as many more blows as this counts */ more?: Per;
     /** powder counts this many times in every blow */ heft?: number;
@@ -123,6 +123,7 @@ export type Effect =
   | { type: 'snare'; value: number }              // fewer cards next turn
   | { type: 'grow'; target: 'self' | 'allies'; value: number }
   | { type: 'flee' }
+  | { type: 'salve'; value: number }              // heals the player's party by this share of what blows have cost it in this round
   | { type: 'call'; id: string; value: number }   // friends step into the places of those who fell
   | { type: 'scorch'; value: number }             // cards from the top of the draw pile are gone for this battle
   | { type: 'tax'; value: number };               // the first cards drawn next turn cost 1 more
@@ -234,7 +235,7 @@ export type School = 'sword' | 'ninja' | 'magic' | 'gun' | 'free' | 'status' | '
 // ---------- how enemies behave ----------
 export interface Move {
   name: string; icon: 'attack' | 'guard' | 'buff' | 'debuff'; effects: Effect[];
-  /** Stopped by 封印. */ special?: boolean; /** Goes for the warrior with the least HP. */ hunt?: boolean;
+  /** Stopped by 封印. */ special?: boolean; /** Goes for the warrior with the least HP. */ hunt?: boolean; /** Goes for whoever a companion is about to trip. */ follow?: boolean;
 }
 export type PassiveId =
   | 'steal' | 'explode' | 'revive' | 'shun' | 'shell' | 'guardian' | 'avenge' | 'ritual' | 'pack' | 'thorns' | 'evade' | 'venom' | 'cutting'
@@ -243,7 +244,11 @@ export type PassiveId =
    * fire at the whole party every round. clock: counts the cards used, over the turns, and ends the turn whenever so many have been. beat:
    * every card used costs the whole party HP. The last two, with counter, cap and tempo, are what the game sets against endless turns:
    * nothing limits those by rule. */
-  | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery' | 'clock' | 'beat';
+  | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery' | 'clock' | 'beat'
+  /** Postures: something the player can break by the way they play, not by damage alone. dish: water that halves every blow until it spills, by
+   * one blow of at least this much or because the player let a turn pass without striking anybody. kindle: whoever stands right beside it
+   * burns for this much when it falls. loner: leaves as soon as nobody of its side is left. */
+  | 'dish' | 'kindle' | 'loner';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
@@ -254,7 +259,9 @@ export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Re
 export interface PhaseDef { at: number; /** known from this stage on */ stage: Stage; name: string; tip: string; enter: Effect[]; moves: Move[]; pattern: number[]; passive?: FoeDef['passive'] }
 /** The four stages of a campaign; see data/campaign.ts. */
 export type Stage = 1 | 2 | 3 | 4;
-export interface EncounterDef { id: string; name: string; foes: [string, string, string]; tier: Stage; terrain: Terrain[]; tip: string; /** what this group becomes as the campaign goes on */ grows?: string }
+/** Who stands on the other side: one, two or three. The first leads. */
+export type Party = [string, ...string[]];
+export interface EncounterDef { id: string; name: string; foes: Party; tier: Stage; terrain: Terrain[]; tip: string; /** what this group becomes as the campaign goes on */ grows?: string }
 /** Campaign-long treasures. */
 export type RelicPerk = 'incomePct' | 'salaryPct' | 'discountPct' | 'extraChoice' | 'restPct' | 'winGold' | 'recruitPct' | 'deathPct' | 'removalFlat' | 'itemSlots';
 /** common/uncommon/rare: found and sold. shop: sold only. treasure: offered for a rival capital, each with a price. unique: one story each. depth: the hoard of a labyrinth's lord. */
@@ -291,7 +298,7 @@ export type SiteFx =
   | { t: 'join'; id: string }                  // an ordinary person joins for free
   | { t: 'exp'; n: number; all: boolean }      // the stationed warrior, or everyone
   | { t: 'omen'; name: string; battles: number; mods: Mods }
-  | { t: 'fight'; foes: [string, string, string]; tier: number; win: SiteFx[]; lose: SiteFx[] };
+  | { t: 'fight'; foes: Party; tier: number; win: SiteFx[]; lose: SiteFx[] };
 export interface SiteOutcome { weight?: number; text: string; fx: SiteFx[]; goto?: string }
 export interface SiteOption { label: string; cost?: number; outcomes: SiteOutcome[];
   /** In a labyrinth nobody knows how things will end: only this is told beforehand. */ hint?: string; /** cannot be chosen without */ needs?: 'item' }
@@ -302,7 +309,7 @@ export interface SiteEventDef extends TaleDef { site: string }
 // ---------- labyrinths ----------
 /** What one step into the dark may bring. */
 export type StepKind = 'stairs' | 'enemy' | 'chest' | 'trap' | 'event';
-export interface DungeonPack { name: string; foes: [string, string, string]; /** first and last floor */ floors: [number, number]; tip: string }
+export interface DungeonPack { name: string; foes: Party; /** first and last floor */ floors: [number, number]; tip: string }
 export interface DungeonDef {
   site: string; name: string; /** one line under the name */ motto: string; terrain: Terrain; tint: string;
   /** What each of the five floors is called and looks like. */ floors: Array<{ name: string; text: string }>;
@@ -350,14 +357,14 @@ export interface TerritoryDef {
 
 // ---------- battle ----------
 export type Side = 'ally' | 'enemy';
-export interface Intent { type: 'technique' | 'capture' | 'move'; move?: number; target?: number }
+export interface Intent { type: 'technique' | 'capture' | 'move' | 'leave'; move?: number; target?: number }
 export interface Unit {
   index: number; side: Side; warriorId: string | null; defId: string; name: string; level: number;
   maxHp: number; hp: number; block: number; leader: boolean;
   /** Summed traits; empty for enemies, who have their own habits (data/foes.ts). */ mods: Mods; path?: number;
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
-  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** one of the player's people has used their technique: it works once in a battle */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
+  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** the water in its dish has spilled (passive dish) */ dry?: boolean; /** one of the player's people has used their technique: it works once in a battle */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
   /** How they fell or were captured. */ end?: Fate;
   /** Which later form it has taken; 0 = none. */ phase?: number; /** how many it knows, where that is not for the stage of the campaign to say */ forms?: number;
 }
@@ -394,15 +401,15 @@ export interface BattleState {
   /** Curses laid on the player for good during this battle. */
   afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
-  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; firstAttack: boolean; emptied: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
+  count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; /** whether the player has aimed a blow at anybody this turn */ struck?: boolean; firstAttack: boolean; emptied: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number; tax: number };
 }
-export interface UnitSnap { /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
+export interface UnitSnap { dry?: boolean; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'beat' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
   | 'load' | 'cannon' | 'phase' | 'call'
-  | 'doom' | 'revive' | 'flee' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
+  | 'doom' | 'revive' | 'flee' | 'spill' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'item' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
   type: BattleEventType; from?: number; to?: number; amount?: number; crit?: boolean; blocked?: number; text?: string;
@@ -458,6 +465,7 @@ export interface BattleResult {
   relics: string[]; gold: number; /** consumable items found */ items: string[];
   /** A star of ill omen was put out with this. */ star?: boolean;
   /** The last battle: HP the leader on the other side came out with. */ left?: number;
+  /** Enemies who left a won battle without having been beaten: experience and money are the less for it, the cards are not. */ fled?: number;
 }
 /** A place's story in progress. `todo` holds consequences that still have to be applied, in order. */
 export interface SiteVisit {

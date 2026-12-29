@@ -237,11 +237,10 @@ export function log(s: GameState, text: string, faction?: FactionId, important =
 
 // ---------- parties: one to three, and nobody but those who were sent ----------
 export const seedsOf = (party: WarriorState[]): UnitSeed[] => party.map(seedOf);
-/** The two who stand beside the leader of an independent group. */
-export function companions(w: WarriorState, stage: Stage = 1): string[] {
+/** Those who stand beside the leader of an independent group, two at most. Null for somebody who wanders alone: whoever lives where they settle joins them (ai.ts, foundGarrison). */
+export function companions(w: WarriorState, stage: Stage = 1): string[] | null {
   if (RETINUE[w.defId]) return RETINUE[w.defId].map((id) => grownForm(id, stage)); // the followers of the named grow up as well
-  const e = ENCOUNTER[w.band ?? ''] ?? ENCOUNTERS.find((x) => x.foes[0] === w.defId) ?? ENCOUNTERS[0];
-  return e.foes.slice(1);
+  return (ENCOUNTER[w.band ?? ''] ?? ENCOUNTERS.find((x) => x.foes[0] === w.defId))?.foes.slice(1) ?? null;
 }
 /** Name and advice of the group holding a neutral space, for the territory panel. */
 export const bandOf = (w: WarriorState): EncounterDef | null => (w.faction === 'neutral' && w.band ? ENCOUNTER[w.band] : null);
@@ -570,12 +569,17 @@ export function finishBattle(s: GameState): BattleResult | null {
   const levels = { ally: avg('ally'), enemy: avg('enemy') };
   const expBonus = leaderMod(b, 'ally', 'expPct'), winHeal = leaderMod(b, 'ally', 'winHealPct'), winGold = perk(s, 'winGold') + leaderMod(b, 'ally', 'winGold');
   const behind = Object.fromEntries(all.flatMap((u) => (u.warriorId && s.warriors[u.warriorId] ? [[u.warriorId, catchUp(s, s.warriors[u.warriorId])]] : []))); // before anyone rises
+  // Whoever left the field of their own accord was not beaten: no experience and no money for them, though the cards are won all the same (user's rule, 2026-12-29).
+  // One who blew up, or fell to poison or the fire of a companion, was.
+  const them = all.filter((u) => u.side === 'enemy'), fled = them.filter((u) => u.fled).length, beaten = 1 - fled / them.length;
+  if (won && fled) res.fled = fled;
   const lost: string[] = []; // enemies who were taken in a battle that their side won: they got away, but hold no place here
   for (const u of all) {
     const w = u.warriorId ? s.warriors[u.warriorId] : null;
     if (!w) continue;
     const ally = u.side === 'ally';
     const sideWon = ally === won;
+    if (u.fled) { lost.push(w.id); place(s, w, null); if (!isNamed(w.defId)) delete s.warriors[w.id]; continue; } // gone for good, whoever won
     w.hp = hpAfterBattle(u, w.hp, maxHpOf(w)); // wounds stay, whoever won
     if (u.state === 'captured' && !sideWon) {
       captureWarrior(w, ally ? (b.attacker === s.player ? b.defender : b.attacker) as FactionId : s.player);
@@ -590,7 +594,7 @@ export function finishBattle(s: GameState): BattleResult | null {
       continue;
     }
     if (!ally && (w.role === 'escort' || ARRIVALS[w.faction as MajorId]?.[0] === w.defId)) continue; // a lord does not learn from being attacked (lords.ts), nor do those who only stand beside a guard
-    const gained = battleExp(sideWon, levels[ally ? 'enemy' : 'ally'], u.leader, behind[w.id] + (ally ? expBonus : 0));
+    const gained = Math.round(battleExp(sideWon, levels[ally ? 'enemy' : 'ally'], u.leader, behind[w.id] + (ally ? expBonus : 0)) * (ally && won ? beaten : 1));
     const up = gainExp(w, gained, s);
     if (ally) res.exp.push({ warriorId: w.id, gained, levels: up, level: w.level, catchUp: behind[w.id] });
   }
@@ -612,7 +616,7 @@ export function finishBattle(s: GameState): BattleResult | null {
   const stolen = all.filter((u) => u.side === 'enemy' && (u.fled || !won)).reduce((n, u) => n + u.stolen, 0);
   if (stolen) { const n = Math.min(left(), Math.round((stolen * priceScale(s)) / 10) * 10); s.money -= n; res.gold -= n; }
   if (won && b.kind !== 'boss') {
-    const bonus = Math.round((winGold * priceScale(s)) / 10) * 10;
+    const bonus = Math.round((winGold * beaten * priceScale(s)) / 10) * 10;
     s.money += bonus; res.gold += bonus;
     for (const u of b.units) { // relics and healers that tend to the party after a victory
       const w = u.side === 'ally' && u.warriorId ? s.warriors[u.warriorId] : null;

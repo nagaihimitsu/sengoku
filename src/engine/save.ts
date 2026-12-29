@@ -2,7 +2,7 @@ import { ARRIVALS, MUSTER, stageAt } from '../data/campaign';
 import { CARDS, poolOf, SCHOOL_OF } from '../data/cards';
 import { CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
 import { maxLevel, traitsAt } from '../data/growth';
-import { ENCOUNTERS } from '../data/encounters';
+import { ENCOUNTER, ENCOUNTERS } from '../data/encounters';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { RANKS } from '../data/finale';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
@@ -39,8 +39,9 @@ import type { BattleState, GameState, HandCard } from './types';
  * 20  the scroll: what happened to whom; unifying the realm before the last battle
  * 21  unused cards made way for heavier ones
  * 22  those beside a guard are people of their own, parties of one to three, rivals that rest and take generals into service
+ * 23  tougher ogres, three weasels with a part each
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -250,7 +251,7 @@ export function deserialize(text: string): GameState | null {
       // Supports, ambitions and restless land have come and gone; people who had risen are a group like any other now.
       for (const k of ['unrest', 'revolts', 'peak', 'rice', 'ambitions']) delete (s as unknown as Record<string, unknown>)[k];
       s.news = s.news.filter((x) => x.kind === 'star');
-      for (const w of Object.values(s.warriors)) if (w.band?.startsWith('ikki')) { const b = w.territory && !s.battle ? wildBand(s, w.territory) : ENCOUNTERS[0]; Object.assign(w, { band: b.id, defId: b.foes[0] }); w.hp = maxHpOf(w); if (!w.territory) delete s.warriors[w.id]; }
+      for (const w of Object.values(s.warriors)) if (w.band?.startsWith('ikki')) { const b = w.territory && !s.battle ? wildBand(s, w.territory) : ENCOUNTER.nobushi3; Object.assign(w, { band: b.id, defId: b.foes[0] }); w.hp = maxHpOf(w); if (!w.territory) delete s.warriors[w.id]; }
       for (const f of rivals(s)) drill(s, f);
       s.version = 20;
     }
@@ -261,6 +262,16 @@ export function deserialize(text: string): GameState | null {
       if (s.result) delete (s.result as unknown as Record<string, unknown>).cardBlocked;
       for (const [t, n] of Object.entries(s.works)) s.works[t] = Math.min(n, Math.max(1, (P.buildTurns[s.built[t] ?? 0] ?? 1) - 1)); // a step takes less time: what is due comes next turn
       giveEscorts(s);
+      s.version = 22;
+    }
+    if ((s.version as number) === 22) { // whoever is in a battle right now ends it as they began it
+      const grown: Record<string, number> = { kooni: 18, akaoni: 20, gokusotsu: 23 }, busy = new Set(s.battle?.units.map((u) => u.warriorId)), trio = ['kama_ten', 'kamaitachi', 'kama_yaku'];
+      const winds: Record<string, number> = {};
+      for (const w of Object.values(s.warriors)) {
+        if (busy.has(w.id)) continue;
+        if (grown[w.defId]) w.hp = Math.min(maxHpOf(w), w.hp + grown[w.defId]); // wounds stay what they were
+        if (w.band === 'kaze' && w.defId === 'kamaitachi') w.defId = trio[Math.min(2, (winds[w.territory ?? ''] = (winds[w.territory ?? ''] ?? -1) + 1))];
+      }
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

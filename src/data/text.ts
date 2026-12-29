@@ -50,6 +50,9 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   manabite: { name: '霊喰い', text: (n) => `傷を負わせるたび、霊力${n}を奪う` },
   clock: { name: '刻限', text: (n) => `札を${n}枚使われるたび、その番を終わらせ、一撃のダメージ+${P.clockGrow}。番が変わっても数え続ける` },
   beat: { name: '威圧', text: (n) => `札を使われるたび、味方全員に${n}ダメージ（防壁で防げる）` },
+  dish: { name: '皿の水', text: (n) => `水がある間、攻撃から受けるダメージは半分。誰にも攻撃せずに番を終えるか、${n}以上の一撃を当てると水がこぼれ、一度動けず、破れ2を負う。水は戻らない` },
+  kindle: { name: '燃え移り', text: (n) => `倒れると、すぐ隣の敵に${n}ダメージ` },
+  loner: { name: '独りを嫌う', text: () => '仲間がいなくなると、次の番に去る。去った敵の経験と金は得られない' },
   battery: { name: '砲列', text: (n) => `毎合の始めに、味方全員へ${n}の砲撃（防壁で防げる）` },
 };
 /** What sort of person a warrior is, told by how they are dressed and what they carry. */
@@ -94,6 +97,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
         : spent ? `${spent}${to}に${num(e.value)}ダメージ`
         : e.per ? `${to}に${how}${side === 'enemy' && e.per === 'block' ? '自身の防壁' : PER[e.per]}${e.value === 1 ? 'と同じ' : `×${num(e.value)}`}ダメージ`
         : `${to}に${how}${scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
+      if (e.trip) t = `当たれば${to}の防壁をすべて散らし、${t}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
       if (e.splash) t += `。爆発で、ほかの敵にも${e.splash}ダメージ`;
       if (e.heft) t += `。火薬は${e.heft}倍に効く`;
@@ -169,7 +173,8 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'chill': return `次の番の気力-${e.value}`;
     case 'snare': return `次の番に引く札-${e.value}枚`;
     case 'grow': return `${who(e.target)}の一撃のダメージ+${e.value}`;
-    case 'flee': return '盗んだ金を持って逃げる';
+    case 'flee': return '戦場から去る。去った敵の経験と金は得られない';
+    case 'salve': return `この合に一撃で受けた傷の${e.value}%を、${side === 'ally' ? '味方全員' : 'こちらの全員'}が取り戻す`;
   }
 }
 export const describeEffects = (es: Effect[], real?: Real, side?: 'ally' | 'enemy') => es.map((e) => describeEffect(e, real, side)).join('。') || '—';
@@ -472,7 +477,7 @@ export const MOD_TEXT: Record<keyof LeaderSkill['mods'] & string, (n: number) =>
 export const PART_NAME: Record<Part['key'] & string, string> = {
   might: '一撃の強化', armor: '相手の守り', desperate: '窮地の力', techBonus: '固有技の強化', leaderTechBonus: '大将の固有技', swordBonus: '剣術の強化', ninjaBonus: '忍術の強化', magicBonus: '呪術の強化', gunBonus: '砲術の強化', powder: '火薬', cap: '障壁', freeBonus: '無色の強化',
   zeroBonus: '気力0の札', bigBonus: '気力2以上の札', firstAttack: '戦の初太刀', fullManaBonus: '満ちた霊力', illBonus: '弱った相手', vulnBonus: '破れを突く', woundedMight: '手負いの意地', kenki: '剣気',
-  fury: '長引いた戦', grow: '高ぶり', pack: '群れの力', power: '攻勢', weak: '弱体', focus: '心眼', crit: '会心', vuln: '破れ', guardian: '盾役', level: 'レベル',
+  fury: '長引いた戦', grow: '高ぶり', pack: '群れの力', power: '攻勢', weak: '弱体', focus: '心眼', crit: '会心', vuln: '破れ', guardian: '盾役', dish: '皿の水', level: 'レベル',
 } as Record<Part['key'] & string, string>;
 /** Lasting effects that enemies can use as well; all others act through cards and turns, which only the player has. */
 const SHARED: LeaderMod[] = ['might', 'armor', 'desperate', 'techBonus', 'leaderTechBonus', 'maxHpPct', 'startBlock', 'turnBlock', 'turnHeal', 'keepBlockPct', 'thorns', 'startEvade', 'openingPower', 'openingWeak', 'openingVuln', 'openingPoison', 'openingBleed', 'openingDoom', 'openingSeal', 'techCost'];

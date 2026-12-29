@@ -323,7 +323,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 50, text: '「ただの竹ではないか！」気づいた頃には、こちらは山の下だ。', fx: [relic('kagemusha')] },
         { weight: 50, text: '「……それは、わしらの手口じゃ」突風が一行を谷へ吹き飛ばした。', fx: [hurt(25, true)] }] },
       { label: '蓑の作り方を習う', cost: 600, outcomes: [{ text: '蓑は編めなかったが、身代わりの立て方は覚えた。', fx: [gain('kagemusha')] }] },
-      { label: '腕比べを申し込む', outcomes: [{ text: '「面白い。負けて泣くなよ」風が、刃に変わった！', fx: [fight(['kamaitachi', 'karakasa', 'kamaitachi'], 2, [exp(120, true), gold(800)])] }] },
+      { label: '腕比べを申し込む', outcomes: [{ text: '「面白い。負けて泣くなよ」風が、刃に変わった！', fx: [fight(['kama_ten', 'karakasa', 'kamaitachi'], 2, [exp(120, true), gold(800)])] }] },
     ] } } },
   { site: 'n7', title: '丑三つの釘', who: 'c_kaji', nodes: { start: {
     text: '杉木立の奥から、こーん、こーんと釘を打つ音。\n白装束の影が、藁人形を幹に打ちつけている。\n人形の胸には、隣国の大名の名。影が、ゆっくり振り向いた。',
