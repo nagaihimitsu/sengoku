@@ -52,7 +52,6 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   beat: { name: '威圧', text: (n) => `札を使われるたび、味方全員に${n}ダメージ（防壁で防げる）` },
   dish: { name: '皿の水', text: (n) => `水がある間、攻撃から受けるダメージは半分。誰にも攻撃せずに番を終えるか、${n}以上の一撃を当てると水がこぼれ、一度動けず、破れ2を負う。水は戻らない` },
   kindle: { name: '延焼', text: (n) => `倒れると、すぐ隣の敵に${n}ダメージ` },
-  loner: { name: '独りを嫌う', text: () => '仲間がいなくなると、次の番に去る。去った敵の経験と金は得られない' },
   bones: { name: '骨の山', text: (n) => `倒れると骨の山になり、${P.bonesRest}合たつとHP${n}%で起き上がる。起きるたび、戻るHPは半分になる。全員が骨の山になれば勝ち。倒した時の恵みは一度だけ` },
   swell: { name: '雪玉', text: (n) => `合ごとに雪玉を大きくし、三合目に全員を押し潰す。気絶や封印で止まり、倒せば雪玉も崩れる。${n}%の確率で、雪玉が一気に最大になる` },
   web: { name: '糸巻き', text: (n) => `毎合、手札で一番重い札から${n}枚を糸で巻く。巻かれた札は、攻撃札を使うたび1枚ほどける` },
@@ -104,7 +103,6 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
         : spent ? `${spent}${to}に${num(e.value)}ダメージ`
         : e.per ? `${to}に${how}${side === 'enemy' && e.per === 'block' ? '自身の防壁' : PER[e.per]}${e.value === 1 ? 'と同じ' : `×${num(e.value)}`}ダメージ`
         : `${to}に${how}${e.flat ? e.value : scale(e.value)}ダメージ${e.each ? `を、${e.each === 'head' ? '首' : '尾'}の数だけ` : e.hits ? `を${e.hits}回` : ''}`;
-      if (e.trip) t = `当たれば${to}の防壁をすべて散らし、${t}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
       if (e.splash) t += `。爆発で、ほかの敵にも${e.splash}ダメージ`;
       if (e.heft) t += `。火薬は${e.heft}倍に効く`;
@@ -184,7 +182,6 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'grasp': return '空いた手で、味方を一人ずつ握る。握られた者は固有技を使えない';
     case 'web': return `次の番、手札をもう${e.value}枚、糸で巻く`;
     case 'flee': return '戦場から去る。去った敵の経験と金は得られない';
-    case 'salve': return `この合に一撃で受けた傷の${e.value}%を、${side === 'ally' ? '味方全員' : 'こちらの全員'}が取り戻す`;
   }
 }
 export const describeEffects = (es: Effect[], real?: Real, side?: 'ally' | 'enemy') => es.map((e) => describeEffect(e, real, side)).join('。') || '—';

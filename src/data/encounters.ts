@@ -28,7 +28,7 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('yukiwarashi', 1, '雪の童', ['yukinko', 'yamainu', 'yamainu'], ['mountain', 'forest', 'plain'], '三合目に雪玉が来る。犬に構わず、押す子を先に止めよ。'),
   en('yamainu1', 1, '山犬の群れ', ['yamainu', 'yamainu', 'yamainu'], [...LAND, 'mountain', 'cave'], '群れるほど強い。数を減らせ。', 'ookami1'),
   en('inoshishi1', 1, '畑荒らし', ['inoshishi', 'saru', 'saru'], ['plain', 'forest', 'mountain', 'castle'], '猪が地を掻いたら、次の番に備えよ。', 'kibajishi1'),
-  en('kaze', 1, '風の三兄弟', ['kama_ten', 'kamaitachi', 'kama_yaku'], ['mountain', 'plain', 'waste'], '一匹目が転ばせ、二匹目が斬り、三匹目は薬を塗ってくれる。誰から倒す。', 'karasu1'),
+  en('kaze', 1, '辻風の道連れ', ['kamaitachi', 'karakasa', 'kogitsune'], ['mountain', 'plain', 'waste'], '鼬が斬り、傘が跳ね、狐が化かす。一撃の重い鼬から止めよ。', 'karasu1'),
   en('nurikabe1', 1, '行き止まり', ['nurikabe', 'onibi', 'kogitsune'], ['plain', 'forest', 'cave', 'sea'], '壁が仲間の傷を半分にする。防壁を貫くか、剥がせ。'),
   // --- tier 2 ---
   en('youko1', 2, '妖狐の宴', ['youko', 'kogitsune', 'kogitsune'], ['forest', 'plain', 'castle'], '幻に惑わされる前に、妖狐を討て。', 'byakko1'),

@@ -65,7 +65,7 @@ describe('three deployments', () => {
     const s = game(), w = G.reserves(s, 'blue')[0]; w.hp = 7;
     for (const role of ['defense', 'admin', 'admin', 'defense'] as const) for (const t of [SEAT, null, FIELD, SEAT]) { G.assign(s, w.id, t, role); expect(w.hp).toBe(7); }
     const twin = JSON.parse(JSON.stringify(w)) as WarriorState; G.assign(s, w.id, FIELD, 'admin'); s.warriors.twin = { ...twin, id: 'twin', territory: null };
-    G.recover(s); expect(w.hp).toBe(7 + G.recoveryOf(w, s)); expect(s.warriors.twin.hp).toBe(w.hp); // the same at a post as without one
+    s.actions = 0; G.recover(s); expect(w.hp).toBe(7 + G.recoveryOf(w, s)); expect(s.warriors.twin.hp).toBe(w.hp); // the same at a post as without one
   });
   it('survive saving; a save from before puts everybody stationed on the defence, also those on a sortie', () => {
     const s = game(), w = govern(s, SEAT);

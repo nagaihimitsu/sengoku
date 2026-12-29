@@ -35,7 +35,7 @@ function Moves({ foe, real }: { foe: Pick<FoeDef, 'moves' | 'passive' | 'calls'>
   return (
     <ul class="abilities">
       {Object.entries(foe.passive ?? {}).map(([k, n]) => <li key={k} class="habit"><i>性質</i><p><b>{traitName(foe, k as PassiveId)}</b>{PASSIVE_TEXT[k as PassiveId].text(n!)}</p></li>)}
-      {foe.moves.map((m, i) => <li key={i} class={`mv ${m.icon}`}><i class={`tag mv ${m.icon}`}><Icon n={MOVE_ICON[m.icon]} /></i><p><b>{m.name}</b>{m.effects.map((e) => describeEffect(e, real, 'enemy')).join('。')}{m.hunt && '（HPが最も低い者を狙う）'}{m.follow && '（転ばされる者を狙う）'}</p></li>)}
+      {foe.moves.map((m, i) => <li key={i} class={`mv ${m.icon}`}><i class={`tag mv ${m.icon}`}><Icon n={MOVE_ICON[m.icon]} /></i><p><b>{m.name}</b>{m.effects.map((e) => describeEffect(e, real, 'enemy')).join('。')}{m.hunt && '（HPが最も低い者を狙う）'}</p></li>)}
     </ul>
   );
 }

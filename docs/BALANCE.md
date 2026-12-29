@@ -28,6 +28,12 @@ two 白狐, 73 / 75 / 73 % beside two 子狐, 100 battles each): it depends on t
 
 The user found the first version far too easy. Child and ball are one enemy now (HP 56), come with two others, and the ball costs everybody 150 HP in the third round. With the people and the deck a campaign starts with (40 battles each, red / blue / yellow / black): whoever goes for the child first wins every battle and keeps 86 / 99 / 90 / 89 % of their HP; a bot that does not know what the ball does wins 0 / 30 / 100 / 100 %. More HP hardly changes the first row, so it was left at that. 雪の山路 of the third stage, with the decks of that time: always won, 82 / 79 / 85 / 86 % (30 battles each).
 
+## One 鎌鼬 again, and rest for unspent actions (December 2026)
+
+The three brothers rarely stood together once every place had groups of its own, so 鎌鼬 is one creature with the values the middle brother had, and eleven groups have other companions in their stead. Against the people and the deck a campaign starts with (48 battles each, 12 for every nation) every battle was won; HP the party has left: 82 to 99 %, the other groups of the same places and difficulties 87 to 100 %.
+
+The player's people regain 50 % of their HP after a turn with one action left and all of it with two or more (user's rule, 2026-12-29). No campaigns were played for this: the bot does not save actions, so it would not show what the rule is worth.
+
 ## Enemies with a character of their own, second part (December 2026)
 
 骸兵, 雪ん子 with their 雪玉, 土蜘蛛 and のっぺらぼう were made anew. Against the people and the deck a campaign starts with (60 battles each) every battle was won; HP the party has left, red / blue / yellow / black: 骸兵 ×3 73 / 68 / 95 / 76 %, 蜘蛛の巣 76 / 95 / 91 / 98 %, 夜鳴き蕎麦 99 / 95 / 100 / 97 %. The bot sees the hidden move of のっぺらぼう: for people it may be different. No campaigns were played for this.

@@ -99,7 +99,7 @@ describe('lasting wounds', () => {
 describe('recovery', () => {
   it('happens once per full turn, for every nation, up to the maximum', () => {
     const s = game(), w = s.warriors.isogai, max = G.maxHpOf(w), foe = s.warriors.akane, guard = G.guardOf(s, 'aomine')!;
-    w.hp = 1; foe.hp = 1; guard.hp = G.maxHpOf(guard) - 1;
+    w.hp = 1; foe.hp = 1; guard.hp = G.maxHpOf(guard) - 1; s.actions = 0;
     G.endPlayerTurn(s);
     s.turn = 0; // rivals hold back
     while (s.phase === 'ai' && s.queue.length) { G.stepAi(s); if (s.phase === 'ai') expect(w.hp).toBe(1); else break; }
@@ -110,10 +110,17 @@ describe('recovery', () => {
     expect(foe.hp).toBeGreaterThan(1);
     expect(guard.hp).toBe(G.maxHpOf(guard));
     const need = G.turnsToHeal(w);
-    for (let i = 0; i < need; i++) { expect(w.hp).toBeLessThan(max); nextTurn(s); }
+    for (let i = 0; i < need; i++) { expect(w.hp).toBeLessThan(max); s.actions = 0; nextTurn(s); }
     expect(w.hp).toBe(max);
     nextTurn(s); expect(w.hp).toBe(max);
     expect(need).toBeGreaterThanOrEqual(3); expect(need).toBeLessThanOrEqual(6);
+  });
+  it('is better for the player the more actions are left: 20, 50 and 100 percent; the rivals gain nothing by it', () => {
+    for (const [left, pct] of [[0, 20], [1, 50], [2, 100], [4, 100]]) {
+      const s = game(), w = s.warriors.isogai, foe = s.warriors.akane, max = G.maxHpOf(w); w.hp = foe.hp = 1; s.actions = left;
+      expect(G.restShare(s)).toBe(pct); G.recover(s); expect(w.hp).toBe(Math.min(max, 1 + Math.ceil((max * pct) / 100))); expect(foe.hp).toBe(1 + Math.ceil((G.maxHpOf(foe) * P.recoveryPct) / 100));
+    }
+    const s = game(), w = s.warriors.isogai; w.hp = 1; s.actions = 1; nextTurn(s); expect(w.hp).toBe(1 + Math.ceil(G.maxHpOf(w) / 2)); expect(s.actions).toBe(2);
   });
   it('moving between posts, saving and closing windows heal nobody; the dead stay dead', () => {
     const s = game(), w = s.warriors.isogai; w.hp = 9;

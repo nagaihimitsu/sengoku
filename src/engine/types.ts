@@ -33,7 +33,7 @@ export type Effect =
     type: 'damage'; target: 'one' | 'all' | 'random' | /** those this foe holds in its hands (passive grip) */ 'held'; value: number; hits?: number; /** once for every head, or tail, that is there at the moment */ each?: 'head' | 'tail'; pierce?: boolean; drain?: number;
     per?: Per; /** double against a target with this status */ versus?: StatusId; /** double as the turn's first attack card */ first?: boolean;
     /** energy gained when this fells the target */ killEnergy?: number;
-    when?: Cond; /** a sweep of the legs: if it lands, all block of the target is gone first */ trip?: boolean; /** never fells: stops at 1 HP */ spare?: boolean; /** an enemy's blow that is the same at every level */ flat?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
+    when?: Cond; /** never fells: stops at 1 HP */ spare?: boolean; /** an enemy's blow that is the same at every level */ flat?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
     /** every blow also bursts: this much damage to each other enemy, softened by block, never dodged */ splash?: number;
     /** as many more blows as this counts */ more?: Per;
     /** powder counts this many times in every blow */ heft?: number;
@@ -123,7 +123,6 @@ export type Effect =
   | { type: 'snare'; value: number }              // fewer cards next turn
   | { type: 'grow'; target: 'self' | 'allies'; value: number }
   | { type: 'flee' }
-  | { type: 'salve'; value: number }              // heals the player's party by this share of what blows have cost it in this round
   /** The snowball grows by one size, or at once to the last of them (passive swell). */
   | { type: 'swell' }
   /** The free hands close round as many of the party (passive grip). */
@@ -242,7 +241,7 @@ export type School = 'sword' | 'ninja' | 'magic' | 'gun' | 'free' | 'status' | '
 // ---------- how enemies behave ----------
 export interface Move {
   name: string; icon: 'attack' | 'guard' | 'buff' | 'debuff'; effects: Effect[];
-  /** Stopped by 封印. */ special?: boolean; /** Goes for the warrior with the least HP. */ hunt?: boolean; /** Goes for whoever a companion is about to trip. */ follow?: boolean;
+  /** Stopped by 封印. */ special?: boolean; /** Goes for the warrior with the least HP. */ hunt?: boolean;
 }
 export type PassiveId =
   | 'steal' | 'explode' | 'revive' | 'shun' | 'shell' | 'guardian' | 'avenge' | 'ritual' | 'pack' | 'thorns' | 'evade' | 'venom' | 'cutting'
@@ -254,7 +253,7 @@ export type PassiveId =
   | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery' | 'clock' | 'beat'
   /** Postures: something the player can break by the way they play, not by damage alone. dish: water that halves every blow until it spills, by
    * one blow of at least this much or because the player let a turn pass without striking anybody. kindle: whoever stands right beside it
-   * burns for this much when it falls. loner: leaves as soon as nobody of its side is left. */
+   * burns for this much when it falls. */
   /** bones: falls into a heap that gets up again after two rounds, with this percent of its HP and half as much every time after; the battle is
    * won once nobody stands. swell: rolls a snowball whose size is the place in its pattern; with this chance in percent
    * a push makes it as big as it gets. web: this many cards in hand are tied up every turn; an attack card cuts one thread. veil: its next move is not
@@ -262,7 +261,7 @@ export type PassiveId =
   /** heads: so many at full health, and one less for every such share of its HP that is lost, never to grow back; it bites once with each. grip:
    * holds so many of the party in its hands; whoever is held has no unique technique until they shake it off, for energy, or it falls. march:
    * for so many rounds the whole side only walks past, and a tail or three more light up every round, unless somebody lays hands on them. */
-  | 'dish' | 'kindle' | 'loner' | 'bones' | 'swell' | 'web' | 'veil' | 'heads' | 'grip' | 'march';
+  | 'dish' | 'kindle' | 'bones' | 'swell' | 'web' | 'veil' | 'heads' | 'grip' | 'march';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
@@ -371,7 +370,7 @@ export interface TerritoryDef {
 
 // ---------- battle ----------
 export type Side = 'ally' | 'enemy';
-export interface Intent { type: 'technique' | 'capture' | 'move' | 'leave' | /** walks past without a blow (passive march) */ 'pass'; move?: number; target?: number }
+export interface Intent { type: 'technique' | 'capture' | 'move' | /** walks past without a blow (passive march) */ 'pass'; move?: number; target?: number }
 export interface Unit {
   index: number; side: Side; warriorId: string | null; defId: string; name: string; level: number;
   maxHp: number; hp: number; block: number; leader: boolean;

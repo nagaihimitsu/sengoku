@@ -220,7 +220,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
   n3: { land: 'mountain', homes: {
     1: [
       [b('蔵破りの鼠', 'd_tesso d_tesso', '城の米蔵から這い出た鉄の歯が、荷を狙う。'), b('城の捨て犬', 'yamainu yamainu', '飼い主の去った犬が二匹、裏門を離れない。')],
-      [b('吹き下ろしの三兄弟', 'kama_ten kamaitachi kama_yaku', '山風に乗ってくる。転ばせる者から止めよ。'), b('裏山の雪玉', 'yukinko yamainu yamainu', '石垣の上から玉が覗く。犬は時間を稼いでいる。')],
+      [b('吹き下ろしの刃', 'kamaitachi saru yamainu', '城の裏へ吹き下ろす風に、刃が混じる。鼬から止めよ。'), b('裏山の雪玉', 'yukinko yamainu yamainu', '石垣の上から玉が覗く。犬は時間を稼いでいる。')],
       [b('裏門破り', 'nobushi houkahei ashigaru', '城の火薬をくすねた雑兵。倒す前に防壁を張れ。'), b('石垣登り', 'kooni saru saru', '猿が道を見つけ、小鬼が石をはがす。')],
     ],
     2: [
@@ -243,7 +243,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
   n10: { land: 'mountain', homes: {
     1: [
       [b('閉ざされた門', 'nurikabe onibi', '門のはずの場所に壁がある。後ろで火が笑う。'), b('門前の夜回り', 'karakasa onibi', '破れ傘と火の玉が、寺男のいない門を照らす。')],
-      [b('山法師くずれ', 'nobushi nobushi nusubito', '賽銭で酒を買う男たち。袖に賽銭箱の札が見える。'), b('石段の風', 'kama_ten kamaitachi kama_yaku', '三百段を駆け下りる風。段の途中で足をすくわれる。')],
+      [b('山法師くずれ', 'nobushi nobushi nusubito', '賽銭で酒を買う男たち。袖に賽銭箱の札が見える。'), b('石段の風', 'kamaitachi karakasa saru', '三百段を、風と傘が駆け下りる。猿は上で笑っている。')],
       [b('仁王の留守番', 'kooni kooni', '仁王像が一休みしている間、小鬼が代わりに立つ。'), b('門固め', 'tatemochi ashigaru houkahei', '楯で塞ぎ、火薬を抱えて待つ雑兵。')],
     ],
     2: [
@@ -450,7 +450,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
   n35: { land: 'forest', homes: {
     1: [
       [b('紅葉狩りの荒らし', 'saru saru kogitsune', '重箱をさらう猿と、酌をする狐。'), b('花見酒の取り立て', 'nusubito ashigaru', '酔ったふりの男が、財布を数えている。')],
-      [b('散り紅葉', 'kamaitachi kama_ten kama_yaku', '葉と一緒に、足元の風が舞う。'), b('鬼女の先触れ', 'kooni kogitsune', '小鬼が毛氈を敷き、狐が酒を注ぐ。')],
+      [b('散り紅葉', 'kamaitachi saru kogitsune', '葉と一緒に、刃が舞う。猿と狐はその陰から来る。'), b('鬼女の先触れ', 'kooni kogitsune', '小鬼が毛氈を敷き、狐が酒を注ぐ。')],
       [b('紅葉の幕の内', 'kogitsune karakasa kogitsune', '幕の向こうの笑い声は、三つとも人ではない。'), b('酔いどれ侍', 'nobushi ashigaru ashigaru', '数が揃っている間は強気だ。')],
     ],
     2: [
@@ -704,7 +704,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('春の子狐', 'kogitsune kogitsune', '二匹で一人前の化け方。一撃目はかわされる。'), b('花畑の猪', 'inoshishi kogitsune', '子狐が背に乗っている。地を掻いたら備えよ。')],
       [b('狐と犬の追いかけっこ', 'kogitsune yamainu', '遊びの途中。どちらも本気で噛む。'), b('若草の野犬', 'yamainu yamainu yamainu', '腹を空かせた春の犬。まず一匹減らせ。')],
-      [b('昼寝の足軽', 'ashigaru ashigaru kogitsune', '起こしたのは狐なのに、怒りはこちらへ。'), b('春一番', 'kamaitachi kama_ten kogitsune', '足元をすくわれ、斬られ、最後に化かされる。')],
+      [b('昼寝の足軽', 'ashigaru ashigaru kogitsune', '起こしたのは狐なのに、怒りはこちらへ。'), b('春一番', 'kamaitachi yamainu kogitsune', '突風に斬られ、犬に追われ、最後に化かされる。')],
     ],
     2: [
       [b('草原の追い込み', 'kibajishi ookami', '狼に追われた牙猪が、一直線に来る。'), '山を下りた大猪'],
@@ -794,9 +794,9 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
   // 稲穂: 緋ノ宮の米を支える田。実りを狙う無頼の一味と、風の獣が駆け抜ける。
   n58: { land: 'plain', homes: {
     1: [
-      [b('刈り時の無頼', 'nobushi nusubito', '刈るのは稲だけではないらしい。財布を守れ。'), b('稲を渡る風', 'kamaitachi kama_yaku', '薬の鼬は傷を癒やしてくれる。鎌から倒せ。')],
+      [b('刈り時の無頼', 'nobushi nusubito', '刈るのは稲だけではないらしい。財布を守れ。'), b('稲を渡る風', 'kamaitachi saru', '稲の波が割れたら、刃が来る。猿は落ち穂拾いのついで。')],
       [b('実りの分け前', 'saru kogitsune inoshishi', '三匹とも、取り分に納得していない。'), b('青田刈り', 'ashigaru nobushi ashigaru', '敵国の雑兵くずれ。数を頼みにする。')],
-      [b('籾殻の火', 'houkahei nusubito', '火薬を抱えた男が逃げ回る。防壁を先に。'), b('穂を倒す風', 'kama_ten kamaitachi yamainu', '転ばされる前に、先頭の鼬を止めよ。')],
+      [b('籾殻の火', 'houkahei nusubito', '火薬を抱えた男が逃げ回る。防壁を先に。'), b('穂を倒す風', 'kamaitachi inoshishi yamainu', '鼬が倒した穂の道を、猪が駆けてくる。')],
     ],
     2: [
       [b('一味の囃子', 'taikouchi nobushi nobushi', '太鼓を止めねば、一撃が重くなり続ける。'), b('年貢の道', 'nukenin nusubito', '米俵の列に、忍びが混じっていた。')],
@@ -809,7 +809,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
       ['人里の熊', '里を囲む遠吠え'],
     ],
     4: [
-      [b('天狗の野分', 'daitengu kamaitachi kama_ten', '一扇ぎで田が伏せる。使う札は五枚まで。'), '火の車の大路'],
+      [b('天狗の野分', 'daitengu kamaitachi karakasa', '一扇ぎで田が伏せ、傘が飛ぶ。使う札は五枚まで。'), '火の車の大路'],
       ['里の外道', '御犬様'],
       ['鬼の年貢', '九尾の夜祭り'],
     ],
@@ -1003,7 +1003,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('社を追われた狐', 'kogitsune d_yomiga', '蛾の鱗粉をかぶって、色が抜けている。'), b('隊商崩れ', 'nobushi nobushi ashigaru', '守る荷をなくした護衛が、今は荷を狙う。')],
       [b('砂に化ける狐', 'kogitsune gaikotsu', '骨を人に見せかけている。'), b('境の追い剥ぎ', 'nusubito yamainu nusubito', '犬に気を取られた隙に、財布が消える。')],
-      [b('境の口利き', 'kooni nusubito', '通りたければ鬼に払え、と盗人が言う。'), b('砂つむじ', 'kama_ten kamaitachi nusubito', '風に転ばされ、起きたら荷がない。')],
+      [b('境の口利き', 'kooni nusubito', '通りたければ鬼に払え、と盗人が言う。'), b('砂つむじ', 'kamaitachi nusubito nusubito', '砂煙に斬られ、目を開けたら荷がない。')],
     ],
     2: [
       [b('古墳荒らしの末路', 'musha_g nusubito nusubito', '盗んだ刀が、持ち主ごとついてきた。'), '砂の下の足音'],
@@ -1048,8 +1048,8 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
   n51: { land: 'waste', homes: {
     1: [
       [b('夜風の鱗粉', 'kamaitachi d_yomiga', '風に乗って死相が降る。蛾を先に。'), b('道に迷った二人', 'ashigaru gaikotsu', '片方は、もう長いこと迷っている。')],
-      [b('砂の壁', 'nurikabe kama_ten', '転ばせて、押し潰す。貫くか、剥がせ。'), b('風紋の三兄弟', 'kama_ten kamaitachi kama_yaku', '三つの風が、砂に三筋の跡を引く。')],
-      [b('風が掘る骨', 'kamaitachi kama_ten gaikotsu', '掘り出された骨が、風に押されて来る。'), b('砂漠の灯', 'onibi d_yomiga onibi', '近づくと増える。真ん中に燃え移らせよ。')],
+      [b('砂の壁', 'nurikabe nusubito', '壁の陰で、盗人が荷を待つ。貫くか、剥がせ。'), b('風紋の主', 'kamaitachi nusubito yamainu', '風紋を踏んだ者から斬られる。盗人と犬は、その後を追う。')],
+      [b('風が掘る骨', 'kamaitachi gaikotsu gaikotsu', '刃の風が砂を払うたび、骨が起き上がる。'), b('砂漠の灯', 'onibi d_yomiga onibi', '近づくと増える。真ん中に燃え移らせよ。')],
     ],
     2: [
       [b('砂走り', 'wanyudo d_yomiga', '車輪の跡だけが、風にも消えない。'), b('同じ顔の旅人', 'noppera gaikotsu', '骨になっても、顔はなくても歩いている。')],

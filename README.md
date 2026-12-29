@@ -275,7 +275,7 @@ filtered by them, and 図鑑 explains them. The reasoning, all eight points for 
 | Who | What is peculiar |
 | --- | --- |
 | 子河童 `dish` | The water in the dish halves every blow. A turn in which nobody was struck is answered with a bow, and the water is gone for good: they lose a move and stand open. A blow of 20 spills it as well. Cards, items and techniques that wound are blows; poison and familiars are not |
-| 鎌鼬 | Three brothers: the first trips somebody and strips the block (`trip`), the second cuts the same one (`follow`), the third heals half of what was cut (`salve`) and leaves when alone (`loner`). Whoever falls leaves their part undone |
+| 鎌鼬 `cutting` | One weasel with two sickles: a single heavy blow that leaves a wound open, twice in a row, then it rides the wind and dodges |
 | 鬼火 `kindle` | Burns those right beside it when it falls, so that three can go out together |
 | 鬼 | No trick at all: tougher than people, harder blows, a head taller, and fewer of them |
 | 塗壁 | Piles up block and halves the wounds of those behind it (`guardian`) |
@@ -367,7 +367,7 @@ The design leaves these open. All are placeholders; the numbers are in `PROVISIO
 | Warriors of a fallen nation | Wander, then take over neutral spaces (35% per turn each) as guards who can be captured |
 | Parties short of three | Filled with generic soldiers |
 | Damage | Multipliers of the states, size of the 会心 gauge, and every bonus in `warriors.ts`, `growth.ts` and `relics.ts` |
-| Recovery | 20% of maximum HP per full turn for every warrior of every nation, stationed or not (`recoveryPct`) |
+| Recovery | 20% of maximum HP per full turn for every warrior of every nation, stationed or not (`recoveryPct`). The player's people regain 50% if the turn ended with one action unspent and 100% with two or more (`idleRecoveryPct`); not during the last battle, which knows no actions |
 | Beaten down but alive | 1 HP |
 | Stars of ill omen | One with each new stage, near the player's land (`starSpread`) |
 | Last battle | Enemies and levels in `data/finale.ts`. 「1ターン休む」 passes a turn, as no nation is left to act. The dark takes 3 places, then 6, 12, ... (`darkFirst`, `darkGrowth`). Everybody counts as ready from level 6 and 70% HP (`finaleLevel`, `finaleHp`) |

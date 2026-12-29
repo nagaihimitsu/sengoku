@@ -16,9 +16,6 @@ const grow = (value: number, target: 'self' | 'allies' = 'self'): Effect => ({ t
 const litter = (id: string, value: number): Effect => ({ type: 'litter', id, value });
 const atk = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'attack', effects });
 const hunt = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'attack', effects, hunt: true });
-/** Goes for whoever a companion has tripped. */
-const follow = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'attack', effects, follow: true });
-const salve = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'buff', effects });
 const def = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'guard', effects });
 const buff = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'buff', effects, special: true });
 const hex = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'debuff', effects, special: true });
@@ -51,10 +48,8 @@ const MOBS: Record<string, FoeDef> = {
   karakasa: foe('攻撃でない札を使うたび、面白がって強くなる。', [atk('跳ね回る', hit(14)), hex('長い舌', st('weak', 'all', 1))], [0, 0, 1], { shun: 1 }),
   // Nobody sees what it will do next, but it always does the same three things in the same order.
   noppera: foe('顔がなく、次の手が読めない。ただし手の順は、いつも同じ。泣いている間に攻め、振り向く前に霊力を使い、手が伸びる番に守れ。', [def('背を向けて泣く', guard(9)), hex('「こんな顔かい」', hit(13), { type: 'drainMana', value: 40 }), atk('冷たい手', hit(21, { hits: 2 }))], [0, 1, 2], { veil: 1 }),
-  // Three brothers on one wind: the first trips somebody, the second cuts the same one, the third puts salve on the wound. Whoever falls leaves their part undone.
-  kama_ten: foe('足をすくい、防壁を散らす。その者を、次の鎌鼬が深く斬る。', [atk('足をすくう', hit(8, { trip: true })), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1]),
-  kamaitachi: foe('転んだ者を深く斬る。足をすくう者を先に倒せば、防壁で受けられる。', [follow('鎌風', hit(26)), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { cutting: 2 }),
-  kama_yaku: foe('この合にこちらが斬られた傷の、半分を癒やしてくれる。最後の一匹になると去り、経験も金も得られない。', [salve('薬を塗る', { type: 'salve', value: 50 }), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { loner: 1 }),
+  // Two heavy cuts in a row, and then a moment on the wind, out of reach.
+  kamaitachi: foe('重い一撃で裂傷を残す。二度斬ると風に乗り、身をかわす。防壁で受け、身かわしは軽い一撃で剥がせ。', [atk('鎌風', hit(26)), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { cutting: 2 }),
   yamauba: foe('弱った者から喰い、自分の傷を癒やす。弱った者に防壁を。', [hunt('人喰い', hit(21, { drain: 60 })), buff('包丁を研ぐ', st('power', 'self', 2))], [1, 0, 0]),
   tsuchigumo: foe('毎合、手札で一番重い札を糸で巻く。攻撃札を使うたび、糸が1枚切れる。土蜘蛛が残らず倒れれば、糸もすべて落ちる。', [hex('太い糸を吐く', { type: 'web', value: 1 }, guard(6)), atk('毒牙', hit(12))], [0, 1, 1], { web: 1, venom: 3 }),
   nurikabe: foe('毎合、防壁を積み、その厚さで押し潰す。立つ限り、仲間の傷は半分になる。防壁を剥がすか、貫け。', [def('立ちはだかる', guard(8)), atk('のしかかり', hit(0.8, { per: 'block' }))], [0, 0, 1], { shell: 7, guardian: 1 }),
@@ -286,12 +281,12 @@ export function foeIn(defId: string, phase: number): FoeDef {
  * for. Plain blows, block, healing and calling for help tell nothing at the start; an ogre's double blow, a curse or a theft does. The
  * exceptions stand in FIRST, above all those whose heavy blow has to be prepared in plain sight. -1: nothing but blows and block.
  */
-const FIRST: Record<string, number> = { noppera: 0, gaikotsu: 0, yukinko: 0, orochi: 0, nusubito: 0, teppoushu: 0, c_teppou: 0, tatemochi: 0, kama_ten: 0, nurikabe: 0, inoshishi: 0, kibajishi: 0, oomukade: 0, wanyudo: 0, kuro_tetsu: 0, kuro_oozutsu: 0 };
+const FIRST: Record<string, number> = { noppera: 0, gaikotsu: 0, yukinko: 0, orochi: 0, nusubito: 0, teppoushu: 0, c_teppou: 0, tatemochi: 0, kamaitachi: 0, nurikabe: 0, inoshishi: 0, kibajishi: 0, oomukade: 0, wanyudo: 0, kuro_tetsu: 0, kuro_oozutsu: 0 };
 const DULL = ['damage', 'block', 'heal', 'call', 'flee'];
 export function opening(defId: string): number {
   const f = foeOf(defId);
   if (f.phases) return 0;
-  return FIRST[defId] ?? f.pattern.findIndex((i) => { const m = f.moves[i]; return !!m.hunt || !!m.follow || m.effects.some((e) => !DULL.includes(e.type) && !(e.type === 'status' && e.status === 'power') || (e.type === 'damage' && !!e.pierce)); });
+  return FIRST[defId] ?? f.pattern.findIndex((i) => { const m = f.moves[i]; return !!m.hunt || m.effects.some((e) => !DULL.includes(e.type) && !(e.type === 'status' && e.status === 'power') || (e.type === 'damage' && !!e.pierce)); });
 }
 /** How somebody of name fights; undefined for everybody else. */
 export const styleOf = (defId: string): keyof typeof STYLES | undefined => NAMED[defId]?.[0];

@@ -193,11 +193,9 @@ function monster(s: SpriteSpec): string {
 function beast(s: SpriteSpec, dk: string, lt: string): string {
   const { main, sub } = s, claws = (x: number, y: number) => l(`M${x - 8} ${y}l-2 9M${x} ${y + 2}l0 9M${x + 8} ${y}l2 9`, '#fff6e4', 4), brow = (d: string) => l(d, INK, 7);
   switch (s.kin) {
-    // the brothers on the wind: a long body in a whirl, and in the paws what each of them is there for: a stick to trip with, two sickles, a jar of salve
+    // the sickle weasel: a long body in a whirl, and a sickle in each paw
     case 'weasel': { const gust = (d: string, w: number) => l(d, '#e8fbff', w, 0.85), blade = (x: number, y: number, a: number) => `<g transform="translate(${x} ${y}) rotate(${a})">${o('M0 14V-26', WOOD, 6)}${p('M-4 -28Q34 -46 56 -14Q28 -28 -2 -16Z', '#dfe8f2', 3.5)}</g>`;
-      const held = s.weapon === 'club' ? o('M128 176L186 196', WOOD, 10) + o('M120 142Q136 156 134 176', main, 13) + o('M78 146Q100 164 118 172', main, 13)
-        : s.weapon === 'dual' ? blade(154, 118, 14) + blade(40, 122, -66) + o('M126 138Q146 136 152 124', main, 13) + o('M76 140Q56 138 46 128', main, 13)
-          : p('M112 148Q106 184 130 186H152Q176 184 170 148Z', '#b8643a', 4) + p('M108 138H174V152H108Z', '#f4e4c0', 3.5) + l('M130 162V178M122 170H138', '#fff', 5) + o('M82 142Q96 160 112 160', main, 13);
+      const held = blade(154, 118, 14) + blade(40, 122, -66) + o('M126 138Q146 136 152 124', main, 13) + o('M76 140Q56 138 46 128', main, 13);
       return gust('M10 196Q60 214 120 204Q182 194 190 172M22 178Q70 194 96 192M4 60Q26 44 50 52M168 34Q190 40 196 60', 6) + p('M74 180Q30 196 14 160Q2 118 34 92Q26 128 44 146Q62 160 88 156Z', main) + p('M34 92Q12 104 12 134Q24 128 32 116Z', sub, 3)
         + p('M70 126Q58 174 78 200Q100 210 124 200Q142 172 130 126Z', main) + p('M84 132Q78 172 92 194Q104 200 114 192Q124 166 118 132Z', sub, 0) + e(82, 202, 15, 8, main) + e(120, 202, 15, 8, main)
         + e(62, 44, 15, 15, main) + e(134, 40, 15, 15, main) + e(62, 45, 7, 7, sub, 0) + e(134, 41, 7, 7, sub, 0) + p('M48 82Q46 36 98 34Q142 34 150 70Q170 82 178 94Q168 112 134 116Q104 126 76 116Q50 106 48 82Z', main) + f('M60 68Q68 46 96 44Q78 54 74 78Z', lt, 0.6) + p('M96 98Q124 82 176 93Q168 111 134 115Q110 118 96 98Z', sub, 0)
