@@ -51,7 +51,7 @@ if (mode === 'foes') for (const f of nations) {
   for (const [id, two] of Object.entries(RETINUE)) if (!only || only.includes(id)) row(`${f[0]} N ${id}`, trial(MID[f], [id, ...two], 4, 3, N));
   if (!only) row(`${f[0]} boss`, trial(DECKS[f][Object.keys(DECKS[f])[1]], RANKS[2].foes, 10, RANKS[2].level, N, MAJORS.filter((x) => x !== f), 'boss'));
 }
-if (mode === 'first') for (const e of ENCOUNTERS.filter((x) => x.tier === 1)) { // the groups of the first stage, met with the people and the deck a campaign starts with; RUDE=1: by somebody who does not know the courtesy of a kappa
+if (mode === 'first') for (const e of ENCOUNTERS.filter((x) => process.env.ONLY ? process.env.ONLY.split(',').includes(x.id) : x.tier === 1)) { // the groups of the first stage, met with the people and the deck a campaign starts with; RUDE=1: by somebody who does not know the courtesy of a kappa
   const out = nations.map((f) => {
     let hp = 0, turns = 0, win = 0;
     for (let i = 0; i < N; i++) {

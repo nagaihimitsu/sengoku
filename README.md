@@ -268,6 +268,10 @@ filtered by them, and 図鑑 explains them. The reasoning, all eight points for 
 | 鬼火 `kindle` | Burns those right beside it when it falls, so that three can go out together |
 | 鬼 | No trick at all: tougher than people, harder blows, a head taller, and fewer of them |
 | 塗壁 | Piles up block and halves the wounds of those behind it (`guardian`) |
+| 骸兵 `bones` | Falls into a heap and gets up two rounds later (`bonesRest`) with half its HP, then a quarter. Whoever has all of them down at once has won. Felling the same one again gives nothing more |
+| 雪ん子 `push`, 雪玉 `swell` | The snowball is an enemy of its own whose HP is its size: it doubles every round while a child pushes it, rolls over everybody on the third, and falls apart when nobody pushes |
+| 土蜘蛛 `web` | Every hand comes with its dearest cards tied up (`HandCard.web`), one for each spider; an attack card cuts one thread, and one attack is always left free |
+| のっぺらぼう `veil` | Its next move is shown as ？, but the three of them always come in the same order |
 
 Every enemy begins with the move it is about (`opening` in `foes.ts`), so that nobody falls before having shown it.
 
@@ -286,7 +290,7 @@ Stories, merchant and recruiting are separate systems that share only gold, card
 - **Words**: ターン is a round of the nations, 合 a round of a battle and 番 one side's half of it. The forms of a lord are 形相; 構え is only a kind of card. 待機 is a warrior free to march, 役目なし the filter for everybody without a post, wounded and unpaid ones included.
 - **The scroll** (`GameState.annals`, `deeds`): the engine notes events with the turn, the place, the people and the last blow; `scenesOf` puts them into words. A finished campaign is rolled up into a small record of its own (`Scroll`), so the shelf survives changes to the save format. It holds the newest twenty.
 
-Saves from version 3 on are upgraded on load (the present version is 21); restless land, ambitions, marks and keepsakes of version 19 and before are dropped; a campaign from before the scroll begins it with the seats already taken; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school, and cards that have since been taken out are exchanged for their heirs (`HEIRS`, `HEIRS_21`).
+Saves from version 3 on are upgraded on load (the present version is 24); restless land, ambitions, marks and keepsakes of version 19 and before are dropped; a campaign from before the scroll begins it with the seats already taken; everybody stationed in a save from before administration existed becomes a defender; what was developed by hand stays; of several administrators in one place the ablest stays, and a roster of more than thirty is asked about, not cut; wounds keep their share when maximum HP changes. Decks from before the nations had their own cards are translated card by card into the player's own school, and cards that have since been taken out are exchanged for their heirs (`HEIRS`, `HEIRS_21`).
 
 **Whoever changes the shape of `GameState`** raises `SAVE_VERSION`, adds a line to its history and a step to `deserialize`, and puts a save of the version before into `tests/old-saves.json` (gzip in base64, one real save for each version from 3 on). `tests/saves.test.ts` reads and plays on all of them, and presses whatever can be pressed (`tests/anyone.ts`) in thousands of random steps: after every one the campaign has to be sound, readable, and go on exactly the same from its save. A new check in `integrity.ts` belongs there only if the game would stumble without it, because a check too many takes a sound campaign away from the player.
 

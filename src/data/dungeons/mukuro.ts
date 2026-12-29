@@ -18,7 +18,7 @@ export const mukuro: DungeonDef = {
     opt('床石を持ち上げる', '下にいる者たちは、出たがっているのか', end(1, '石の下は、どこまでも続く階段だった。冷たい風に乗って、何百もの声が、ばらばらの名を囁いている。', wayDown, exp(40, true))),
     opt('経を唱えてから、床を開ける', '礼を尽くす', end(1, '爪の音が止み、石はひとりでにずれた。階段の両脇に、小さな灯が順に点いていく。招かれているらしい。', wayDown, heal(12))))),
   packs: [
-    { name: '土の中から', foes: ['d_hakate', 'd_hakate', 'gaikotsu'], floors: [1, 2], tip: '手は札を引きずり込む。骸は一度起き上がる。' },
+    { name: '土の中から', foes: ['d_hakate', 'd_hakate', 'gaikotsu'], floors: [1, 2], tip: '手は札を引きずり込む。骸は二合たつと起き上がる。' },
     { name: '黄泉蛾の舞', foes: ['d_yomiga', 'd_yomiga', 'd_yomiga'], floors: [1, 3], tip: '鱗粉が死相を刻む。長居は禁物だ。' },
     { name: '葬列', foes: ['d_kanoke', 'd_hakate', 'd_yomiga'], floors: [1, 3], tip: '棺負いを倒すと、棺の中身が出てくる。' },
     { name: '名を呼ぶ怨霊', foes: ['d_onryo', 'd_hakate', 'd_hakate'], floors: [2, 4], tip: '怨霊は戦の後まで残る呪いを置いていく。早く祓え。' },

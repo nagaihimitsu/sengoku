@@ -75,7 +75,7 @@ export function Hand({ b, dealt, chosen, phone, onClick, onChoose, onUse, onHove
       {dealt && b.hand.map((h, i) => {
         const d = CARDS[h.id], poor = !B.canPlay(b, h);
         return (
-          <button type="button" key={h.uid} class={`hc ${B.staysInHand(b, h) ? 'stays' : ''} ${chosen === h.uid ? 'on' : ''} ${lift?.uid === h.uid ? 'away' : ''} ${poor ? '' : 'can'}`} style={{ '--i': i, '--at': (i - (b.hand.length - 1) / 2) * Math.min(1, 4 / Math.max(1, b.hand.length - 1)) }} data-card={h.id} data-uid={h.uid} aria-label={`${d.name}　${describeCard(d)}`}
+          <button type="button" key={h.uid} class={`hc ${B.staysInHand(b, h) ? 'stays' : ''} ${h.web ? 'webbed' : ''} ${chosen === h.uid ? 'on' : ''} ${lift?.uid === h.uid ? 'away' : ''} ${poor ? '' : 'can'}`} style={{ '--i': i, '--at': (i - (b.hand.length - 1) / 2) * Math.min(1, 4 / Math.max(1, b.hand.length - 1)) }} data-card={h.id} data-uid={h.uid} aria-label={`${d.name}　${h.web ? '糸に巻かれている　' : ''}${describeCard(d)}`}
             onPointerEnter={(e) => { if (e.pointerType === 'mouse') onLook(h.uid); }} onClick={() => { if (Date.now() - lastTouch.current > 700) onClick(h); }}>
             {phone ? <SmallCard card={d} battle={b} held={h} poor={poor} /> : <CardFace card={d} battle={b} held={h} poor={poor} />}
           </button>

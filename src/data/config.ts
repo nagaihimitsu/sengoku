@@ -28,6 +28,7 @@ export const PROVISIONAL = {
   ammoMax: 6, startAmmo: 3, ammoPerTurn: 1, // black nation: rounds that can be carried, at hand when a battle begins, and loaded by themselves each turn
   cannonSlots: 4,             // cannons that can stand ready at the same time
   tempoFrom: 5,               // enemies with 見切り grow with every card after this many in a turn
+  bonesRest: 2,               // 骨の山: rounds a heap of bones lies there before it gets up
   clockGrow: 3,               // 刻限: what every ring of the bell adds to each blow of whoever tolls it
 
   // --- combat: a card deals the damage written on it; everything else that counts is a visible amount or one of these ---

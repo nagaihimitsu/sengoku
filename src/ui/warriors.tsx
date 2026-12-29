@@ -15,9 +15,9 @@ import { sfx } from './sfx';
 import { calm } from './settings';
 import { commit, store } from './store';
 
-export function Sprite({ id, size = 48, flip, dry }: { id: string; size?: number; flip?: boolean; /** the water in the dish is gone */ dry?: boolean }) {
+export function Sprite({ id, size = 48, flip, dry, heap }: { id: string; size?: number; flip?: boolean; /** the water in the dish is gone */ dry?: boolean; /** it lies there as a heap of bones */ heap?: boolean }) {
   const d = WARRIORS[id].sprite;
-  return <img class="sprite" src={dry && d.dish ? figureUrl(`${id}:dry`, { ...d, dish: 'dry' }) : figureUrl(id, d)} width={size} height={size} alt="" draggable={false} style={flip ? { transform: 'scaleX(-1)' } : undefined} />;
+  return <img class="sprite" src={heap ? figureUrl(`${id}:heap`, { ...d, body: 'bones' }) : dry && d.dish ? figureUrl(`${id}:dry`, { ...d, dish: 'dry' }) : figureUrl(id, d)} width={size} height={size} alt="" draggable={false} style={flip ? { transform: 'scaleX(-1)' } : undefined} />;
 }
 /** Head and shoulders in a frame of the nation's colour. Named warriors have a golden one. */
 export function Face({ id, f, size = 52, flip }: { id: string; f: FactionId; size?: number; flip?: boolean }) {

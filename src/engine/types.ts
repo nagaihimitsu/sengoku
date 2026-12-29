@@ -19,7 +19,7 @@ export type Target = 'one' | 'all' | 'random' | 'self' | 'ally' | 'allies';
 /** What a scaling effect counts. energy, mana and kenki are spent completely by the card. poison, doom and ills are the target's. */
 export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhausted' | 'energy' | 'mana'
   | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom' | 'ammo' | 'cannons'
-  /** riposte: the highest of the party. evade: all of the party's together. Neither is spent. */ | 'riposte' | 'evade';
+  /** riposte: the highest of the party. evade: all of the party's together. Neither is spent. */ | 'riposte' | 'evade' | 'size';
 /** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
  * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
  * last turn drew blood. noAmmo: none left. guarded: the target has block. spirit: the target is a creature or comes from the heavens. */
@@ -124,6 +124,12 @@ export type Effect =
   | { type: 'grow'; target: 'self' | 'allies'; value: number }
   | { type: 'flee' }
   | { type: 'salve'; value: number }              // heals the player's party by this share of what blows have cost it in this round
+  /** A snowball grows to twice its size, as long as it is pushed. */
+  | { type: 'swell' }
+  /** It breaks to pieces, which counts as beaten. */
+  | { type: 'crumble' }
+  /** The next hand of the player has this many more cards tied up. */
+  | { type: 'web'; value: number }
   | { type: 'call'; id: string; value: number }   // friends step into the places of those who fell
   | { type: 'scorch'; value: number }             // cards from the top of the draw pile are gone for this battle
   | { type: 'tax'; value: number };               // the first cards drawn next turn cost 1 more
@@ -173,7 +179,7 @@ export interface GrowthDef {
 // ---------- static definitions ----------
 export interface SpriteSpec {
   body: 'samurai' | 'robe' | 'ninja' | 'oni' | 'kappa' | 'fox' | 'skeleton' | 'tengu' | 'flame' | 'golem' | 'dragon' | 'tenma'
-    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern'
+    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern' | 'snowball' | /** what is left of a skeleton for a while */ 'bones'
     /** those who live in the labyrinths; drawn in ui/deep-art.ts */
     | 'crab' | 'jelly' | 'octopus' | 'shellfish' | 'fish' | 'boat' | 'chest' | 'bell' | 'doll' | 'cart' | 'furnace' | 'hand' | 'coffin' | 'moth' | 'rat' | 'mermaid' | 'colossus' | 'pillar';
   main: string; sub: string; hair?: string; skin?: string;
@@ -249,7 +255,11 @@ export type PassiveId =
   /** Postures: something the player can break by the way they play, not by damage alone. dish: water that halves every blow until it spills, by
    * one blow of at least this much or because the player let a turn pass without striking anybody. kindle: whoever stands right beside it
    * burns for this much when it falls. loner: leaves as soon as nobody of its side is left. */
-  | 'dish' | 'kindle' | 'loner';
+  /** bones: falls into a heap that gets up again after two rounds, with this percent of its HP and half as much every time after; the battle is
+   * won once nobody stands. swell: a snowball that starts at this percent of its HP and doubles every round as long as somebody with `push`
+   * is there to roll it. web: this many cards in hand are tied up every turn; an attack card cuts one thread. veil: its next move is not
+   * shown, but the order of its moves never changes. */
+  | 'dish' | 'kindle' | 'loner' | 'bones' | 'swell' | 'push' | 'web' | 'veil';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
@@ -365,13 +375,13 @@ export interface Unit {
   /** Summed traits; empty for enemies, who have their own habits (data/foes.ts). */ mods: Mods; path?: number;
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
-  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** the water in its dish has spilled (passive dish) */ dry?: boolean; /** one of the player's people has used their technique: it works once in a battle */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
+  step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** the water in its dish has spilled (passive dish) */ dry?: boolean; /** a heap of bones: rounds until it gets up, and how often it has done so (passive bones) */ bones?: number; risen?: number; /** one of the player's people has used their technique: it works once in a battle */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
   /** How they fell or were captured. */ end?: Fate;
   /** Which later form it has taken; 0 = none. */ phase?: number; /** how many it knows, where that is not for the stage of the campaign to say */ forms?: number;
 }
 /** What struck somebody down: a word for it, the card if it was one, and who did it. */
 export interface Fate { how: string; card?: string; /** index in the battle, and who stood there */ by?: number; whose?: string }
-export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** price for the rest of the battle */ price?: number; /** made dearer for this turn */ tax?: number }
+export interface HandCard { uid: number; id: string; /** damage or block gained in this battle */ bonus?: number; /** price for this turn only */ cost?: number; /** price for the rest of the battle */ price?: number; /** made dearer for this turn */ tax?: number; /** tied up by a spider until an attack card cuts the thread, or the turn is over */ web?: boolean }
 /** A card waits for the player to pick cards. `rest` still has to happen afterwards. */
 export interface Choice {
   act: 'toss' | 'burn' | 'fetch' | 'copy' | 'scry' | 'discover' | 'hone' | 'awaken'; from: Pile | 'offer'; uids: number[]; offer: HandCard[];
@@ -403,14 +413,14 @@ export interface BattleState {
   afflicted: string[];
   /** attacks and flags count within one turn; cards and firstAttack for the whole battle. */
   count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; /** whether the player has aimed a blow at anybody this turn */ struck?: boolean; firstAttack: boolean; emptied: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
-  next: { energy: number; draw: number; block: number; mana: number; tax: number };
+  next: { energy: number; draw: number; block: number; mana: number; tax: number; /** cards a spider will tie up besides those it always does */ web?: number };
 }
-export interface UnitSnap { dry?: boolean; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
+export interface UnitSnap { dry?: boolean; bones?: number; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'beat' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
   | 'load' | 'cannon' | 'phase' | 'call'
-  | 'doom' | 'revive' | 'flee' | 'spill' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
+  | 'doom' | 'revive' | 'flee' | 'spill' | 'swell' | 'crumble' | 'web' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'item' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
   type: BattleEventType; from?: number; to?: number; amount?: number; crit?: boolean; blocked?: number; text?: string;

@@ -40,8 +40,9 @@ import type { BattleState, GameState, HandCard } from './types';
  * 21  unused cards made way for heavier ones
  * 22  those beside a guard are people of their own, parties of one to three, rivals that rest and take generals into service
  * 23  tougher ogres, three weasels with a part each
+ * 24  bones, snow children and the faceless have other HP
  */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -272,6 +273,11 @@ export function deserialize(text: string): GameState | null {
         if (grown[w.defId]) w.hp = Math.min(maxHpOf(w), w.hp + grown[w.defId]); // wounds stay what they were
         if (w.band === 'kaze' && w.defId === 'kamaitachi') w.defId = trio[Math.min(2, (winds[w.territory ?? ''] = (winds[w.territory ?? ''] ?? -1) + 1))];
       }
+      s.version = 23;
+    }
+    if ((s.version as number) === 23) {
+      const by: Record<string, number> = { gaikotsu: -4, yukinko: -2, noppera: 14 }, busy = new Set(s.battle?.units.map((u) => u.warriorId));
+      for (const w of Object.values(s.warriors)) if (by[w.defId]) w.hp = Math.max(1, Math.min(maxHpOf(w), w.hp + (busy.has(w.id) ? 0 : by[w.defId]))); // wounds stay what they were
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

@@ -1,6 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTER, ENCOUNTERS, RETINUE } from '../src/data/encounters';
+import { CARDS } from '../src/data/cards';
 import { PROVISIONAL as P } from '../src/data/config';
 import { foeOf, MOB_FOES, NAMED_FOES, opening } from '../src/data/foes';
 import { MUSTER } from '../src/data/campaign';
@@ -8,7 +9,7 @@ import { signOf } from '../src/data/signs';
 import { TERRITORIES } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
 import { foundGarrison, tierOf } from '../src/engine/ai';
-import { alive, brewing, endTurn, foresee, LEAVE, moveOf, playCard, techniqueOf, useItem, useTechnique } from '../src/engine/battle';
+import { alive, attackPreview, brewing, canPlay, endTurn, foresee, LEAVE, moveOf, playCard, refusal, techniqueOf, useItem, useTechnique, veiled } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { BattleState, GameState } from '../src/engine/types';
 import { battle, give } from './helpers';
@@ -76,6 +77,58 @@ describe('鬼火: fire that jumps', () => {
     const { b, r } = foes('onibi', 'gaikotsu', 'onibi'); b.units[4].state = 'down'; b.units[3].hp = 1; give(b, 'naguru_red'); playCard(b, 900, 3, r); expect(lost(b, 5)).toBe(0);
     const c = foes('nurikabe', 'onibi', 'kogitsune'); c.b.units[4].hp = 1; c.b.units[3].block = 10; give(c.b, 'naguru_red'); c.b.stances.might = 5; playCard(c.b, 900, 4, c.r); expect([lost(c.b, 3), lost(c.b, 5)]).toEqual([15, 25]);
   });
+});
+
+describe('骸兵: bones that get up again', () => {
+  const march = () => { const x = foes('gaikotsu', 'gaikotsu', 'gaikotsu'); for (const u of x.b.units.slice(3)) u.maxHp = u.hp = 60; return x; };
+  const fell = (x: ReturnType<typeof foes>, i: number) => { x.b.units[i].hp = 1; give(x.b, 'naguru_red'); x.b.energy = 3; return playCard(x.b, 900, i, x.r)!; };
+  it('one that falls lies there for two rounds and gets up with half its HP, then a quarter; nothing can be aimed at the heap', () => {
+    const x = march(), { b, r } = x, u = b.units[3]; u.status.poison = 5; fell(x, 3); expect([b.phase, u.state, u.bones]).toEqual(['player', 'down', 2]);
+    give(b, 'naguru_red'); expect(playCard(b, 900, 3, r)).toBeNull();
+    endTurn(b, r); expect([u.state, u.bones]).toEqual(['down', 1]); const ev = endTurn(b, r)!; expect(ev.some((e) => e.type === 'revive' && e.to === 3)).toBe(true); expect([u.state, u.bones, u.hp, u.status.poison, !!u.intent]).toEqual(['up', undefined, 30, 0, true]);
+    fell(x, 3); endTurn(b, r); endTurn(b, r); expect([u.state, u.hp, u.risen]).toEqual(['up', 15, 2]);
+  });
+  it('the battle is won as soon as all lie down at once', () => { const x = march(); fell(x, 3); fell(x, 4); expect(x.b.phase).toBe('player'); fell(x, 5); expect(x.b.phase).toBe('won'); });
+  it('what felling somebody is worth is given once for each of them', () => {
+    const x = march(), { b, r } = x; b.stances.killMana = 10; b.stances.killHeal = 5; b.mana = 0; b.units[0].hp = 100; fell(x, 3); expect([b.mana, b.units[0].hp]).toEqual([10, 105]);
+    endTurn(b, r); endTurn(b, r); b.mana = 0; b.units[0].hp = 100; fell(x, 3); expect([b.mana, b.units[0].hp, b.units[3].state]).toEqual([0, 100, 'down']);
+  });
+});
+
+describe('雪ん子: a snowball that is pushed', () => {
+  const slope = () => { const x = foes('yukinko', 'yukidama', 'yukinko'); return { ...x, ball: x.b.units[4] }; };
+  it('starts small, doubles twice, then rolls over everybody with its size and is gone', () => {
+    const { b, r, ball } = slope(), start = Math.round(ball.maxHp * 0.4); dull(b, 4); expect(ball.hp).toBe(start);
+    endTurn(b, r); expect(ball.hp).toBe(start * 2); dull(b, 4); endTurn(b, r); expect(ball.hp).toBe(ball.maxHp); dull(b, 4); const hit = attackPreview(b, ball), was = b.units.slice(0, 3).map((u) => u.hp); expect(hit).toBe(Math.round(ball.maxHp * 0.35));
+    endTurn(b, r); expect(b.units.slice(0, 3).map((u, i) => was[i] - u.hp)).toEqual([hit, hit, hit]); expect([ball.state, ball.fled, b.phase]).toEqual(['down', undefined, 'player']);
+  });
+  it('a blow makes it smaller, and what it does is smaller with it', () => { const { b, r, ball } = slope(); ball.step = 2; ball.intent!.move = 1; const was = attackPreview(b, ball); give(b, 'naguru_red'); playCard(b, 900, 4, r); expect(attackPreview(b, ball)).toBe(Math.round(ball.hp * 0.35)); expect(attackPreview(b, ball)).toBeLessThan(was); });
+  it('falls apart when nobody is left to push it, which wins the battle', () => {
+    const { b, r, ball } = slope(); for (const i of [3, 5]) { b.units[i].hp = 1; give(b, 'naguru_red'); playCard(b, 900, i, r); } expect([ball.state, ball.fled, b.phase]).toEqual(['down', undefined, 'won']);
+    const alone = foes('yukidama'); expect(alone.b.phase).toBe('player'); endTurn(alone.b, alone.r); expect(alone.b.phase).toBe('won');
+  });
+});
+
+describe('土蜘蛛: threads round the hand', () => {
+  const nest = (n = 1) => { const x = foes(...Array(n).fill('tsuchigumo'), 'kooni'); for (const u of x.b.units.slice(3)) u.maxHp = u.hp = 500; return x; }, tied = (b: BattleState) => b.hand.filter((c) => c.web);
+  it('ties up the dearest cards of every hand, one for each spider, and always leaves an attack to cut with', () => {
+    for (let n = 1; n < 3; n++) { const { b, r } = nest(n); for (let i = 0; i < 6 && b.phase === 'player'; i++) {
+      expect(tied(b).length).toBeLessThanOrEqual(n * 2); expect(tied(b).length).toBeGreaterThan(0); for (const c of tied(b)) { expect(canPlay(b, c)).toBe(false); expect(refusal(b, c)).toContain('糸'); }
+      expect(b.hand.some((c) => canPlay(b, c) && CARDS[c.id].effect.type === 'damage')).toBe(true); endTurn(b, r);
+    } expect([...b.draw, ...b.discard].some((c) => c.web)).toBe(false); }
+  });
+  it('an attack card cuts one thread, another card none, and the last spider takes all of them with it', () => {
+    const { b, r } = nest(); const set = () => { give(b, 'naguru_red', 'mamoru_red', 'renzan', 'renzan'); b.hand[2].web = b.hand[3].web = true; b.energy = 9; };
+    set(); playCard(b, 901, null, r); expect(tied(b).length).toBe(2); playCard(b, 900, 4, r); expect(tied(b).length).toBe(1);
+    set(); b.units[3].hp = 1; playCard(b, 900, 3, r); expect(tied(b).length).toBe(0);
+  });
+});
+
+describe('のっぺらぼう: a face that tells nothing', () => {
+  it('hides every move, and makes the same three in the same order', () => {
+    for (let k = 0; k < 3; k++) { const { b, r } = foes('noppera', 'noppera'), seen: string[] = []; for (let i = 0; i < 6; i++) { expect(veiled(b.units[3])).toBe(true); expect(moveOf(b.units[4])!.name).toBe(moveOf(b.units[3])!.name); seen.push(moveOf(b.units[3])!.name); endTurn(b, r); } expect(seen).toEqual([...foeOf('noppera').moves, ...foeOf('noppera').moves].map((m) => m.name)); }
+  });
+  it('a stunned one hides nothing, and goes on where it was', () => { const { b, r } = foes('noppera'), u = b.units[3]; u.status.stun = 1; expect(veiled(u)).toBe(false); endTurn(b, r); expect(moveOf(u)!.name).toBe('背を向けて泣く'); });
 });
 
 describe('ogres, the wall, and how a battle begins', () => {

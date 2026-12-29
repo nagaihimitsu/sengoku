@@ -18,6 +18,10 @@ Same seeds before (51aa726) and after, 1,000 campaigns each. The bot visits as s
 
 **No difference in wins can be told**; a campaign is a little under one turn shorter, since three or four stories a campaign no longer take the place of an attack.
 
+## Enemies with a character of their own, second part (December 2026)
+
+骸兵, 雪ん子 with their 雪玉, 土蜘蛛 and のっぺらぼう were made anew. Against the people and the deck a campaign starts with (60 battles each) every battle was won; HP the party has left, red / blue / yellow / black: 骸兵 ×3 73 / 68 / 95 / 76 %, 雪の童 97 / 100 / 99 / 99 %, 蜘蛛の巣 76 / 95 / 91 / 98 %, 夜鳴き蕎麦 99 / 95 / 100 / 97 %. The bot sees the hidden move of のっぺらぼう, and it always breaks the snowball, never leaves it: for people both may be different. No campaigns were played for this.
+
 ## Enemies with a character of their own, first part (December 2026)
 
 Every enemy begins with the move it is about, named generals use their technique on the second turn, and five groups were made anew: 子河童, 鎌鼬, 鬼火, the ogres and 塗壁. Whoever leaves the field yields no experience and no
