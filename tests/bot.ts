@@ -298,7 +298,7 @@ export function botGame(s: GameState, maxTurns: number, check: (s: GameState) =>
       for (const w of G.roster(s, s.player)) if (mustChoose(w)) G.choosePath(s, w.id, (w.defId.length % 2) as 0 | 1);
       s.promotions = [];
       const story = off('stories') ? undefined : Sites.availableSites(s)[0];
-      if (story && (s.turn % 2 || s.actions > 1) && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
+      if (story && Sites.visitSite(s, story)) { stats.visits++; check(s); continue; }
       const { income, salary } = G.forecast(s);
       const hire = G.recruitsOf(s.player).filter((id) => G.canRecruit(s, id) && G.recruitPrice(s, id) + 1000 < s.money).sort((a, b) => G.recruitPrice(s, b) - G.recruitPrice(s, a))[0];
       if (!off('recruits') && hire && income - salary > 300 && G.roster(s, s.player).length < hands) { stats.recruits++; stats.wages += G.recruitPrice(s, hire); G.recruit(s, hire); }

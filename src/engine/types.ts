@@ -330,7 +330,7 @@ export interface DungeonLoot { item: string | null; relic: string | null; cards:
 /** Everything a labyrinth remembers for the rest of the campaign. */
 export interface DungeonState {
   /** chance that the next turn betrays the way down; it grows while someone is stationed there */ hunch: number;
-  /** the stationed warrior has noticed something */ noticed: boolean; found: boolean; /** the turn in which it was found: going down is then part of that story */ door: number;
+  /** the stationed warrior has noticed something */ noticed: boolean; found: boolean; /** the turn in which an attack broke it open: a descent is then part of that action; otherwise 0 */ door: number;
   /** The floor being explored; 0 = the entrance. stairs: its staircase has been found. steps: what else has been met on it, two at most. */ floor: number; stairs: boolean; steps: number;
   /** The unsettled encounter of this floor. */ open: DungeonOpen | null;
   /** What has been met, in order. */ trail: Array<{ floor: number; kind: StepKind }>;

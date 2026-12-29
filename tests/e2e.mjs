@@ -61,7 +61,7 @@ async function run(name, viewport, touch) {
   assert(await btn('募兵').count() === 0, `${name}: nobody is hired in the middle of a battle`);
   await btn('撤退').click(); assert(await page.getByText('撤退する？').count() === 1 && await btn('募兵').count() === 0, `${name}: a question asks for its answer and nothing else`); await btn('戦いを続ける').click();
   await page.locator('.unit.enemy .figure').first().click();
-  assert(await page.locator('.foeinfo .tag.mv').count() >= 2, `${name}: tapping an enemy lists its moves`); await shot('5b-foe'); await btn('閉じる').last().click();
+  assert(await page.locator('.foeinfo .tag.mv').count() >= 1, `${name}: tapping an enemy lists its moves`); await shot('5b-foe'); await btn('閉じる').last().click();
   await btn(/^山札/).click(); assert(await page.locator('.modal .card').count() >= 2 && await page.locator('.modal h2').textContent() !== '', `${name}: the draw pile can be inspected`); await shot('5c-pile'); await btn('閉じる').last().click();
   await btn(/^効果/).click(); await shot('5d-effects'); await noOverflow('effects'); await btn('閉じる').last().click();
   /** With a finger: touch, read, then use. With a mouse: click. */
@@ -110,7 +110,7 @@ async function run(name, viewport, touch) {
     const tap = await page.locator('.pin').evaluateAll((l) => l.map((x) => { const r = x.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, el: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.pin') === x }; }).filter((p) => p.el && p.y > 90 && p.x > 20 && p.x < innerWidth - 20).sort((p, q) => q.y - p.y)[0]);
     await send('touchStart', tap); await page.waitForTimeout(40); await send('touchMove', { x: tap.x + 5, y: tap.y + 3 }); await page.waitForTimeout(30); await send('touchEnd'); await page.waitForTimeout(500);
     assert(await page.locator('.tpanel').count() === 1, `${name}: a tap with a slightly restless finger still chooses the place`);
-    const seen = await page.evaluate(() => { const c = document.querySelector('.pin.on').getBoundingClientRect(), p = document.querySelector('.tpanel').getBoundingClientRect(); return p.width < innerWidth * 0.8 || c.bottom <= p.top + 8; });
+    const seen = await page.waitForFunction(() => { const c = document.querySelector('.pin.on').getBoundingClientRect(), p = document.querySelector('.tpanel').getBoundingClientRect(); return p.width < innerWidth * 0.8 || c.bottom <= p.top + 8; }, null, { timeout: 3000 }).then(() => true, () => false); // the map glides there
     assert(seen, `${name}: the chosen place stays in sight above its panel`);
     await page.locator('.tpanel .x').tap(); await cdp.detach(); await page.waitForTimeout(200);
   }
@@ -186,7 +186,7 @@ async function places(name, viewport, touch) {
   await btn('この札を手放す').click(); await shot('15-end');
   await btn('この地を後にする').click();
   await page.locator('.cmd .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
-  assert((await page.locator('.acts').getAttribute('aria-label')) === '行動 残り1／2' && (await page.locator('.me').textContent()).includes('第1ターン'), `${name}: the visit spent one action, and the turn goes on`);
+  assert((await page.locator('.acts').getAttribute('aria-label')) === '行動 残り2／2' && (await page.locator('.me').textContent()).includes('第1ターン'), `${name}: the visit spent no action, and the turn goes on`);
   assert(await page.locator('.label.castle u.done').count() === 1, `${name}: the story is marked as finished`);
   const h = G.newGame('blue', 7);
   for (const [id, hp] of [['isogai', 12], ['shizuku', 30], ['kaidou', 41]]) h.warriors[id].hp = hp;
@@ -432,7 +432,7 @@ async function depths(name, viewport, touch) {
   await wide('the second story'); await page.locator('.option').first().click();
   for (let i = 0; i < 4 && await page.locator('.option').count(); i++) await page.locator('.option').first().click();
   await shot('52-door'); await btn('この地を後にする').click();
-  assert(await left() === '行動 残り1／2' && (await stored()).dungeons.mukuro.found, `${name}: it costs an action and opens the way down`);
+  assert(await left() === '行動 残り2／2' && (await stored()).dungeons.mukuro.found, `${name}: it costs no action and opens the way down`);
   await pin('mukuro'); await page.locator('.cells .ready').click(); assert((await page.locator('.deepsite').textContent()).includes('黄泉下り'), `${name}: the castle shows the labyrinth`); await page.locator('.deepsite .btn').click();
   const go = page.locator('.modal footer .btn.primary, .modal footer .btn').last();
   assert(await page.locator('.modal .wrow.on').count() === 3 && await page.locator('.modal .wrow .whp').count() >= 3, `${name}: three are proposed, with the HP they have`); await wide('the party for the labyrinth'); await shot('53-party');

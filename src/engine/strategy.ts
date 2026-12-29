@@ -103,11 +103,13 @@ export const territoriesOf = (s: GameState, f: FactionId) => TERRITORY_IDS.filte
 export const targetsOf = (s: GameState, f: FactionId) =>
   TERRITORY_IDS.filter((t) => s.owner[t] !== f && TERRITORIES[t].adjacent.some((a) => s.owner[a] === f));
 // ---------- actions on the map ----------
-/** Marching out and a place's story or labyrinth cost one each. Nothing else does, and nothing is saved up. */
+/** Marching out and going down into a labyrinth cost one each. Nothing else does, stories included, and nothing is saved up. */
 export const maxActions = (s: GameState) => CONFIRMED.actions + CONFIRMED.actionsPerCapital * s.conqueredCapitals.length;
 export const canAct = (s: GameState) => s.phase === 'player' && s.actions > 0 && !mustPart(s);
-/** Why neither can be done right now, or null. */
-export const actRefusal = (s: GameState): string | null => (s.phase !== 'player' ? '他国の番' : mustPart(s) ? '武将が多すぎる' : s.actions > 0 ? null : '行動が残っていない');
+/** Why nothing at all can be done right now, or null. */
+export const turnRefusal = (s: GameState): string | null => (s.phase !== 'player' ? '他国の番' : mustPart(s) ? '武将が多すぎる' : null);
+/** Why what costs an action cannot be done right now, or null. */
+export const actRefusal = (s: GameState): string | null => turnRefusal(s) ?? (s.actions > 0 ? null : '行動が残っていない');
 // ---------- development ----------
 /** Steps a territory has been built up. */
 export const builtUp = (s: GameState, tid: string) => s.built[tid] ?? 0;

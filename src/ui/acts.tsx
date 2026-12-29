@@ -28,9 +28,9 @@ export function ActsInfo({ g, onClose }: { g: GameState; onClose: () => void }) 
       <Head icon="flame" note="順番は自由">行動を1使うこと</Head>
       <ul class="effects">
         <li><b>出陣</b>隣り合う敵地や、無の地へ攻め込む</li>
-        <li><b>逸話</b>領地の逸話を確かめる。見つけた地下迷宮へ入る</li>
+        <li><b>迷宮</b>見つけた地下迷宮へ降りる</li>
       </ul>
-      <p class="note">空き地の占領、守備や内政の配置、内政による開発、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
+      <p class="note">逸話を訪れること、空き地の占領、守備や内政の配置、内政による開発、募兵、敵の攻めを受ける戦では減らない。迷宮の中の一歩ごとにも減らない。使わなかった分は次のターンに持ち越せず、自分の番が来るたびに{max}に戻る。</p>
       <Head icon="crown">1ターンの行動の数</Head>
       <div class="actsrc"><p class="got"><Icon n="home" /><span>はじめから</span><b>{CONFIRMED.actions}</b></p>
         {rivals.map((f) => <p key={f} class={got.includes(f) ? 'got' : ''}><Crest f={f} size={24} /><span>{FACTIONS[f].name}の本拠{got.includes(f) ? 'を落とした' : 'を落とせば'}</span><b>+{CONFIRMED.actionsPerCapital}</b></p>)}</div>

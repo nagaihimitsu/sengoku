@@ -31,9 +31,9 @@ export function rollSigns(s: GameState): void {
     } else d.hunch = Math.min(1, d.hunch + P.signStep);
   }
 }
-/** Called by the story itself. The same action that told it also covers a first descent in this turn. */
-export function openDoor(s: GameState, site: string): void {
-  Object.assign(s.dungeons[site], { found: true, noticed: false, door: s.turn });
+/** Found in a story, which costs nothing, or by the attack that put out a star: that action also covers a first descent in this turn (`paid`). */
+export function openDoor(s: GameState, site: string, paid = true): void {
+  Object.assign(s.dungeons[site], { found: true, noticed: false, door: paid ? s.turn : 0 });
   log(s, `${TERRITORIES[site].name}の地下に「${DUNGEONS[site].name}」が見つかった`, s.player, true);
 }
 

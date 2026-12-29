@@ -49,17 +49,18 @@ describe('actions on the map', () => {
     G.startAttack(s, 'n19', ids(s)); expect(s.actions).toBe(1); settle(s, false); expect(s.actions).toBe(1);
     const t = game(); G.guardOf(t, 'n19')!.territory = null; t.owner.n19 = 'red'; G.startAttack(t, 'n19', []); expect([t.owner.n19, t.actions]).toEqual(['blue', 1]);
   });
-  it('a story costs one and leaves the rest of the turn alone', () => {
+  it('a story costs none, even with none left, and leaves the rest of the turn alone', () => {
     const s = game(), t = told(s);
     expect(Sites.canVisit(s, t)).toBe(true); expect(Sites.visitSite(s, t)).toBe(true);
-    expect(s.actions).toBe(1);
+    expect(s.actions).toBe(2);
     Object.assign(s, { event: null, phase: 'player' });
     expect(G.canAttack(s, G.targetsOf(s, 'blue').find((x) => !G.isVacant(s, x))!)).toBe(true);
+    const u = game(), v = told(u); u.actions = 0; expect([Sites.visitSite(u, v), u.actions]).toEqual([true, 0]);
   });
   it('they can be spent in any order and on the same thing twice; nothing is possible without one, and a refusal is free', () => {
-    const s = game(), t = told(s);
+    const s = game();
     for (let i = 1; i >= 0; i--) { expect(G.startAttack(s, 'n19', ids(s))).not.toBeNull(); expect(s.actions).toBe(i); settle(s, false); s.phase = 'player'; }
-    expect([Sites.visitSite(s, t), G.startAttack(s, 'n19', ids(s)), s.actions]).toEqual([false, null, 0]);
+    expect([G.startAttack(s, 'n19', ids(s)), s.actions]).toEqual([null, 0]);
     expect(G.actRefusal(s)).toContain('行動'); // the reason shown on the buttons
     const u = game(); expect([G.startAttack(u, 'kinrei', ids(u)), G.startAttack(u, 'n19', []), u.actions]).toEqual([null, null, 2]);
   });

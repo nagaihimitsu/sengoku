@@ -9,12 +9,12 @@ import { WARRIORS } from '../data/warriors';
 import { afterTale, doorOpen, findCard, openDoor, partyOf } from './dungeon';
 import { pick, rand, shuffle } from './rng';
 import {
-  builtUp, canAct, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster, adminsOf, tellerOf,
+  builtUp, enlist, fightAtSite, findable, gainCard, gainCurse, gainExp, gainItem, gainRelic, log, maxHpOf, ownsKind, priceScale, randomItem, randomRelic, rollCards, roster, adminsOf, tellerOf, turnRefusal,
 } from './strategy';
 import type { BattleEvent, GameState, SiteFx, SiteOption, SiteOutcome, SiteVisit, TaleDef, WarriorState } from './types';
 
 /**
- * Stories tied to one place. Flow: an administrator of the place signals (noticed) -> the player visits, which costs an action
+ * Stories tied to one place. Flow: an administrator of the place signals (noticed) -> the player visits, which costs nothing
  * -> choices -> consequences one at a time -> back to the map. The place is marked done the moment it is visited, so
  * neither reloading nor losing and retaking the land can start it again. Four castles have a second story, which opens
  * the way into their labyrinth (dungeon.ts); from then on the place stays 'open' until its hoard has been taken. What
@@ -34,8 +34,8 @@ const below = (s: GameState) => !!s.dungeon;
 /** Only those who govern a place find out about it; its defenders and the undeployed do not. */
 const staffed = (s: GameState, tid: string) => s.owner[tid] === s.player && adminsOf(s, tid).length > 0;
 export const availableSites = (s: GameState) => SITE_EVENTS.map((x) => x.site).filter((t) => siteStatus(s, t) === 'available');
-/** A visit costs one action, like marching out. */
-export const canVisit = (s: GameState, tid: string) => canAct(s) && siteStatus(s, tid) === 'available';
+/** A visit costs no action, and none has to be left. */
+export const canVisit = (s: GameState, tid: string) => !turnRefusal(s) && siteStatus(s, tid) === 'available';
 
 /** Start of a turn: whoever governs a place that has been developed by a step at least comes upon its story, for certain and once. */
 export function findStories(s: GameState) {
@@ -52,7 +52,6 @@ export const affordable = (s: GameState, o: SiteOption) => (!o.cost || s.money >
 
 export function visitSite(s: GameState, tid: string): boolean {
   if (!canVisit(s, tid)) return false;
-  s.actions--;
   const second = s.sites.done.includes(tid);
   if (!second) s.sites.done.push(tid);
   s.sites.noticed = s.sites.noticed.filter((t) => t !== tid);
@@ -144,7 +143,7 @@ function apply(s: GameState, x: SiteFx): void {
       note(s, gone.length ? `道具「${gone.map((id) => ITEMS[id].name).join('」「')}」を失った` : '失う道具もなかった', !gone.length);
       break;
     }
-    case 'dungeon': openDoor(s, s.event!.site); note(s, describeFx(x, (n) => n).text); break;
+    case 'dungeon': openDoor(s, s.event!.site, false); note(s, describeFx(x, (n) => n).text); break;
     case 'offer': note(s, '差し出す道具がなかった', false); break;
     case 'join':
       if (ownsKind(s, x.id)) { s.money += money(s, 800); note(s, `${WARRIORS[x.id].name}はすでにいる。代わりに金+${money(s, 800).toLocaleString('ja-JP')}`); } else { enlist(s, x.id); note(s, describeFx(x, (n) => n).text); }

@@ -90,21 +90,21 @@ describe('stories of places: rules', () => {
       const told = s.sites.noticed.length; next(); expect(s.sites.noticed.length).toBe(told);
     }
   });
-  it('need the warrior to be there, and the turn’s action to be unspent', () => {
+  it('need the warrior to be there and the player’s turn, but no action', () => {
     const s = ready(game(), 'yu');
     expect(Sites.siteStatus(s, 'yu')).toBe('available');
     const w = G.adminsOf(s, 'yu')[0]; G.assign(s, w.id, null);
     expect([Sites.siteStatus(s, 'yu'), Sites.visitSite(s, 'yu')]).toEqual(['dormant', false]);
-    G.assign(s, w.id, 'yu', 'admin'); s.actions = 0;
+    G.assign(s, w.id, 'yu', 'admin'); s.actions = 0; s.phase = 'ai';
     expect(Sites.visitSite(s, 'yu')).toBe(false);
-    s.actions = 2; s.owner.yu = 'red';
+    s.phase = 'player'; expect(Sites.canVisit(s, 'yu')).toBe(true); s.owner.yu = 'red';
     expect(Sites.visitSite(s, 'yu')).toBe(false);
     expect(Sites.siteStatus(s, 'n4')).toBe('none');
   });
-  it('cost one action, happen once, and stay finished through saving, losing and retaking the land', () => {
+  it('cost no action, happen once, and stay finished through saving, losing and retaking the land', () => {
     let s = ready(game(), 'yu');
     expect(Sites.visitSite(s, 'yu')).toBe(true);
-    expect([s.actions, G.canAttack(s, 'n19')]).toEqual([1, false]); // nothing else while the story is being told
+    expect([s.actions, G.canAttack(s, 'n19')]).toEqual([2, false]); // nothing else while the story is being told
     s = G.deserialize(G.serialize(s))!; // a reload in the middle of the story continues it
     expect([s.phase, Sites.siteStatus(s, 'yu')]).toEqual(['event', 'done']);
     expect(Sites.visitSite(s, 'yu')).toBe(false);
@@ -112,7 +112,7 @@ describe('stories of places: rules', () => {
     expect(Sites.chooseOption(s, 0)).toBe(false);
     expect(Sites.leaveSite(s)).toBe(true);
     expect([s.phase, s.event, s.queue]).toEqual(['player', null, []]);
-    expect([s.actions, G.canAttack(s, 'n19')]).toEqual([1, true]); // and then the turn goes on
+    expect([s.actions, G.canAttack(s, 'n19')]).toEqual([2, true]); // and then the turn goes on
     s = G.deserialize(G.serialize(s))!;
     G.conquer(s, 'yu', 'red'); G.conquer(s, 'yu', 'blue'); s.phase = 'player'; s.actions = 2;
     govern(s, 'yu');

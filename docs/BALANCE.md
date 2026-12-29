@@ -3,6 +3,21 @@
 What was changed after the game was complete, why, and what it did. Newest first. The numbers come from the bot (`tests/bot.ts`), which plans one turn at a time; they show
 tendencies, not what a person can do.
 
+## Stories cost no action (December 2026)
+
+Visiting the story of a place is free, by the user's decision, and works with no action left. A descent into a labyrinth still costs one, also right after the story that found the way; before, the story's action covered it, so the two
+together cost the same as ever. Only the descent after the attack that put out a star stays free.
+
+Same seeds before (51aa726) and after, 1,000 campaigns each. The bot visits as soon as it can.
+
+| | Before | After |
+|---|---|---|
+| Won | 818 of 1,000 | 813 of 1,000 |
+| Red / blue / yellow / black, of 250 | 216 / 186 / 225 / 191 | 203 / 194 / 223 / 193 |
+| Turns, red / blue / yellow / black | 21.0 / 21.1 / 18.6 / 19.8 | 19.8 / 20.7 / 17.9 / 19.0 |
+
+**No difference in wins can be told**; a campaign is a little under one turn shorter, since three or four stories a campaign no longer take the place of an attack.
+
 ## Enemies with a character of their own, first part (December 2026)
 
 Every enemy begins with the move it is about, named generals use their technique on the second turn, and five groups were made anew: 子河童, 鎌鼬, 鬼火, the ogres and 塗壁. Whoever leaves the field yields no experience and no
