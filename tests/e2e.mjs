@@ -507,7 +507,7 @@ async function duties(name, viewport, touch) {
   await btn('内政を任せる').click(); await row('磯貝').click(); assert((await page.locator('.modal .works').textContent()).includes('磯貝 剛右衛門が進めている'), `${name}: an administrator takes it up`); await wide('an administrator and the works'); await shot('85-works'); await btn('閉じる').last().click();
   assert(await page.locator('.acts').getAttribute('aria-label') === '行動 残り2／2' && !(await saved()).built.aomine, `${name}: at no cost, and nothing is given on the spot`); await page.locator('.tpanel .x').click();
   await btn(/^ターン終了/).click(); await page.locator('.report', { hasText: '蒼嶺城の開発が1段に' }).waitFor({ timeout: 30000 }); assert((await page.locator('.me').textContent()).includes('第2ターン'), `${name}: the new turn tells of the step`); await wide('the news'); await shot('86-step');
-  await pin('aomine'); assert(/開発 1\/3段.*あと3ターン/.test(await dev.textContent()) && (await saved()).built.aomine === 1, `${name}: and the count to the next one begins`); await dev.click(); assert(/1\/3段進み0\/3ターン次の段まであと3ターン.*基本収入\+200・防壁\+4/.test(await reads()), `${name}: with what it brings`); await page.locator('.tpanel .x').click();
+  await pin('aomine'); await btn('領地の詳細').click(); /* the finished step has found the story of the place, which is told of first */ assert(/開発 1\/3段.*あと3ターン/.test(await dev.textContent()) && (await saved()).built.aomine === 1, `${name}: and the count to the next one begins`); await dev.click(); assert(/1\/3段進み0\/3ターン次の段まであと3ターン.*基本収入\+200・防壁\+4/.test(await reads()), `${name}: with what it brings`); await page.locator('.tpanel .x').click();
   await page.locator('nav').getByRole('button', { name: '募兵' }).click(); assert(await page.locator('.hiring .wrow', { hasText: '青ノ国の武士' }).count() === 1, `${name}: a developed castle brings its warriors in`); await btn('閉じる').last().click();
   // an attack: the defender commands, administrators are named and not offered
   const d = G.newGame('blue', 7); d.stageSeen = 1; G.assign(d, 'isogai', 'aomine', 'admin'); Object.assign(d, { phase: 'defenseSelect', pending: { attacker: 'red', territory: 'aomine', party: G.roster(d, 'red').slice(0, 3).map((w) => w.id) } }); await open(d);
@@ -892,8 +892,32 @@ async function tidy(name, viewport, touch) {
   await btn('題字に戻る', two).click(); assert(await btn(/^続きから/, two).count() === 1, `${name}: the way out leads to the title`);
   assert(!errors.length, `${name}: no errors with folded lists and two windows ${errors.join(' | ')}`); await ctx.close();
 }
+/** What the look of an enemy tells, and what is said of one who leaves. */
+async function looks(name, viewport, touch) {
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), A = await server.ssrLoadModule('/src/engine/ai.ts');
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.on('pageerror', (e) => errors.push(e.message));
+  const idle = () => page.locator('.res .end:not([disabled]), .modal h2').first().waitFor({ timeout: 30000 });
+  const meet = async (band) => {
+    const s = G.newGame('red', 5), t = G.targetsOf(s, 'red').find((x) => s.owner[x] === 'neutral' && G.guardOf(s, x)); s.stageSeen = 1;
+    for (const w of G.holders(s, t)) delete s.warriors[w.id]; A.spawnBand(s, band, t); A.foundGarrison(s, t);
+    await page.goto(url); await page.evaluate((x) => { localStorage.setItem('sengoku.settings', '{"tour":true}'); localStorage.setItem('sengoku.save.auto', x); }, G.serialize(s)); await page.reload(); await page.getByRole('button', { name: /^続きから/ }).click(); await page.waitForTimeout(400);
+    await page.locator(`.pin[data-t=${t}]`).dispatchEvent('click'); await page.getByRole('button', { name: /^攻め込む/ }).click(); await page.getByRole('button', { name: /^(出陣する|戦を始める)/ }).click();
+  };
+  await meet('kappa3'); await page.locator('.banner.sign', { hasText: '皿の水' }).waitFor(); assert(true, `${name}: a battle begins with a line about the look of the enemy`); await idle();
+  const wet = await page.locator('.unit.enemy .sprite').first().getAttribute('src'); assert(await page.locator('.unit.dry').count() === 0, `${name}: the dishes are full`);
+  await page.locator('.res .end').click(); await page.waitForTimeout(200); await idle();
+  assert(await page.locator('.unit.dry').count() === 3 && await page.locator('.unit.enemy .sprite').first().getAttribute('src') !== wet && await page.locator('.unit.ally .hp>span').evaluateAll((l) => l.every((x) => { const [a, b] = x.textContent.split('/'); return a === b; })), `${name}: a turn without a blow is answered with a bow: the dishes are dry, nobody is hurt`);
+  await meet('onibi3'); await idle(); assert(await page.locator('.firethread g').count() === 2, `${name}: fire runs between neighbours`);
+  const xs = await page.locator('.unit.enemy').evaluateAll((l) => l.map((x) => x.getBoundingClientRect().left)); assert(xs[0] < xs[1] && xs[1] < xs[2], `${name}: and they stand in the order of the chain`);
+  await meet('akaoni1'); await idle(); assert(await page.locator('.unit.tall').count() === 2 && await page.evaluate(() => { const h = (q) => document.querySelector(q).getBoundingClientRect().height; return h('.unit.enemy.s1 .sprite') > h('.unit.ally.s1 .sprite') * 1.05; }), `${name}: ogres are taller than people`);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways overflow beside ogres`);
+  await meet('kaze'); await idle(); await page.evaluate(() => { const g = JSON.parse(localStorage.getItem('sengoku.save.auto')); for (const i of [3, 4]) { g.battle.units[i].state = 'down'; g.battle.units[i].hp = 0; } g.battle.units[5].intent = { type: 'leave', target: 0 }; localStorage.setItem('sengoku.save.auto', JSON.stringify(g)); });
+  await page.reload(); await page.getByRole('button', { name: /^続きから/ }).click(); await idle(); assert((await page.locator('.unit.enemy.s2 .intent').textContent()).includes('去る'), `${name}: who is about to leave says so`);
+  await page.locator('.res .end').click(); await page.locator('.spoils').waitFor({ timeout: 30000 }); assert(/去った敵：1体/.test(await page.locator('.spoils .notes').textContent()) && (await page.locator('.spoils .card').count() === 3 || await page.getByRole('button', { name: '札を見る' }).count() === 1), `${name}: they are not counted as beaten, the cards are there all the same`);
+  assert(!errors.length, `${name}: no errors with the looks of enemies ${errors.join(' | ')}`); await ctx.close();
+}
 try {
   const desk = { width: 1280, height: 800 }, small = { width: 390, height: 664 }, only = (process.env.ONLY ?? '').split(',').filter(Boolean); // ONLY=depths,items runs these parts alone
-  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer, keeping, glance, tidy].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
+  await Promise.all([basics, tunes, duties, lords, heavens, people, depths, embers, items, nations, places, run, ends, newcomer, keeping, glance, tidy, looks].filter((f) => !only.length || only.includes(f.name)).flatMap((f) => [f('desktop', desk, false), f('phone', f === places || f === run ? { ...small, height: 844 } : small, true)]));
 } catch (e) { console.error(e.message.startsWith('FAILED') ? e.message : e.stack); process.exitCode = 1; }
 await browser.close(); await server.close();

@@ -181,7 +181,7 @@ export interface SpriteSpec {
   weapon?: 'katana' | 'spear' | 'bow' | 'fan' | 'staff' | 'gun' | 'club' | 'naginata' | 'dual' | 'none';
   beard?: boolean; eyepatch?: boolean; faceless?: boolean;
   /** Signs of rank among creatures and soldiers of one kind: how many tails, what burns around them, a mark of the highest. */
-  tails?: number; aura?: string; crown?: boolean; /** what sort of beast */ kin?: 'wolf' | 'boar' | 'bear' | 'ape' | 'tanuki';
+  tails?: number; aura?: string; crown?: boolean; /** what sort of beast */ kin?: 'wolf' | 'boar' | 'bear' | 'ape' | 'tanuki' | 'weasel';
   /** The dish of a kappa: full to the brim for those whose water halves a blow, dry once it is spilt. */ dish?: 'full' | 'dry';
 }
 export interface WarriorDef {

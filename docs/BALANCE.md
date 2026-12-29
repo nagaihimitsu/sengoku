@@ -3,6 +3,37 @@
 What was changed after the game was complete, why, and what it did. Newest first. The numbers come from the bot (`tests/bot.ts`), which plans one turn at a time; they show
 tendencies, not what a person can do.
 
+## Enemies with a character of their own, first part (December 2026)
+
+Every enemy begins with the move it is about, named generals use their technique on the second turn, and five groups were made anew: 子河童, 鎌鼬, 鬼火, the ogres and 塗壁. Whoever leaves the field yields no experience and no
+money. Nobody beside a wandering general is a splinter of a star any more.
+
+Same seeds before (ea3022e) and after, 1,000 campaigns each, the usual way.
+
+| | Before | After |
+|---|---|---|
+| Won | 801 of 1,000 | 818 of 1,000 |
+| Red / blue / yellow / black, of 250 | 200 / 187 / 221 / 193 | 216 / 186 / 225 / 191 |
+| Turns, red / blue / yellow / black | 20.7 / 21.1 / 18.5 / 19.5 | 21.0 / 21.1 / 18.6 / 19.8 |
+| Enemies who did what they are about before they fell | 43% | 60% (36 campaigns) |
+
+**No difference in wins can be told** (±3.5 points for all four together, ±7 for one nation). Four in ten still fall in the first turn or two, before their first move; more would take more HP for everybody, which is left for the next part.
+
+The new groups against the people and the deck a campaign starts with (100 battles each, HP the party has left; won every time):
+
+| | Knows it | Does not know it |
+|---|---|---|
+| 子河童 ×3, 85 HP each | 93%, 5.3 turns | 87%, 6.3 turns |
+| 小鬼 ×2, 111 HP each | 87%, 4.9 turns | |
+| 鎌鼬 ×3, 81 HP each | 95%, 3.2 turns | |
+| 塗壁, 鬼火, 子狐 | 85%, 4.8 turns | |
+| 鬼火 ×3, 78 HP each | 82%, 3.3 turns | |
+
+**How it was settled.** With 78 HP a 子河童 was no harder than a foot soldier; at 96 HP the difference between knowing and not knowing grew to nine points, but the battle took six turns either way. The three brothers began at 63 HP and
+fell before the third had done anything. Groups that had two ogres beside a stronger leader have one now: with two, 大嶽丸 was won in 91% instead of 98%.
+**Attack cards played** are 60% against 子河童 and 51% against 小鬼, but 70% against plain 野武士; against the other three they stay about the same, since there the question is whom to strike, not whether.
+**The bot** knows the courtesy (`courteous` in `tests/bot.ts`); `RUDE=1` takes it away. `npx vite-node tests/measure.ts first` measures the first groups.
+
 ## Garrisons that stay worn down, and rivals that rest (December 2026)
 
 Rules, not numbers: every won battle grants its card, no ordinary battle yields a relic, a step of development takes three turns instead of five and finds the story of the place, parties are one to three people with nobody

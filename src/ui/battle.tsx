@@ -328,7 +328,7 @@ export function BattleScreen({ g }: { g: GameState }) {
     );
   };
   const iu = info === null ? null : b.units[info], place = b.territory ? TERRITORIES[b.territory].name : '天上', lead = b.units.find((u) => u.side === 'ally' && u.leader)!, stances = Object.keys(b.stances).length, allies = b.units.filter((u) => u.side === 'ally').length, chief = b.units.find((u) => u.side === 'enemy' && u.leader);
-  /** Fire that jumps to whoever stands next: then the enemies have to stand in the order of the chain on a phone, too. */
+  /** Fire that jumps to whoever stands next. There, and where one enemy goes on with what the one before began, they stand in their order on a phone, too. */
   const chain = b.units.some((u) => u.side === 'enemy' && burns(u));
   const aimText = many ? (aim === 'enemy' ? '光っている敵に触れると使う' : '光っている味方に触れると使う') : null;
   const helpers = b.units.filter((u) => u.side === 'ally' && u.state === 'up').flatMap((u) => traitsAt(u.defId, u.level, u.path).map((t) => ({ u, t })));
@@ -344,7 +344,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
         {B.canRetreat(b) ? <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn> : <span class="noway" title="迷宮の戦からは退けない">退路なし</span>}
       </div>
-      <div class={`stage ${aim ? 'aiming' : ''} ${chain ? 'inrow' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
+      <div class={`stage ${aim ? 'aiming' : ''} ${chain || b.units.some((u) => u.side === 'enemy' && foeOf(u.defId).moves.some((m) => m.follow)) ? 'inrow' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
         {chain && <Fire at={stage} units={b.units} standing={b.units.map((u) => (snap?.[u.index] ?? u).state === 'up')} />}
         {b.units.map(unitView)}
         <button type="button" class="auras" aria-label="働いている効果" onClick={() => { sfx('open'); setAura(true); }}><Gathered b={b} /></button>
