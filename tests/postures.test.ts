@@ -9,7 +9,7 @@ import { signOf } from '../src/data/signs';
 import { TERRITORIES } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
 import { foundGarrison, tierOf } from '../src/engine/ai';
-import { alive, attackPreview, ballOf, brewing, canPlay, endTurn, foresee, LEAVE, moveOf, playCard, refusal, techniqueOf, useItem, useTechnique, veiled } from '../src/engine/battle';
+import { alive, attackPreview, ballOf, breakFree, brewing, canPlay, endTurn, foresee, headsOf, hitsOf, LEAVE, marching, moveOf, playCard, refusal, tailsOf, techniqueOf, techniqueRefusal, useItem, useTechnique, veiled } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { BattleState, GameState } from '../src/engine/types';
 import { battle, give } from './helpers';
@@ -129,6 +129,49 @@ describe('土蜘蛛: threads round the hand', () => {
     const { b, r } = nest(); const set = () => { give(b, 'naguru_red', 'mamoru_red', 'renzan', 'renzan'); b.hand[2].web = b.hand[3].web = true; b.energy = 9; };
     set(); playCard(b, 901, null, r); expect(tied(b).length).toBe(2); playCard(b, 900, 4, r); expect(tied(b).length).toBe(1);
     set(); b.units[3].hp = 1; playCard(b, 900, 3, r); expect(tied(b).length).toBe(0);
+  });
+});
+
+describe('八岐ノ大蛇: a head less for every eighth of its HP', () => {
+  const blow = (b: BattleState) => { const e = foeOf('orochi').moves[0].effects[0]; return hitsOf(b.units[3], e as Extract<typeof e, { type: 'damage' }>); };
+  it('bites once with every head, and what has been cut off does not grow back', () => {
+    const { b, r } = foes('orochi'), u = b.units[3]; u.maxHp = u.hp = 80; expect([headsOf(u), blow(b), moveOf(u)!.name]).toEqual([8, 8, '八つの首']);
+    u.hp = 41; give(b, 'naguru_red'); const ev = playCard(b, 900, 3, r)!; expect(ev.find((e) => e.type === 'lop')).toMatchObject({ to: 3, amount: 4 }); expect([headsOf(u), ev.at(-1)!.snap[3].parts]).toEqual([4, 4]);
+    u.hp = 80; expect(headsOf(u)).toBe(4); expect(endTurn(b, r)!.filter((e) => e.type === 'attack' && e.from === 3).length).toBe(4);
+    u.hp = 1; expect(headsOf(u)).toBe(1);
+  });
+});
+
+describe('がしゃどくろ: two hands that hold', () => {
+  const caught = () => { const x = foes('gasha'); x.b.units[3].maxHp = x.b.units[3].hp = 500; endTurn(x.b, x.r); return { ...x, held: x.b.units.filter((u) => u.held === 3) }; };
+  it('closes round two, takes their techniques away and presses only them', () => {
+    const { b, r, held } = caught(); expect(held.length).toBe(2); b.mana = 100; for (const u of held) { expect(techniqueRefusal(b, u)).toContain('握'); expect(useTechnique(b, u.index, null, r)).toBeNull(); }
+    const free = b.units.slice(0, 3).find((u) => u.held === undefined)!; expect(techniqueRefusal(b, free)).toBeNull(); expect(moveOf(b.units[3])!.name).toBe('握り潰し');
+    const n = attackPreview(b, b.units[3]); endTurn(b, r); expect(b.units.slice(0, 3).map((u) => lost(b, u.index))).toEqual(b.units.slice(0, 3).map((u) => (held.includes(u) ? n : 0)));
+  });
+  it('one energy wrenches one of them free, and empty hands press nobody', () => {
+    const { b, r, held } = caught(); b.energy = 1; expect(breakFree(b, held[0].index, r)!.map((e) => e.type)).toEqual(['free']); expect([b.energy, held[0].held]).toEqual([0, undefined]); expect(breakFree(b, held[1].index, r)).toBeNull();
+    b.energy = 1; breakFree(b, held[1].index, r); endTurn(b, r); expect(held.map((u) => lost(b, u.index))).toEqual([0, 0]);
+  });
+  it('misses who dodges, and lets go of everybody when it falls', () => {
+    const x = foes('gasha'); for (const u of x.b.units.slice(0, 3)) u.status.evade = 1; endTurn(x.b, x.r); expect(x.b.units.some((u) => u.held !== undefined)).toBe(false); expect(moveOf(x.b.units[3])!.name).toBe('掴みかかる');
+    const { b, r } = foes('gasha', 'kooni'); endTurn(b, r); expect(b.units.some((u) => u.held === 3)).toBe(true); b.units[3].revived = true; b.units[3].hp = 1; give(b, 'naguru_red'); playCard(b, 900, 3, r); expect(b.units.some((u) => u.held !== undefined)).toBe(false);
+  });
+});
+
+describe('天狐: a procession that only walks past', () => {
+  const wed = () => { const x = foes('tenko', 'byakko', 'kogitsune'); for (const u of x.b.units.slice(3)) u.status.evade = 0; return x; }, strikes = (b: BattleState) => b.units.slice(3).map((u) => u.intent!.type);
+  it('strikes nobody for two rounds, and has three more tails after each of them', () => {
+    const { b, r } = wed(), fox = b.units[3]; expect([strikes(b), tailsOf(fox), marching(b) === fox]).toEqual([['pass', 'pass', 'pass'], 3, true]);
+    const ev = endTurn(b, r)!; expect(ev.find((e) => e.type === 'march')).toMatchObject({ to: 3, amount: 1 }); expect([tailsOf(fox), strikes(b), lost(b, 0)]).toEqual([6, ['pass', 'pass', 'pass'], 0]);
+    endTurn(b, r); expect([tailsOf(fox), marching(b), strikes(b), [0, 1, 2].map((i) => lost(b, i))]).toEqual([9, undefined, ['move', 'move', 'move'], [0, 0, 0]]);
+  });
+  it('breaks at once when anybody is struck or cursed, not when the party only makes ready', () => {
+    const { b, r } = wed(); give(b, 'mamoru_red', 'naguru_red'); playCard(b, 900, null, r); expect(strikes(b)).toEqual(['pass', 'pass', 'pass']); playCard(b, 901, 5, r); expect([strikes(b), tailsOf(b.units[3])]).toEqual([['move', 'move', 'move'], 3]);
+    const c = wed(); c.b.units[4].status.poison = 3; endTurn(c.b, c.r); expect([marching(c.b), strikes(c.b), tailsOf(c.b.units[3])]).toEqual([undefined, ['move', 'move', 'move'], 3]);
+  });
+  it('opens all nine at half its HP, whether it was let pass or not', () => {
+    const { b, r } = wed(), fox = b.units[3]; b.stage = 4; fox.hp = Math.ceil(fox.maxHp / 2) + 1; give(b, 'naguru_red'); playCard(b, 900, 3, r); expect([fox.phase, tailsOf(fox)]).toEqual([1, 9]);
   });
 });
 

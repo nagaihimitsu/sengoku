@@ -15,7 +15,7 @@ const MOBS: Record<string, string> = {
   oomukade: '硬い殻の下で、毒の牙が鳴る', shinigami: '誰かの名を、静かに書いている', yamainu: '群れの目が、藪の中で光る', inoshishi: '前足が、地を掻いている', saru: '石を手に、けたけたと笑っている', youko: '三つの狐火が、輪を描いている',
   oogappa: '皿の水を舐め、にたりと笑う', akaoni: '金棒が、肩の高さへ持ち上がる', ookami: '遠吠えに、遠吠えが応えた', kibajishi: '牙が、土をえぐって沈む', higuma: '巨体が、二本の足で立ち上がる', karasu: '羽音が渦を巻き、札があおられる',
   musha_g: '斬られた跡のまま、構えを崩さない', tsurube: '頭の上で、火がみしりと揺れた', byakko: '白い毛並みが、見るたびに近い', kurogappa: '黒い水が、足首に絡みつく', gokusotsu: '読み上げられる罪状が、もう長い', senbiki: '千の足音が、ひとつに揃う',
-  onikuma: '古い傷が、見る間に塞がっていく', mizuchi: '霧の奥で、鱗が鳴る', gaishou: '骸たちが、将の声を待っている', jigokugappa: '血の色の水が、皿で煮えている', ootake: '見上げるほどの鬼神が、笑っている', tenko: '九つの尾が、天をおおう', makami: '傷の匂いに、白い鼻先が向く', gasha: '地面だと思ったものが、骨だった',
+  onikuma: '古い傷が、見る間に塞がっていく', mizuchi: '霧の奥で、鱗が鳴る', gaishou: '骸たちが、将の声を待っている', jigokugappa: '血の色の水が、皿で煮えている', ootake: '見上げるほどの鬼神が、笑っている', tenko: '提灯の列が、こちらを見もせずに通っていく', makami: '傷の匂いに、白い鼻先が向く', gasha: '地面だと思ったものが、骨の手のひらだった',
   orochi: '八つの首が、別々の方を見ている', daitengu: '羽団扇が、こちらの手数を数えている', kasha: '火の車が、熱を上げていく', jorou: '白い指から、糸が垂れている', gedou: '血の匂いに酔った目が、笑っている',
   // creatures of the deep who also come up to the light
   d_tesso: '鉄の歯が、何かをかじっている', d_nureonna: '濡れた髪の下で、舌が二つに割れた', d_amefuri: '傘をかぶった子の周りだけ、雨だ', d_yomiga: '翅の粉が、灯の中を舞っている',

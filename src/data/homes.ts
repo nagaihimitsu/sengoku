@@ -87,7 +87,7 @@ const ROAMERS: Record<string, [Terrain, Partial<Record<Stage, Draft[]>>]> = {
       b('帰れぬ小道', 'noppera shinigami karakasa', '霊力を奪われ、名を書かれる。早く抜けよ。'),
     ],
     4: [
-      b('天狐の嫁入り', 'tenko byakko kogitsune', '狐の行列が森を通る。半ばで尾が九つに開く。'),
+      b('天狐の嫁入り', 'tenko byakko kogitsune', '狐の行列が森を通る。手を出さねば過ぎるが、尾は増えていく。'),
       b('女郎蜘蛛の機屋', 'jorou tsuchigumo ushioni', '森の奥で、とんからりと機の音がする。'),
       b('尾を習う子ら', 'tenko kogitsune kogitsune', '子狐に狩りを教える天狐。教材はこちらだ。'),
       b('森の大口', 'makami senbiki', '森が静まりかえる。弱った者を中へ入れて守れ。'),
@@ -107,9 +107,9 @@ const ROAMERS: Record<string, [Terrain, Partial<Record<Stage, Draft[]>>]> = {
     ],
     4: [
       b('血の淵の主', 'jigokugappa oogappa kurogappa', '傷は霊力ごと奪われる。封印と防壁が鍵になる。'),
-      b('八つの波', 'orochi kogappa kogappa', '八つの首が水面を割る。鱗を貫け。'),
+      b('八つの波', 'orochi kogappa kogappa', '八つの首が水面を割る。落とした首は、もう噛まない。'),
       b('河童三代', 'jigokugappa kurogappa kogappa', '孫は礼を返すが、祖父は返さない。'),
-      b('沈んだ社の主', 'orochi d_suishi d_suishi', '具足の亡者が大蛇を祀っている。毒に急げ。'),
+      b('沈んだ社の主', 'orochi d_suishi d_suishi', '具足の亡者が大蛇を祀っている。首から落とせ。'),
       b('水辺の外道', 'gedou umibouzu nukenin', '大波のあとに太刀が来る。攻撃の札を重ねるな。'),
     ],
   }],
@@ -125,8 +125,8 @@ const ROAMERS: Record<string, [Terrain, Partial<Record<Stage, Draft[]>>]> = {
       b('尾びれと大波', 'd_isonade umibouzu', '身かわしを剥がしてから、大技を。'),
     ],
     4: [
-      b('時化の大蛇', 'orochi d_same umibouzu', '毒と牙。鱗は積もり続ける。'),
-      b('龍神の先触れ', 'orochi d_isonade', '波に紛れる尾を剥がし、鱗を貫け。'),
+      b('時化の大蛇', 'orochi d_same umibouzu', '鮫の牙と八つの首。先に減らすのはどちらだ。'),
+      b('龍神の先触れ', 'orochi d_isonade', '波に紛れる尾を剥がし、首を一つずつ落とせ。'),
       b('赤い海', 'jigokugappa umibouzu d_suishi', '傷も霊力も海に溶ける。封印を惜しむな。'),
       b('外道の抜け荷', 'gedou d_nukeni d_nukeni', '斬り返す頭と、縄を投げる二人。'),
       b('沈み宮の使い', 'orochi d_suishi d_kurage', '具足とくらげが、大蛇の露払いをする。'),
@@ -182,7 +182,7 @@ const ROAMERS: Record<string, [Terrain, Partial<Record<Stage, Draft[]>>]> = {
       b('屍を追う狼', 'senbiki shinigami ookami', '死相の出た者の後を、群れがついてくる。'),
     ],
     4: [
-      b('荒野の大将', 'gasha gaishou gaikotsu', '骸を起こす者が二人。大技を残せ。'),
+      b('荒野の大将', 'gasha gaishou gaikotsu', '骸を起こす者が二人。大きな手には気力を残せ。'),
       b('野火', 'kasha tsurube tsurube', '燃え広がる前に。爆ぜる火は防壁で受けよ。'),
       b('亡者を率いる外道', 'gedou musha_g musha_g', '倒しても起きる二人と、斬り返す一人。'),
       b('鬼の荒行', 'ootake gokusotsu kooni', '荒れ野は鬼の稽古場だった。'),
@@ -280,7 +280,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
       ['峰渡りの群れ', b('鮭の来ない秋', 'onikuma higuma saru', '腹を空かせた熊が二頭、滝見の岩を離れない。')],
     ],
     4: [
-      ['山伏の総登り', b('滝を呑む大蛇', 'orochi mizuchi', '滝が八筋に割れた。鱗の防壁は貫け。')],
+      ['山伏の総登り', b('滝を呑む大蛇', 'orochi mizuchi', '滝が八筋に割れた。どの筋にも首がある。')],
       ['二頭の古熊', '山鳴りの正体'],
       ['山犬神の使者', '天狗と狒々の賭け'],
     ],
@@ -765,7 +765,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     4: [
       ['火の車の大路', '里の外道'],
       ['御犬様', '鬼の年貢'],
-      ['九尾の夜祭り', b('千枚田の大蛇', 'orochi d_amefuri mizuchi', '田の一枚一枚が鱗だった。貫け。')],
+      ['九尾の夜祭り', b('千枚田の大蛇', 'orochi d_amefuri mizuchi', '田の一枚一枚が鱗だった。首を数えて攻めよ。')],
     ],
   } },
   // 水車: 夜だけ回る水車小屋。粉を挽く音に誘われて、水の者と町の者が寄ってくる。
@@ -970,7 +970,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
       [b('終わらぬ合戦', 'musha_g musha_g shinigami', '起き上がりに備え、大技を残せ。'), '屍を追う狼'],
     ],
     4: [
-      [b('枯野の大骸', 'gasha gaikotsu gaikotsu', '草の下はすべて骨だった。大骸だけを狙え。'), '大骸と帳面'],
+      [b('枯野の大骸', 'gasha gaikotsu gaikotsu', '草の下はすべて骨だった。大骸の手を振りほどけ。'), '大骸と帳面'],
       ['亡者を率いる外道', '荒野の大将'],
       ['野火', '鬼の荒行'],
     ],

@@ -283,6 +283,9 @@ filtered by them, and 図鑑 explains them. The reasoning, all eight points for 
 | 雪ん子 `swell` | Rolls a snowball that comes down in the third round: 150 damage to everybody, block does not count, the same at every level (`flat`). With a chance of 10 % the first push makes it as big as it gets, a round early. Beat, stun or seal the child in time, or dodge. It takes one place and always comes with two others |
 | 土蜘蛛 `web` | Every hand comes with its dearest cards tied up (`HandCard.web`), one for each spider; an attack card cuts one thread, and one attack is always left free |
 | のっぺらぼう `veil` | Its next move is shown as ？, but the three of them always come in the same order |
+| 八岐ノ大蛇 `heads` | Bites once with every head (`each: 'head'`), and an eighth of its HP lost is a head lost for good (`Unit.heads`): to attack is to defend. The drawing shows the heads that are left |
+| がしゃどくろ `grip` | Its hands close round two of the party (`Unit.held`). Whoever is held has no unique technique and is pressed every other round, until one energy (`gripCost`, `breakFree`) or its fall sets them free. A dodge keeps them out of its reach |
+| 天狐 `march` | A wedding procession: the whole side strikes nobody for two rounds, unless one of them is wounded or cursed; then all of them strike at once. Every round in peace lights three more tails (`marchTails`), and its foxfire comes once for every tail (`each: 'tail'`) |
 
 Every enemy begins with the move it is about (`opening` in `foes.ts`), so that nobody falls before having shown it.
 

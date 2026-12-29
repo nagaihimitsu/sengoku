@@ -5,7 +5,7 @@ import { mustChoose } from '../src/data/growth';
 import { DUNGEONS, DUNGEON_SITES } from '../src/data/dungeons';
 import { ITEMS } from '../src/data/items';
 import { leanings, stylesFor, stylesOf } from '../src/data/styles';
-import { alive, attackPreview, ballOf, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique, wet } from '../src/engine/battle';
+import { alive, attackPreview, ballOf, attemptCapture, breakFree, canBreakFree, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, heldBy, hitsOf, isAttack, isAttacking, itemRefusal, marching, moveOf, needsTarget, passive, playCard, tailsOf, techniqueOf, useItem, useTechnique, wet } from '../src/engine/battle';
 import * as D from '../src/engine/dungeon';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
@@ -32,9 +32,9 @@ export function threat(b: BattleState): Map<number, number> {
     const mv = moveOf(f);
     if (!mv) { if (f.intent.type === 'technique' && !f.status.seal) us.forEach((a) => add(a.index, 9)); continue; }
     for (const e of mv.effects) if (e.type === 'damage') {
-      const hits = e.hits ?? 1, one = attackPreview(b, f);
+      const hits = hitsOf(f, e), one = attackPreview(b, f);
       const on = (a: Unit) => add(a.index, a.status.mist ? hits : one * Math.max(0, hits - a.status.evade) * (a.status.vuln ? 1.4 : 1));
-      if (e.target === 'all') us.forEach(on); else on(bait ?? b.units[f.intent.target!]);
+      if (e.target === 'all') us.forEach(on); else if (e.target === 'held') heldBy(b, f).forEach(on); else on(bait ?? b.units[f.intent.target!]);
     }
   }
   return m;
@@ -106,7 +106,8 @@ export function outlook(b: BattleState): number {
   v += b.items.reduce((n, id) => n + KEEP[ITEMS[id].rarity], 0); // an item in the bag is worth keeping for a harder fight
   // A technique works once in a battle: it waits until it can do most of what it is able to, unless the battle is nearly over.
   const unused = us.filter((u) => !u.techUsed), late = Math.min(1, long / 2);
-  for (const u of unused) v += 0.6 * promise(u, foes.length, us.length) * late;
+  for (const u of unused) v += 0.6 * promise(u, foes.length, us.length) * late * (u.held === undefined ? 1 : 0.3);
+  { const fox = marching(b); if (fox && !RUDE) v -= tailsOf(fox) * 3 - 12; } // what every round of peace costs later
   for (const [k, n] of Object.entries(PER_TECHNIQUE)) v += n * (b.stances[k as LeaderMod] ?? 0) * unused.length * late * 0.7;
   return v;
 }
@@ -134,9 +135,9 @@ export function answer(b: BattleState): number[] {
   if (c.act === 'toss' || c.act === 'burn') { const glad = (x: { id: string }) => Number(!!CARDS[x.id][c.act === 'toss' ? 'onDiscard' : 'onBurn']); return cards.sort((x, y) => glad(x) - glad(y)).slice(-c.min).map((x) => x.uid); }
   return cards.slice(0, c.min).map((x) => x.uid);
 }
-type Act = { kind: 'card' | 'tech' | 'item'; id: string; uid: number; target: number | null };
+type Act = { kind: 'card' | 'tech' | 'item' | /** out of the hand that holds them */ 'wrench'; id: string; uid: number; target: number | null };
 export function perform(b: BattleState, a: Act, rng: HasRng): boolean {
-  const ev = a.kind === 'card' ? playCard(b, a.uid, a.target, rng) : a.kind === 'item' ? useItem(b, a.uid, a.target, rng) : useTechnique(b, a.uid, a.target, rng);
+  const ev = a.kind === 'card' ? playCard(b, a.uid, a.target, rng) : a.kind === 'item' ? useItem(b, a.uid, a.target, rng) : a.kind === 'wrench' ? breakFree(b, a.uid, rng) : useTechnique(b, a.uid, a.target, rng);
   while (ev && b.choice && b.phase === 'player') choose(b, answer(b), rng);
   return !!ev;
 }
@@ -146,6 +147,7 @@ function actsOf(b: BattleState): Act[] {
   const add = (kind: Act['kind'], id: string, uid: number, need: 'enemy' | 'ally' | null) => { for (const t of need ? alive(b, need).map((u) => u.index) : [null]) acts.push({ kind, id, uid, target: t }); };
   for (const c of b.hand) { const key = `${c.id}/${c.bonus ?? 0}/${c.cost ?? ''}`; if (!canPlay(b, c) || seen.has(key)) continue; seen.add(key); add('card', c.id, c.uid, needsTarget(effectsOf(CARDS[c.id]))); }
   for (const u of alive(b, 'ally')) if (canUseTechnique(b, u)) add('tech', u.defId, u.index, needsTarget(techniqueOf(u).effects));
+  for (const u of alive(b, 'ally')) if (canBreakFree(b, u)) add('wrench', u.defId, u.index, null);
   b.items.forEach((id, i) => { if (b.items.indexOf(id) === i && !itemRefusal(b, id)) add('item', id, i, needsTarget(ITEMS[id].effects)); });
   return acts;
 }
@@ -197,7 +199,7 @@ export function botBattle(b: BattleState, rng: HasRng, limit = 60, favour?: stri
       if (cap) { attemptCapture(b, cap.index, rng); continue; }
       const next = ahead ? bestLine(b, rng) : bestAct(b, rng, favour);
       if (!next || !perform(b, next, rng)) break;
-      if (next.kind !== 'tech') played.set(next.id, (played.get(next.id) ?? 0) + 1);
+      if (next.kind === 'card' || next.kind === 'item') played.set(next.id, (played.get(next.id) ?? 0) + 1);
     }
     endTurn(b, rng);
   }

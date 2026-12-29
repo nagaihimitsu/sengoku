@@ -30,7 +30,7 @@ export type Pile = 'hand' | 'draw' | 'discard' | 'exhausted';
 
 export type Effect =
   | {
-    type: 'damage'; target: 'one' | 'all' | 'random'; value: number; hits?: number; pierce?: boolean; drain?: number;
+    type: 'damage'; target: 'one' | 'all' | 'random' | /** those this foe holds in its hands (passive grip) */ 'held'; value: number; hits?: number; /** once for every head, or tail, that is there at the moment */ each?: 'head' | 'tail'; pierce?: boolean; drain?: number;
     per?: Per; /** double against a target with this status */ versus?: StatusId; /** double as the turn's first attack card */ first?: boolean;
     /** energy gained when this fells the target */ killEnergy?: number;
     when?: Cond; /** a sweep of the legs: if it lands, all block of the target is gone first */ trip?: boolean; /** never fells: stops at 1 HP */ spare?: boolean; /** an enemy's blow that is the same at every level */ flat?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
@@ -126,6 +126,8 @@ export type Effect =
   | { type: 'salve'; value: number }              // heals the player's party by this share of what blows have cost it in this round
   /** The snowball grows by one size, or at once to the last of them (passive swell). */
   | { type: 'swell' }
+  /** The free hands close round as many of the party (passive grip). */
+  | { type: 'grasp' }
   /** The next hand of the player has this many more cards tied up. */
   | { type: 'web'; value: number }
   | { type: 'call'; id: string; value: number }   // friends step into the places of those who fell
@@ -185,7 +187,7 @@ export interface SpriteSpec {
   weapon?: 'katana' | 'spear' | 'bow' | 'fan' | 'staff' | 'gun' | 'club' | 'naginata' | 'dual' | 'none';
   beard?: boolean; eyepatch?: boolean; faceless?: boolean;
   /** Signs of rank among creatures and soldiers of one kind: how many tails, what burns around them, a mark of the highest. */
-  tails?: number; aura?: string; crown?: boolean; /** what sort of beast */ kin?: 'wolf' | 'boar' | 'bear' | 'ape' | 'tanuki' | 'weasel';
+  tails?: number; /** how many of its necks still carry a head */ heads?: number; aura?: string; crown?: boolean; /** what sort of beast */ kin?: 'wolf' | 'boar' | 'bear' | 'ape' | 'tanuki' | 'weasel';
   /** The dish of a kappa: full to the brim for those whose water halves a blow, dry once it is spilt. */ dish?: 'full' | 'dry'; /** rolls a snowball, of one of three sizes */ ball?: 1 | 2 | 3;
 }
 export interface WarriorDef {
@@ -257,7 +259,10 @@ export type PassiveId =
    * won once nobody stands. swell: rolls a snowball whose size is the place in its pattern; with this chance in percent
    * a push makes it as big as it gets. web: this many cards in hand are tied up every turn; an attack card cuts one thread. veil: its next move is not
    * shown, but the order of its moves never changes. */
-  | 'dish' | 'kindle' | 'loner' | 'bones' | 'swell' | 'web' | 'veil';
+  /** heads: so many at full health, and one less for every such share of its HP that is lost, never to grow back; it bites once with each. grip:
+   * holds so many of the party in its hands; whoever is held has no unique technique until they shake it off, for energy, or it falls. march:
+   * for so many rounds the whole side only walks past, and a tail or three more light up every round, unless somebody lays hands on them. */
+  | 'dish' | 'kindle' | 'loner' | 'bones' | 'swell' | 'web' | 'veil' | 'heads' | 'grip' | 'march';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
@@ -366,7 +371,7 @@ export interface TerritoryDef {
 
 // ---------- battle ----------
 export type Side = 'ally' | 'enemy';
-export interface Intent { type: 'technique' | 'capture' | 'move' | 'leave'; move?: number; target?: number }
+export interface Intent { type: 'technique' | 'capture' | 'move' | 'leave' | /** walks past without a blow (passive march) */ 'pass'; move?: number; target?: number }
 export interface Unit {
   index: number; side: Side; warriorId: string | null; defId: string; name: string; level: number;
   maxHp: number; hp: number; block: number; leader: boolean;
@@ -374,6 +379,8 @@ export interface Unit {
   capturable: boolean; status: Record<StatusId, number>; state: 'up' | 'down' | 'captured'; intent: Intent | null; charge: number;
   /** Enemies: position in their pattern, damage gained per blow during the battle, stolen gold. */
   step: number; grow: number; stolen: number; revived?: boolean; fled?: boolean; /** the water in its dish has spilled (passive dish) */ dry?: boolean; /** a heap of bones: rounds until it gets up, and how often it has done so (passive bones) */ bones?: number; risen?: number; /** one of the player's people has used their technique: it works once in a battle */ techUsed?: boolean; /** cards counted towards the next ring of the bell (passive clock) */ tally?: number; /** great foes: the round they last lost to a stun */ dazed?: number;
+  /** Heads it had when last counted (passive heads); rounds it still walks past, and the tails it shows (passive march). */ heads?: number; march?: number; tails?: number;
+  /** One of the party: the foe who holds them fast (passive grip). */ held?: number;
   /** How they fell or were captured. */ end?: Fate;
   /** Which later form it has taken; 0 = none. */ phase?: number; /** how many it knows, where that is not for the stage of the campaign to say */ forms?: number;
 }
@@ -413,11 +420,11 @@ export interface BattleState {
   count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; /** whether the player has aimed a blow at anybody this turn */ struck?: boolean; firstAttack: boolean; emptied: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number; tax: number; /** cards a spider will tie up besides those it always does */ web?: number };
 }
-export interface UnitSnap { dry?: boolean; bones?: number; ball?: number; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
+export interface UnitSnap { dry?: boolean; bones?: number; ball?: number; /** heads or tails */ parts?: number; held?: boolean; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'beat' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
-  | 'load' | 'cannon' | 'phase' | 'call'
+  | 'load' | 'cannon' | 'phase' | 'call' | 'lop' | 'grasp' | 'free' | 'march'
   | 'doom' | 'revive' | 'flee' | 'spill' | 'swell' | 'web' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'item' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
