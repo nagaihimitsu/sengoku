@@ -1,4 +1,4 @@
-import type { EncounterDef, Stage, Terrain } from '../engine/types';
+import type { EncounterDef, Party, Stage, Terrain } from '../engine/types';
 
 /**
  * Groups that hold the open country and raid from it. The first of the three leads and is the one seen on the map.
@@ -6,7 +6,7 @@ import type { EncounterDef, Stage, Terrain } from '../engine/types';
  * legend. As the world moves on, a group gives way to one of the next tier; `grows` names its own elder form, and without one any
  * group that suits the ground may come.
  */
-const en = (id: string, tier: Stage, name: string, foes: [string, string, string], terrain: Terrain[], tip: string, grows?: string): EncounterDef => ({ id, name, foes, tier, terrain, tip, ...(grows ? { grows } : {}) });
+const en = (id: string, tier: Stage, name: string, foes: Party, terrain: Terrain[], tip: string, grows?: string): EncounterDef => ({ id, name, foes, tier, terrain, tip, ...(grows ? { grows } : {}) });
 const LAND: Terrain[] = ['plain', 'forest', 'waste', 'castle'];
 export const ENCOUNTERS: EncounterDef[] = [
   // Those who came down with a star of ill omen (engine/stars.ts): no ground of their own either, for they come from above. The first star falls at the second stage.
@@ -17,19 +17,21 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('nobushi3', 1, '山野の野武士', ['nobushi', 'nobushi', 'ashigaru'], ['plain', 'forest', 'mountain', 'sea', 'waste'], '数で押してくる。一人ずつ減らせ。'),
   en('oihagi', 1, '追い剥ぎ', ['nusubito', 'nobushi', 'nusubito'], [...LAND, 'sea'], '逃げられる前に盗人を倒せ。'),
   en('ochimusha', 1, '落ち武者の砦', ['tatemochi', 'ashigaru', 'ashigaru'], [...LAND, 'mountain'], '楯持ちから崩せ。'),
-  en('kooni3', 1, '小鬼の喧嘩', ['kooni', 'kooni', 'kooni'], ['mountain', 'cave', 'forest'], '一体倒すと残りが怒る。均等に削れ。', 'akaoni1'),
-  en('onibi3', 1, '鬼火の群れ', ['onibi', 'onibi', 'onibi'], ['forest', 'cave', 'waste', 'mountain'], '倒すたびに爆ぜる。防壁を忘れるな。', 'tsurube1'),
-  en('kappa3', 1, '河童の川遊び', ['kogappa', 'kogappa', 'kogitsune'], ['sea', 'plain'], '癒やし合う。一体に集中せよ。', 'oogappa1'),
+  en('kooni3', 1, '小鬼の喧嘩', ['kooni', 'kooni'], ['mountain', 'cave', 'forest'], '硬くて重い。一体ずつ全力で当たれ。', 'akaoni1'),
+  en('onibi3', 1, '鬼火の群れ', ['onibi', 'onibi', 'onibi'], ['forest', 'cave', 'waste', 'mountain'], '隣へ燃え移る。みな弱らせてから、真ん中を消せ。', 'tsurube1'),
+  en('kappa3', 1, '河童の川遊び', ['kogappa', 'kogappa', 'kogappa'], ['sea', 'plain'], '皿の水が傷を半分にする。攻めずに番を終えれば、礼を返して水をこぼす。', 'oogappa1'),
   en('kitsune3', 1, '狐の化かし合い', ['kogitsune', 'kogitsune', 'karakasa'], ['forest', 'plain'], '軽い攻撃で身かわしを剥がせ。', 'youko1'),
-  en('gaikotsu3', 1, '亡者の行軍', ['gaikotsu', 'gaikotsu', 'ashigaru'], ['waste', 'cave', 'forest'], '骸は一度起き上がる。', 'musha1'),
+  en('gaikotsu3', 1, '亡者の行軍', ['gaikotsu', 'gaikotsu', 'gaikotsu'], ['waste', 'cave', 'forest'], '倒しても、二合たつと起き上がる。そろえて弱らせ、続けて倒せ。', 'musha1'),
   en('amayo', 1, '雨の夜道', ['karakasa', 'onibi', 'kogitsune'], ['plain', 'forest', 'sea'], '唐傘の前では、攻撃の札を選べ。'),
-  en('yukiwarashi', 1, '雪の童', ['yukinko', 'yukinko', 'kooni'], ['mountain'], '気力を奪われる。軽い札が頼り。'),
+  en('yukiwarashi', 1, '雪の童', ['yukinko', 'yamainu', 'yamainu'], ['mountain', 'forest', 'plain'], '三合目に雪玉が来る。犬に構わず、押す子を先に止めよ。'),
   en('yamainu1', 1, '山犬の群れ', ['yamainu', 'yamainu', 'yamainu'], [...LAND, 'mountain', 'cave'], '群れるほど強い。数を減らせ。', 'ookami1'),
   en('inoshishi1', 1, '畑荒らし', ['inoshishi', 'saru', 'saru'], ['plain', 'forest', 'mountain', 'castle'], '猪が地を掻いたら、次の番に備えよ。', 'kibajishi1'),
+  en('kaze', 1, '風の三兄弟', ['kama_ten', 'kamaitachi', 'kama_yaku'], ['mountain', 'plain', 'waste'], '一匹目が転ばせ、二匹目が斬り、三匹目は薬を塗ってくれる。誰から倒す。', 'karasu1'),
+  en('nurikabe1', 1, '行き止まり', ['nurikabe', 'onibi', 'kogitsune'], ['plain', 'forest', 'cave', 'sea'], '壁が仲間の傷を半分にする。防壁を貫くか、剥がせ。'),
   // --- tier 2 ---
   en('youko1', 2, '妖狐の宴', ['youko', 'kogitsune', 'kogitsune'], ['forest', 'plain', 'castle'], '幻に惑わされる前に、妖狐を討て。', 'byakko1'),
   en('oogappa1', 2, '大河童の土俵', ['oogappa', 'kogappa', 'kogappa'], ['sea', 'plain'], '霊力を抜かれる前に使い切れ。', 'kurogappa1'),
-  en('akaoni1', 2, '赤鬼の一党', ['akaoni', 'kooni', 'kooni'], ['mountain', 'cave', 'forest'], '金棒を担いだら、全員に防壁を。', 'gokusotsu1'),
+  en('akaoni1', 2, '赤鬼の一党', ['akaoni', 'kooni'], ['mountain', 'cave', 'forest'], '金棒を担いだら、全員に防壁を。', 'gokusotsu1'),
   en('ookami1', 2, '狼の狩り場', ['ookami', 'yamainu', 'yamainu'], [...LAND, 'mountain', 'cave'], '吠える前に、先頭の狼を落とせ。', 'senbiki1'),
   en('kibajishi1', 2, '牙猪と大熊', ['higuma', 'kibajishi', 'saru'], ['forest', 'mountain', 'plain'], '重い一撃が交互に来る。', 'onikuma1'),
   en('musha1', 2, '骸武者の陣', ['musha_g', 'gaikotsu', 'gaikotsu'], ['waste', 'cave', 'castle', 'forest'], '構えた番に斬りかかるな。', 'gaishou1'),
@@ -40,19 +42,18 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('kayaku', 2, '夜盗の一味', ['nusubito', 'nukenin', 'nusubito'], [...LAND, 'cave', 'sea'], '盗人は五合目に逃げる。その前に倒せ。'),
   en('nukenin2', 2, '抜け忍衆', ['nukenin', 'nusubito', 'nukenin'], ['forest', 'plain', 'mountain', 'sea'], '弱った者が狙われる。'),
   en('gehou', 2, '外法の祠', ['onmyoji', 'onibi', 'gaikotsu'], ['cave', 'forest', 'waste'], '術者を封じよ。'),
-  en('kaze', 2, '風の三兄弟', ['kamaitachi', 'kamaitachi', 'kamaitachi'], ['mountain', 'plain', 'waste'], '浅い傷を重ねさせるな。'),
   en('hitokui', 2, '山の人喰い', ['yamauba', 'kogitsune', 'kooni'], ['mountain', 'forest'], '最も弱った者を守れ。'),
-  en('kumonosu', 2, '蜘蛛の巣', ['tsuchigumo', 'onibi', 'tsuchigumo'], ['cave', 'forest'], '毒と糸。長居は無用。'),
-  en('nurikabe1', 2, '行き止まり', ['nurikabe', 'onibi', 'kogitsune'], ['plain', 'forest', 'cave', 'sea'], '防壁を貫く札が効く。'),
+  en('kumonosu', 2, '蜘蛛の巣', ['tsuchigumo', 'onibi', 'tsuchigumo'], ['cave', 'forest', 'mountain'], '重い札から糸に巻かれる。軽い攻撃札で切れ。'),
+  en('soba', 2, '夜鳴き蕎麦', ['noppera', 'noppera'], ['plain', 'castle', 'forest', 'waste'], '次の手は見えない。だが、手の順はいつも同じ。', 'mayoi'),
   en('hinokuruma', 2, '火の車', ['wanyudo', 'onibi', 'onibi'], ['plain', 'waste', 'cave'], '輪入道は合を追うごとに強くなる。'),
   en('numanushi', 2, '沖の黒い影', ['umibouzu', 'kogappa', 'kogappa'], ['sea'], '泥が札の山を濁らせる。'),
-  en('hihi1', 2, '狒々の縄張り', ['hihi', 'kooni', 'kooni'], ['mountain', 'forest'], '振り上げた腕を見逃すな。'),
+  en('hihi1', 2, '狒々の縄張り', ['hihi', 'kooni'], ['mountain', 'forest'], '振り上げた腕を見逃すな。'),
   en('yomi', 2, '黄泉の使い', ['shinigami', 'gaikotsu', 'gaikotsu'], ['waste', 'cave', 'forest'], '死相が残りHPに届くと即座に倒れる。'),
   en('mukade1', 2, '百足退治', ['oomukade', 'gaikotsu', 'kooni'], ['cave', 'waste', 'mountain'], '毒が回る前に決めよ。'),
   // --- tier 3 ---
   en('byakko1', 3, '白狐の社', ['byakko', 'youko', 'youko'], ['forest', 'plain', 'castle'], '札の値が上がる。軽い札を残しておけ。', 'tenko1'),
   en('kurogappa1', 3, '黒河童の沼', ['kurogappa', 'oogappa', 'kurogappa'], ['sea', 'plain'], '傷を負うたび霊力を奪われる。', 'jigoku1'),
-  en('gokusotsu1', 3, '地獄の番人', ['gokusotsu', 'akaoni', 'akaoni'], ['mountain', 'cave', 'forest', 'waste'], '破れを受けた番に、業火が来る。', 'ootake1'),
+  en('gokusotsu1', 3, '地獄の番人', ['gokusotsu', 'akaoni'], ['mountain', 'cave', 'forest', 'waste'], '破れを受けた番に、業火が来る。', 'ootake1'),
   en('senbiki1', 3, '千疋狼', ['senbiki', 'ookami', 'ookami'], [...LAND, 'mountain', 'cave'], '群れの頭を討てば、勢いは止まる。', 'makami1'),
   en('onikuma1', 3, '鬼熊の山', ['onikuma', 'kibajishi', 'onikuma'], ['forest', 'mountain', 'plain'], '傷が塞がる前に、一頭ずつ仕留めよ。', 'makami1'),
   en('mizuchi1', 3, '蛟の川', ['mizuchi', 'umibouzu', 'kurogappa'], ['sea'], '毒と泥で長引く。清めの塩が頼り。', 'orochi1'),
@@ -67,11 +68,11 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('honoo', 3, '炎の行列', ['wanyudo', 'onmyoji', 'wanyudo'], ['waste', 'plain', 'cave'], '短期決戦のみ。'),
   en('hakamori', 3, '砂の墓守', ['nurikabe', 'shinigami', 'gaikotsu'], ['waste', 'cave'], '壁の裏の死神を狙え。'),
   en('mukade2', 3, '百足の巣', ['oomukade', 'tsuchigumo', 'oomukade'], ['cave', 'waste', 'mountain'], '清めの塩があれば怖くない。'),
-  en('yukiyama', 3, '雪の山路', ['yukinko', 'hihi', 'yukinko'], ['mountain'], '凍えた番に大振りが重なる。', 'ootake1'),
+  en('yukiyama', 3, '雪の山路', ['yukinko', 'hihi', 'higuma'], ['mountain'], '大振りをしのぎながら、三合目までに雪玉を止めよ。', 'ootake1'),
   // --- tier 4: legends ---
   en('tenko1', 4, '天狐の行列', ['tenko', 'byakko', 'byakko'], ['forest', 'plain', 'castle'], '天狐は二つの姿を持つ。大技を一つ残しておけ。'),
   en('jigoku1', 4, '血の池の主', ['jigokugappa', 'kurogappa', 'kurogappa'], ['sea', 'plain', 'cave'], '防壁を切らすと、霊力まで空になる。'),
-  en('ootake1', 4, '大嶽丸', ['ootake', 'gokusotsu', 'gokusotsu'], ['mountain', 'cave', 'waste', 'castle'], '鬼神の姿になったら、手数で攻めよ。'),
+  en('ootake1', 4, '大嶽丸', ['ootake', 'gokusotsu'], ['mountain', 'cave', 'waste', 'castle'], '鬼神の姿になったら、手数で攻めよ。'),
   en('makami1', 4, '真神の森', ['makami', 'senbiki', 'senbiki'], ['forest', 'mountain', 'plain', 'waste'], '弱った者を庇いながら、群れを崩せ。'),
   en('gasha1', 4, 'がしゃどくろ', ['gasha', 'gaishou', 'musha_g'], ['waste', 'cave', 'castle'], '骸は何度でも集まる。大骸だけを狙え。'),
   en('orochi1', 4, '八岐ノ大蛇', ['orochi', 'mizuchi', 'mizuchi'], ['sea', 'cave'], '毒が回る前に、鱗を貫け。'),
@@ -83,11 +84,11 @@ export const ENCOUNTERS: EncounterDef[] = [
 export const ENCOUNTER: Record<string, EncounterDef> = Object.fromEntries(ENCOUNTERS.map((x) => [x.id, x]));
 
 /** Who stands beside a named warrior of no nation. */
-export const RETINUE: Record<string, [string, string]> = {
+export const RETINUE: Record<string, string[]> = {
   munechika: ['tatemochi', 'hitokiri'], kurogane_d: ['tatemochi', 'taikouchi'], yubana: ['kogitsune', 'nobushi'], takimaru: ['kogappa', 'kogappa'],
-  tengu: ['kamaitachi', 'karakasa'], shuten: ['kooni', 'kooni'], kuzunoha: ['kogitsune', 'kogitsune'], kodama: ['onibi', 'tsuchigumo'], mukuro_o: ['gaikotsu', 'shinigami'],
-  sunagami: ['nurikabe', 'gaikotsu'], sabaku: ['nobushi', 'nusubito'], tsuji: ['nukenin', 'nobushi'], nagi: ['kogappa', 'nobushi'], ishikura_g: ['tatemochi', 'inoshishi'],
-  kawataro: ['kogappa', 'kogappa'], okitsu: ['umibouzu', 'kogappa'], rikka: ['yukinko', 'yukinko'], raiga: ['kamaitachi', 'onibi'], kogetsu: ['noppera', 'kogitsune'],
+  tengu: ['kamaitachi', 'karakasa'], shuten: ['kooni'], kuzunoha: ['kogitsune', 'kogitsune'], kodama: ['onibi', 'tsuchigumo'], mukuro_o: ['gaikotsu', 'shinigami'],
+  sunagami: ['gaikotsu', 'gaikotsu'], sabaku: ['nobushi', 'nusubito'], tsuji: ['nukenin', 'nobushi'], nagi: ['kogappa', 'nobushi'], ishikura_g: ['tatemochi', 'inoshishi'],
+  kawataro: ['kogappa', 'kogappa'], okitsu: ['umibouzu', 'kogappa'], rikka: ['yukinko', 'yamainu'], raiga: ['kamaitachi', 'onibi'], kogetsu: ['noppera', 'kogitsune'],
   iwakura: ['kooni', 'onmyoji'], okimaru: ['umibouzu', 'gaikotsu'], r_musou: ['nobushi', 'nobushi'], r_ayame: ['nukenin', 'nukenin'], r_daikoku: ['tatemochi', 'nusubito'],
   r_hanzou: ['nukenin', 'nusubito'], r_biwa: ['shinigami', 'noppera'], r_tetsu: ['nobushi', 'ashigaru'], danzou: ['nobushi', 'tatemochi'],
 };

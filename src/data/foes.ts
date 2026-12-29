@@ -16,6 +16,9 @@ const grow = (value: number, target: 'self' | 'allies' = 'self'): Effect => ({ t
 const litter = (id: string, value: number): Effect => ({ type: 'litter', id, value });
 const atk = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'attack', effects });
 const hunt = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'attack', effects, hunt: true });
+/** Goes for whoever a companion has tripped. */
+const follow = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'attack', effects, follow: true });
+const salve = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'buff', effects });
 const def = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'guard', effects });
 const buff = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'buff', effects, special: true });
 const hex = (name: string, ...effects: Effect[]): Move => ({ name, icon: 'debuff', effects, special: true });
@@ -34,19 +37,27 @@ const MOBS: Record<string, FoeDef> = {
   taikouchi: foe('太鼓の音で、敵は合を追うごとに強くなる。封じるか、真っ先に討て。', [buff('打ち鳴らす', grow(3, 'allies')), atk('撥で殴る', hit(7))], [0, 0, 1]),
   teppoushu: foe('一度おきに、防壁を貫く弾を撃つ。弾込めの間に倒すか、身をかわせ。', [def('弾込め', guard(4)), big(atk('狙い撃ち', hit(29, { pierce: true })))], [0, 1]),
   // --- small spirits ---
-  onibi: foe('倒れると燃え上がる。まとめて倒すと火傷も増える。', [atk('燐火', hit(13)), hex('火の粉', litter('t_hinoko', 1))], [0, 1, 0], { explode: 7 }),
-  kooni: foe('仲間が倒れると怒り狂う。一気に片づけるか、まとめて弱らせよ。', [atk('棍棒', hit(15)), atk('ぶん回し', sweep(9))], [0, 1], { avenge: 5 }),
-  kogappa: foe('皿の水で仲間を癒やす。狙いを一体に絞れ。', [atk('相撲の突き', hit(14)), buff('皿の水', heal(9)), atk('水かけ', hit(8), st('weak', 'one', 2))], [0, 1, 2]),
+  onibi: foe('倒れると隣の敵に燃え移り、こちらにも火が飛ぶ。みな弱らせてから真ん中を消せば、残りも燃え尽きる。', [atk('燐火', hit(13)), hex('火の粉', litter('t_hinoko', 1))], [0, 1, 0], { explode: 7, kindle: 25 }),
+  // Ogres have no trick: each of them is simply tougher than a person and hits harder, and so there are fewer of them (user's decision, 2026-12-29).
+  kooni: foe('人より硬く、毎合、重い棍棒を振り下ろす。一体ずつ全力で当たれ。', [atk('棍棒', hit(22))], [0]),
+  kogappa: foe('皿に水がある間は傷が半分。誰にも攻撃せずに番を終えると、お辞儀を返して水をこぼす。', [atk('水かけ', hit(12), st('weak', 'one', 2)), atk('相撲の突き', hit(20))], [0, 1], { dish: 20 }),
   kogitsune: foe('化かして手札を減らす。一撃目はかわされる。', [atk('狐火', hit(9, { hits: 2 })), hex('化かす', { type: 'snare', value: 1 }, st('vuln', 'one', 2))], [0, 1, 0], { evade: 1 }),
-  gaikotsu: foe('一度倒しても起き上がる。大技の無駄打ちに注意。', [atk('錆び刀', hit(19)), atk('骨の腕', hit(11), st('weak', 'one', 1))], [0, 1], { revive: 35 }),
-  yukinko: foe('捨札に「虚脱」を混ぜる。引いた番は気力が減る。', [hex('こごえる息', litter('t_kyodatsu', 1)), atk('雪つぶて', hit(5, { hits: 2 }))], [0, 1, 1]),
+  // The dead march on: one that falls lies there as a heap of bones and gets up after two rounds, weaker every time. Nobody left standing ends it.
+  gaikotsu: foe('倒しても骨の山になり、二合たつと起き上がる。そろえて弱らせ、続けて倒せ。全員が骨の山になれば勝ち。', [atk('錆び刀', hit(15)), atk('骨の腕', hit(11), st('weak', 'one', 1))], [0, 1], { bones: 50 }),
+  // The children only throw a little snow; what matters is the ball they roll. Break the ball, or see to it that nobody is left to push.
+  // The snowball is part of the child: beaten, stunned or sealed in time, it never comes down.
+  yukinko: foe('雪玉が三合目に全員を押し潰す。防壁では止まらない。その前に倒すか、気絶か封印で止めよ。', [buff('雪玉を押す', { type: 'swell' }), big(atk('雪崩れ込む', sweep(150, { pierce: true, flat: true })))], [0, 0, 1], { swell: 10 }),
   // --- greater spirits ---
   karakasa: foe('攻撃でない札を使うたび、面白がって強くなる。', [atk('跳ね回る', hit(14)), hex('長い舌', st('weak', 'all', 1))], [0, 0, 1], { shun: 1 }),
-  noppera: foe('顔を見た者は霊力を失い、捨札に「目眩」が混ざる。', [hex('顔を見せる', { type: 'drainMana', value: 30 }, litter('t_memai', 2)), atk('冷たい手', hit(15))], [0, 1, 1]),
-  kamaitachi: foe('浅い傷を重ね、捨札に「負傷」を混ぜる。同じ者が斬られ続けると危ない。', [atk('三つの風', hit(5, { hits: 3 }), litter('t_kizu', 1)), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { cutting: 2, evade: 1 }),
+  // Nobody sees what it will do next, but it always does the same three things in the same order.
+  noppera: foe('顔がなく、次の手が読めない。ただし手の順は、いつも同じ。泣いている間に攻め、振り向く前に霊力を使い、手が伸びる番に守れ。', [def('背を向けて泣く', guard(9)), hex('「こんな顔かい」', hit(13), { type: 'drainMana', value: 40 }), atk('冷たい手', hit(21, { hits: 2 }))], [0, 1, 2], { veil: 1 }),
+  // Three brothers on one wind: the first trips somebody, the second cuts the same one, the third puts salve on the wound. Whoever falls leaves their part undone.
+  kama_ten: foe('足をすくい、防壁を散らす。その者を、次の鎌鼬が深く斬る。', [atk('足をすくう', hit(8, { trip: true })), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1]),
+  kamaitachi: foe('転んだ者を深く斬る。足をすくう者を先に倒せば、防壁で受けられる。', [follow('鎌風', hit(26)), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { cutting: 2 }),
+  kama_yaku: foe('この合にこちらが斬られた傷の、半分を癒やしてくれる。最後の一匹になると去り、経験も金も得られない。', [salve('薬を塗る', { type: 'salve', value: 50 }), def('風に乗る', st('evade', 'self', 1))], [0, 0, 1], { loner: 1 }),
   yamauba: foe('弱った者から喰い、自分の傷を癒やす。弱った者に防壁を。', [hunt('人喰い', hit(21, { drain: 60 })), buff('包丁を研ぐ', st('power', 'self', 2))], [1, 0, 0]),
-  tsuchigumo: foe('牙に毒、糸は手札をふさぐ。早めに倒すこと。', [hex('糸を吐く', litter('t_ito', 1), { type: 'snare', value: 1 }), atk('毒牙', hit(12))], [0, 1, 1], { venom: 3 }),
-  nurikabe: foe('毎合、防壁を積み、その厚さで押し潰す。防壁を剥がすか、貫け。', [def('立ちはだかる', guard(8)), atk('のしかかり', hit(0.8, { per: 'block' }))], [0, 0, 1], { shell: 7 }),
+  tsuchigumo: foe('毎合、手札で一番重い札を糸で巻く。攻撃札を使うたび、糸が1枚切れる。土蜘蛛が残らず倒れれば、糸もすべて落ちる。', [hex('太い糸を吐く', { type: 'web', value: 1 }, guard(6)), atk('毒牙', hit(12))], [0, 1, 1], { web: 1, venom: 3 }),
+  nurikabe: foe('毎合、防壁を積み、その厚さで押し潰す。立つ限り、仲間の傷は半分になる。防壁を剥がすか、貫け。', [def('立ちはだかる', guard(8)), atk('のしかかり', hit(0.8, { per: 'block' }))], [0, 0, 1], { shell: 7, guardian: 1 }),
   wanyudo: foe('走るほど勢いを増す。長引けば手がつけられない。', [atk('火の轍', sweep(7)), atk('轢き潰し', hit(15))], [1, 0], { ritual: 2 }),
   umibouzu: foe('大波で全員を呑み、泥を捨札に流し込む。', [atk('大波', sweep(9)), hex('引きずり込む', { type: 'chill', value: 1 }, litter('t_doro', 2)), def('潮に沈む', guard(14))], [0, 1, 2]),
   hihi: foe('腕を振り上げた次の番に、二倍の一撃が来る。気絶、弱体、身かわしで外せ。', [buff('腕を振り上げる', st('focus', 'self', 1)), atk('叩き潰す', hit(22))], [0, 1]),
@@ -59,7 +70,7 @@ const MOBS: Record<string, FoeDef> = {
   saru: foe('石を投げ、からかって札を乱す。', [atk('引っ掻く', hit(6, { hits: 2 })), hex('からかう', litter('t_memai', 1), st('vuln', 'one', 1))], [0, 1, 0]),
   youko: foe('幻で手札を減らし、三つの狐火を重ねる。身かわしは軽い札で剥がせ。', [atk('三つ狐火', hit(7, { hits: 3 })), hex('幻惑', { type: 'snare', value: 1 }, st('weak', 'all', 1)), hunt('喉を裂く', hit(20))], [0, 1, 2], { evade: 1 }),
   oogappa: foe('霊力を抜き取り、皿の水で癒える。癒える前に削りきれ。', [atk('張り手', hit(20)), hex('尻子玉を抜く', { type: 'drainMana', value: 25 }, st('weak', 'one', 2)), buff('皿の水', heal(11))], [0, 1, 0, 2]),
-  akaoni: foe('金棒を担いだ次の番、全員に倍の一撃が来る。', [buff('金棒を担ぐ', st('focus', 'self', 1)), atk('金棒の大振り', sweep(13))], [0, 1], { avenge: 6 }),
+  akaoni: foe('金棒を担いだ次の番、全員に倍の一撃が来る。', [buff('金棒を担ぐ', st('focus', 'self', 1)), atk('金棒の大振り', sweep(18))], [0, 1]),
   ookami: foe('遠吠えで群れごと強くなり、傷口を裂く。吠える前に数を減らせ。', [hunt('裂く', hit(8, { hits: 2 }), st('bleed', 'one', 3)), buff('遠吠え', grow(3, 'allies'))], [0, 0, 1], { pack: 2 }),
   kibajishi: foe('厚い防壁の後に、最も重い突進が来る。', [def('身構え', guard(14)), atk('岩砕き', hit(31)), atk('牙で薙ぐ', sweep(10))], [0, 1, 2]),
   higuma: foe('立ち上がった次の番、二度の爪が倍になる。気絶か身かわしで外せ。', [def('立ち上がる', guard(12), st('focus', 'self', 1)), atk('両の爪', hit(14, { hits: 2 })), atk('ひと薙ぎ', sweep(11))], [2, 0, 1]),
@@ -68,7 +79,7 @@ const MOBS: Record<string, FoeDef> = {
   tsurube: foe('倒れると大きく爆ぜる。防壁を張ってから落とせ。', [hex('火の粉を散らす', litter('t_hinoko', 2)), atk('落ちる炎', hit(19))], [1, 0], { explode: 14 }),
   byakko: foe('札の値を釣り上げ、固有技を封じ、日ごとに力を増す。早く決めよ。', [hex('白い幻', { type: 'tax', value: 2 }, { type: 'snare', value: 1 }), atk('狐火連ね', hit(7, { hits: 4 })), hex('神隠し', st('seal', 'one', 2)), buff('霊気を纏う', grow(3), guard(10))], [0, 1, 2, 3], { evade: 2 }),
   kurogappa: foe('傷を負うたび霊力を喰われる。防壁で触れさせるな。', [atk('黒い張り手', hit(25)), hex('淵へ引く', { type: 'chill', value: 1 }, litter('t_doro', 1)), buff('黒水の皿', heal(13), st('thorns', 'self', 3))], [0, 1, 0, 2], { manabite: 10 }),
-  gokusotsu: foe('罪状を読み上げてから焼きに来る。合を追うごとに重くなる。', [hex('罪状を読む', st('vuln', 'all', 2)), atk('刺股', hit(22), st('bleed', 'one', 4)), atk('業火', sweep(13), litter('t_hinoko', 1))], [0, 2, 1], { ritual: 2 }),
+  gokusotsu: foe('罪状を読み上げてから焼きに来る。合を追うごとに重くなる。', [hex('罪状を読む', st('vuln', 'all', 2)), atk('刺股', hit(30), st('bleed', 'one', 4)), atk('業火', sweep(18), litter('t_hinoko', 1))], [0, 2, 1], { ritual: 2 }),
   senbiki: foe('群れの分だけ強く、遠吠えで仲間まで身をかわす。先に頭を討て。', [hunt('喉笛', hit(9, { hits: 3 })), buff('統べる遠吠え', grow(4, 'allies'), st('evade', 'allies', 1))], [0, 1, 0], { pack: 3 }),
   onikuma: foe('傷がひとりでに塞がる。小出しにせず、一気に削れ。', [def('巨体を起こす', guard(14), st('focus', 'self', 1)), atk('大岩投げ', hit(26)), atk('地響き', sweep(12), { type: 'chill', value: 1 })], [2, 0, 1], { regrow: 8 }),
   mizuchi: foe('牙に毒、霧に惑い。次の番の札が重くなる。', [atk('水の鞭', sweep(12)), hex('霧を吐く', st('weak', 'all', 2), { type: 'tax', value: 1 }), atk('締め上げ', hit(12, { hits: 2 })), def('鱗を立てる', guard(12), st('thorns', 'self', 4))], [0, 1, 2, 3], { venom: 2 }),
@@ -267,4 +278,18 @@ export function foeIn(defId: string, phase: number): FoeDef {
   if (!forms.has(key)) forms.set(key, { ...f, tip: p.tip, moves: p.moves, pattern: p.pattern, passive: Object.fromEntries(Object.entries({ ...foeIn(defId, phase - 1).passive, ...p.passive }).filter(([, n]) => n)) }); // 0 takes a trait away
   return forms.get(key)!;
 }
+/**
+ * Where in its pattern a foe begins: at the first move that shows what it is about, so that nobody falls before having done what they are met
+ * for. Plain blows, block, healing and calling for help tell nothing at the start; an ogre's double blow, a curse or a theft does. The
+ * exceptions stand in FIRST, above all those whose heavy blow has to be prepared in plain sight. -1: nothing but blows and block.
+ */
+const FIRST: Record<string, number> = { noppera: 0, gaikotsu: 0, yukinko: 0, nusubito: 0, teppoushu: 0, c_teppou: 0, tatemochi: 0, kama_ten: 0, nurikabe: 0, inoshishi: 0, kibajishi: 0, oomukade: 0, wanyudo: 0, kuro_tetsu: 0, kuro_oozutsu: 0 };
+const DULL = ['damage', 'block', 'heal', 'call', 'flee'];
+export function opening(defId: string): number {
+  const f = foeOf(defId);
+  if (f.phases) return 0;
+  return FIRST[defId] ?? f.pattern.findIndex((i) => { const m = f.moves[i]; return !!m.hunt || !!m.follow || m.effects.some((e) => !DULL.includes(e.type) && !(e.type === 'status' && e.status === 'power') || (e.type === 'damage' && !!e.pierce)); });
+}
+/** How somebody of name fights; undefined for everybody else. */
+export const styleOf = (defId: string): keyof typeof STYLES | undefined => NAMED[defId]?.[0];
 export const NAMED_FOES = Object.keys(NAMED), MOB_FOES = Object.keys(MOBS);

@@ -22,6 +22,13 @@ describe('a save from before', () => {
     expect(faults(s)).toEqual([]); expect(G.deserialize(G.serialize(s))).toEqual(s);
     botGame(s, s.turn + 1, (x) => { expect(faults(x)).toEqual([]); }); expect(G.deserialize(G.serialize(s))).toEqual(s);
   });
+  it('of version 24 keeps one snow child in every group, and somebody else stands where the ball was', () => {
+    const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === 24)!.save, 'base64')).toString()) as GameState, s = G.deserialize(JSON.stringify(was))!; expect(JSON.stringify(s)).not.toContain('"yukidama"'); // only their numbers still carry the name
+    const at = (x: GameState) => Object.fromEntries(Object.keys(x.owner).map((t) => [t, Object.values(x.warriors).filter((w) => w.territory === t).length])); expect(at(s)).toEqual(at(was));
+    const groups = Object.keys(s.owner).map((t) => Object.values(s.warriors).filter((w) => w.territory === t && w.defId === 'yukinko').length); expect(Math.max(...groups)).toBe(1);
+    const foes = s.battle!.units.filter((u) => u.side === 'enemy'); expect(was.battle!.units.some((u) => u.defId === 'yukidama')).toBe(true); expect(foes.filter((u) => u.defId === 'yukinko').length).toBe(1); expect(foes.map((u) => [u.state, u.hp])).toEqual(was.battle!.units.filter((u) => u.side === 'enemy').map((u) => [u.state, u.hp]));
+    for (const u of foes) if (u.warriorId) expect(s.warriors[u.warriorId].defId).toBe(u.defId);
+  });
   it.each([7, 8, 20])('of version %i that stopped in the middle of a choice with 焙烙玉 can be read, though the card has left', (version) => {
     const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === version)!.save, 'base64')).toString()); was.deck.push('houroku');
     if (was.battle) was.battle.choice = { ...was.battle.choice, kind: 'discover', offer: [{ uid: 9001, id: 'houroku', cost: 0 }] };

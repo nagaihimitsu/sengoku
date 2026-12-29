@@ -2,7 +2,8 @@ import { ARRIVALS, MUSTER, stageAt } from '../data/campaign';
 import { CARDS, poolOf, SCHOOL_OF } from '../data/cards';
 import { CONFIRMED, expToNext, PROVISIONAL as P } from '../data/config';
 import { maxLevel, traitsAt } from '../data/growth';
-import { ENCOUNTERS } from '../data/encounters';
+import { ENCOUNTER, ENCOUNTERS } from '../data/encounters';
+import { foeOf } from '../data/foes';
 import { FACTIONS, MAJORS } from '../data/factions';
 import { RANKS } from '../data/finale';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
@@ -15,7 +16,7 @@ import { flaw } from './integrity';
 import { modernMods, oldMaxHp } from './legacy';
 import { pick } from './rng';
 import { adminBlock, adminsOf, escortsOf, freshExtras, guardOf, isNamed, landBonus, log, maxActions, maxHpOf, place, playerMods, roster, taken, territoriesOf, usable } from './strategy';
-import type { BattleState, GameState, HandCard } from './types';
+import type { BattleState, GameState, HandCard, WarriorState } from './types';
 
 /**
  * What each version of a save brought. Saves from version 3 on are upgraded step by step in `deserialize`; tests/old-saves.json holds a real
@@ -39,8 +40,11 @@ import type { BattleState, GameState, HandCard } from './types';
  * 20  the scroll: what happened to whom; unifying the realm before the last battle
  * 21  unused cards made way for heavier ones
  * 22  those beside a guard are people of their own, parties of one to three, rivals that rest and take generals into service
+ * 23  tougher ogres, three weasels with a part each
+ * 24  bones, snow children and the faceless have other HP
+ * 25  a snow child and its ball are one, and come with companions
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 25;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -250,7 +254,7 @@ export function deserialize(text: string): GameState | null {
       // Supports, ambitions and restless land have come and gone; people who had risen are a group like any other now.
       for (const k of ['unrest', 'revolts', 'peak', 'rice', 'ambitions']) delete (s as unknown as Record<string, unknown>)[k];
       s.news = s.news.filter((x) => x.kind === 'star');
-      for (const w of Object.values(s.warriors)) if (w.band?.startsWith('ikki')) { const b = w.territory && !s.battle ? wildBand(s, w.territory) : ENCOUNTERS[0]; Object.assign(w, { band: b.id, defId: b.foes[0] }); w.hp = maxHpOf(w); if (!w.territory) delete s.warriors[w.id]; }
+      for (const w of Object.values(s.warriors)) if (w.band?.startsWith('ikki')) { const b = w.territory && !s.battle ? wildBand(s, w.territory) : ENCOUNTER.nobushi3; Object.assign(w, { band: b.id, defId: b.foes[0] }); w.hp = maxHpOf(w); if (!w.territory) delete s.warriors[w.id]; }
       for (const f of rivals(s)) drill(s, f);
       s.version = 20;
     }
@@ -261,6 +265,38 @@ export function deserialize(text: string): GameState | null {
       if (s.result) delete (s.result as unknown as Record<string, unknown>).cardBlocked;
       for (const [t, n] of Object.entries(s.works)) s.works[t] = Math.min(n, Math.max(1, (P.buildTurns[s.built[t] ?? 0] ?? 1) - 1)); // a step takes less time: what is due comes next turn
       giveEscorts(s);
+      s.version = 22;
+    }
+    if ((s.version as number) === 22) { // whoever is in a battle right now ends it as they began it
+      const grown: Record<string, number> = { kooni: 18, akaoni: 20, gokusotsu: 23 }, busy = new Set(s.battle?.units.map((u) => u.warriorId)), trio = ['kama_ten', 'kamaitachi', 'kama_yaku'];
+      const winds: Record<string, number> = {};
+      for (const w of Object.values(s.warriors)) {
+        if (busy.has(w.id)) continue;
+        if (grown[w.defId]) w.hp = Math.min(maxHpOf(w), w.hp + grown[w.defId]); // wounds stay what they were
+        if (w.band === 'kaze' && w.defId === 'kamaitachi') w.defId = trio[Math.min(2, (winds[w.territory ?? ''] = (winds[w.territory ?? ''] ?? -1) + 1))];
+      }
+      s.version = 23;
+    }
+    if ((s.version as number) === 23) {
+      const by: Record<string, number> = { gaikotsu: -4, yukinko: -2, noppera: 14 }, busy = new Set(s.battle?.units.map((u) => u.warriorId));
+      for (const w of Object.values(s.warriors)) if (by[w.defId]) w.hp = Math.max(1, Math.min(maxHpOf(w), w.hp + (busy.has(w.id) ? 0 : by[w.defId]))); // wounds stay what they were
+      s.version = 24;
+    }
+    if ((s.version as number) === 24) { // the ball is nobody of its own any more: another takes its place, as wounded as it was. One child is left in every group.
+      const seen = new Set<string>(), other = (w: WarriorState) => (w.band === 'yukiyama' ? 'higuma' : 'yamainu'), was: Record<string, number> = { yukinko: 32, yukidama: 60 };
+      for (const w of Object.values(s.warriors)) {
+        if (!was[w.defId]) continue;
+        const share = Math.min(1, w.hp / (was[w.defId] + P.foeHpPerLevel * (w.level - 1))), first = w.defId === 'yukinko' && !seen.has(w.territory ?? w.id);
+        if (first) seen.add(w.territory ?? w.id); else w.defId = other(w);
+        w.hp = Math.min(maxHpOf(w), Math.max(1, Math.round(maxHpOf(w) * share)));
+      }
+      let child = false;
+      for (const u of s.battle?.units ?? []) {
+        if (u.defId !== 'yukinko' && u.defId !== 'yukidama') continue;
+        const own = u.warriorId ? s.warriors[u.warriorId]?.defId : undefined; u.defId = own ?? (u.defId === 'yukinko' && !child ? 'yukinko' : 'yamainu'); child ||= u.defId === 'yukinko';
+        u.name = WARRIORS[u.defId].name; u.step = 0; if (u.intent?.type === 'move') u.intent.move = foeOf(u.defId).pattern[0];
+      }
+      Object.assign(s, JSON.parse(JSON.stringify(s).replaceAll('"yukidama"', '"yukinko"'))); // where somebody only remembers it
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

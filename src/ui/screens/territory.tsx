@@ -15,7 +15,7 @@ import type { FactionId, GameState } from '../../engine/types';
 import { ActTag, Gauge, Neighbours, Pips, Walls, Works } from '../acts';
 import { HeavenNote } from '../heavens';
 import { LordNote } from '../lord';
-import { sceneUrl } from '../art';
+import { isTall, sceneUrl } from '../art';
 import { Btn, Chip, Crest, fmt, Icon, shortName, Tabs } from '../kit';
 import { sfx } from '../sfx';
 import { Face, HpBar, Rank, Sprite } from '../warriors';
@@ -130,7 +130,7 @@ function Rule({ g, t }: { g: GameState; t: string }) {
 export function Lineup({ ids, name, tip, lead, head }: { ids: string[]; name?: string; tip: string; lead?: string; head?: { f: FactionId; level: number } }) {
   return (
     <div class="lineup">
-      <div class="foes">{ids.map((id, i) => <span key={i} class={i === 0 ? 'first' : ''}><Sprite id={id} size={i === 0 ? 64 : 52} flip /><small>{i === 0 && <i>将</i>}{shortName(WARRIORS[id].name)}{i === 0 && head ? ` Lv${head.level}` : ''}</small></span>)}</div>
+      <div class="foes">{ids.map((id, i) => <span key={i} class={i === 0 ? 'first' : ''}><Sprite id={id} size={Math.round((i === 0 ? 64 : 52) * (isTall(WARRIORS[id].sprite) ? 1.25 : 1))} flip /><small>{i === 0 && <i>将</i>}{shortName(WARRIORS[id].name)}{i === 0 && head ? ` Lv${head.level}` : ''}</small></span>)}</div>
       <p>{name && <b>{name}</b>}<span class="tipline"><Icon n="eye" />{tip}</span>{lead && lead !== '効果なし' && <small><i class="tag lead">大将技</i>{lead}</small>}</p>
     </div>
   );
@@ -139,13 +139,13 @@ export function Lineup({ ids, name, tip, lead, head }: { ids: string[]; name?: s
 function SiteNote({ g, t, onVisit, onDescend }: { g: GameState; t: string; onVisit: () => void; onDescend: () => void }) {
   const st = Sites.siteStatus(g, t);
   if (st === 'none') return null;
-  const ruler = G.adminsOf(g, t)[0], mine = g.owner[t] === g.player, deep = g.dungeons[t], refusal = G.actRefusal(g), told = <p class="site done"><b>✓ 逸話</b>「{SITES[t].title}」は、すでに終わった。</p>;
+  const ruler = G.adminsOf(g, t)[0], mine = g.owner[t] === g.player, deep = g.dungeons[t], refusal = G.turnRefusal(g), told = <p class="site done"><b>✓ 逸話</b>「{SITES[t].title}」は、すでに終わった。</p>;
   if (st === 'done') return <>{told}{deep && (deep.rewarded ? <p class="site done"><b>✓ 迷宮</b>「{DUNGEONS[t].name}」は、最後まで踏破した。</p>
     : <p class="site"><b>…</b>この城には、まだ語られていないことがある気がする。{!mine ? '' : ruler ? `${WARRIORS[ruler.defId].name}が、城の奥を気にかけている。` : '内政を任せておけば、いつか気づくかもしれない。'}</p>)}</>;
   if (st === 'open') {
     const no = entryRefusal(g, t), rest = deep.stairs ? deep.floor : deep.floor - 1, d = DUNGEONS[t];
     return <div class="site deepsite" style={{ '--tint': d.tint, '--scene': `url("${sceneUrl(d.terrain)}")` }}><p><b>地下迷宮「{d.name}」</b><span>{rest ? `最後の階段：地下${rest}階「${d.floors[rest - 1].name}」` : '入口が開いている。まだ誰も降りていない'}</span></p><Pips n={rest} of={CONFIRMED.dungeonFloors} /><Btn kind="primary" icon="stairs" disabled={!!no} onClick={onDescend}>{no ?? <>迷宮へ降りる<ActTag n={entryCost(g, t)} /></>}</Btn></div>;
   }
-  if (st === 'available') return <div class="site ready"><p><b>！ 逸話</b>{WARRIORS[ruler.defId].name}が{g.sites.done.includes(t) ? '、まだ誰も知らないこと' : '何か'}に気づいた。</p><Btn kind="primary" icon="bubble" disabled={!Sites.canVisit(g, t)} onClick={onVisit}>{refusal ?? <>訪れる<ActTag /></>}</Btn></div>;
+  if (st === 'available') return <div class="site ready"><p><b>！ 逸話</b>{WARRIORS[ruler.defId].name}が{g.sites.done.includes(t) ? '、まだ誰も知らないこと' : '何か'}に気づいた。</p><Btn kind="primary" icon="bubble" disabled={!Sites.canVisit(g, t)} onClick={onVisit}>{refusal ?? <>訪れる<ActTag n={0} /></>}</Btn></div>;
   return <p class="site"><b>？ 逸話</b>{!mine ? 'この地には言い伝えがある。領有して内政を任せ、開発が1段進むと、必ず見つかる。' : ruler ? G.builtUp(g, t) ? `次のターンに、${WARRIORS[ruler.defId].name}が見つける。` : `開発が1段進むと、${WARRIORS[ruler.defId].name}が必ず見つける。` : g.sites.noticed.includes(t) ? '気配は残っている。内政の者を置けば、確かめに行ける。' : G.builtUp(g, t) ? '内政を任せると、次のターンに見つかる。' : '内政を任せ、開発が1段進むと、必ず見つかる。'}</p>;
 }

@@ -1,4 +1,4 @@
-/** Balance measurements: `npx vite-node tests/measure.ts foes|sites|cards|items|decks|lords [red|blue|yellow|black]`, N=battles per row. Prints win rate and the party's remaining HP. */
+/** Balance measurements: `npx vite-node tests/measure.ts foes|first|sites|cards|items|decks|lords [red|blue|yellow|black]`, N=battles per row. Prints win rate and the party's remaining HP. */
 import { CARDS, FREE_POOL, poolOf, SCHOOL_OF, startingDeck } from '../src/data/cards';
 import { capitalParams } from '../src/data/config';
 import { ENCOUNTERS, RETINUE } from '../src/data/encounters';
@@ -11,6 +11,7 @@ import { maxLevel } from '../src/data/growth';
 import { RANKS } from '../src/data/finale';
 import { WARRIORS } from '../src/data/warriors';
 import { createBattle, type UnitSeed } from '../src/engine/battle';
+import { byStrength, newGame, reserves } from '../src/engine/strategy';
 import type { MajorId } from '../src/engine/types';
 import { botBattle } from './bot';
 import { assemble } from './draft';
@@ -45,9 +46,22 @@ const nations = MAJORS.filter((f) => !who || f === who);
 export const DECKS: Record<string, Record<string, string[]>> = Object.fromEntries(MAJORS.map((f) => [f, { 初期: startingDeck(f), ...Object.fromEntries(stylesOf(f).map((s) => [s.short, assemble(s, 12, 4, { rng: 7 })])) }]));
 const N = Number(process.env.N ?? 30);
 if (mode === 'foes') for (const f of nations) {
-  for (const e of ENCOUNTERS) row(`${f[0]} ${e.tier} ${e.id}`, trial(e.tier === 1 ? startingDeck(f) : e.tier < 4 ? MID[f] : DECKS[f][Object.keys(DECKS[f])[1]], e.foes, e.tier * 2, e.tier * 2 - 1, N, MAJORS.filter((x) => x !== f).slice(0, Math.max(0, e.tier - 2))));
-  for (const [id, two] of Object.entries(RETINUE)) row(`${f[0]} N ${id}`, trial(MID[f], [id, ...two], 4, 3, N));
-  row(`${f[0]} boss`, trial(DECKS[f][Object.keys(DECKS[f])[1]], RANKS[2].foes, 10, RANKS[2].level, N, MAJORS.filter((x) => x !== f), 'boss'));
+  const only = process.env.ONLY?.split(',');
+  for (const e of ENCOUNTERS) if (!only || only.includes(e.id)) row(`${f[0]} ${e.tier} ${e.id}`, trial(e.tier === 1 ? startingDeck(f) : e.tier < 4 ? MID[f] : DECKS[f][Object.keys(DECKS[f])[1]], e.foes, e.tier * 2, e.tier * 2 - 1, N, MAJORS.filter((x) => x !== f).slice(0, Math.max(0, e.tier - 2))));
+  for (const [id, two] of Object.entries(RETINUE)) if (!only || only.includes(id)) row(`${f[0]} N ${id}`, trial(MID[f], [id, ...two], 4, 3, N));
+  if (!only) row(`${f[0]} boss`, trial(DECKS[f][Object.keys(DECKS[f])[1]], RANKS[2].foes, 10, RANKS[2].level, N, MAJORS.filter((x) => x !== f), 'boss'));
+}
+if (mode === 'first') for (const e of ENCOUNTERS.filter((x) => process.env.ONLY ? process.env.ONLY.split(',').includes(x.id) : x.tier === 1)) { // the groups of the first stage, met with the people and the deck a campaign starts with; RUDE=1: by somebody who does not know the courtesy of a kappa
+  const out = nations.map((f) => {
+    let hp = 0, turns = 0, win = 0;
+    for (let i = 0; i < N; i++) {
+      const s = newGame(f, i + 1), us = reserves(s, f).sort(byStrength).slice(0, 3), rng = { rng: i * 991 + 7 };
+      const { battle: b } = createBattle({ kind: 'offense', attacker: f, defender: 'neutral', territory: null, terrain: 'plain', deck: startingDeck(f), params: capitalParams([]), school: SCHOOL_OF[f], allies: us.map((w) => seed(w.defId, w.level)), enemies: e.foes.map((d) => seed(d, 1)) }, rng);
+      botBattle(b, rng); win += +(b.phase === 'won'); turns += b.turn; hp += b.units.filter((u) => u.side === 'ally').reduce((n, u) => n + (u.state === 'up' ? u.hp / u.maxHp : 0), 0) / 3;
+    }
+    return `${f} ${String(Math.round(100 * win / N)).padStart(3)}% hp${String(Math.round(100 * hp / N)).padStart(3)} t${(turns / N).toFixed(1)}`;
+  });
+  console.log(e.id.padEnd(12), out.join(' | '));
 }
 if (mode === 'sites') for (const f of nations) { // fights inside stories, met by an even party in the middle of a campaign
   for (const e of SITE_EVENTS) for (const x of Object.values(e.nodes).flatMap((n) => n.options.flatMap((o) => o.outcomes.flatMap((q) => q.fx)))) if (x.t === 'fight') row(`${f[0]} ${e.site}`, trial(MID[f], x.foes, 5, 4 + x.tier, N));

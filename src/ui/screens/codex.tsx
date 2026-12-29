@@ -34,7 +34,7 @@ function Moves({ foe, real }: { foe: Pick<FoeDef, 'moves' | 'passive' | 'calls'>
   return (
     <ul class="abilities">
       {Object.entries(foe.passive ?? {}).map(([k, n]) => <li key={k} class="habit"><i>性質</i><p><b>{traitName(foe, k as PassiveId)}</b>{PASSIVE_TEXT[k as PassiveId].text(n!)}</p></li>)}
-      {foe.moves.map((m, i) => <li key={i} class={`mv ${m.icon}`}><i class={`tag mv ${m.icon}`}><Icon n={MOVE_ICON[m.icon]} /></i><p><b>{m.name}</b>{m.effects.map((e) => describeEffect(e, real, 'enemy')).join('。')}{m.hunt && '（HPが最も低い者を狙う）'}</p></li>)}
+      {foe.moves.map((m, i) => <li key={i} class={`mv ${m.icon}`}><i class={`tag mv ${m.icon}`}><Icon n={MOVE_ICON[m.icon]} /></i><p><b>{m.name}</b>{m.effects.map((e) => describeEffect(e, real, 'enemy')).join('。')}{m.hunt && '（HPが最も低い者を狙う）'}{m.follow && '（転ばされる者を狙う）'}</p></li>)}
     </ul>
   );
 }
@@ -47,7 +47,7 @@ export function FoeInfo({ foe, b, u }: { foe: FoeDef; b?: BattleState; u?: Unit 
       <p class="tip"><Icon n="eye" /><span>{foe.tip}</span></p>
       <Moves foe={foe} real={real} />
       {form && <p class="tip form"><Icon n="crown" /><span>HPが{form.at}%になると「{form.name}」に入り、動きと性質が変わる。そこを越えて一気に討ち取ることはできない。</span></p>}
-      <p class="note">動きの順：{foe.pattern.map((i) => foe.moves[i].name).join(' → ')} →（繰り返し）{!foe.own && '。数合ごとに固有技も使う'}</p>
+      <p class="note">動きの順：{foe.pattern.map((i) => foe.moves[i].name).join(' → ')} →（繰り返し）{!foe.own && '。二手目に固有技を使い、その後も数合ごとに使う'}</p>
       {!real && foe.phases?.map((p) => <section key={p.name} class="formset"><Head icon="crown" note={`HP${p.at}%で変わる・「${STAGES[p.stage - 1].name}」から`}>{p.name}</Head><p class="tip"><Icon n="eye" /><span>{p.tip}</span></p><Moves foe={{ ...foe, moves: p.moves, passive: p.passive }} /></section>)}
       {!real && <p class="note">数字はLv1の時のもの。敵はレベルが1上がるごとに、一撃が{Math.round(P.foeBlowPerLevel * 100)}%重くなる。</p>}
     </div>

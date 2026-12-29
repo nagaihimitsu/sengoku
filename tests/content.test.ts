@@ -137,7 +137,7 @@ describe('every enemy and encounter', () => {
   it('has readable moves that follow a valid pattern, and advice', () => {
     for (const id of [...MOB_FOES, ...NAMED_FOES]) {
       const f = foeOf(id);
-      expect(WARRIORS[id], id).toBeTruthy(); expect(f.tip.length, id).toBeGreaterThan(5); expect(f.moves.length, id).toBeGreaterThanOrEqual(2);
+      expect(WARRIORS[id], id).toBeTruthy(); expect(f.tip.length, id).toBeGreaterThan(5); expect(f.moves.length, id).toBeGreaterThanOrEqual(id === 'kooni' ? 1 : 2); // an ogre has its club, and that is all there is to it
       expect(f.pattern.every((i) => f.moves[i]), id).toBe(true); expect(new Set(f.pattern).size, `${id} uses every move`).toBe(f.moves.length);
       for (const m of f.moves) { expect(m.name).not.toBe(''); m.effects.forEach((e) => expect(describeEffect(e, undefined, 'enemy')).not.toMatch(BROKEN)); }
       for (const [k, n] of Object.entries(f.passive ?? {})) expect(PASSIVE_TEXT[k as keyof typeof PASSIVE_TEXT].text(n!)).not.toMatch(BROKEN);

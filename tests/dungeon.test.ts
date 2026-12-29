@@ -104,14 +104,14 @@ describe('labyrinths: finding the way down', () => {
     expect(new Set(waits).size).toBeGreaterThan(2);
     expect(waits.filter((n) => n === 1).length / 200).toBeGreaterThan(P.signChance - 0.12); expect(waits.filter((n) => n === 1).length / 200).toBeLessThan(P.signChance + 0.12);
   });
-  it.each(DUNGEON_SITES)('%s: the second story costs one action like any other, opens the way for good, and is never told again', (site) => {
+  it.each(DUNGEON_SITES)('%s: the second story costs no action like any other, opens the way for good, and is never told again', (site) => {
     let s = castle(site);
     expect([Sites.siteStatus(s, site), Sites.visitSite(s, site)]).toEqual(['done', false]);
     s.dungeons[site].noticed = true;
     expect(Sites.siteStatus(s, site)).toBe('available');
     expect(D.entryRefusal(s, site)).not.toBeNull();
     expect(Sites.visitSite(s, site)).toBe(true);
-    expect([s.actions, s.event!.tale]).toEqual([1, `${site}.door`]);
+    expect([s.actions, s.event!.tale]).toEqual([2, `${site}.door`]);
     expect(Sites.taleOf(s.event!)).toBe(DUNGEONS[site].door);
     expect(DUNGEONS[site].door.nodes.start.options.length).toBeGreaterThanOrEqual(2);
     tell(s, 1);
@@ -147,12 +147,12 @@ describe('labyrinths: the party', () => {
     const v = G.deserialize(G.serialize(s))!; v.owner.soukai = 'red'; expect(D.entryRefusal(v, 'soukai')).not.toBeNull();
     s.actions = 0; expect(D.entryRefusal(s, 'soukai')).toContain('行動');
   });
-  it('the descent right after the discovery belongs to the same action', () => {
+  it('a descent costs one action, also right after the story that found the way', () => {
     const s = castle('mukuro'); s.dungeons.mukuro.noticed = true; Sites.visitSite(s, 'mukuro'); tell(s);
-    s.actions = 0;
-    expect([D.entryCost(s, 'mukuro'), D.enterDungeon(s, 'mukuro', three(s, 'mukuro')), s.actions]).toEqual([0, true, 0]);
+    expect(s.actions).toBe(2); s.actions = 0; expect(D.entryRefusal(s, 'mukuro')).toContain('行動'); s.actions = 1;
+    expect([D.entryCost(s, 'mukuro'), D.enterDungeon(s, 'mukuro', three(s, 'mukuro')), s.actions]).toEqual([1, true, 0]);
     D.goHome(s); D.leaveDungeon(s);
-    expect(D.entryCost(s, 'mukuro')).toBe(1); // once
+    expect(D.entryCost(s, 'mukuro')).toBe(1);
   });
   it('whoever walks ahead leads the fight; medicine heals between two steps and is used up', () => {
     const s = inside(); D.descend(s);

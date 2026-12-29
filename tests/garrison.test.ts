@@ -9,6 +9,7 @@ import { advance, muster, recruitFamed, stepAi } from '../src/engine/ai';
 import { endTurn } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { GameState, MajorId } from '../src/engine/types';
+import { groupSize } from './helpers';
 import KEPT from './old-saves.json';
 
 const T = 'n19', SEAT = 'aomine';
@@ -30,8 +31,8 @@ function invaded(s: GameState, t: string, n = 3) {
 }
 
 describe('a garrison is who has survived', () => {
-  it('is made of real people from the start, three to a place', () => {
-    for (const f of MAJORS) { const s = G.newGame(f, 7); for (const t of TERRITORY_IDS) expect(G.holders(s, t).length, t).toBe(s.owner[t] === f ? 1 : 3); }
+  it('is made of real people from the start: three to a place, or as many as there are in the group that lives there', () => {
+    for (const f of MAJORS) { const s = G.newGame(f, 7); for (const t of TERRITORY_IDS) expect(G.holders(s, t).length, t).toBe(s.owner[t] === f ? 1 : groupSize(s, t)); }
   });
   it('an enemy who falls in an attack the player loses does not come back, however long the player waits', () => {
     const s = game(), [a, b, c] = at(s, T); expect(G.startAttack(s, T, free(s, 3))).not.toBeNull(); settle(s, false, [a]);
@@ -62,7 +63,7 @@ describe('a garrison is who has survived', () => {
   it('a save from before, taken up in the middle of an attack, makes people of the two beside the guard: those who are fighting right now', () => {
     const text = gunzipSync(Buffer.from(KEPT.find((x) => x.version === 21)!.save, 'base64')).toString(), was = JSON.parse(text) as GameState, s = G.deserialize(text)!, t = s.battle!.territory!, foes = s.battle!.units.filter((u) => u.side === 'enemy');
     expect(was.battle!.units.filter((u) => !u.warriorId).length).toBe(2); expect(foes.map((u) => u.warriorId)).toEqual(expect.arrayContaining(at(s, t))); expect(foes.map((u) => s.warriors[u.warriorId!].defId)).toEqual(foes.map((u) => u.defId));
-    for (const x of TERRITORY_IDS) expect(G.holders(s, x).length, x).toBe(s.owner[x] === s.player ? Number(!!G.guardOf(s, x)) : G.guardOf(s, x) ? 3 : 0);
+    for (const x of TERRITORY_IDS) expect(G.holders(s, x).length, x).toBe(s.owner[x] === s.player ? Number(!!G.guardOf(s, x)) : G.guardOf(s, x) ? groupSize(s, x) : 0);
     settle(s, false, [foes[1].warriorId!]); expect(at(s, t).length).toBe(2);
   });
 });

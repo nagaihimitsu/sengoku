@@ -150,7 +150,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 50, text: '大鬼がいびきをかき始めた。盃は、勝者のものだ。角の丸い小鬼が一匹、「おめえ、つええな」とついてきた。', fx: [relic('onihai'), join('y_kooni')] },
         { weight: 50, text: '目が覚めると、身ぐるみ剥がされていた。', fx: [gold(-1000), exp(60)] }] },
       { label: '良い酒を樽で差し入れる', cost: 700, outcomes: [{ text: '「気に入った！」鬼は喧嘩の奥義を身振りで教え、飲み残しの樽まで担がせてくれた。', fx: [pick('free'), exp(60), item('sakadaru')] }] },
-      { label: '酔ったところを襲い、宝を奪う', outcomes: [{ text: '「酒の席で刀を抜くか！」鬼たちが目を吊り上げた！', fx: [fight(['kooni', 'hihi', 'kooni'], 3, [gold(3000)], [gold(-600)])] }] },
+      { label: '酔ったところを襲い、宝を奪う', outcomes: [{ text: '「酒の席で刀を抜くか！」鬼たちが目を吊り上げた！', fx: [fight(['hihi', 'kooni'], 3, [gold(3000)], [gold(-600)])] }] },
     ] } } },
   { site: 'inari', title: '狐の嫁入り', who: 'kuzunoha', nodes: { start: {
     text: '晴れた空から雨が降る。稲荷大社の参道を、提灯の列が進んでいく。\n見てはならぬ、狐の嫁入りだ。\n列の先頭がぴたりと止まり、こちらを向いた。',
@@ -223,7 +223,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '新しい蓑を着せてやる', cost: 700, outcomes: [{ text: '翌朝、案山子は消えていた。小さな写し身だけが、枕元に立っている。', fx: [relic('kakashi')] }] },
       { label: '村の刈り入れを手伝う', outcomes: [{ text: '日暮れまで鎌を振るった。握り飯がうまい。残りは腰に下げて帰った。', fx: [heal(30), gold(500), item('koshibyoro')] }] },
-      { label: '案山子の見張る先へ踏み込む', outcomes: [{ text: '稲の向こうから、案山子が恐れていたものが這い出してきた！', fx: [fight(['oomukade', 'kooni', 'kooni'], 2, [gold(1700), exp(60, true)])] }] },
+      { label: '案山子の見張る先へ踏み込む', outcomes: [{ text: '稲の向こうから、案山子が恐れていたものが這い出してきた！', fx: [fight(['oomukade', 'kooni'], 2, [gold(1700), exp(60, true)])] }] },
     ] } } },
   { site: 'n39', title: '鞠の音', who: 'kohaku', nodes: { start: {
     text: '誰も住まぬ古屋敷で、鞠をつく音がする。\n奥の間の暗がりに、おかっぱ頭の子どもがひとり。\n「あそぼ。負けたほうが、ここに残るの」',
@@ -255,7 +255,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '鍋をごちそうになる', outcomes: [
         { weight: 60, text: 'ただの猪鍋だった。疑ったことを、少し恥じた。', fx: [heal(50)] },
-        { weight: 40, text: '夜中、包丁を研ぐ音で目が覚めた。', fx: [fight(['yamauba', 'yukinko', 'yukinko'], 2, [gold(1500), heal(20)])] }] },
+        { weight: 40, text: '夜中、包丁を研ぐ音で目が覚めた。', fx: [fight(['yamauba', 'yukinko', 'yamainu'], 2, [gold(1500), heal(20)])] }] },
       { label: '薪を割り、代わりに話を聞く', outcomes: [{ text: '老婆は若いころ、名のある剣客だったという。', fx: [exp(140)] }] },
       { label: '金を払って、朝まで見張りを立てる', cost: 600, outcomes: [{ text: '何も起こらなかった。土産に、精のつく弁当を持たされた。', fx: [gain('jintou'), heal(20), item('koshibyoro')] }] },
     ] } } },
@@ -323,7 +323,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
         { weight: 50, text: '「ただの竹ではないか！」気づいた頃には、こちらは山の下だ。', fx: [relic('kagemusha')] },
         { weight: 50, text: '「……それは、わしらの手口じゃ」突風が一行を谷へ吹き飛ばした。', fx: [hurt(25, true)] }] },
       { label: '蓑の作り方を習う', cost: 600, outcomes: [{ text: '蓑は編めなかったが、身代わりの立て方は覚えた。', fx: [gain('kagemusha')] }] },
-      { label: '腕比べを申し込む', outcomes: [{ text: '「面白い。負けて泣くなよ」風が、刃に変わった！', fx: [fight(['kamaitachi', 'karakasa', 'kamaitachi'], 2, [exp(120, true), gold(800)])] }] },
+      { label: '腕比べを申し込む', outcomes: [{ text: '「面白い。負けて泣くなよ」風が、刃に変わった！', fx: [fight(['kama_ten', 'karakasa', 'kamaitachi'], 2, [exp(120, true), gold(800)])] }] },
     ] } } },
   { site: 'n7', title: '丑三つの釘', who: 'c_kaji', nodes: { start: {
     text: '杉木立の奥から、こーん、こーんと釘を打つ音。\n白装束の影が、藁人形を幹に打ちつけている。\n人形の胸には、隣国の大名の名。影が、ゆっくり振り向いた。',

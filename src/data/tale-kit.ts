@@ -1,4 +1,4 @@
-import type { SiteFx, SiteOption, SiteOutcome, TaleDef } from '../engine/types';
+import type { Party, SiteFx, SiteOption, SiteOutcome, TaleDef } from '../engine/types';
 
 /** Building blocks for stories: the ones above ground (sites.ts) and those told in the labyrinths (dungeons/). */
 export const gold = (n: number): SiteFx => ({ t: 'gold', n });
@@ -14,7 +14,7 @@ export const heal = (pct: number, all = true): SiteFx => ({ t: 'heal', pct, all 
 export const hurt = (pct: number, all = false): SiteFx => ({ t: 'hurt', pct, all });
 export const join = (id: string): SiteFx => ({ t: 'join', id }); // an ordinary person, never a named warrior
 export const gain = (id: string): SiteFx => ({ t: 'gain', id });
-export const fight = (foes: [string, string, string], tier: number, win: SiteFx[], lose: SiteFx[] = []): SiteFx => ({ t: 'fight', foes, tier, win, lose });
+export const fight = (foes: Party, tier: number, win: SiteFx[], lose: SiteFx[] = []): SiteFx => ({ t: 'fight', foes, tier, win, lose });
 // --- below ground: hurt(n) strikes whoever walks ahead, hurt(n, true) all three, struck(n) any one of them ---
 export const struck = (pct: number): SiteFx => ({ t: 'hurt', pct, all: false, any: true });
 export const offer: SiteFx = { t: 'offer' }; // needs an option with `needs: 'item'`

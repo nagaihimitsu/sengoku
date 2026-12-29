@@ -71,7 +71,7 @@ function become(w: WarriorState, to: Partial<Pick<WarriorState, 'level' | 'defId
 export function foundGarrison(s: GameState, tid: string) {
   const g = guardOf(s, tid), f = s.owner[tid];
   if (!g || f === s.player || escortsOf(s, tid).length) return;
-  for (const id of f === 'neutral' ? companions(g, stageOf(s).id) : seatOf(s, tid) ? bodyguards(s, f) : garrisonOf(s, f, tid)) {
+  for (const id of f === 'neutral' ? companions(g, stageOf(s).id) ?? wildBand(s, tid).foes.slice(-2) : seatOf(s, tid) ? bodyguards(s, f) : garrisonOf(s, f, tid)) {
     const w = spawn(s, id, f), level = escortLevel(s, tid, g);
     Object.assign(w, { territory: tid, role: 'escort', level, hp: maxHpAt(id, level), ...(g.band ? { band: g.band } : {}) });
   }
@@ -145,11 +145,12 @@ export function stirBands(s: GameState) {
     if (!now || now.tier >= tier || !chance(s, P.growChance)) continue;
     const up = (now.tier + 1) as Stage, own = now.grows ? ENCOUNTER[now.grows] : null;
     if (own && own.tier > tier) continue; // some lines skip a stage and wait for the next
-    const e = own && (!own.terrain.length || own.terrain.includes(TERRITORIES[t].terrain)) ? own : pick(s, bandsFor(t, up));
+    const all = holders(s, t).filter((y) => !isNamed(y.defId)); // nobody is lost in growing up: a stranger's shape has to have room for everybody
+    const e = own && (!own.terrain.length || own.terrain.includes(TERRITORIES[t].terrain)) ? own : pick(s, bandsFor(t, up).filter((x) => x.foes.length >= all.length));
     const free = now.foes.map((_, i) => i); // each grows into the one who has their place in the elder form; a gap stays a gap
-    for (const x of holders(s, t).filter((y) => !isNamed(y.defId))) {
+    for (const x of all) {
       const i = Math.max(0, free.findIndex((k) => now.foes[k] === x.defId));
-      become(x, { defId: e.foes[free.splice(i, 1)[0] ?? 0] }); x.band = e.id;
+      become(x, { defId: e.foes[free.splice(i, 1)[0] ?? 0] ?? e.foes.at(-1)! }); x.band = e.id;
     }
   }
 }
