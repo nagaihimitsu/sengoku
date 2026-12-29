@@ -87,6 +87,34 @@ function humanoid(s: SpriteSpec): string {
   }
   return hairBack(s) + body + weapon(s) + (s.weapon && s.weapon !== 'none' ? hand(150, 154) : hand(154, 158)) + face(s) + headgear(s);
 }
+/** A snow child and the ball it rolls: a small one it bends over, one as tall as itself, and one that towers over it and is about to come down. */
+function roller(s: SpriteSpec): string {
+  const n = s.ball!, white = '#f6fbff', blue = '#8ab8e4', deep = tone(blue, -0.25);
+  const skin = s.skin ?? '#eef6ff', straw = '#e3c07a', thatch = '#b48c48';
+  const limb = (d: string, c: string, w: number, x: number, y: number, end: string) => o(d, c, w) + e(x, y, w * 0.68, w * 0.62, end, 3.5);
+  /** Drawn from the feet up, leaning into the push; both arms reach for the ball. */
+  const child = (x: number, y: number, k: number, lean: number, arms: Array<[number, number]>) => {
+    const eyes = n === 2 ? l('M8 -106L18 -100L8 -95M38 -106L29 -100L38 -95', INK, 4.5) : e(12, -101, 5.5, 8, INK, 0) + e(34, -101, 5, 8, INK, 0) + e(14, -104, 2, 2.6, '#fff', 0) + e(36, -104, 2, 2.6, '#fff', 0) + (n === 3 ? l('M3 -114L18 -110M42 -114L29 -110', INK, 4.5) : '');
+    const mouth = n === 1 ? l('M18 -87Q24 -81 30 -87', '#8e4450', 3.5) : n === 2 ? p('M17 -88L32 -88L31 -82L18 -82Z', '#fff', 3) + l('M24 -88L24 -82', INK, 2) : p('M14 -90Q24 -92 34 -90Q32 -76 23 -76Q15 -77 14 -90Z', '#8e2c40', 3);
+    return `<g transform="translate(${x} ${y}) rotate(${lean}) scale(${k})">` + limb('M-12 -34L-36 -10', '#5a86c0', 17, -40, -5, '#c99a54') + limb('M12 -34L20 -10', '#6a96d0', 17, 23, -5, '#c99a54')
+      + limb(`M8 -70L${arms[1][0]} ${arms[1][1]}`, tone(s.main, -0.12), 17, arms[1][0], arms[1][1], '#d8504a')
+      + p('M-22 -84Q4 -92 28 -82L42 -30L30 -34L22 -24L10 -32L0 -22L-12 -31L-24 -21L-32 -30L-46 -24Z', straw) + l('M-12 -78L-28 -38M2 -80L-4 -36M16 -78L20 -40M26 -76L34 -42', thatch, 3)
+      + p('M-24 -82Q4 -68 32 -80L34 -68Q4 -56 -26 -70Z', '#d8504a', 3.5) + p('M-20 -76Q-44 -80 -58 -64L-52 -54Q-38 -66 -20 -66Z', '#d8504a', 3.5)
+      + e(14, -104, 37, 33, skin) + f('M-21 -108Q-22 -78 4 -72Q-10 -84 -10 -108Z', blue, 0.4) + e(5, -90, 6, 3.6, '#f2a0a8', 0) + e(40, -90, 5, 3.6, '#f2a0a8', 0) + eyes + mouth
+      + p('M-24 -100Q-30 -134 14 -138Q52 -136 52 -110Q44 -122 34 -112Q26 -122 16 -112Q6 -122 -4 -108Q-14 -112 -24 -100Z', '#c4dcf4', 4)
+      + p('M-56 -112Q-24 -136 2 -178Q38 -148 74 -122Q10 -128 -56 -112Z', straw) + l('M-36 -120Q-10 -142 2 -174M-4 -124L2 -172M30 -125Q18 -152 3 -174M54 -124Q30 -150 4 -174', thatch, 3) + l('M-22 -134Q8 -146 44 -140', '#7aa8dc', 6)
+      + limb(`M0 -64L${arms[0][0]} ${arms[0][1]}`, s.main, 18, arms[0][0], arms[0][1], '#d8504a') + '</g>';
+  };
+  const flake = (x: number, y: number, r: number) => e(x, y, r, r, white, 2.5);
+  const ball = (x: number, y: number, r: number) => e(x, y + r * 0.96, r * 0.9, r * 0.13, INK, 0).replace('stroke="none"', 'stroke="none" opacity=".28"') + e(x, y, r, r, white, 5)
+    + f(`M${x - r * 0.93} ${y + r * 0.2}Q${x - r * 0.75} ${y + r * 0.95} ${x} ${y + r * 0.97}Q${x + r * 0.78} ${y + r * 0.95} ${x + r * 0.94} ${y + r * 0.18}Q${x + r * 0.62} ${y + r * 0.68} ${x} ${y + r * 0.7}Q${x - r * 0.6} ${y + r * 0.68} ${x - r * 0.93} ${y + r * 0.2}Z`, blue, 0.55)
+    + l(`M${x - r * 0.58} ${y - r * 0.4}Q${x - r * 0.3} ${y - r * 0.72} ${x + r * 0.08} ${y - r * 0.66}M${x + r * 0.2} ${y - r * 0.22}Q${x + r * 0.46} ${y - r * 0.12} ${x + r * 0.56} ${y - r * 0.38}M${x - r * 0.5} ${y + r * 0.22}Q${x - r * 0.16} ${y + r * 0.4} ${x + r * 0.12} ${y + r * 0.2}`, blue, Math.max(3, r * 0.06));
+  if (n === 1) return ball(160, 178, 27) + child(72, 206, 1, 12, [[52, -46], [58, -58]]) + flake(188, 142, 4) + flake(194, 200, 5) + flake(128, 202, 4);
+  if (n === 2) return l('M-2 128L16 128M-4 150L10 150', '#d8ebfb', 5) + ball(140, 146, 60) + child(52, 207, 0.8, 18, [[56, -52], [50, -82]])
+    + p('M158 96L164 80L174 86L168 104Z', '#7a5a40', 3) + flake(196, 74, 5) + flake(92, 204, 6) + flake(200, 202, 7);
+  return o('M72 44L54 20M61 30L46 32', '#6a4c36', 8) + ball(122, 116, 82) + p('M146 66L164 58L172 74L156 84Z', '#7c8494', 3.5) + p('M126 158L142 148L153 162L138 173Z', '#7c8494', 3.5) + l('M108 42L120 62L111 78L126 98', deep, 4) + l('M174 118L160 130L168 144', deep, 4)
+    + child(34, 208, 0.62, 20, [[58, -56], [52, -88]]) + l('M8 74L0 64M24 66L20 54M-2 92L-6 90', '#8fd0f0', 4) + flake(82, 204, 7) + flake(196, 196, 8) + flake(178, 208, 5) + flake(190, 28, 5);
+}
 const yokaiEye = (x: number, y: number, c = '#ffe45c') => e(x, y, 10, 8, c, 3) + e(x + 2, y, 3.5, 6, INK, 0);
 /** The dish on a kappa's head: that it is full, and later that it is not, has to be seen from across the field. */
 const dish = (d: SpriteSpec['dish']) => d === 'dry' ? e(103, 36, 38, 12, '#cbbf9c') + e(103, 35, 28, 7, '#8d7f5c', 0) + l('M92 30L99 36L94 41M112 30L108 37', INK, 2.5)
@@ -127,9 +155,6 @@ function monster(s: SpriteSpec): string {
       return e(74, 118, 56, 48, dk) + l('M40 100Q74 78 108 100M34 122Q74 104 114 122M42 144Q74 130 106 144', sub, 7) + legs + `<g transform="translate(200 0) scale(-1 1)">${legs}</g>` + horn + e(108, 108, 46, 42, main) + f('M74 92Q84 72 108 70Q88 82 84 104Z', lt, 0.6)
         + e(88, 98, 10, 11, '#ffe45c', 3) + e(124, 98, 10, 11, '#ffe45c', 3) + e(90, 100, 4, 6, INK, 0) + e(126, 100, 4, 6, INK, 0) + e(74, 84, 5, 5, '#ff6a5a', 2.5) + e(106, 80, 5, 5, '#ff6a5a', 2.5) + e(138, 84, 5, 5, '#ff6a5a', 2.5)
         + p('M84 122Q106 114 132 122Q128 140 108 141Q88 140 84 122Z', '#5a1826', 3.5) + f('M90 121L97 138L103 121ZM114 121L120 138L127 121Z', '#fff'); }
-    case 'snowball': return e(100, 196, 84, 13, tone(sub, -0.1), 0).replace('stroke="none"', 'stroke="none" opacity=".45"') + e(100, 112, 90, 90, main, 5) + f('M16 128Q26 196 100 200Q172 198 186 128Q166 172 104 176Q44 176 16 128Z', sub, 0.55)
-      + l('M44 66Q70 34 112 36M34 92Q38 82 42 76', '#fff', 9) + l('M60 118Q84 104 108 114M118 78Q138 72 152 86M74 152Q100 160 126 148M140 124Q152 122 160 130', sub, 5) + o('M146 58L176 30M164 42L180 44M164 42L160 24', '#6a4a34', 6) + p('M58 92L70 84L78 94L66 102ZM112 132L126 128L130 140L116 144Z', '#8a9ab0', 3)
-      + e(24, 190, 13, 11, main, 4) + e(178, 192, 10, 8, main, 4) + e(6, 200, 6, 5, main, 3);
     case 'bones': return e(100, 200, 82, 10, INK, 0).replace('stroke="none"', 'stroke="none" opacity=".3"') + o('M28 190L118 156M170 188L74 160M52 198L150 192M92 150L132 194', sub, 13) + [[28, 190], [118, 156], [170, 188], [74, 160], [52, 198], [150, 192]].map(([x, y]) => e(x - 4, y - 4, 7, 7, sub, 3) + e(x + 4, y + 4, 7, 7, sub, 3)).join('')
       + p('M62 150Q56 104 100 102Q146 104 140 150Q138 164 124 164L122 176L82 176L80 164Q64 164 62 150Z', sub) + e(84, 140, 11, 13, INK, 0) + e(119, 140, 11, 13, INK, 0) + e(86, 141, 3.5, 4, main, 0) + e(117, 141, 3.5, 4, main, 0) + p('M101 150L95 160L107 160Z', INK, 0) + l('M92 166V176M102 166V176M112 166V176', INK, 3)
       + p('M34 118Q58 86 102 84Q132 86 158 104L150 114Q96 98 42 128Z', main) + o('M160 200L186 128', STEEL, 6);
@@ -211,7 +236,7 @@ export const isBig = (s: SpriteSpec) => s.body === 'tenma';
 /** Ogres stand a head taller than people. */
 export const isTall = (s: SpriteSpec) => s.body === 'oni';
 export const figureUrl = (id: string, s: SpriteSpec) => uri(id, () => {
-  const art = s.body === 'tenma' ? tenma(s) : (s.aura ? omen(s) : '') + (['samurai', 'robe', 'ninja'].includes(s.body) ? humanoid(s) : monster(s));
+  const art = s.body === 'tenma' ? tenma(s) : (s.aura ? omen(s) : '') + (s.ball ? roller(s) : ['samurai', 'robe', 'ninja'].includes(s.body) ? humanoid(s) : monster(s));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${isBig(s) ? '-48 -22 296 244' : '-6 -10 212 224'}" width="424" height="448"><g stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
 });
 

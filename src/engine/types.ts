@@ -19,7 +19,7 @@ export type Target = 'one' | 'all' | 'random' | 'self' | 'ally' | 'allies';
 /** What a scaling effect counts. energy, mana and kenki are spent completely by the card. poison, doom and ills are the target's. */
 export type Per = 'hand' | 'attacks' | 'block' | 'missing' | 'poison' | 'exhausted' | 'energy' | 'mana'
   | 'kenki' | 'discarded' | 'cards' | 'shiki' | 'junk' | 'dice' | 'doom' | 'ills' | 'maxDoom' | 'ammo' | 'cannons'
-  /** riposte: the highest of the party. evade: all of the party's together. Neither is spent. */ | 'riposte' | 'evade' | 'size';
+  /** riposte: the highest of the party. evade: all of the party's together. Neither is spent. */ | 'riposte' | 'evade';
 /** Doubles the damage of a card. hurt: the leader is at half HP or less. lowHand: at most two other cards in hand. idle: the target
  * is not about to attack. evading: someone in the party has 身かわし. halfHp: the target is at half HP or less. wounded: the enemies'
  * last turn drew blood. noAmmo: none left. guarded: the target has block. spirit: the target is a creature or comes from the heavens. */
@@ -33,7 +33,7 @@ export type Effect =
     type: 'damage'; target: 'one' | 'all' | 'random'; value: number; hits?: number; pierce?: boolean; drain?: number;
     per?: Per; /** double against a target with this status */ versus?: StatusId; /** double as the turn's first attack card */ first?: boolean;
     /** energy gained when this fells the target */ killEnergy?: number;
-    when?: Cond; /** a sweep of the legs: if it lands, all block of the target is gone first */ trip?: boolean; /** never fells: stops at 1 HP */ spare?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
+    when?: Cond; /** a sweep of the legs: if it lands, all block of the target is gone first */ trip?: boolean; /** never fells: stops at 1 HP */ spare?: boolean; /** an enemy's blow that is the same at every level */ flat?: boolean; /** one blow per energy spent, or per round of ammunition */ flurry?: boolean | 'ammo';
     /** every blow also bursts: this much damage to each other enemy, softened by block, never dodged */ splash?: number;
     /** as many more blows as this counts */ more?: Per;
     /** powder counts this many times in every blow */ heft?: number;
@@ -124,10 +124,8 @@ export type Effect =
   | { type: 'grow'; target: 'self' | 'allies'; value: number }
   | { type: 'flee' }
   | { type: 'salve'; value: number }              // heals the player's party by this share of what blows have cost it in this round
-  /** A snowball grows to twice its size, as long as it is pushed. */
+  /** The snowball grows by one size, or at once to the last of them (passive swell). */
   | { type: 'swell' }
-  /** It breaks to pieces, which counts as beaten. */
-  | { type: 'crumble' }
   /** The next hand of the player has this many more cards tied up. */
   | { type: 'web'; value: number }
   | { type: 'call'; id: string; value: number }   // friends step into the places of those who fell
@@ -179,7 +177,7 @@ export interface GrowthDef {
 // ---------- static definitions ----------
 export interface SpriteSpec {
   body: 'samurai' | 'robe' | 'ninja' | 'oni' | 'kappa' | 'fox' | 'skeleton' | 'tengu' | 'flame' | 'golem' | 'dragon' | 'tenma'
-    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern' | 'snowball' | /** what is left of a skeleton for a while */ 'bones'
+    | 'spider' | 'wall' | 'umbrella' | 'wheel' | 'wave' | 'centipede' | 'beast' | 'serpent' | 'lantern' | /** what is left of a skeleton for a while */ 'bones'
     /** those who live in the labyrinths; drawn in ui/deep-art.ts */
     | 'crab' | 'jelly' | 'octopus' | 'shellfish' | 'fish' | 'boat' | 'chest' | 'bell' | 'doll' | 'cart' | 'furnace' | 'hand' | 'coffin' | 'moth' | 'rat' | 'mermaid' | 'colossus' | 'pillar';
   main: string; sub: string; hair?: string; skin?: string;
@@ -188,7 +186,7 @@ export interface SpriteSpec {
   beard?: boolean; eyepatch?: boolean; faceless?: boolean;
   /** Signs of rank among creatures and soldiers of one kind: how many tails, what burns around them, a mark of the highest. */
   tails?: number; aura?: string; crown?: boolean; /** what sort of beast */ kin?: 'wolf' | 'boar' | 'bear' | 'ape' | 'tanuki' | 'weasel';
-  /** The dish of a kappa: full to the brim for those whose water halves a blow, dry once it is spilt. */ dish?: 'full' | 'dry';
+  /** The dish of a kappa: full to the brim for those whose water halves a blow, dry once it is spilt. */ dish?: 'full' | 'dry'; /** rolls a snowball, of one of three sizes */ ball?: 1 | 2 | 3;
 }
 export interface WarriorDef {
   id: string; name: string; title: string; faction: FactionId; /** gold per turn */ salary: number; /** what a human of this standing would be paid: how much they count for in a battle nobody plays, and the price of a hire */ worth: number;
@@ -256,10 +254,10 @@ export type PassiveId =
    * one blow of at least this much or because the player let a turn pass without striking anybody. kindle: whoever stands right beside it
    * burns for this much when it falls. loner: leaves as soon as nobody of its side is left. */
   /** bones: falls into a heap that gets up again after two rounds, with this percent of its HP and half as much every time after; the battle is
-   * won once nobody stands. swell: a snowball that starts at this percent of its HP and doubles every round as long as somebody with `push`
-   * is there to roll it. web: this many cards in hand are tied up every turn; an attack card cuts one thread. veil: its next move is not
+   * won once nobody stands. swell: rolls a snowball whose size is the place in its pattern; with this chance in percent
+   * a push makes it as big as it gets. web: this many cards in hand are tied up every turn; an attack card cuts one thread. veil: its next move is not
    * shown, but the order of its moves never changes. */
-  | 'dish' | 'kindle' | 'loner' | 'bones' | 'swell' | 'push' | 'web' | 'veil';
+  | 'dish' | 'kindle' | 'loner' | 'bones' | 'swell' | 'web' | 'veil';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;
@@ -415,12 +413,12 @@ export interface BattleState {
   count: { attacks: number; /** cards that are no attack, and cards of 2 energy or more, used this turn */ skills: number; bigs: number; cards: number; turnCards: number; discarded: number; /** rounds fired in this battle */ shots: number; /** the empty gun has reloaded itself this turn */ reloaded: boolean; /** did the enemies' last turn draw blood */ wounded: boolean; /** whether the player has aimed a blow at anybody this turn */ struck?: boolean; firstAttack: boolean; emptied: boolean; shuffled: boolean; tenth: boolean; secondWind: number };
   next: { energy: number; draw: number; block: number; mana: number; tax: number; /** cards a spider will tie up besides those it always does */ web?: number };
 }
-export interface UnitSnap { dry?: boolean; bones?: number; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
+export interface UnitSnap { dry?: boolean; bones?: number; ball?: number; /** who stands there: a fallen enemy can be replaced in the course of a turn */ defId: string; maxHp: number; hp: number; block: number; state: Unit['state']; status: Record<StatusId, number> }
 export type BattleEventType =
   | 'attack' | 'technique' | 'beat' | 'dodge' | 'block' | 'heal' | 'status' | 'poison' | 'curse' | 'down' | 'stunned' | 'guard'
   | 'trap' | 'shiki' | 'kenki' | 'crit' | 'dice' | 'gold'
   | 'load' | 'cannon' | 'phase' | 'call'
-  | 'doom' | 'revive' | 'flee' | 'spill' | 'swell' | 'crumble' | 'web' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
+  | 'doom' | 'revive' | 'flee' | 'spill' | 'swell' | 'web' | 'grow' | 'explode' | 'steal' | 'drain' | 'litter' | 'stance'
   | 'captureOk' | 'captureFail' | 'turn' | 'card' | 'item' | 'draw' | 'end' | 'resource';
 export interface BattleEvent {
   type: BattleEventType; from?: number; to?: number; amount?: number; crit?: boolean; blocked?: number; text?: string;

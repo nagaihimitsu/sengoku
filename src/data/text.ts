@@ -54,8 +54,7 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   kindle: { name: '延焼', text: (n) => `倒れると、すぐ隣の敵に${n}ダメージ` },
   loner: { name: '独りを嫌う', text: () => '仲間がいなくなると、次の番に去る。去った敵の経験と金は得られない' },
   bones: { name: '骨の山', text: (n) => `倒れると骨の山になり、${P.bonesRest}合たつとHP${n}%で起き上がる。起きるたび、戻るHPは半分になる。全員が骨の山になれば勝ち。倒した時の恵みは一度だけ` },
-  swell: { name: '雪玉', text: (n) => `HP${n}%の大きさから始まり、押す者がいる間、合ごとに倍になる。押す者がいなくなると崩れる` },
-  push: { name: '雪玉押し', text: () => '立っている間、雪玉を転がして大きくする' },
+  swell: { name: '雪玉', text: (n) => `合ごとに雪玉を大きくし、三合目に全員を押し潰す。気絶や封印で止まり、倒せば雪玉も崩れる。${n}%の確率で、雪玉が一気に最大になる` },
   web: { name: '糸巻き', text: (n) => `毎合、手札で一番重い札から${n}枚を糸で巻く。巻かれた札は、攻撃札を使うたび1枚ほどける` },
   veil: { name: '顔なし', text: () => '次の手が見えない。ただし、手の順はいつも同じ' },
   battery: { name: '砲列', text: (n) => `毎合の始めに、味方全員へ${n}の砲撃（防壁で防げる）` },
@@ -79,7 +78,7 @@ const WHO = { one: '敵1体', all: '敵全体', random: 'ランダムな敵', se
 const PER: Record<Per, string> = {
   hand: '手札の数', attacks: 'この番の攻撃札の数', block: '最も厚い防壁', missing: '大将の失ったHP', poison: '相手の毒', exhausted: '放棄した札の数', energy: '気力', mana: '霊力',
   kenki: '剣気', discarded: 'この番に捨てた札の数', cards: 'この番に使った札の数', shiki: '式神の数', junk: '状態札と呪い札の数', dice: '賽の目(1〜6)',
-  ammo: '残りの弾の数', cannons: '据えた大筒の数', doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相', size: '雪玉の大きさ', riposte: '最も高い反撃', evade: '味方の身かわしの合計',
+  ammo: '残りの弾の数', cannons: '据えた大筒の数', doom: '相手の死相', ills: '相手の悪い状態の種類', maxDoom: '最も深い死相', riposte: '最も高い反撃', evade: '味方の身かわしの合計',
 };
 const COND: Record<Cond, string> = {
   hurt: '大将のHPが半分以下なら', lowHand: 'ほかの手札が2枚以下なら', idle: '攻撃の構えでない敵には', evading: '味方に身かわしがあれば',
@@ -101,7 +100,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
       let t = e.flurry === 'ammo' ? `弾1発につき1回、${to}に${scale(e.value)}ダメージ` : e.flurry ? `気力をすべて使い、1につき1回、${to}に${scale(e.value)}ダメージ`
         : spent ? `${spent}${to}に${num(e.value)}ダメージ`
         : e.per ? `${to}に${how}${side === 'enemy' && e.per === 'block' ? '自身の防壁' : PER[e.per]}${e.value === 1 ? 'と同じ' : `×${num(e.value)}`}ダメージ`
-        : `${to}に${how}${scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
+        : `${to}に${how}${e.flat ? e.value : scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
       if (e.trip) t = `当たれば${to}の防壁をすべて散らし、${t}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
       if (e.splash) t += `。爆発で、ほかの敵にも${e.splash}ダメージ`;
@@ -178,8 +177,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'chill': return `次の番の気力-${e.value}`;
     case 'snare': return `次の番に引く札-${e.value}枚`;
     case 'grow': return `${who(e.target)}の一撃のダメージ+${e.value}`;
-    case 'swell': return '雪玉が倍の大きさになる';
-    case 'crumble': return 'そのあと砕け散る（倒したことになる）';
+    case 'swell': return '雪玉が一回り大きくなる';
     case 'web': return `次の番、手札をもう${e.value}枚、糸で巻く`;
     case 'flee': return '戦場から去る。去った敵の経験と金は得られない';
     case 'salve': return `この合に一撃で受けた傷の${e.value}%を、${side === 'ally' ? '味方全員' : 'こちらの全員'}が取り戻す`;

@@ -9,7 +9,7 @@ import { signOf } from '../src/data/signs';
 import { TERRITORIES } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
 import { foundGarrison, tierOf } from '../src/engine/ai';
-import { alive, attackPreview, brewing, canPlay, endTurn, foresee, LEAVE, moveOf, playCard, refusal, techniqueOf, useItem, useTechnique, veiled } from '../src/engine/battle';
+import { alive, attackPreview, ballOf, brewing, canPlay, endTurn, foresee, LEAVE, moveOf, playCard, refusal, techniqueOf, useItem, useTechnique, veiled } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { BattleState, GameState } from '../src/engine/types';
 import { battle, give } from './helpers';
@@ -95,18 +95,26 @@ describe('骸兵: bones that get up again', () => {
   });
 });
 
-describe('雪ん子: a snowball that is pushed', () => {
-  const slope = () => { const x = foes('yukinko', 'yukidama', 'yukinko'); return { ...x, ball: x.b.units[4] }; };
-  it('starts small, doubles twice, then rolls over everybody with its size and is gone', () => {
-    const { b, r, ball } = slope(), start = Math.round(ball.maxHp * 0.4); dull(b, 4); expect(ball.hp).toBe(start);
-    endTurn(b, r); expect(ball.hp).toBe(start * 2); dull(b, 4); endTurn(b, r); expect(ball.hp).toBe(ball.maxHp); dull(b, 4); const hit = attackPreview(b, ball), was = b.units.slice(0, 3).map((u) => u.hp); expect(hit).toBe(Math.round(ball.maxHp * 0.35));
-    endTurn(b, r); expect(b.units.slice(0, 3).map((u, i) => was[i] - u.hp)).toEqual([hit, hit, hit]); expect([ball.state, ball.fled, b.phase]).toEqual(['down', undefined, 'player']);
+describe('雪ん子: a snowball that comes down in the third round', () => {
+  /** Rounds on a hill: `sure` = whether every push makes the ball as big as it gets. */
+  const slope = (sure = false) => { const x = foes('yukinko', 'yamainu', 'yamainu'); dull(x.b, 3); const real = foeOf('yukinko').passive!.swell; expect(real).toBe(10);
+    const go = (id: typeof x.r = x.r) => { foeOf('yukinko').passive!.swell = sure ? 100 : 0.0001; try { return endTurn(x.b, id)!; } finally { foeOf('yukinko').passive!.swell = real; dull(x.b, 3); } }; return { ...x, go, child: x.b.units[3] }; };
+  const down = (b: BattleState) => b.units.slice(0, 3).map((u) => u.maxHp - u.hp);
+  it('grows twice and then costs everybody 150 HP, whatever their block, at every level; after that it starts anew', () => {
+    const { b, go, child } = slope(); child.level = 9; expect(ballOf(child)).toBe(1); expect(go().find((e) => e.type === 'swell')).toMatchObject({ to: 3, amount: 2 }); expect(ballOf(child)).toBe(2); expect(go().find((e) => e.type === 'swell')!.snap[3].ball).toBe(3);
+    expect(down(b)).toEqual([0, 0, 0]); expect(attackPreview(b, child)).toBe(150); for (const u of b.units.slice(0, 3)) u.block = 99; go(); expect(down(b)).toEqual([150, 150, 150]); expect([ballOf(child), child.state]).toEqual([1, 'up']);
   });
-  it('a blow makes it smaller, and what it does is smaller with it', () => { const { b, r, ball } = slope(); ball.step = 2; ball.intent!.move = 1; const was = attackPreview(b, ball); give(b, 'naguru_red'); playCard(b, 900, 4, r); expect(attackPreview(b, ball)).toBe(Math.round(ball.hp * 0.35)); expect(attackPreview(b, ball)).toBeLessThan(was); });
-  it('falls apart when nobody is left to push it, which wins the battle', () => {
-    const { b, r, ball } = slope(); for (const i of [3, 5]) { b.units[i].hp = 1; give(b, 'naguru_red'); playCard(b, 900, i, r); } expect([ball.state, ball.fled, b.phase]).toEqual(['down', undefined, 'won']);
-    const alone = foes('yukidama'); expect(alone.b.phase).toBe('player'); endTurn(alone.b, alone.r); expect(alone.b.phase).toBe('won');
+  it('now and then is as big as it gets after the first push, and still leaves a whole turn to stop it', () => {
+    const { b, go, child } = slope(true); expect(go().find((e) => e.type === 'swell')).toMatchObject({ amount: 3, text: '一気に' }); expect([ballOf(child), down(b)[0], attackPreview(b, child)]).toEqual([3, 0, 150]); go(); expect(down(b)).toEqual([150, 150, 150]);
   });
+  it('is held up by a stun, turned into a plain blow by a seal, dodged, or gone with the child', () => {
+    const big = () => { const x = slope(); x.go(); x.go(); return x; };
+    const a = big(); a.child.status.stun = 1; a.go(); expect([down(a.b)[0], ballOf(a.child)]).toEqual([0, 3]);
+    const c = big(); c.child.status.seal = 1; c.go(); expect(Math.max(...down(c.b))).toBeLessThan(30);
+    const d = big(); d.b.units[1].status.evade = 1; d.go(); expect(down(d.b)).toEqual([150, 0, 150]);
+    const f = big(); f.child.hp = 1; give(f.b, 'naguru_red'); playCard(f.b, 900, 3, f.r); expect(f.child.state).toBe('down'); f.go(); expect(down(f.b)).toEqual([0, 0, 0]);
+  });
+  it('takes one place, beside two others, wherever it is met', () => { for (const e of ENCOUNTERS) if (e.foes.includes('yukinko')) { expect(e.foes.length).toBe(3); expect(e.foes.filter((x) => x === 'yukinko').length).toBe(1); } expect(WARRIORS.yukidama).toBeUndefined(); });
 });
 
 describe('土蜘蛛: threads round the hand', () => {

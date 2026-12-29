@@ -18,9 +18,13 @@ Same seeds before (51aa726) and after, 1,000 campaigns each. The bot visits as s
 
 **No difference in wins can be told**; a campaign is a little under one turn shorter, since three or four stories a campaign no longer take the place of an attack.
 
+## 雪ん子, made anew (December 2026)
+
+The user found the first version far too easy. Child and ball are one enemy now (HP 56), come with two others, and the ball costs everybody 150 HP in the third round. With the people and the deck a campaign starts with (40 battles each, red / blue / yellow / black): whoever goes for the child first wins every battle and keeps 86 / 99 / 90 / 89 % of their HP; a bot that does not know what the ball does wins 0 / 30 / 100 / 100 %. More HP hardly changes the first row, so it was left at that. 雪の山路 of the third stage, with the decks of that time: always won, 82 / 79 / 85 / 86 % (30 battles each).
+
 ## Enemies with a character of their own, second part (December 2026)
 
-骸兵, 雪ん子 with their 雪玉, 土蜘蛛 and のっぺらぼう were made anew. Against the people and the deck a campaign starts with (60 battles each) every battle was won; HP the party has left, red / blue / yellow / black: 骸兵 ×3 73 / 68 / 95 / 76 %, 雪の童 97 / 100 / 99 / 99 %, 蜘蛛の巣 76 / 95 / 91 / 98 %, 夜鳴き蕎麦 99 / 95 / 100 / 97 %. The bot sees the hidden move of のっぺらぼう, and it always breaks the snowball, never leaves it: for people both may be different. No campaigns were played for this.
+骸兵, 雪ん子 with their 雪玉, 土蜘蛛 and のっぺらぼう were made anew. Against the people and the deck a campaign starts with (60 battles each) every battle was won; HP the party has left, red / blue / yellow / black: 骸兵 ×3 73 / 68 / 95 / 76 %, 蜘蛛の巣 76 / 95 / 91 / 98 %, 夜鳴き蕎麦 99 / 95 / 100 / 97 %. The bot sees the hidden move of のっぺらぼう: for people it may be different. No campaigns were played for this.
 
 ## Enemies with a character of their own, first part (December 2026)
 

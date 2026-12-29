@@ -5,7 +5,7 @@ import { mustChoose } from '../src/data/growth';
 import { DUNGEONS, DUNGEON_SITES } from '../src/data/dungeons';
 import { ITEMS } from '../src/data/items';
 import { leanings, stylesFor, stylesOf } from '../src/data/styles';
-import { alive, attackPreview, habits, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique, wet } from '../src/engine/battle';
+import { alive, attackPreview, ballOf, attemptCapture, canCapture, canPlay, canUseTechnique, choose, costOf, effectsOf, endTurn, isAttack, isAttacking, itemRefusal, moveOf, needsTarget, passive, playCard, techniqueOf, useItem, useTechnique, wet } from '../src/engine/battle';
 import * as D from '../src/engine/dungeon';
 import * as Shop from '../src/engine/shop';
 import * as Sites from '../src/engine/sites';
@@ -71,13 +71,12 @@ export function outlook(b: BattleState): number {
   const foes = alive(b, 'enemy'), us = alive(b, 'ally'), t = threat(b);
   const long = Math.max(0.5, Math.min(6, foes.reduce((n, u) => n + u.hp + u.block, 0) / 38)), attacks = b.hand.filter((c) => isAttack(CARDS[c.id])).length;
   let v = 0;
-  const rolled = foes.some((u) => passive(u, 'push'));
   for (const u of b.units) if (u.bones && !RUDE) { // a heap that gets up again is work still to be done, unless the others are down before that
     const work = foes.reduce((n, x) => n + x.hp + x.block, 0), late = Math.min(1, work / (34 * u.bones));
     v -= late * 0.6 * ((u.maxHp * passive(u, 'bones')) / 100 / 2 ** (u.risen ?? 0) + 16);
   }
   for (const u of foes) {
-    if (passive(u, 'swell') && rolled && !RUDE) { const f = habits(u), wait = Math.max(0, f.pattern.length - 1 - (u.step % f.pattern.length)); if (wait) { v -= 6 + Math.min(u.maxHp, u.hp * 2 ** wait) * 0.35 * us.length * 0.85 ** wait; continue; } }
+    if (passive(u, 'swell') && !RUDE) v -= 70 * us.length * 0.62 ** (3 - ballOf(u)) * (0.35 + 0.65 * (u.hp + u.block) / u.maxHp) * (u.status.stun || (ballOf(u) === 3 && u.status.seal) ? 0.6 : 1); // three rounds to stop it
     const s = u.status, rot = Math.min(u.hp, (s.poison * (s.poison + 1)) / 2 * 0.8), marked = s.doom >= u.hp ? u.hp * 0.85 + 8 : Math.min(u.hp, s.doom) * 0.62;
     const left = Math.max(0, u.hp - Math.max(rot, marked) - Math.min(rot, marked) * 0.6);
     v -= left * (passive(u, 'guardian') ? 1.15 : 1) + 14 + (u.hp < 45 ? 0 : 4) + u.block * 0.6;

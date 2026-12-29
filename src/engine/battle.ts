@@ -42,12 +42,12 @@ export function hpAfterBattle(u: Unit, before: number, own: number): number {
 export const alive = (b: BattleState, side: Side) => b.units.filter((u) => u.side === side && u.state === 'up');
 /** Those right beside someone in their own line. A gap between two is a gap: fire does not jump over it. */
 const beside = (b: BattleState, u: Unit) => alive(b, u.side).filter((x) => Math.abs(x.index - u.index) === 1);
-/** What the enemy's side gathers for the sake of somebody standing there: whether a snowball is still being pushed. */
-const pushed = (b: BattleState): boolean => alive(b, 'enemy').some((u) => passive(u, 'push') > 0);
+/** How far somebody has rolled a snowball: 1 small, 2 as tall as they are, 3 about to come down on everybody. 0 for whoever rolls none. */
+export const ballOf = (u: Unit): number => (passive(u, 'swell') ? (u.step % habits(u).pattern.length) + 1 : 0);
 /** Whether the next move of an enemy is hidden from the player. A stunned one hides nothing, and neither does one about to make a prisoner. */
 export const veiled = (u: Unit): boolean => u.intent?.type === 'move' && !u.status.stun && passive(u, 'veil') > 0;
-/** What an enemy's blow is worth before anything is added: some hit with the thickness of their wall, a snowball with its size. */
-const weight = (u: Unit, e: Extract<Effect, { type: 'damage' }>): number => (e.per === 'block' ? u.block * e.value : e.per === 'size' ? u.hp * e.value : e.value);
+/** What an enemy's blow is worth before anything is added: some hit with the thickness of their wall. */
+const weight = (u: Unit, e: Extract<Effect, { type: 'damage' }>): number => (e.per === 'block' ? u.block * e.value : e.value);
 /** Whether there is water left in its dish. */
 export const wet = (u: Unit): boolean => !u.dry && passive(u, 'dish') > 0;
 const other = (s: Side): Side => (s === 'ally' ? 'enemy' : 'ally');
@@ -182,7 +182,7 @@ export function canCapture(b: BattleState, u: Unit): boolean {
 }
 
 /** Whoever acts: `unit` is the leader for cards. */
-interface Source { side: Side; unit: number; technique?: Unit; card?: CardDef; /** the gauge was full when the card was played */ crit?: boolean; /** thrown or used by hand: the written numbers are final */ item?: boolean }
+interface Source { side: Side; unit: number; technique?: Unit; card?: CardDef; /** the gauge was full when the card was played */ crit?: boolean; /** thrown or used by hand: the written numbers are final */ item?: boolean; /** no level, rage or company makes this blow any heavier */ flat?: boolean }
 const SCHOOL_MOD = { sword: 'swordBonus', ninja: 'ninjaBonus', magic: 'magicBonus', gun: 'gunBonus', free: 'freeBonus', status: null, curse: null } as const;
 /** How much harder enemies strike once a battle drags on; keeps anyone from healing up behind the last weak foe. */
 export const fury = (b: BattleState) => Math.max(0, b.turn - P.furyFrom + 1) * P.furyStep;
@@ -198,7 +198,7 @@ export function blow(b: BattleState, src: Source, value: number, target: Unit | 
   let n = value;
   const add = (key: Part['key'], x: number) => { if (x) { n += x; parts?.push({ key, add: x }); } };
   const mul = (key: Part['key'], x: number) => { n *= x; parts?.push({ key, mul: x }); };
-  if (src.side === 'enemy') { n = Math.round(n * (1 + P.foeBlowPerLevel * (me.level - 1))); add('fury', fury(b)); add('grow', me.grow); add('pack', passive(me, 'pack') * (alive(b, 'enemy').length - 1)); }
+  if (src.side === 'enemy' && !src.flat) { n = Math.round(n * (1 + P.foeBlowPerLevel * (me.level - 1))); add('fury', fury(b)); add('grow', me.grow); add('pack', passive(me, 'pack') * (alive(b, 'enemy').length - 1)); }
   add('might', mod('might'));
   const lead = src.side === 'ally' ? payer(b) : b.units.find((u) => u.side === 'enemy' && u.leader);
   if (lead && lead.hp * 2 <= lead.maxHp) add('desperate', mod('desperate'));
@@ -246,7 +246,7 @@ export const preyOf = (b: BattleState, u: Unit): Unit | null => alive(b, 'ally')
 /** Damage of one blow of an enemy's next move, exactly as it will arrive; only block still stands in its way. */
 export function attackPreview(b: BattleState, u: Unit): number {
   const e = moveOf(u)?.effects.find((x) => x.type === 'damage') as Extract<Effect, { type: 'damage' }> | undefined;
-  return e ? blow(b, foeSource(u), weight(u, e), e.target === 'one' ? preyOf(b, u) : null) : 0;
+  return e ? blow(b, { ...foeSource(u), flat: e.flat }, weight(u, e), e.target === 'one' ? preyOf(b, u) : null) : 0;
 }
 /** What someone does who will not fight on alone. */
 export const LEAVE: Move = { name: '風に乗って去る', icon: 'guard', effects: [{ type: 'flee' }] };
@@ -280,7 +280,6 @@ export function countPer(b: BattleState, per: Per, target?: Unit | null): number
     case 'maxDoom': return Math.max(0, ...alive(b, 'enemy').map((u) => u.status.doom));
     case 'ammo': return b.ammo;
     case 'cannons': return b.cannons.length;
-    case 'size': return 0; // only a snowball knows
     case 'riposte': return Math.max(0, ...alive(b, 'ally').map((u) => u.status.riposte));
     case 'evade': return alive(b, 'ally').reduce((n, u) => n + u.status.evade, 0);
   }
@@ -338,7 +337,7 @@ class Runner {
   constructor(public b: BattleState, public rng: HasRng) {}
 
   emit(e: Omit<BattleEvent, 'snap'>) {
-    this.events.push({ ...e, snap: this.b.units.map((u) => ({ defId: u.defId, maxHp: u.maxHp, hp: u.hp, block: u.block, state: u.state, status: { ...u.status }, ...(u.dry ? { dry: true } : {}), ...(u.bones ? { bones: u.bones } : {}) })) });
+    this.events.push({ ...e, snap: this.b.units.map((u) => ({ defId: u.defId, maxHp: u.maxHp, hp: u.hp, block: u.block, state: u.state, status: { ...u.status }, ...(u.dry ? { dry: true } : {}), ...(u.bones ? { bones: u.bones } : {}), ...(ballOf(u) ? { ball: ballOf(u) } : {}) })) });
   }
   mod(m: LeaderMod) { return leaderMod(this.b, 'ally', m); }
   blockAll(n: number) { if (n) for (const u of alive(this.b, 'ally')) this.block(u, n); }
@@ -436,7 +435,7 @@ class Runner {
     }
   }
   stepIn(u: Unit, old: Unit, from?: number) {
-    this.b.fallen.push(old); this.b.units[old.index] = u; delete old.bones; roll(u);
+    this.b.fallen.push(old); this.b.units[old.index] = u; delete old.bones;
     this.status(u, 'evade', passive(u, 'evade')); this.status(u, 'thorns', passive(u, 'thorns'));
     this.emit({ type: 'call', from, to: u.index, text: u.name });
   }
@@ -582,7 +581,7 @@ class Runner {
           const heat = passive(u, 'kindle'), next = beside(b, u);
           if (heat && next.length) { this.emit({ type: 'explode', from: u.index, text: '燃え移り' }); for (const f of next) if (f.state === 'up' && b.phase === 'player') this.hurl(f, heat); }
           if (boom) this.blast(u, 'ally', boom, '自爆');
-          this.lonely(); this.thaw(); this.loosen();
+          this.lonely(); this.loosen();
         }
       }
     }
@@ -592,13 +591,6 @@ class Runner {
   lonely() {
     const left = alive(this.b, 'enemy');
     if (!this.foesMove && left.length === 1 && left[0].intent && left[0].intent.type !== 'leave' && passive(left[0], 'loner') && !this.b.reserve?.length) this.chooseIntents(left);
-  }
-  /** Nobody is left to roll the snowball: it falls apart where it is. */
-  thaw() { if (!pushed(this.b)) for (const u of alive(this.b, 'enemy')) if (passive(u, 'swell')) this.crumble(u); }
-  crumble(u: Unit) {
-    u.state = 'down'; u.block = 0; u.intent = null; u.end = { how: '雪崩' };
-    this.emit({ type: 'crumble', to: u.index });
-    this.checkEnd();
   }
   /** With the last spider all threads fall. */
   loosen() { if (!alive(this.b, 'enemy').some((u) => passive(u, 'web'))) for (const c of this.b.hand) delete c.web; }
@@ -731,10 +723,10 @@ class Runner {
           const ts = e.target === 'all' ? f : e.target === 'random' ? [pick(this.rng, f)] : [foe()];
           for (const t of ts) {
             if (!t) continue;
-            const n = e.per && OF_TARGET.includes(e.per) ? e.value * countPer(b, e.per, t) : src.side === 'enemy' && (e.per === 'block' || e.per === 'size') ? weight(self, e) : e.value * (e.flurry ? 1 : times);
+            const n = e.per && OF_TARGET.includes(e.per) ? e.value * countPer(b, e.per, t) : src.side === 'enemy' && e.per === 'block' ? weight(self, e) : e.value * (e.flurry ? 1 : times);
             const twice = (e.versus && t.status[e.versus] > 0) || (e.first && b.count.attacks === 0) || (e.when && holds(b, e.when, t));
             if (src.item) { b.count.struck = true; this.hurl(t, n * (twice ? 2 : 1), e.spare); continue; }
-            this.strike(src, t, n * (twice ? 2 : 1), { pierce: e.pierce, drain: e.drain, spare: e.spare, trip: e.trip });
+            this.strike(e.flat ? { ...src, flat: true } : src, t, n * (twice ? 2 : 1), { pierce: e.pierce, drain: e.drain, spare: e.spare, trip: e.trip });
             const burst = (e.splash ?? 0) + (src.side === 'ally' && src.card?.ammo && e.target !== 'all' ? this.mod('gunSplash') : 0);
             if (burst) this.blast(null, t.side, burst + (src.side === 'ally' ? this.mod('splashBonus') : 0), '爆発', t);
             if (e.killEnergy && t.state === 'down' && b.phase === 'player') { b.energy += e.killEnergy; this.emit({ type: 'resource' }); }
@@ -790,8 +782,12 @@ class Runner {
       case 'chill': b.next.energy -= e.value; this.emit({ type: 'stance' }); break;
       case 'snare': b.next.draw -= e.value; this.emit({ type: 'stance' }); break;
       case 'salve': for (const t of alive(b, 'ally')) { const n = Math.min(Math.floor(((this.cuts[t.index] ?? 0) * e.value) / 100), t.maxHp - t.hp); if (n > 0) { t.hp += n; this.emit({ type: 'heal', from: self.index, to: t.index, amount: n }); } } break;
-      case 'swell': if (pushed(b)) { self.hp = Math.min(self.maxHp, self.hp * 2); this.emit({ type: 'swell', to: self.index, amount: self.hp }); } else this.crumble(self); break;
-      case 'crumble': this.crumble(self); break;
+      case 'swell': { // the step it has just made is counted already; now and then the ball runs off and is as big as it gets
+        const last = habits(self).pattern.length, runs = ballOf(self) < last && chance(this.rng, passive(self, 'swell') / 100);
+        if (runs) self.step += last - ballOf(self);
+        this.emit({ type: 'swell', to: self.index, amount: ballOf(self), ...(runs ? { text: '一気に' } : {}) });
+        break;
+      }
       case 'web': b.next.web = (b.next.web ?? 0) + e.value; this.emit({ type: 'stance' }); break;
       case 'flee': self.state = 'down'; self.fled = true; self.intent = null; this.emit({ type: 'flee', to: self.index, text: self.stolen ? '金を持って逃げ去った' : '風に乗って去った' }); this.checkEnd(); break;
       case 'afflict': {
@@ -1102,7 +1098,7 @@ class Runner {
     const ok = rand(this.rng) * 100 < captureChance(t.hp);
     if (ok) { t.state = 'captured'; t.block = 0; t.intent = null; t.end = { how: '捕縛', by: from, whose: this.b.units[from].defId }; }
     this.emit({ type: ok ? 'captureOk' : 'captureFail', from, to: t.index, amount: captureChance(t.hp) });
-    if (ok) { this.checkEnd(); this.lonely(); this.thaw(); this.loosen(); }
+    if (ok) { this.checkEnd(); this.lonely(); this.loosen(); }
   }
   /** Those who watch the sword answer every third attack of a turn. */
   counterBlows() {
@@ -1177,8 +1173,6 @@ function makeUnit(seed: UnitSeed, side: Side, index: number, leader: boolean, be
     status: freshStatus(), state: 'up', intent: null, charge: foe && !def.mob && !def.recruit && !foe.own && !foe.phases ? P.enemyTechniqueEvery - 1 : 1 + (beat % 2), step: first < 0 ? beat % 3 : first, grow: 0, stolen: 0,
   };
 }
-/** A snowball starts small, whoever rolls it and however often. */
-const roll = (u: Unit) => { const n = passive(u, 'swell'); if (n) u.hp = Math.max(1, Math.round((u.maxHp * n) / 100)); };
 export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState; events: BattleEvent[] } {
   let uid = 1;
   const cards: HandCard[] = s.deck.map((id) => ({ uid: uid++, id }));
@@ -1195,7 +1189,7 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
   for (const side of ['ally', 'enemy'] as Side[]) {
     const hp = leaderMod(battle, side, 'maxHpPct');
     const scale = side === 'enemy' && s.kind !== 'boss' ? P.enemyHpMultiplier : 1;
-    for (const u of alive(battle, side)) { const own = u.maxHp; u.maxHp = Math.round(own * scale * (1 + hp / 100)); u.hp = hpIntoBattle(u.hp, own, u.maxHp); roll(u); }
+    for (const u of alive(battle, side)) { const own = u.maxHp; u.maxHp = Math.round(own * scale * (1 + hp / 100)); u.hp = hpIntoBattle(u.hp, own, u.maxHp); }
   }
   for (const side of ['ally', 'enemy'] as Side[]) {
     for (const u of alive(battle, side)) {

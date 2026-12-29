@@ -255,7 +255,7 @@ export const SITE_EVENTS: SiteEventDef[] = [
     options: [
       { label: '鍋をごちそうになる', outcomes: [
         { weight: 60, text: 'ただの猪鍋だった。疑ったことを、少し恥じた。', fx: [heal(50)] },
-        { weight: 40, text: '夜中、包丁を研ぐ音で目が覚めた。', fx: [fight(['yamauba', 'yukidama', 'yukinko'], 2, [gold(1500), heal(20)])] }] },
+        { weight: 40, text: '夜中、包丁を研ぐ音で目が覚めた。', fx: [fight(['yamauba', 'yukinko', 'yamainu'], 2, [gold(1500), heal(20)])] }] },
       { label: '薪を割り、代わりに話を聞く', outcomes: [{ text: '老婆は若いころ、名のある剣客だったという。', fx: [exp(140)] }] },
       { label: '金を払って、朝まで見張りを立てる', cost: 600, outcomes: [{ text: '何も起こらなかった。土産に、精のつく弁当を持たされた。', fx: [gain('jintou'), heal(20), item('koshibyoro')] }] },
     ] } } },
