@@ -176,10 +176,14 @@ function monster(s: SpriteSpec): string {
     case 'serpent': {
       const head = (x: number, y: number, k: number, a: number, big = false) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${(big ? o('M-22 -26Q-40 -48 -30 -70M8 -30Q4 -54 22 -68', '#f0d890', 6) : '') + p('M-44 0Q-44 -34 -4 -36Q24 -36 34 -20Q58 -16 66 0Q62 18 34 20Q8 34 -16 28Q-44 24 -44 0Z', main) + f('M-30 -10Q-22 -28 0 -28Q-18 -18 -20 4Z', lt, 0.6) + p('M4 14Q34 16 62 4Q58 20 34 22Q16 30 0 26Z', sub, 3) + f('M28 13L33 25L39 11ZM48 9L52 19L57 6Z', '#fff') + e(58, -3, 3, 2.5, INK, 0) + yokaiEye(8, -10) + l('M-6 -24L20 -17', INK, 5) + l('M64 6Q80 8 84 0M76 6Q84 12 86 18', '#ff5a6a', 3)}</g>`;
       const neck = (d: string, w: number) => l(d, INK, w + 8) + l(d, main, w) + l(d, sub, w * 0.34, 0.9) + `<path d="${d}" fill="none" stroke="${dk}" stroke-width="${w * 0.36}" stroke-dasharray="3 11" opacity=".8"/>`;
-      if ((s.tails ?? 1) > 1) { // the great serpent: eight necks out of one coil
-        const necks = [[20, 78], [44, 42], [82, 22], [128, 24], [164, 50]];
-        return necks.map(([x, y]) => neck(`M100 190Q${(x + 100) / 2 - 10} 120 ${x} ${y + 12}`, 17)).join('') + necks.map(([x, y], i) => (i < 2 ? `<g transform="translate(${x} ${y}) scale(-1 1) translate(${-x} ${-y})">${head(x, y, 0.56, 0)}</g>` : head(x, y, 0.56, 0))).join('')
-          + neck('M52 196Q60 128 22 126', 20) + `<g transform="translate(22 122) scale(-1 1) translate(-22 -122)">${head(22, 122, 0.62, 6)}</g>` + neck('M148 196Q150 136 168 122', 20) + head(166, 112, 0.62, 4) + neck('M100 200Q74 128 104 96', 30) + head(108, 86, 0.95, 0, true) + p('M10 208Q12 176 56 182Q100 166 144 182Q190 176 192 208Z', main) + l('M34 198Q100 180 168 198', sub, 8);
+      if ((s.tails ?? 1) > 1) { // the great serpent: eight necks out of one coil, and a stump for every head that has fallen; the great one in the middle is the last
+        const left = s.heads ?? 8, there = (rank: number) => rank <= left;
+        const stump = (x: number, y: number, w: number) => neck(`M100 194Q${(x + 100) / 2} ${y + 34} ${x} ${y}`, w) + e(x, y, w * 0.72, w * 0.46, sub, 4) + e(x, y, w * 0.3, w * 0.18, dk, 0);
+        const back = [[20, 78, 8], [44, 42, 6], [82, 22, 4], [128, 24, 5], [164, 50, 7]], turned = (x: number, y: number, art: string) => `<g transform="translate(${x} ${y}) scale(-1 1) translate(${-x} ${-y})">${art}</g>`;
+        return back.map(([x, y, rank]) => (there(rank) ? neck(`M100 190Q${(x + 100) / 2 - 10} 120 ${x} ${y + 12}`, 17) : stump(100 + (x - 100) * 0.62, 122 - Math.abs(100 - x) * -0.12, 17))).join('')
+          + back.map(([x, y, rank], i) => (!there(rank) ? '' : i < 2 ? turned(x, y, head(x, y, 0.56, 0)) : head(x, y, 0.56, 0))).join('')
+          + (there(2) ? neck('M52 196Q60 128 22 126', 20) + turned(22, 122, head(22, 122, 0.62, 6)) : stump(34, 158, 20)) + (there(3) ? neck('M148 196Q150 136 168 122', 20) + head(166, 112, 0.62, 4) : stump(166, 156, 20))
+          + neck('M100 200Q74 128 104 96', 30) + head(108, 86, 0.95, 0, true) + p('M10 208Q12 176 56 182Q100 166 144 182Q190 176 192 208Z', main) + l('M34 198Q100 180 168 198', sub, 8);
       }
       return neck('M178 196Q196 176 170 168Q120 158 60 176', 22) + neck('M40 196Q110 214 160 194', 34) + neck('M40 192Q8 160 60 146Q132 134 122 106Q112 86 84 82', 32) + p('M38 98L22 84L46 84L40 64L62 72Z', sub, 3) + head(96, 78, 1.02, 0, true); }
     default: return deepMonster(s);
@@ -242,6 +246,13 @@ export const figureUrl = (id: string, s: SpriteSpec) => uri(id, () => {
 
 /** What a party finds in a labyrinth, drawn in the same box as the figures it stands beside. */
 const prop = (art: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 212 224" width="424" height="448"><g stroke-linejoin="round" stroke-linecap="round">${art}</g></svg>`;
+/** A giant hand of bone, closed round whoever stands in the same box: the thumb from one side, four fingers from the other. */
+export const gripUrl = () => uri('grip', () => {
+  const bone = '#f6ecd2', knuckle = (x: number, y: number, r = 9) => e(x, y, r, r * 0.86, bone, 4);
+  const finger = (y: number, reach: number, w: number) => o(`M186 ${y + 14}Q176 ${y - 12} 142 ${y - 6}`, bone, w) + o(`M140 ${y - 6}Q${reach + 34} ${y - 4} ${reach} ${y + 8}`, bone, w - 1) + knuckle(141, y - 6, w * 0.66) + knuckle(184, y + 12, w * 0.7) + p(`M${reach + 5} ${y + 1}Q${reach - 12} ${y + 4} ${reach - 13} ${y + 18}Q${reach - 2} ${y + 17} ${reach + 8} ${y + 14}Z`, '#cfc3a4', 3.5);
+  return prop(p('M196 214Q206 166 194 130L172 134Q176 174 156 214Z', bone, 5) + l('M184 206Q190 168 184 132M170 208Q180 176 178 150', '#b9ab8a', 4) + finger(124, 62, 15) + finger(145, 52, 15) + finger(166, 56, 14) + finger(185, 68, 12)
+    + o('M8 206Q2 178 22 164', bone, 17) + o('M22 164Q40 150 66 154', bone, 15) + knuckle(22, 165, 11) + p('M62 146Q80 148 84 160Q74 166 62 162Z', '#cfc3a4', 3.5));
+});
 export const chestUrl = (s: SpriteSpec, open: boolean) => uri(`chest:${s.main}${open}`, () => prop(chestArt(s.main, s.sub, open)));
 export const stairsUrl = (tint: string) => uri(`stairs:${tint}`, () => prop(stairsArt(tint)));
 

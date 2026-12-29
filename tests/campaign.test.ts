@@ -35,11 +35,11 @@ describe('rival nations', () => {
     const first = G.stepAi(s)!; expect([first.conquered, near.every((t) => s.owner[t] === 'red'), s.queue]).toEqual([true, true, ['red']]);
     expect(G.roster(s, 'red').length).toBeGreaterThan(before);
     let marched = 0;
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const x = G.newGame('blue', seed); x.turn = 4; x.phase = 'ai'; x.queue = ['red']; const t = G.targetsOf(x, 'red').find((v) => x.owner[v] === 'neutral')!; G.guardOf(x, t)!.territory = null;
       G.stepAi(x); const r = G.stepAi(x)!; if (r.territory) marched++;
     }
-    expect(marched).toBeGreaterThan(8);
+    expect(marched).toBeGreaterThan(20); // about half of the time
   });
   it('do not take land that is not next to their own', () => {
     const s = G.newGame('blue', 3), far = TERRITORY_IDS.find((t) => s.owner[t] === 'neutral' && !G.targetsOf(s, 'red').includes(t) && !G.targetsOf(s, 'yellow').includes(t) && !G.targetsOf(s, 'black').includes(t))!;

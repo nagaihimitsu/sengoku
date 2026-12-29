@@ -57,6 +57,9 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   swell: { name: '雪玉', text: (n) => `合ごとに雪玉を大きくし、三合目に全員を押し潰す。気絶や封印で止まり、倒せば雪玉も崩れる。${n}%の確率で、雪玉が一気に最大になる` },
   web: { name: '糸巻き', text: (n) => `毎合、手札で一番重い札から${n}枚を糸で巻く。巻かれた札は、攻撃札を使うたび1枚ほどける` },
   veil: { name: '顔なし', text: () => '次の手が見えない。ただし、手の順はいつも同じ' },
+  heads: { name: '八つ首', text: (n) => `首は${n}つ。HPが${n}分の1減るたびに一つ落ち、噛みつく回数も一回減る。落ちた首は戻らない` },
+  grip: { name: '骨の手', text: (n) => `味方を${n}人まで握る。握られた者は固有技を使えず、握り潰しを受け続ける。気力${P.gripCost}で一人を振りほどける。身かわしで避けられる` },
+  march: { name: '嫁入りの行列', text: (n) => `手を出さなければ、${n}合のあいだ誰も攻めてこない。1合過ぎるごとに尾が${P.marchTails}本増え、その分だけ狐火も増える。誰か一人でも傷つけるか、状態を与えれば、行列は破れて襲ってくる` },
   battery: { name: '砲列', text: (n) => `毎合の始めに、味方全員へ${n}の砲撃（防壁で防げる）` },
 };
 /** What sort of person a warrior is, told by how they are dressed and what they carry. */
@@ -74,7 +77,7 @@ export const SCHOOL_NOTE: Record<School, string> = {
   curse: '戦が終わっても束に残る札。逸話の報いや、敵の呪いで増える。逸話か旅商人の引き取りで取り除ける。',
 };
 export const CARD_RARITY: Record<CardDef['rarity'], string> = { starter: '初期', common: '並', uncommon: '良', rare: '稀', legend: '極', curse: '呪い', status: '状態', token: '使い捨て' };
-const WHO = { one: '敵1体', all: '敵全体', random: 'ランダムな敵', self: '自身', ally: '味方1人', allies: '味方全員' };
+const WHO = { one: '敵1体', all: '敵全体', random: 'ランダムな敵', self: '自身', ally: '味方1人', allies: '味方全員', held: '握った者' };
 const PER: Record<Per, string> = {
   hand: '手札の数', attacks: 'この番の攻撃札の数', block: '最も厚い防壁', missing: '大将の失ったHP', poison: '相手の毒', exhausted: '放棄した札の数', energy: '気力', mana: '霊力',
   kenki: '剣気', discarded: 'この番に捨てた札の数', cards: 'この番に使った札の数', shiki: '式神の数', junk: '状態札と呪い札の数', dice: '賽の目(1〜6)',
@@ -92,7 +95,7 @@ export const PLAIN: Real = { dmg: (n) => n, st: (_, n) => n, blk: (n) => n, heal
 /** Text is generated from the data so a description can never disagree with the effect. `side` turns the wording around for enemies. */
 export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'enemy' = 'ally', self = '自身'): string {
   const { dmg: scale, st, blk } = real;
-  const who = (t: keyof typeof WHO) => (side === 'ally' ? (t === 'self' ? self : WHO[t]) : { one: '1人', all: '全員', random: '誰か1人', self: '自身', ally: '仲間1体', allies: '仲間全員' }[t]);
+  const who = (t: keyof typeof WHO) => (side === 'ally' ? (t === 'self' ? self : WHO[t]) : { one: '1人', all: '全員', random: '誰か1人', self: '自身', ally: '仲間1体', allies: '仲間全員', held: '握った者' }[t]);
   switch (e.type) {
     case 'damage': {
       const how = e.pierce ? '防壁を貫いて' : '', to = who(e.target);
@@ -100,7 +103,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
       let t = e.flurry === 'ammo' ? `弾1発につき1回、${to}に${scale(e.value)}ダメージ` : e.flurry ? `気力をすべて使い、1につき1回、${to}に${scale(e.value)}ダメージ`
         : spent ? `${spent}${to}に${num(e.value)}ダメージ`
         : e.per ? `${to}に${how}${side === 'enemy' && e.per === 'block' ? '自身の防壁' : PER[e.per]}${e.value === 1 ? 'と同じ' : `×${num(e.value)}`}ダメージ`
-        : `${to}に${how}${e.flat ? e.value : scale(e.value)}ダメージ${e.hits ? `を${e.hits}回` : ''}`;
+        : `${to}に${how}${e.flat ? e.value : scale(e.value)}ダメージ${e.each ? `を、${e.each === 'head' ? '首' : '尾'}の数だけ` : e.hits ? `を${e.hits}回` : ''}`;
       if (e.trip) t = `当たれば${to}の防壁をすべて散らし、${t}`;
       if (e.more) t += `。${PER[e.more].replace('の数', '')}1枚ごとに+1回`;
       if (e.splash) t += `。爆発で、ほかの敵にも${e.splash}ダメージ`;
@@ -178,6 +181,7 @@ export function describeEffect(e: Effect, real: Real = PLAIN, side: 'ally' | 'en
     case 'snare': return `次の番に引く札-${e.value}枚`;
     case 'grow': return `${who(e.target)}の一撃のダメージ+${e.value}`;
     case 'swell': return '雪玉が一回り大きくなる';
+    case 'grasp': return '空いた手で、味方を一人ずつ握る。握られた者は固有技を使えない';
     case 'web': return `次の番、手札をもう${e.value}枚、糸で巻く`;
     case 'flee': return '戦場から去る。去った敵の経験と金は得られない';
     case 'salve': return `この合に一撃で受けた傷の${e.value}%を、${side === 'ally' ? '味方全員' : 'こちらの全員'}が取り戻す`;

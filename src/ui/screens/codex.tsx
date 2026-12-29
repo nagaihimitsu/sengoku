@@ -4,7 +4,8 @@ import { CARDS, SCHOOL_OF } from '../../data/cards';
 import { PROVISIONAL as P } from '../../data/config';
 import { ARRIVALS, LINEAGES, MUSTER, STAGES } from '../../data/campaign';
 import { DUNGEONS, dungeonFoesOf, DUNGEON_SITES } from '../../data/dungeons';
-import { ENCOUNTERS } from '../../data/encounters';
+import { ENCOUNTER, ENCOUNTERS } from '../../data/encounters';
+import { HOMES } from '../../data/homes';
 import { FACTIONS, MAJORS } from '../../data/factions';
 import { foeOf, MOB_FOES } from '../../data/foes';
 import { GROWTH, ladder, maxLevel } from '../../data/growth';
@@ -56,18 +57,26 @@ export function FoeInfo({ foe, b, u }: { foe: FoeDef; b?: BattleState; u?: Unit 
 
 /** Enemies by where they are met, each with the stage of the campaign from which on they are common. A nation's own come with its lord. */
 const FOES: Record<FactionId, Array<[string, Stage]>> = (() => {
-  const seen = new Set<string>(DUNGEON_SITES.flatMap((t) => dungeonFoesOf(t).map(([id]) => id))), out = { neutral: [] } as unknown as Record<FactionId, Array<[string, Stage]>>;
+  const groups = Object.values(ENCOUNTER), abroad = new Set(groups.flatMap((e) => e.foes)); // creatures of the labyrinths stay a secret, unless they come up to the light as well
+  const seen = new Set<string>(DUNGEON_SITES.flatMap((t) => dungeonFoesOf(t).map(([id]) => id)).filter((id) => !abroad.has(id))), out = { neutral: [] } as unknown as Record<FactionId, Array<[string, Stage]>>;
   for (const f of MAJORS) {
     const list: Array<[string, Stage]> = [[ARRIVALS[f][0], 1], ...FAMED[f].map((id): [string, Stage] => [id, 1])];
     for (const st of STAGES) for (const id of [...MUSTER[f][st.id].soldiers, ...MUSTER[f][st.id].guard]) if (id !== 'ashigaru' && !list.some(([x]) => x === id)) list.push([id, st.id]);
     for (const p of foeOf(ARRIVALS[f][0]).phases ?? []) for (const e of [...p.enter, ...p.moves.flatMap((m) => m.effects)]) if (e.type === 'call' && !list.some(([x]) => x === e.id)) list.push([e.id, p.stage]);
     out[f] = list; for (const [id] of list) seen.add(id);
   }
-  for (const id of MOB_FOES) if (!seen.has(id) && ENCOUNTERS.some((e) => e.foes.includes(id))) out.neutral.push([id, Math.min(...ENCOUNTERS.filter((e) => e.foes.includes(id)).map((e) => e.tier), 4) as Stage]);
+  for (const id of MOB_FOES) if (!seen.has(id) && abroad.has(id)) out.neutral.push([id, Math.min(...groups.filter((e) => e.foes.includes(id)).map((e) => e.tier)) as Stage]);
   out.neutral.sort((a, b) => a[1] - b[1]);
   return out;
 })();
 const NATIONS: FactionId[] = ['red', 'blue', 'yellow', 'black', 'neutral'];
+
+/** Where a creature lives: the places by name, or the groups it goes with if it has no home. */
+function haunts(foe: string): string {
+  const at = Object.keys(HOMES).filter((t) => Object.values(HOMES[t]).some((lots) => lots.some((l) => l.some((e) => e.foes.includes(foe))))).map((t) => TERRITORIES[t].name);
+  if (at.length) return at.slice(0, 10).join('、') + (at.length > 10 ? `ほか${at.length - 10}か所` : '');
+  return ENCOUNTERS.filter((e) => e.foes.includes(foe)).map((e) => e.name).join('、') || '名のある者の供として';
+}
 
 type Tab = 'cards' | 'people' | 'relics' | 'items' | 'foes' | 'deep' | 'words';
 const RANKS: CardDef['rarity'][] = ['starter', 'common', 'uncommon', 'rare', 'legend', 'token', 'status', 'curse'];
@@ -117,7 +126,7 @@ export function Codex({ onClose }: { onClose: () => void }) {
       {tab === 'foes' && <><Tabs items={[...NATIONS].reverse().map((f) => [f, <><Crest f={f} size={20} />{f === 'neutral' ? '野の者' : FACTIONS[f].name}</>])} value={land} onPick={(f) => { setLand(f); setFoe(FOES[f][0][0]); }} />
         <p class="note">印の数字は、戦局のどの段階から多く現れるか。{STAGES.map((x) => `${NUMERAL[x.id]}は${x.name}`).join('、')}。</p><div class="split book">
         <div class="foegrid">{FOES[land].map(([id, st]) => <button type="button" key={id} class={id === foe ? 'on' : ''} aria-pressed={id === foe} onClick={() => { sfx('click'); setFoe(id); }}><Sprite id={id} size={56} /><i class={`num st${st}`}>{NUMERAL[st]}</i><small>{shortName(WARRIORS[id].name)}</small></button>)}</div>
-        <div class="wdetail" key={foe}><Hero id={foe} f={land} level={1} /><Lineage id={foe} /><FoeInfo foe={foeOf(foe)} /><p class="note">現れる所：{land !== 'neutral' ? (foe === ARRIVALS[land][0] ? `${FACTIONS[land].name}の本拠を守る` : `${FACTIONS[land].name}の軍勢`) : ENCOUNTERS.filter((e) => e.foes.includes(foe)).map((e) => e.name).join('、') || '名のある者の供として'}</p></div></div></>}
+        <div class="wdetail" key={foe}><Hero id={foe} f={land} level={1} /><Lineage id={foe} /><FoeInfo foe={foeOf(foe)} /><p class="note">現れる所：{land !== 'neutral' ? (foe === ARRIVALS[land][0] ? `${FACTIONS[land].name}の本拠を守る` : `${FACTIONS[land].name}の軍勢`) : haunts(foe)}</p></div></div></>}
       {tab === 'deep' && <Deep />}
       {tab === 'words' && <dl class="words">
         {(Object.keys(STATUS_INFO) as StatusId[]).map((k) => <div key={k}><dt class={STATUS_INFO[k].good ? 'good' : 'bad'}>{STATUS_INFO[k].name}</dt><dd>{STATUS_INFO[k].desc}</dd></div>)}

@@ -18,6 +18,12 @@ Same seeds before (51aa726) and after, 1,000 campaigns each. The bot visits as s
 
 **No difference in wins can be told**; a campaign is a little under one turn shorter, since three or four stories a campaign no longer take the place of an attack.
 
+## Three great creatures with an idea of their own (December 2026)
+
+八岐ノ大蛇 (heads that fall), がしゃどくろ (hands that hold) and 天狐 (a procession that walks past) were made anew; がしゃどくろ has 104 HP instead of 96, 八岐ノ大蛇 112 instead of 98 and no block of its own any more. Nine groups led by them, 60 battles each at level 8 with
+decks of 24 cards, won before and after: 八岐ノ大蛇 82 / 93 / 100 and 83 / 100 / 100 %, がしゃどくろ 97 / 97 / 92 and 95 / 98 / 97 %, 天狐 73 / 68 / 78 and 70 / 68 / 80 %. Whether the procession is broken at once, after one round or let pass makes little difference on the average (71 / 76 / 77 % beside
+two 白狐, 73 / 75 / 73 % beside two 子狐, 100 battles each): it depends on the deck, as it should. The bot always breaks it at once. No campaigns were played for this.
+
 ## 雪ん子, made anew (December 2026)
 
 The user found the first version far too easy. Child and ball are one enemy now (HP 56), come with two others, and the ball costs everybody 150 HP in the third round. With the people and the deck a campaign starts with (40 battles each, red / blue / yellow / black): whoever goes for the child first wins every battle and keeps 86 / 99 / 90 / 89 % of their HP; a bot that does not know what the ball does wins 0 / 30 / 100 / 100 %. More HP hardly changes the first row, so it was left at that. 雪の山路 of the third stage, with the decks of that time: always won, 82 / 79 / 85 / 86 % (30 battles each).

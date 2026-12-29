@@ -279,7 +279,7 @@ describe('relics, curse and saves', () => {
       delete old.looted; for (const w of Object.values(old.warriors) as Array<{ band?: string }>) delete w.band;
       Object.assign(old, { version: 3, phase: 'event', event: { id: 'harvest', cards: [], ronin: null } });
       const s = G.deserialize(JSON.stringify(old))!;
-      expect(Object.values(s.warriors).every((w) => w.hp === G.maxHpOf(w))).toBe(true);
+      expect(Object.values(s.warriors).every((w) => w.defId === 'gaikotsu' || w.hp === G.maxHpOf(w))).toBe(true);
       expect([s.version, s.phase, s.event, s.relics, s.sites]).toEqual([G.SAVE_VERSION, 'player', null, [], { noticed: [], done: [] }]);
     }
   });

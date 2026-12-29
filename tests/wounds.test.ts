@@ -148,6 +148,6 @@ describe('recovery', () => {
     for (const w of Object.values(old.warriors) as Array<{ hp?: number }>) delete w.hp;
     const s = G.deserialize(JSON.stringify(old))!;
     expect(s.version).toBe(G.SAVE_VERSION);
-    for (const w of Object.values(s.warriors)) expect(w.hp).toBe(G.maxHpOf(w));
+    for (const w of Object.values(s.warriors)) if (w.defId !== 'gaikotsu') expect(w.hp).toBe(G.maxHpOf(w)); // a later step takes from the skeletons what they had more of in those days
   });
 });

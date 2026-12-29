@@ -44,6 +44,18 @@ export const alive = (b: BattleState, side: Side) => b.units.filter((u) => u.sid
 const beside = (b: BattleState, u: Unit) => alive(b, u.side).filter((x) => Math.abs(x.index - u.index) === 1);
 /** How far somebody has rolled a snowball: 1 small, 2 as tall as they are, 3 about to come down on everybody. 0 for whoever rolls none. */
 export const ballOf = (u: Unit): number => (passive(u, 'swell') ? (u.step % habits(u).pattern.length) + 1 : 0);
+/** How many heads are left to bite. What has been cut off never grows back, whatever heals. */
+export const headsOf = (u: Unit): number => { const n = passive(u, 'heads'); return n && Math.min(u.heads ?? n, Math.max(1, Math.ceil((u.hp / u.maxHp) * n))); };
+/** How many tails a fox shows that leads a procession: three, three more for every round it walked past in peace, and all nine once its eyes are open. */
+export const tailsOf = (u: Unit): number => (u.side === 'enemy' && foeOf(u.defId).passive?.march ? (u.phase ? 9 : u.tails ?? P.marchTails) : 0);
+/** Heads or tails, whichever it has: as many as the drawing shows, and as many as it strikes with. */
+export const partsOf = (u: Unit): number => headsOf(u) || tailsOf(u);
+/** How often a blow of this one lands. */
+export const hitsOf = (u: Unit, e: Extract<Effect, { type: 'damage' }>): number => (e.each ? partsOf(u) || 1 : e.hits ?? 1);
+/** Those of the party a foe holds in its hands. */
+export const heldBy = (b: BattleState, u: Unit): Unit[] => alive(b, 'ally').filter((a) => a.held === u.index);
+/** Whether the other side only walks past for now: nobody there strikes until they are struck, or the procession is over. */
+export const marching = (b: BattleState): Unit | undefined => alive(b, 'enemy').find((u) => u.march);
 /** Whether the next move of an enemy is hidden from the player. A stunned one hides nothing, and neither does one about to make a prisoner. */
 export const veiled = (u: Unit): boolean => u.intent?.type === 'move' && !u.status.stun && passive(u, 'veil') > 0;
 /** What an enemy's blow is worth before anything is added: some hit with the thickness of their wall. */
@@ -174,9 +186,12 @@ export function itemRefusal(b: BattleState, id: string): string | null {
 export function techniqueRefusal(b: BattleState, u: Unit): string | null {
   if (u.techUsed) return '固有技は一戦に一度だけ。もう使った';
   if (u.status.stun > 0) return '気絶している';
+  if (u.held !== undefined) return `握られている。気力${P.gripCost}で振りほどける`;
   return b.mana < techniqueCost(b, u) ? '霊力が足りない' : null;
 }
 export const canUseTechnique = (b: BattleState, u: Unit): boolean => free(b) && u.side === 'ally' && u.state === 'up' && !techniqueRefusal(b, u);
+/** Whether somebody can wrench themselves out of the hand that holds them. */
+export const canBreakFree = (b: BattleState, u: Unit): boolean => free(b) && u.side === 'ally' && u.state === 'up' && u.held !== undefined && !u.status.stun && b.energy >= P.gripCost;
 export function canCapture(b: BattleState, u: Unit): boolean {
   return free(b) && u.side === 'enemy' && u.state === 'up' && u.capturable && !b.captureUsed && captureChance(u.hp) > 0;
 }
@@ -250,10 +265,13 @@ export function attackPreview(b: BattleState, u: Unit): number {
 }
 /** What someone does who will not fight on alone. */
 export const LEAVE: Move = { name: '風に乗って去る', icon: 'guard', effects: [{ type: 'flee' }] };
+/** What a side does that only walks past. */
+export const PASS: Move = { name: '嫁入りの行列', icon: 'guard', effects: [] };
 export const PLAIN: Move = { name: '攻撃', icon: 'attack', effects: [{ type: 'damage', target: 'one', value: 10 }] };
 /** The move an enemy has announced; sealed enemies fall back to a plain blow. */
 export function moveOf(u: Unit): Move | null {
   if (u.intent?.type === 'leave') return LEAVE;
+  if (u.intent?.type === 'pass') return PASS;
   if (u.intent?.type !== 'move') return null;
   const m = habits(u).moves[u.intent.move ?? 0] ?? PLAIN;
   return m.special && u.status.seal > 0 ? PLAIN : m;
@@ -285,7 +303,7 @@ export function countPer(b: BattleState, per: Per, target?: Unit | null): number
   }
 }
 /** A unique technique that wounds is never a surprise: whether this enemy will use its own next turn, as long as nobody holds it back. */
-export const brewing = (u: Unit): boolean => u.side === 'enemy' && u.state === 'up' && !habits(u).own && !!u.intent && u.intent.type !== 'technique' && u.intent.type !== 'leave'
+export const brewing = (u: Unit): boolean => u.side === 'enemy' && u.state === 'up' && !habits(u).own && !!u.intent && !['technique', 'leave', 'pass'].includes(u.intent.type)
   && u.charge + 1 >= P.enemyTechniqueEvery && !u.status.seal && !u.status.stun && techniqueOf(u).effects.some((e) => e.type === 'damage');
 const trips = (u: Unit): boolean => !u.status.stun && !!moveOf(u)?.effects.some((e) => e.type === 'damage' && e.trip);
 const OF_TARGET: Per[] = ['poison', 'doom', 'ills'];
@@ -337,7 +355,7 @@ class Runner {
   constructor(public b: BattleState, public rng: HasRng) {}
 
   emit(e: Omit<BattleEvent, 'snap'>) {
-    this.events.push({ ...e, snap: this.b.units.map((u) => ({ defId: u.defId, maxHp: u.maxHp, hp: u.hp, block: u.block, state: u.state, status: { ...u.status }, ...(u.dry ? { dry: true } : {}), ...(u.bones ? { bones: u.bones } : {}), ...(ballOf(u) ? { ball: ballOf(u) } : {}) })) });
+    this.events.push({ ...e, snap: this.b.units.map((u) => ({ defId: u.defId, maxHp: u.maxHp, hp: u.hp, block: u.block, state: u.state, status: { ...u.status }, ...(u.dry ? { dry: true } : {}), ...(u.bones ? { bones: u.bones } : {}), ...(ballOf(u) ? { ball: ballOf(u) } : {}), ...(partsOf(u) ? { parts: partsOf(u) } : {}), ...(u.held !== undefined ? { held: true } : {}) })) });
   }
   mod(m: LeaderMod) { return leaderMod(this.b, 'ally', m); }
   blockAll(n: number) { if (n) for (const u of alive(this.b, 'ally')) this.block(u, n); }
@@ -542,11 +560,24 @@ class Runner {
   }
   addMana(n: number) { this.b.mana = Math.max(0, Math.min(CONFIRMED.manaMax, this.b.mana + n)); }
   loseHp(u: Unit, n: number) {
+    if (u.side === 'enemy' && n > 0) this.affront();
     u.hp = Math.max(gateOf(this.b, u), u.hp - n);
     if (u.side === 'ally' && n > 0) { if (this.foesMove) this.b.count.wounded = true; if (u.hp > 0) this.addKenki(this.mod('kenkiHurt')); }
   }
+  /** Somebody has laid hands on the procession: from now on its people fight, and at once. */
+  affront() {
+    const b = this.b, fox = marching(b);
+    if (!fox) return;
+    for (const u of b.units) delete u.march;
+    this.emit({ type: 'march', to: fox.index, amount: -1 });
+    const idle = alive(b, 'enemy').filter((u) => u.intent?.type === 'pass');
+    if (!this.foesMove && idle.length) this.chooseIntents(idle);
+  }
+  /** The hands of this one open. */
+  letGo(u: Unit) { for (const a of this.b.units) if (a.side === 'ally' && a.held === u.index) { delete a.held; if (a.state === 'up') this.emit({ type: 'free', to: a.index }); } }
   checkDown(u: Unit, cause?: 'doom') {
     const b = this.b, p = nextPhase(b, u);
+    if (u.state === 'up' && u.hp > 0 && headsOf(u) < (u.heads ?? passive(u, 'heads'))) { u.heads = headsOf(u); this.emit({ type: 'lop', to: u.index, amount: u.heads }); }
     if (p && u.state === 'up' && u.hp <= gateOf(b, u)) { u.hp = gateOf(b, u); this.enterPhase(u, p); return; }
     if (u.state === 'up' && u.hp <= 0) {
       if (u.side === 'ally' && b.count.secondWind < this.mod('secondWind')) {
@@ -562,7 +593,7 @@ class Runner {
       }
       const first = !u.risen; // whoever gets up again is worth something only once: nobody grows fat on felling the same bones
       u.end = this.blame(u);
-      u.state = 'down'; u.block = 0; u.intent = null;
+      u.state = 'down'; u.block = 0; u.intent = null; this.letGo(u); delete u.held;
       if (passive(u, 'bones')) u.bones = P.bonesRest;
       this.emit({ type: 'down', to: u.index });
       if (u.side === 'enemy') {
@@ -636,7 +667,7 @@ class Runner {
   strike(src: Source, target: Unit, value: number, o: { pierce?: boolean; drain?: number; spare?: boolean; trip?: boolean } = {}) {
     const { b } = this, attacker = b.units[src.unit];
     if (target.state !== 'up' || b.phase !== 'player') return;
-    if (src.side === 'ally') b.count.struck = true; // also a blow that is dodged was no courtesy
+    if (src.side === 'ally') { b.count.struck = true; if (target.side === 'enemy') this.affront(); } // also a blow that is dodged was no courtesy
     if (target.status.evade > 0 && target.status.stun === 0) {
       target.status.evade--;
       this.emit({ type: 'dodge', from: src.unit, to: target.index });
@@ -704,7 +735,7 @@ class Runner {
     this.emit({ type: 'status', to: u.index, amount: n, text: s });
   }
   /** Bonuses apply to what the player's cards and techniques inflict. */
-  inflict(src: Source, t: Unit, s: StatusId, n: number) { this.status(t, s, src.side === 'ally' && t.side === 'enemy' ? realStatus(this.b, s, n, src.card) : n); }
+  inflict(src: Source, t: Unit, s: StatusId, n: number) { if (src.side === 'ally' && t.side === 'enemy') this.affront(); this.status(t, s, src.side === 'ally' && t.side === 'enemy' ? realStatus(this.b, s, n, src.card) : n); }
   apply(e: Effect, src: Source, target: Unit | null, times = 1) {
     const { b } = this;
     // A confused enemy lashes out at its own side, or at itself when nobody else is left.
@@ -716,11 +747,13 @@ class Runner {
     const self = caster ?? b.units[src.unit];
     const friend = () => (target && target.side === src.side && target.state === 'up' ? target : self);
     switch (e.type) {
-      case 'damage':
-        for (let i = 0; i < (e.flurry ? times : (e.hits ?? 1) + (e.more ? countPer(b, e.more) : 0)); i++) {
+      case 'damage': {
+        const hits = hitsOf(self, e); // heads that fall while it bites have bitten already
+        if (e.target === 'held' && !heldBy(b, self).length) { this.emit({ type: 'guard', from: self.index, text: '空を掴む手' }); break; }
+        for (let i = 0; i < (e.flurry ? times : (e.each ? hits : e.hits ?? 1) + (e.more ? countPer(b, e.more) : 0)); i++) {
           const f = foes();
           if (!f.length || b.phase !== 'player') break;
-          const ts = e.target === 'all' ? f : e.target === 'random' ? [pick(this.rng, f)] : [foe()];
+          const ts = e.target === 'all' ? f : e.target === 'random' ? [pick(this.rng, f)] : e.target === 'held' ? heldBy(b, self) : [foe()];
           for (const t of ts) {
             if (!t) continue;
             const n = e.per && OF_TARGET.includes(e.per) ? e.value * countPer(b, e.per, t) : src.side === 'enemy' && e.per === 'block' ? weight(self, e) : e.value * (e.flurry ? 1 : times);
@@ -733,6 +766,7 @@ class Runner {
           }
         }
         break;
+      }
       case 'drawDamage':
         if (src.side === 'ally') this.draw(e.draw);
         { const t = foe(); if (t) this.strike(src, t, e.value); }
@@ -788,8 +822,15 @@ class Runner {
         this.emit({ type: 'swell', to: self.index, amount: ballOf(self), ...(runs ? { text: '一気に' } : {}) });
         break;
       }
+      case 'grasp':
+        for (const t of shuffle(this.rng, alive(b, 'ally').filter((a) => a.held === undefined)).slice(0, passive(self, 'grip') - heldBy(b, self).length)) {
+          if (t.status.evade > 0 && !t.status.stun) { t.status.evade--; this.emit({ type: 'dodge', from: self.index, to: t.index }); continue; }
+          t.held = self.index;
+          this.emit({ type: 'grasp', from: self.index, to: t.index });
+        }
+        break;
       case 'web': b.next.web = (b.next.web ?? 0) + e.value; this.emit({ type: 'stance' }); break;
-      case 'flee': self.state = 'down'; self.fled = true; self.intent = null; this.emit({ type: 'flee', to: self.index, text: self.stolen ? '金を持って逃げ去った' : '風に乗って去った' }); this.checkEnd(); break;
+      case 'flee': self.state = 'down'; self.fled = true; self.intent = null; this.letGo(self); this.emit({ type: 'flee', to: self.index, text: self.stolen ? '金を持って逃げ去った' : '風に乗って去った' }); this.checkEnd(); break;
       case 'afflict': {
         if (b.afflicted.length) break; // never more than one in a battle
         const c = pick(this.rng, CURSES.filter((x) => !x.bound));
@@ -984,18 +1025,25 @@ class Runner {
     if (side === 'ally' && this.mod('mendTurn')) this.heal(this.mostHurt(), this.mod('mendTurn'));
   }
   mostHurt() { return [...alive(this.b, 'ally')].sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp)[0]; }
+  /** Hands that hold nobody close round somebody first, and full hands press instead of reaching out once more. */
+  handy(u: Unit, move: number): number {
+    const n = passive(u, 'grip'), { moves } = habits(u), held = n && heldBy(this.b, u).length, all = n && alive(this.b, 'ally').length;
+    const press = moves.findIndex((m) => m.effects.some((e) => e.type === 'damage' && e.target === 'held')), reach = moves.findIndex((m) => m.effects.some((e) => e.type === 'grasp'));
+    return !n ? move : move === press && !held ? reach : move === reach && held >= Math.min(n, all) ? press : move;
+  }
   chooseIntents(whose = alive(this.b, 'enemy')) {
     const allies = alive(this.b, 'ally');
     const weakest = [...allies].sort((x, y) => x.hp - y.hp)[0];
     for (const u of whose) {
       const foe = habits(u);
       if (foe.passive?.loner && u.side === 'enemy' && alive(this.b, 'enemy').length === 1 && !this.b.reserve?.length) { u.intent = { type: 'leave', target: allies[0].index }; continue; }
+      if (marching(this.b)) { u.intent = { type: 'pass', target: allies[0].index }; continue; }
       const prey = this.b.attacker !== 'heaven' ? allies.find((a) => a.capturable && captureChance(a.hp) > 0) : undefined;
       const target = pick(this.rng, allies).index;
       if (!foe.own && u.charge >= P.enemyTechniqueEvery && !u.status.seal) u.intent = { type: 'technique', target };
       else if (prey && chance(this.rng, P.enemyCaptureChance)) u.intent = { type: 'capture', target: prey.index };
       else {
-        const move = foe.pattern[u.step % foe.pattern.length];
+        const move = this.handy(u, foe.pattern[u.step % foe.pattern.length]);
         const lead = foe.moves[move].follow ? alive(this.b, 'enemy').find((x) => trips(x)) : undefined; // the one who trips has chosen already: they stand in front
         u.intent = { type: 'move', move, target: lead?.intent?.target ?? (foe.moves[move].hunt ? weakest.index : target) };
       }
@@ -1051,6 +1099,7 @@ class Runner {
     for (const u of b.units.filter((x) => x.side === 'enemy')) {
       if (b.phase !== 'player') return;
       if (u.state !== 'up' || !u.intent) continue;
+      if (u.intent.type === 'pass') { u.intent = null; continue; }
       if (u.status.stun > 0) { this.emit({ type: 'stunned', to: u.index }); u.intent = null; u.dazed = b.turn; continue; }
       const allies = alive(b, 'ally');
       const bait = allies.find((a) => a.status.taunt > 0);
@@ -1075,7 +1124,12 @@ class Runner {
     for (const u of alive(b, 'enemy')) this.blast(u, 'ally', passive(u, 'battery'), habits(u).calls?.battery ?? '砲列');
     if (b.phase !== 'player') return;
     // Last, so that the blow the player saw announced is the blow that lands.
-    for (const u of alive(b, 'enemy')) {
+    const fox = marching(b);
+    if (fox) { // another round in peace: three more tails are alight, and that is all that happens
+      fox.march!--; fox.tails = Math.min(9, tailsOf(fox) + P.marchTails);
+      this.emit({ type: 'march', to: fox.index, amount: fox.march });
+      if (!fox.march) delete fox.march;
+    } else for (const u of alive(b, 'enemy')) {
       this.block(u, passive(u, 'shell'));
       const n = passive(u, 'ritual');
       if (n) { u.grow += n; this.emit({ type: 'grow', to: u.index, amount: n }); }
@@ -1217,6 +1271,9 @@ export function createBattle(s: BattleSetup, rng: HasRng): { battle: BattleState
     let form = '';
     for (let p = nextPhase(battle, u); p && u.hp <= gateOf(battle, u); p = nextPhase(battle, u)) { u.phase = (u.phase ?? 0) + 1; form = p.name; }
     if (form) r.emit({ type: 'phase', to: u.index, text: form });
+    const rounds = passive(u, 'march');
+    if (rounds) u.march = rounds;
+    if (passive(u, 'heads')) u.heads = headsOf(u);
   }
   r.startPlayerTurn();
   return { battle, events: r.events };
@@ -1317,6 +1374,16 @@ export function useTechnique(b: BattleState, index: number, target: number | nul
   return r.events;
 }
 
+/** Somebody wrenches themselves out of the hand that holds them: it costs energy, and gives them their unique technique back. */
+export function breakFree(b: BattleState, index: number, rng: HasRng): BattleEvent[] | null {
+  const u = b.units[index];
+  if (!u || !canBreakFree(b, u)) return null;
+  const r = new Runner(b, rng);
+  b.energy -= P.gripCost;
+  delete u.held;
+  r.emit({ type: 'free', to: u.index });
+  return r.events;
+}
 export function attemptCapture(b: BattleState, index: number, rng: HasRng): BattleEvent[] | null {
   const t = b.units[index];
   if (!t || !canCapture(b, t)) return null;
@@ -1358,6 +1425,6 @@ export function upgradeBattle(b: BattleState, school: School, purse: number): vo
   for (const u of b.units) {
     if (u.step === undefined) Object.assign(u, { step: u.index % 3, grow: 0, stolen: 0 });
     u.status = { ...freshStatus(), ...u.status };
-    if (u.intent && !['technique', 'capture', 'move', 'leave'].includes(u.intent.type)) u.intent = { type: 'move', move: habits(u).pattern[u.step % habits(u).pattern.length], target: u.intent.target ?? 0 };
+    if (u.intent && !['technique', 'capture', 'move', 'leave', 'pass'].includes(u.intent.type)) u.intent = { type: 'move', move: habits(u).pattern[u.step % habits(u).pattern.length], target: u.intent.target ?? 0 };
   }
 }

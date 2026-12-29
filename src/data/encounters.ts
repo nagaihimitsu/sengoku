@@ -1,7 +1,9 @@
 import type { EncounterDef, Party, Stage, Terrain } from '../engine/types';
+import { LOCALS } from './homes';
 
 /**
- * Groups that hold the open country and raid from it. The first of the three leads and is the one seen on the map.
+ * Groups that can turn up on any ground that suits them: where land that had an owner has fallen empty. The open country itself has people of its own, place
+ * by place (homes.ts). The first of the three leads and is the one seen on the map.
  * The tier is the stage of the campaign (campaign.ts) at which a group is common: tier 1 holds the land at the start, tier 4 is the stuff of
  * legend. As the world moves on, a group gives way to one of the next tier; `grows` names its own elder form, and without one any
  * group that suits the ground may come.
@@ -70,18 +72,19 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('mukade2', 3, '百足の巣', ['oomukade', 'tsuchigumo', 'oomukade'], ['cave', 'waste', 'mountain'], '清めの塩があれば怖くない。'),
   en('yukiyama', 3, '雪の山路', ['yukinko', 'hihi', 'higuma'], ['mountain'], '大振りをしのぎながら、三合目までに雪玉を止めよ。', 'ootake1'),
   // --- tier 4: legends ---
-  en('tenko1', 4, '天狐の行列', ['tenko', 'byakko', 'byakko'], ['forest', 'plain', 'castle'], '天狐は二つの姿を持つ。大技を一つ残しておけ。'),
+  en('tenko1', 4, '天狐の行列', ['tenko', 'byakko', 'byakko'], ['forest', 'plain', 'castle'], '手を出さなければ、行列は二合のあいだ通り過ぎる。その間に備えるか、尾が増える前に破るか。'),
   en('jigoku1', 4, '血の池の主', ['jigokugappa', 'kurogappa', 'kurogappa'], ['sea', 'plain', 'cave'], '防壁を切らすと、霊力まで空になる。'),
   en('ootake1', 4, '大嶽丸', ['ootake', 'gokusotsu'], ['mountain', 'cave', 'waste', 'castle'], '鬼神の姿になったら、手数で攻めよ。'),
   en('makami1', 4, '真神の森', ['makami', 'senbiki', 'senbiki'], ['forest', 'mountain', 'plain', 'waste'], '弱った者を庇いながら、群れを崩せ。'),
-  en('gasha1', 4, 'がしゃどくろ', ['gasha', 'gaishou', 'musha_g'], ['waste', 'cave', 'castle'], '骸は何度でも集まる。大骸だけを狙え。'),
-  en('orochi1', 4, '八岐ノ大蛇', ['orochi', 'mizuchi', 'mizuchi'], ['sea', 'cave'], '毒が回る前に、鱗を貫け。'),
+  en('gasha1', 4, 'がしゃどくろ', ['gasha', 'gaishou', 'musha_g'], ['waste', 'cave', 'castle'], '両の手が味方を握る。気力を残し、誰から助けるかを決めよ。'),
+  en('orochi1', 4, '八岐ノ大蛇', ['orochi', 'mizuchi', 'mizuchi'], ['sea', 'cave'], '首が減れば噛みつきも減る。守るより、大蛇を攻めよ。'),
   en('daitengu1', 4, '鞍馬の天狗衆', ['daitengu', 'karasu', 'karasu'], ['mountain', 'forest'], '一番に使う札は五枚まで。'),
   en('kasha1', 4, '火車の葬列', ['kasha', 'wanyudo', 'shinigami'], ['waste', 'plain', 'cave'], '死相と炎。短く終わらせよ。'),
   en('jorou1', 4, '女郎蜘蛛の館', ['jorou', 'ushioni', 'tsuchigumo'], ['cave', 'forest', 'castle'], '糸の札は手札に残る。早めに使え。'),
   en('gedou1', 4, '外道丸', ['gedou', 'hitokiri', 'hitokiri'], ['plain', 'forest', 'mountain', 'sea', 'waste', 'castle', 'cave'], '斬り返しに備え、重い一枚で仕留めよ。'),
 ];
-export const ENCOUNTER: Record<string, EncounterDef> = Object.fromEntries(ENCOUNTERS.map((x) => [x.id, x]));
+/** Every group there is, those of the single places included. */
+export const ENCOUNTER: Record<string, EncounterDef> = Object.fromEntries([...ENCOUNTERS, ...LOCALS].map((x) => [x.id, x]));
 
 /** Who stands beside a named warrior of no nation. */
 export const RETINUE: Record<string, string[]> = {

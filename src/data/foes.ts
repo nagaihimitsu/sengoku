@@ -85,14 +85,17 @@ const MOBS: Record<string, FoeDef> = {
   mizuchi: foe('牙に毒、霧に惑い。次の番の札が重くなる。', [atk('水の鞭', sweep(12)), hex('霧を吐く', st('weak', 'all', 2), { type: 'tax', value: 1 }), atk('締め上げ', hit(12, { hits: 2 })), def('鱗を立てる', guard(12), st('thorns', 'self', 4))], [0, 1, 2, 3], { venom: 2 }),
   gaishou: foe('倒した骸を呼び戻す。大将から討て。', [buff('亡者を呼ぶ', { type: 'call', id: 'gaikotsu', value: 1 }, guard(8, 'allies')), atk('冥い太刀', hit(24, { drain: 40 })), hex('怨嗟', st('doom', 'all', 7))], [1, 0, 2], { avenge: 5 }),
   hitokiri: foe('攻撃札を3枚重ねると斬り返してくる。二枚で止めるか、重い一枚で仕留めよ。', [atk('抜き打ち', hit(25)), atk('二連', hit(13, { hits: 2 })), def('鞘に収める', guard(8), st('focus', 'self', 1))], [1, 2, 0], { counter: 10 }),
-  tenko: { ...foe('毒も死相も半分しか効かない。半ばまで傷つけると九つの尾を開く。', [atk('天狐火', sweep(8, { hits: 2 })), hex('千里の幻', { type: 'tax', value: 3 }, litter('t_memai', 2)), hunt('月蝕', hit(32)), buff('尾を広げる', grow(4), guard(12, 'allies'))], [1, 0, 2, 3], { evade: 2, resist: 1 }),
-    phases: [{ at: 50, stage: 4, name: '九尾開眼', tip: '九つの尾が開いた。札を多く使うほど見切られる。', enter: [st('evade', 'self', 3), heal(20, 'self')], moves: [atk('九つ狐火', { type: 'damage', target: 'random', value: 7, hits: 9 }), hex('天照らす幻', st('seal', 'all', 1), { type: 'snare', value: 2 })], pattern: [0, 1], passive: { tempo: 2 } }] },
+  // A wedding of foxes only walks past, for two rounds, and is brighter with every one of them: how long to make use of the peace is for the player to say.
+  tenko: { ...foe('嫁入りの行列。手を出さなければ二合のあいだ通り過ぎるだけだが、合ごとに尾と狐火が三つ増える。半ばまで傷つけても九つの尾が開く。', [atk('天狐火', { type: 'damage', target: 'random', value: 9, each: 'tail' }), hex('千里の幻', { type: 'tax', value: 3 }, litter('t_memai', 2)), hunt('月蝕', hit(32)), buff('尾を広げる', grow(4), guard(12, 'allies'))], [1, 0, 2, 3], { evade: 2, resist: 1, march: 2 }),
+    phases: [{ at: 50, stage: 4, name: '九尾開眼', tip: '九つの尾が開いた。札を多く使うほど見切られる。', enter: [st('evade', 'self', 3), heal(20, 'self')], moves: [atk('九つ狐火', { type: 'damage', target: 'random', value: 7, hits: 9 }), hex('天照らす幻', st('seal', 'all', 1), { type: 'snare', value: 2 })], pattern: [0, 1], passive: { tempo: 2, march: 0 } }] },
   jigokugappa: foe('傷は霊力ごと奪われ、血の池で癒える。封印と防壁が鍵になる。', [atk('地獄相撲', hit(33)), hex('血の池', { type: 'chill', value: 1 }, st('poison', 'all', 4)), atk('煮え水', sweep(13), st('vuln', 'all', 1)), buff('煮えたぎる皿', heal(16), grow(3))], [1, 0, 2, 3], { manabite: 15, regrow: 6 }),
   ootake: { ...foe('雷雲を呼び、山札を焼く。半ばまで傷つけると鬼神の姿を現す。', [atk('三明の剣', hit(12, { hits: 3 })), hex('雷雲', { type: 'scorch', value: 3 }, st('vuln', 'all', 2)), atk('氷の剣雨', sweep(15)), def('鬼神の構え', guard(20), st('focus', 'self', 1))], [1, 2, 3, 0], { ritual: 2 }),
     phases: [{ at: 45, stage: 4, name: '鬼神顕現', tip: '一撃の傷が抑えられる。手数で押し切れ。', enter: [guard(25, 'self'), grow(4)], moves: [atk('天を裂く', sweep(20)), atk('鬼神の三剣', hit(14, { hits: 3 }))], pattern: [0, 1], passive: { cap: 25 } }] },
   makami: foe('弱った者を必ず狙い、吠えて群れを癒やす。', [hunt('神の顎', hit(33, { drain: 30 })), buff('神威の遠吠え', grow(4, 'allies'), heal(9)), atk('疾駆', hit(11, { hits: 3 }))], [1, 0, 2], { evade: 1, resist: 1, pack: 2 }),
-  gasha: foe('倒れた骸を次々に起こす。起き上がりに備え、大技を残せ。', [atk('握り潰し', hit(36)), buff('骸を集める', { type: 'call', id: 'gaikotsu', value: 2 }, guard(12, 'allies')), atk('骨の雨', sweep(14))], [2, 1, 0], { revive: 25 }),
-  orochi: foe('八つの首が別々に襲う。鱗の防壁は積もり続ける。', [atk('八つの首', { type: 'damage', target: 'random', value: 7, hits: 8 }), hex('毒の霧', st('poison', 'all', 5), { type: 'tax', value: 1 }), atk('丸呑み', hit(31, { drain: 50 })), def('とぐろ', guard(20))], [1, 0, 3, 2], { shell: 5 }),
+  // Two hands and a skull. Whoever is held can wrench themselves out for energy: there is seldom enough for both, and for blows as well.
+  gasha: foe('両の手で味方を握り、固有技を封じて握り潰す。握られた者は、気力1で振りほどける。誰を先に助けるかを決めよ。', [atk('握り潰し', { type: 'damage', target: 'held', value: 28 }), buff('骸を集める', { type: 'call', id: 'gaikotsu', value: 2 }, guard(12, 'allies')), atk('骨の雨', sweep(17)), hex('掴みかかる', { type: 'grasp' })], [3, 0, 2, 3, 0, 1], { grip: 2, revive: 25 }),
+  // As many bites as heads, and a head less for every eighth of its HP: to attack is to defend.
+  orochi: foe('首の数だけ噛みつく。体力が八分の一減るたびに首が一つ落ち、二度と戻らない。攻めることが、そのまま守りになる。', [atk('八つの首', { type: 'damage', target: 'random', value: 8, each: 'head' }), hex('毒の霧', st('poison', 'all', 5), { type: 'tax', value: 1 }), atk('丸呑み', hit(31))], [0, 1, 0, 2], { heads: 8 }),
   daitengu: foe('6枚目の札から見切られ、強くなる。少ない札で決めよ。', [atk('神通・鎌風', sweep(8, { hits: 2 })), hex('天狗隠し', { type: 'snare', value: 2 }, { type: 'scorch', value: 2 }), hunt('天狗礫', hit(14, { hits: 2 })), def('羽団扇', guard(13, 'allies'), st('evade', 'self', 1))], [0, 1, 2, 3], { tempo: 2, evade: 1 }),
   kasha: foe('走るほど熱くなり、倒れても大きく爆ぜる。', [atk('業火の轍', sweep(12), litter('t_hinoko', 2)), atk('亡骸さらい', hit(27)), hex('死出の誘い', st('doom', 'all', 10))], [0, 1, 2], { ritual: 3, explode: 18 }),
   jorou: foe('糸で手札をふさぎ、子蜘蛛を放つ。', [hex('糸の舞', litter('t_ito', 2), { type: 'snare', value: 1 }), atk('毒針', hit(10, { hits: 3 })), hex('蠱惑', st('weak', 'all', 2), st('seal', 'one', 2)), buff('子蜘蛛を放つ', { type: 'call', id: 'tsuchigumo', value: 1 }, guard(12))], [0, 1, 2, 3], { venom: 3 }),
@@ -283,7 +286,7 @@ export function foeIn(defId: string, phase: number): FoeDef {
  * for. Plain blows, block, healing and calling for help tell nothing at the start; an ogre's double blow, a curse or a theft does. The
  * exceptions stand in FIRST, above all those whose heavy blow has to be prepared in plain sight. -1: nothing but blows and block.
  */
-const FIRST: Record<string, number> = { noppera: 0, gaikotsu: 0, yukinko: 0, nusubito: 0, teppoushu: 0, c_teppou: 0, tatemochi: 0, kama_ten: 0, nurikabe: 0, inoshishi: 0, kibajishi: 0, oomukade: 0, wanyudo: 0, kuro_tetsu: 0, kuro_oozutsu: 0 };
+const FIRST: Record<string, number> = { noppera: 0, gaikotsu: 0, yukinko: 0, orochi: 0, nusubito: 0, teppoushu: 0, c_teppou: 0, tatemochi: 0, kama_ten: 0, nurikabe: 0, inoshishi: 0, kibajishi: 0, oomukade: 0, wanyudo: 0, kuro_tetsu: 0, kuro_oozutsu: 0 };
 const DULL = ['damage', 'block', 'heal', 'call', 'flee'];
 export function opening(defId: string): number {
   const f = foeOf(defId);
