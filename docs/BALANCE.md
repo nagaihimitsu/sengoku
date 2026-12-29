@@ -15,9 +15,9 @@ Same seeds before (ea3022e) and after, 1,000 campaigns each, the usual way.
 | Won | 801 of 1,000 | 818 of 1,000 |
 | Red / blue / yellow / black, of 250 | 200 / 187 / 221 / 193 | 216 / 186 / 225 / 191 |
 | Turns, red / blue / yellow / black | 20.7 / 21.1 / 18.5 / 19.5 | 21.0 / 21.1 / 18.6 / 19.8 |
-| Enemies who did what they are about before they fell | 43% | 60% (36 campaigns) |
+| Enemies who did what they are about before they fell | 43% | about 65% (red 63, blue 79, yellow 59, black 59; 12 campaigns each) |
 
-**No difference in wins can be told** (±3.5 points for all four together, ±7 for one nation). Four in ten still fall in the first turn or two, before their first move; more would take more HP for everybody, which is left for the next part.
+**No difference in wins can be told** (±3.5 points for all four together, ±7 for one nation). The goal of 90% for the last line is missed: a third still falls in the first turn or two, before its first move. More would take more HP for everybody, which is left for the next part.
 
 The new groups against the people and the deck a campaign starts with (100 battles each, HP the party has left; won every time):
 
