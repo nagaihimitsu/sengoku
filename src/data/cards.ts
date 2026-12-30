@@ -432,7 +432,7 @@ signature('l_shintetsu', '神鉄の大槌', 2, one(48, { pierce: true }), 'l_ham
 signature('l_meifu', '冥府の門', 2, st('doom', 'all', 38), 'l_hellgate');
 
 l1('l_ichinotachi', '一の太刀', 2, one(28, { first: true }), 'l_onecut');
-l1('l_shura', '修羅の化身', 1, stance('kenkiTurn', 5), 'l_shura', once);
+l1('l_shura', '修羅の化身', 1, stance('kenkiTurn', 5), 'l_shura', { ...once, blood: 6 });
 l1('l_chizakura', '血桜', 1, stance('attackHeal', 3), 'l_bloodcherry', once);
 l1('l_gorin', '五輪の太刀', 2, one(9, { hits: 5 }), 'l_fiverings');
 

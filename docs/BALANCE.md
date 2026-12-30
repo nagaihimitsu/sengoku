@@ -11,6 +11,7 @@ Rules, asked for by the player; no campaigns were played for them.
 - **鬼火** no longer burns its neighbours and has 34 HP again instead of 42 (save version 27).
 - **Giving up without a fight**: places with a story of their own no longer do, sixteen of the 38 nameless places. Unifying the realm takes a few more battles.
 - **古い砥石** keeps the fee for taking a card away at 500 for good; before, it still rose with every seat that fell (1,130 after the first).
+- **修羅の化身** now costs the leader 6 HP, by the user's decision: 5 剣気 every turn for 1 energy had no price. The other 修羅 cards stay as they are, 修羅の道 too.
 
 ## Stories cost no action (December 2026)
 
