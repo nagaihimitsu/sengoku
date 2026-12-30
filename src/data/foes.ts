@@ -34,7 +34,7 @@ const MOBS: Record<string, FoeDef> = {
   taikouchi: foe('太鼓の音で、敵は合を追うごとに強くなる。封じるか、真っ先に討て。', [buff('打ち鳴らす', grow(3, 'allies')), atk('撥で殴る', hit(7))], [0, 0, 1]),
   teppoushu: foe('一度おきに、防壁を貫く弾を撃つ。弾込めの間に倒すか、身をかわせ。', [def('弾込め', guard(4)), big(atk('狙い撃ち', hit(29, { pierce: true })))], [0, 1]),
   // --- small spirits ---
-  onibi: foe('倒れると隣の敵に燃え移り、こちらにも火が飛ぶ。みな弱らせてから真ん中を消せば、残りも燃え尽きる。', [atk('燐火', hit(13)), hex('火の粉', litter('t_hinoko', 1))], [0, 1, 0], { explode: 7, kindle: 25 }),
+  onibi: foe('倒れると燃え上がる。まとめて倒すと火傷も増える。', [atk('燐火', hit(13)), hex('火の粉', litter('t_hinoko', 1))], [0, 1, 0], { explode: 7 }),
   // Ogres have no trick: each of them is simply tougher than a person and hits harder, and so there are fewer of them (user's decision, 2026-12-29).
   kooni: foe('人より硬く、毎合、重い棍棒を振り下ろす。一体ずつ全力で当たれ。', [atk('棍棒', hit(22))], [0]),
   kogappa: foe('皿に水がある間は傷が半分。誰にも攻撃せずに番を終えると、お辞儀を返して水をこぼす。', [atk('水かけ', hit(12), st('weak', 'one', 2)), atk('相撲の突き', hit(20))], [0, 1], { dish: 20 }),

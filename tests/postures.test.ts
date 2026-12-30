@@ -58,15 +58,10 @@ describe('鎌鼬: one weasel with two sickles', () => {
   it('has no brothers any more', () => { expect(MOB_FOES.filter((id) => id.startsWith('kama'))).toEqual(['kamaitachi']); });
 });
 
-describe('鬼火: fire that jumps', () => {
-  it('burns those right beside it and the party; the middle one can take all three with it', () => {
+describe('鬼火', () => {
+  it('bursts over the party when it falls, and leaves those beside it alone', () => {
     const { b, r } = foes('onibi', 'onibi', 'onibi'); b.units[4].hp = 1; give(b, 'naguru_red'); playCard(b, 900, 4, r);
-    expect([lost(b, 3), lost(b, 5), lost(b, 0)]).toEqual([25, 25, 7]);
-    const c = foes('onibi', 'onibi', 'onibi'); c.b.units[3].hp = c.b.units[5].hp = 25; c.b.units[4].hp = 1; give(c.b, 'naguru_red'); playCard(c.b, 900, 4, c.r); expect(c.b.phase).toBe('won');
-  });
-  it('does not jump over a gap, and a companion of another kind burns as well', () => {
-    const { b, r } = foes('onibi', 'gaikotsu', 'onibi'); b.units[4].state = 'down'; b.units[3].hp = 1; give(b, 'naguru_red'); playCard(b, 900, 3, r); expect(lost(b, 5)).toBe(0);
-    const c = foes('nurikabe', 'onibi', 'kogitsune'); c.b.units[4].hp = 1; c.b.units[3].block = 10; give(c.b, 'naguru_red'); c.b.stances.might = 5; playCard(c.b, 900, 4, c.r); expect([lost(c.b, 3), lost(c.b, 5)]).toEqual([15, 25]);
+    expect([3, 5, 0, 1, 2].map((i) => lost(b, i))).toEqual([0, 0, 7, 7, 7]);
   });
 });
 
@@ -219,9 +214,6 @@ describe('who beside the named wanders in, and what is won of those who leave', 
     expect([all.r.gold > 0, some.r.gold / all.r.gold, none.r.gold]).toEqual([true, expect.closeTo(1 - 1 / all.n, 1), 0]);
     for (const x of [all, some, none]) { expect(x.r.cards.length).toBeGreaterThan(0); expect(x.s.owner[x.t]).toBe('blue'); for (const id of x.ids) expect(x.s.warriors[id]).toBeUndefined(); }
     expect(G.deserialize(G.serialize(some.s))).toEqual(some.s);
-  });
-  it('whoever falls to the fire of a companion counts as beaten', () => {
-    const { b, r } = foes('onibi', 'onibi'); b.units[3].hp = 1; b.units[4].hp = 9; give(b, 'naguru_red'); playCard(b, 900, 3, r); expect([b.phase, b.units[4].fled]).toEqual(['won', undefined]);
   });
   it('a campaign from before keeps its wounds and has one weasel in a group', () => {
     const text = gunzipSync(Buffer.from(KEPT.find((x) => x.version === 22)!.save, 'base64')).toString(), was = JSON.parse(text) as GameState, s = G.deserialize(text)!; let ogres = 0;

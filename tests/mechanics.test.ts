@@ -4,7 +4,7 @@ import { MAJORS } from '../src/data/factions';
 import { PROVISIONAL as P } from '../src/data/config';
 import { RELICS } from '../src/data/relics';
 import { TERRITORIES } from '../src/data/territories';
-import { cardDamage, choose, endTurn, livePreview, moveOf, playCard, useTechnique } from '../src/engine/battle';
+import { cardDamage, choose, endTurn, livePreview, moveOf, playCard, techniqueOf, useTechnique } from '../src/engine/battle';
 import * as G from '../src/engine/strategy';
 import type { GameState, Move, StatusId } from '../src/engine/types';
 import { foeOf } from '../src/data/foes';
@@ -192,6 +192,25 @@ describe('traits and tricks of enemies', () => {
     expect(PASSIVE_TEXT.explode.text(9)).toContain('防壁で防げる');
     // Harm that has always ignored block still does: a trap, a counterblow, poison.
     const c = facing('nobushi', 0); c.b.units[3].block = 30; c.b.units[3].status.poison = 4; const hp = c.b.units[3].hp; endTurn(c.b, c.r); expect(hp - c.b.units[3].hp).toBe(4);
+  });
+  it('the last enemy to fall explodes as well: the wounds stay, and the battle is won all the same', () => {
+    for (const how of ['card', 'poison'] as const) {
+      const { b, r } = facing('houkahei', 0); only(b, 3); b.units.forEach((x) => { x.block = 0; }); b.units[3].hp = 1; give(b, 'naguru_red'); if (how === 'poison') b.units[3].status.poison = 3;
+      const ev = how === 'card' ? playCard(b, 900, 3, r)! : endTurn(b, r)!; expect([b.phase, lost(b, 0), lost(b, 1), lost(b, 2)], how).toEqual(['won', 9, 9, 9]);
+      expect(ev.filter((e) => e.type === 'end').length).toBe(1); expect(ev.at(-1)!.type).toBe('end');
+    }
+    const w = facing('houkahei', 0); only(w.b, 3); w.b.units.forEach((x) => { x.hp = 1; x.block = 0; }); give(w.b, 'naguru_red'); playCard(w.b, 900, 3, w.r); expect([w.b.phase, w.b.units.some((x) => x.state === 'up')]).toEqual(['won', false]); // both sides fall: it is won
+    const l = facing('houkahei', 0); l.b.units.forEach((x) => { x.block = 0; if (x.index < 4) x.hp = 1; }); give(l.b, 'naguru_red'); playCard(l.b, 900, 3, l.r); expect(l.b.phase).toBe('lost'); // others of them still stand
+  });
+  it('what a card, a technique or a stance does besides also counts when it fells the last enemy', () => {
+    const last = (...ids: string[]) => { const x = facing('nobushi', 0); only(x.b, 3); x.b.units[3].hp = 1; x.b.energy = 9; x.b.mana = 100; give(x.b, ...ids); return x; };
+    const a = facing('nobushi', 0); a.b.units[5].state = 'down'; a.b.units[3].hp = a.b.units[4].hp = 1; a.b.energy = 9; give(a.b, 'naguru_red', 'kenshou'); // one falls to a plain blow, the last one to the price on its head
+    playCard(a.b, 900, 3, a.r); expect([a.b.phase, a.b.gold]).toEqual(['player', 0]); const ev = playCard(a.b, 901, 4, a.r)!; expect([a.b.phase, a.b.gold]).toEqual(['won', 250]); expect(ev.map((e) => e.type).slice(-2)).toEqual(['gold', 'end']);
+    const h = last('naguru_red'); h.b.stances.attackHeal = 3; h.b.units[0].hp = 400; playCard(h.b, 900, 3, h.r); expect([h.b.phase, h.b.units[0].hp]).toEqual(['won', 403]);
+    const t = last('naguru_red'); t.b.units[3].status.thorns = 6; playCard(t.b, 900, 3, t.r); expect([t.b.phase, lost(t.b, 0)]).toEqual(['won', 6]);
+    const d = last('fumikomi', 'naguru_red'), n = d.b.draw.length; playCard(d.b, 900, 3, d.r); expect([d.b.phase, d.b.draw.length, d.b.choice]).toEqual(['won', n, null]); // nobody draws cards on an empty field
+    const y = battle({ allies: [{ warriorId: null, defId: 'benimaru', level: 10 }, u('isogai'), u('shizuku')], enemies: [u('nobushi')] }); y.b.mana = 100; y.b.units[3].hp = 1; y.b.units[1].hp = 20;
+    expect(techniqueOf(y.b.units[0]).effects.at(-1)).toMatchObject({ type: 'heal', target: 'allies' }); useTechnique(y.b, 0, 3, y.r); expect([y.b.phase, y.b.units[1].hp > 20]).toEqual(['won', true]);
   });
   it('焙烙兵 explode, 骸武者 rise once, 塗壁 or 楯持ち shelter their friends', () => {
     const a = facing('houkahei', 0); a.b.units.forEach((x) => { x.block = 0; }); a.b.units[3].hp = 1; give(a.b, 'naguru_red'); playCard(a.b, 900, 3, a.r); expect([0, 1, 2].map((i) => lost(a.b, i))).toEqual([9, 9, 9]);

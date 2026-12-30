@@ -155,6 +155,6 @@ describe('recovery', () => {
     for (const w of Object.values(old.warriors) as Array<{ hp?: number }>) delete w.hp;
     const s = G.deserialize(JSON.stringify(old))!;
     expect(s.version).toBe(G.SAVE_VERSION);
-    for (const w of Object.values(s.warriors)) if (w.defId !== 'gaikotsu') expect(w.hp).toBe(G.maxHpOf(w)); // a later step takes from the skeletons what they had more of in those days
+    for (const w of Object.values(s.warriors)) if (!['gaikotsu', 'onibi'].includes(w.defId)) expect(w.hp).toBe(G.maxHpOf(w)); // a later step takes from the skeletons and the fires what they had more of in those days
   });
 });

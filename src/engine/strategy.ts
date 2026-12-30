@@ -8,6 +8,7 @@ import { RANKS } from '../data/finale';
 import { ITEMS, itemsFor } from '../data/items';
 import { RECRUIT_RULES } from '../data/recruits';
 import { RELICS } from '../data/relics';
+import { SITES } from '../data/sites';
 import { TERRITORIES, TERRITORY_IDS } from '../data/territories';
 import { RECRUIT_IDS, ROSTER_IDS, WARRIORS } from '../data/warriors';
 import { credit, note, recordBattle } from './annals';
@@ -370,8 +371,8 @@ const vanguard = (s: GameState) => sortiePool(s).sort(byStrength).slice(0, CONFI
 const powerOf = (l: UnitSeed[]) => l.reduce((n, u) => n + unitPower(u), 0);
 /** How many times as strong as its defenders the best the player can send is. */
 export const oddsAt = (s: GameState, tid: string) => powerOf(vanguard(s).map(seedOf)) / Math.max(1e-6, powerOf(defenseParty(s, tid)));
-/** Whether this could ever happen here: a nameless group of no nation, on open ground. Those of a castle or landmark guard its treasure, and the named have their pride. */
-export const mayYield = (s: GameState, tid: string) => { const g = guardOf(s, tid); return s.owner[tid] === 'neutral' && TERRITORIES[tid].kind === 'circle' && !!g?.band && !isNamed(g.defId); };
+/** Whether this could ever happen here: a nameless group of no nation, on open ground. Those of a castle, a landmark or a place with a story of its own guard it, and where one of the named stands nobody gives way. */
+export const mayYield = (s: GameState, tid: string) => { const g = guardOf(s, tid); return s.owner[tid] === 'neutral' && TERRITORIES[tid].kind === 'circle' && !SITES[tid] && !!g?.band && !holders(s, tid).some((w) => isNamed(w.defId)); };
 /** Nobody gives way to a small nation: its name has to have spread first. */
 export const renowned = (s: GameState) => territoriesOf(s, s.player).length >= P.yieldLand;
 /** The defenders have seen who stands before them, and would rather go. */

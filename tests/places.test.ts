@@ -244,6 +244,11 @@ describe('travelling merchant', () => {
     s.deck = s.deck.slice(0, P.minDeck);
     expect(Shop.buyRemoval(s, 0)).toBe(false);
   });
+  it('with 古い砥石 always takes a card away for 500, however often it was asked and however many seats have fallen', () => {
+    const s = game(); s.money = 99999; s.relics.push('toishi'); s.conqueredCapitals = ['hinomiya']; s.merchant.removals = 4; Shop.openShop(s, 'player');
+    expect(Shop.removalPrice(s)).toBe(P.removalPrice); expect(Shop.buyRemoval(s, 0)).toBe(true); expect([s.money, Shop.removalPrice(s)]).toEqual([99999 - P.removalPrice, P.removalPrice]);
+    s.relics.push('warifu'); expect(Shop.removalPrice(s)).toBeLessThan(P.removalPrice); s.relics = []; expect(Shop.removalPrice(s)).toBeGreaterThan(P.removalPrice * 2);
+  });
   it('prices follow the growth of the realm and the discount relic', () => {
     const s = game(); Shop.openShop(s, 'player');
     const i = s.shop!.relics[0], base = Shop.itemPrice(s, i);
@@ -279,7 +284,7 @@ describe('relics, curse and saves', () => {
       delete old.looted; for (const w of Object.values(old.warriors) as Array<{ band?: string }>) delete w.band;
       Object.assign(old, { version: 3, phase: 'event', event: { id: 'harvest', cards: [], ronin: null } });
       const s = G.deserialize(JSON.stringify(old))!;
-      expect(Object.values(s.warriors).every((w) => w.defId === 'gaikotsu' || w.hp === G.maxHpOf(w))).toBe(true);
+      expect(Object.values(s.warriors).every((w) => ['gaikotsu', 'onibi'].includes(w.defId) || w.hp === G.maxHpOf(w))).toBe(true);
       expect([s.version, s.phase, s.event, s.relics, s.sites]).toEqual([G.SAVE_VERSION, 'player', null, [], { noticed: [], done: [] }]);
     }
   });

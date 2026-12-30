@@ -39,6 +39,11 @@ describe('a save from before', () => {
     Object.values(was.warriors).filter((w) => w.band === '石段の風').forEach((w) => { w.band = '風紋の三兄弟'; }); const last = was.battle!.units.find((u) => u.defId === 'kama_yaku')!; (last.intent as { type: string }).type = 'leave';
     const t = G.deserialize(JSON.stringify(was))!; expect(G.guardOf(t, at)!.band).toBe('風紋の主'); expect(t.battle!.units[last.index].intent!.type).toBe('move');
   });
+  it('of version 26 has 鬼火 with their old HP, as wounded as they were', () => {
+    const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === 26)!.save, 'base64')).toString()) as GameState, s = G.deserialize(JSON.stringify(was))!, busy = new Set(was.battle!.units.map((u) => u.warriorId)); let n = 0;
+    for (const w of Object.values(was.warriors)) if (w.defId === 'onibi' && !busy.has(w.id)) { n++; expect(s.warriors[w.id].hp).toBe(Math.max(1, w.hp - 8)); expect(s.warriors[w.id].hp).toBeLessThanOrEqual(G.maxHpOf(s.warriors[w.id])); }
+    expect(n).toBeGreaterThan(0); expect(was.battle!.units.some((u) => u.defId === 'onibi')).toBe(true); expect(s.battle).toEqual(was.battle);
+  });
   it.each([7, 8, 20])('of version %i that stopped in the middle of a choice with 焙烙玉 can be read, though the card has left', (version) => {
     const was = JSON.parse(gunzipSync(Buffer.from(KEPT.find((x) => x.version === version)!.save, 'base64')).toString()); was.deck.push('houroku');
     if (was.battle) was.battle.choice = { ...was.battle.choice, kind: 'discover', offer: [{ uid: 9001, id: 'houroku', cost: 0 }] };

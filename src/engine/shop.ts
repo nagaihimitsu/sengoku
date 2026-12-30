@@ -57,7 +57,8 @@ export function stockItems(s: GameState): ShopItem[] {
 }
 const priced = (s: GameState, n: number) => Math.round((n * priceScale(s) * (1 - perk(s, 'discountPct') / 100)) / 10) * 10;
 export const itemPrice = (s: GameState, i: ShopItem) => priced(s, i.base * (i.sale ? P.saleFactor : 1));
-export const removalPrice = (s: GameState) => priced(s, P.removalPrice + (perk(s, 'removalFlat') ? 0 : P.removalStep * s.merchant.removals));
+/** With the old whetstone the fee never rises, neither with each card taken away nor with the realm: a reduction still counts. */
+export const removalPrice = (s: GameState) => (perk(s, 'removalFlat') ? priced(s, P.removalPrice / priceScale(s)) : priced(s, P.removalPrice + P.removalStep * s.merchant.removals));
 export const canRemove = (s: GameState) => !!s.shop && !s.shop.removed && s.deck.length > P.minDeck && s.money >= removalPrice(s);
 
 export type Shelf = 'cards' | 'free' | 'relics' | 'items';

@@ -40,8 +40,11 @@ export function hpAfterBattle(u: Unit, before: number, own: number): number {
 
 // ---------- queries ----------
 export const alive = (b: BattleState, side: Side) => b.units.filter((u) => u.side === side && u.state === 'up');
-/** Those right beside someone in their own line. A gap between two is a gap: fire does not jump over it. */
-const beside = (b: BattleState, u: Unit) => alive(b, u.side).filter((x) => Math.abs(x.index - u.index) === 1);
+/** Nobody is left to fight, and nobody is on the way. */
+const cleared = (b: BattleState) => !alive(b, 'enemy').length && !b.reserve?.length;
+/** What still counts once the last enemy has fallen: whatever outlives the battle. */
+const LASTING: Effect['type'][] = ['heal', 'vigor', 'gold', 'loseHp'];
+const idleNow = (b: BattleState, e: Effect) => cleared(b) && !LASTING.includes(e.type);
 /** How far somebody has rolled a snowball: 1 small, 2 as tall as they are, 3 about to come down on everybody. 0 for whoever rolls none. */
 export const ballOf = (u: Unit): number => (passive(u, 'swell') ? (u.step % habits(u).pattern.length) + 1 : 0);
 /** How many heads are left to bite. What has been cut off never grows back, whatever heals. */
@@ -347,6 +350,7 @@ export function shikiPower(b: BattleState, k: Shiki, released: boolean): number 
 // ---------- state changes ----------
 class Runner {
   events: BattleEvent[] = [];
+  /** The player's action is under way: with the last enemy down it is still finished before the battle ends. */ acting = false; /** a blast that outweighs everything until it is over */ private blasting = false;
   private foesMove = false; /** the technique under way */ private art: string | null = null;
   constructor(public b: BattleState, public rng: HasRng) {}
 
@@ -354,7 +358,7 @@ class Runner {
     this.events.push({ ...e, snap: this.b.units.map((u) => ({ defId: u.defId, maxHp: u.maxHp, hp: u.hp, block: u.block, state: u.state, status: { ...u.status }, ...(u.dry ? { dry: true } : {}), ...(u.bones ? { bones: u.bones } : {}), ...(ballOf(u) ? { ball: ballOf(u) } : {}), ...(partsOf(u) ? { parts: partsOf(u) } : {}), ...(u.held !== undefined ? { held: true } : {}) })) });
   }
   mod(m: LeaderMod) { return leaderMod(this.b, 'ally', m); }
-  blockAll(n: number) { if (n) for (const u of alive(this.b, 'ally')) this.block(u, n); }
+  blockAll(n: number) { if (n && !cleared(this.b)) for (const u of alive(this.b, 'ally')) this.block(u, n); }
   /** Harm that ignores defence, evasion and block. */
   prick(u: Unit, n: number, type: BattleEvent['type'] = 'attack', text?: string) {
     if (this.b.phase !== 'player' || u.state !== 'up' || n <= 0) return;
@@ -365,7 +369,7 @@ class Runner {
   }
   /** A blast: nobody aims it, so it cannot be dodged, but a wall stands in its way like in that of any blow. */
   blast(from: Unit | null, side: Side, n: number, why: string, spared?: Unit) {
-    if (n <= 0 || this.b.phase !== 'player') return;
+    if (n <= 0 || this.b.phase !== 'player' || !alive(this.b, side).length) return;
     this.emit({ type: 'explode', text: why, ...(from ? { from: from.index } : {}) });
     for (const u of alive(this.b, side)) {
       if (this.b.phase !== 'player') return;
@@ -474,6 +478,7 @@ class Runner {
   /** Returns the cards drawn, so that a card can do something to them. */
   draw(n: number): HandCard[] {
     const b = this.b, got: HandCard[] = [];
+    if (cleared(b)) return got;
     while (got.length < n && b.hand.length < P.handLimit) {
       if (!b.draw.length) { if (!b.discard.length) break; this.shuffleIn(); }
       const c = b.draw.pop()!;
@@ -602,12 +607,10 @@ class Runner {
         if (first) { this.addMana(this.mod('killMana')); b.energy += this.mod('killEnergy'); this.load(this.mod('killAmmo')); }
         const h = first ? this.mod('killHeal') : 0;
         if (h) for (const a of alive(b, 'ally')) this.heal(a, h);
+        if (boom) { this.blasting = true; this.blast(u, 'ally', boom, '自爆'); this.blasting = false; } // also the last of them: the wounds stay after the battle
         this.checkEnd();
         if (b.phase === 'player') {
           if (first) this.draw(this.mod('killDraw'));
-          const heat = passive(u, 'kindle'), next = beside(b, u);
-          if (heat && next.length) { this.emit({ type: 'explode', from: u.index, text: '燃え移り' }); for (const f of next) if (f.state === 'up' && b.phase === 'player') this.hurl(f, heat); }
-          if (boom) this.blast(u, 'ally', boom, '自爆');
           this.loosen();
         }
       }
@@ -649,12 +652,15 @@ class Runner {
   }
   checkEnd() {
     const b = this.b;
-    if (b.phase !== 'player') return;
+    if (b.phase !== 'player' || this.blasting) return;
     if (!alive(b, 'enemy').length && b.reserve?.length) this.relieve();
-    if (!alive(b, 'enemy').length) b.phase = 'won';
-    else if (!alive(b, 'ally').length) b.phase = 'lost';
+    const stands = alive(b, 'ally').length > 0;
+    if (!alive(b, 'enemy').length) { if (this.acting && stands) return; b.phase = 'won'; } // whoever takes the whole party along in their fall is beaten all the same
+    else if (!stands) b.phase = 'lost';
     if (b.phase !== 'player') this.emit({ type: 'end' });
   }
+  /** The player's action is over. */
+  settle() { this.acting = false; this.checkEnd(); }
   strike(src: Source, target: Unit, value: number, o: { pierce?: boolean; drain?: number; spare?: boolean } = {}) {
     const { b } = this, attacker = b.units[src.unit];
     if (target.state !== 'up' || b.phase !== 'player') return;
@@ -887,6 +893,7 @@ class Runner {
   }
   /** Stops for a choice, unless there is nothing to decide. */
   ask(c: Choice) {
+    if (cleared(this.b)) return;
     c.min = Math.min(c.min, c.uids.length); c.max = Math.min(c.max, c.uids.length);
     if (!c.max) return;
     this.b.choice = c;
@@ -916,18 +923,19 @@ class Runner {
   resume() {
     const b = this.b, p = b.playing!, card = CARDS[p.used.id];
     const src = { ...cardSource(b, card), unit: b.units[p.from].state === 'up' ? p.from : payer(b)?.index ?? p.from };
-    while (p.queue.length && b.phase === 'player' && !b.choice) { const { effect, times } = p.queue.shift()!; this.apply(effect, src, p.target === null ? null : b.units[p.target], times); }
-    if (b.choice && b.phase === 'player') return;
+    while (p.queue.length && b.phase === 'player' && !b.choice) { const { effect, times } = p.queue.shift()!; if (!idleNow(b, effect)) this.apply(effect, src, p.target === null ? null : b.units[p.target], times); }
+    if (b.choice && b.phase === 'player') return this.settle();
     // Tokens simply vanish; they do not count as cards used up. The pile is filled after the effect, so a card can never draw itself.
     const { used } = p, back = card.onKill === 'back' && p.felled > 0, fuel = fuels(b, card), gone = !!card.once || fuel || smoulders(b, card);
     delete used.cost; delete used.tax;
     if (card.grow) used.bonus = (used.bonus ?? 0) + card.grow;
     if (back && b.hand.length < P.handLimit) b.hand.push(used);
     else if (card.rarity !== 'token') (gone ? b.exhausted : b.discard).push(used);
-    if (card.onKill && card.onKill !== 'back' && p.felled && b.phase === 'player') for (let i = 0; i < p.felled; i++) this.apply(card.onKill, src, null);
+    if (card.onKill && card.onKill !== 'back' && p.felled && b.phase !== 'lost') for (let i = 0; i < p.felled; i++) this.apply(card.onKill, src, null);
     b.playing = null;
     this.afterCard(card, gone);
     if (fuel && b.phase === 'player') this.draw(this.mod('junkFuel'));
+    this.settle();
     this.ring();
   }
   /** The bell: once it has counted enough cards, the turn is over, whatever is left in hand, and the blows of whoever tolls it grow. */
@@ -962,10 +970,11 @@ class Runner {
   /** Works through the item being used, like resume() for cards. */
   consume() {
     const b = this.b, u = b.using!;
-    while (u.queue.length && free(b)) this.apply(u.queue.shift()!, { side: 'ally', unit: payer(b).index, item: true }, u.target === null ? null : b.units[u.target]);
-    if (b.choice && b.phase === 'player') return;
+    while (u.queue.length && free(b)) { const e = u.queue.shift()!; if (!idleNow(b, e)) this.apply(e, { side: 'ally', unit: payer(b).index, item: true }, u.target === null ? null : b.units[u.target]); }
+    if (b.choice && b.phase === 'player') return this.settle();
     b.using = null;
     if (b.phase === 'player') this.draw(this.mod('itemDraw'));
+    this.settle();
   }
   technique(u: Unit, target: Unit | null) {
     const t = techniqueOf(u);
@@ -974,7 +983,7 @@ class Runner {
     this.art = t.name;
     for (const e of t.effects) {
       if (u.state !== 'up' || this.b.phase !== 'player') break;
-      this.apply(e, { side: u.side, unit: u.index, technique: u }, target);
+      if (!idleNow(this.b, e)) this.apply(e, { side: u.side, unit: u.index, technique: u }, target);
     }
     this.art = null;
   }
@@ -1281,6 +1290,7 @@ export function playCard(b: BattleState, uid: number, target: number | null, rng
   const r = new Runner(b, rng), from = payer(b).index;
   const [used] = b.hand.splice(i, 1);
   b.playing = { used, from, target: t?.index ?? null, queue: [], felled: 0, crit };
+  r.acting = true;
   if (crit) b.crit = 0;
   if (b.freeCards > 0 && paid) b.freeCards--;
   r.emit({ type: 'card', from, text: card.name });
@@ -1324,6 +1334,7 @@ export function choose(b: BattleState, uids: number[], rng: HasRng): BattleEvent
   const c = b.choice;
   if (!c || b.phase !== 'player' || uids.length < c.min || uids.length > c.max || new Set(uids).size !== uids.length || uids.some((u) => !c.uids.includes(u))) return null;
   const r = new Runner(b, rng);
+  r.acting = !!(b.playing || b.using);
   r.choose(uids);
   if (b.playing) r.resume(); else if (b.using) r.consume(); else r.ring();
   return r.events;
@@ -1336,6 +1347,7 @@ export function useItem(b: BattleState, index: number, target: number | null, rn
   if (t === false) return null;
   const r = new Runner(b, rng);
   b.items.splice(index, 1);
+  r.acting = true;
   b.using = { id, target: t?.index ?? null, queue: [...ITEMS[id].effects] };
   r.emit({ type: 'item', from: payer(b).index, text: ITEMS[id].name });
   r.consume();
@@ -1349,6 +1361,7 @@ export function useTechnique(b: BattleState, index: number, target: number | nul
   if (t === false) return null;
   const r = new Runner(b, rng), cost = techniqueCost(b, u);
   if (b.freeTech > 0) b.freeTech--;
+  r.acting = true;
   r.spendMana(cost);
   r.technique(u, t);
   if (b.phase === 'player') {
@@ -1356,6 +1369,7 @@ export function useTechnique(b: BattleState, index: number, target: number | nul
     r.sting('enemy', r.mod('techStrike'));
   }
   if (b.phase === 'player') { b.energy += r.mod('techEnergy'); r.draw(r.mod('techDraw')); }
+  r.settle();
   return r.events;
 }
 

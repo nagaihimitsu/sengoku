@@ -44,8 +44,9 @@ import type { BattleState, GameState, HandCard, WarriorState } from './types';
  * 24  bones, snow children and the faceless have other HP
  * 25  a snow child and its ball are one, and come with companions
  * 26  鎌鼬 is one creature again, and others of its place stand where its brothers were
+ * 27  鬼火 has the HP it had before its fire jumped
  */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 /** A battle in progress goes on under the new rules, with everyone's HP, cards and statuses as they were. */
@@ -316,6 +317,11 @@ export function deserialize(text: string): GameState | null {
         u.name = WARRIORS[u.defId].name; u.step = 0; if (u.intent) u.intent = { type: 'move', move: foeOf(u.defId).pattern[0], target: u.intent.target ?? 0 };
       }
       Object.assign(s, JSON.parse(gone.reduce((text, id) => text.replaceAll(`"${id}"`, '"kamaitachi"'), JSON.stringify(s)))); // where somebody only remembers them
+      s.version = 26;
+    }
+    if ((s.version as number) === 26) { // wounds stay what they were; whoever is in a battle right now ends it as they began it
+      const busy = new Set(s.battle?.units.map((u) => u.warriorId));
+      for (const w of Object.values(s.warriors)) if (w.defId === 'onibi') w.hp = Math.max(1, Math.min(maxHpOf(w), w.hp - (busy.has(w.id) ? 0 : 8)));
       s.version = SAVE_VERSION;
     }
     if (s.version !== SAVE_VERSION || !MAJORS.includes(s.player)) return null;

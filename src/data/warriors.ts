@@ -253,7 +253,7 @@ const list: WarriorDef[] = [
     { body: 'samurai', main: '#7a7060', sub: '#c8b890', head: 'jingasa', weapon: 'spear' }, { capturable: false, mob: 'human', recruit: true }),
   w('nobushi', '野武士', '山野の荒くれ', 'neutral', [44, 80], 160, ['荒くれ斬り', 40, hit(18, { versus: 'vuln' })], ['山賊の勢い', { might: 1 }],
     { body: 'samurai', main: '#6a5040', sub: '#a08860', head: 'spike', hair: '#3a2a20', weapon: 'katana', beard: true }, { capturable: false, mob: 'human', recruit: true }),
-  w('onibi', '鬼火', '彷徨う魂', 'neutral', [42, 60], 120, ['燐火', 40, st('poison', 'all', 6)], ['揺らめき', {}],
+  w('onibi', '鬼火', '彷徨う魂', 'neutral', [34, 60], 120, ['燐火', 40, st('poison', 'all', 6)], ['揺らめき', {}],
     { body: 'flame', main: '#4ab0f0', sub: '#e8f8ff', weapon: 'none' }, { capturable: false, mob: 'yokai' }),
   w('kooni', '小鬼', '窟の下っ端', 'neutral', [60, 60], 140, ['棍棒ぶん回し', 40, sweep(14)], ['小鬼の群れ', { maxHpPct: 5 }],
     { body: 'oni', main: '#4a8ac0', sub: '#c8a040', weapon: 'club' }, { capturable: false, mob: 'yokai' }),

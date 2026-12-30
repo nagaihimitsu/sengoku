@@ -252,8 +252,7 @@ export type PassiveId =
    * nothing limits those by rule. */
   | 'counter' | 'cap' | 'tempo' | 'regrow' | 'resist' | 'manabite' | 'battery' | 'clock' | 'beat'
   /** Postures: something the player can break by the way they play, not by damage alone. dish: water that halves every blow until it spills, by
-   * one blow of at least this much or because the player let a turn pass without striking anybody. kindle: whoever stands right beside it
-   * burns for this much when it falls. */
+   * one blow of at least this much or because the player let a turn pass without striking anybody. */
   /** bones: falls into a heap that gets up again after two rounds, with this percent of its HP and half as much every time after; the battle is
    * won once nobody stands. swell: rolls a snowball whose size is the place in its pattern; with this chance in percent
    * a push makes it as big as it gets. web: this many cards in hand are tied up every turn; an attack card cuts one thread. veil: its next move is not
@@ -261,7 +260,7 @@ export type PassiveId =
   /** heads: so many at full health, and one less for every such share of its HP that is lost, never to grow back; it bites once with each. grip:
    * holds so many of the party in its hands; whoever is held has no unique technique until they shake it off, for energy, or it falls. march:
    * for so many rounds the whole side only walks past, and a tail or three more light up every round, unless somebody lays hands on them. */
-  | 'dish' | 'kindle' | 'bones' | 'swell' | 'web' | 'veil' | 'heads' | 'grip' | 'march';
+  | 'dish' | 'bones' | 'swell' | 'web' | 'veil' | 'heads' | 'grip' | 'march';
 export interface FoeDef { moves: Move[]; pattern: number[]; passive?: Partial<Record<PassiveId, number>>; tip: string;
   /** The pattern is everything it does; warriors without this also use their unique technique every few turns. */
   own?: boolean;

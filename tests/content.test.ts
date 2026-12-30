@@ -80,6 +80,7 @@ describe('every card', () => {
     expect(cardArtUrl(c)).toContain('svg'); // throws where there is no picture
     const text = describeCard(c);
     expect(text).not.toMatch(BROKEN); expect(text.length).toBeLessThan(52);
+    if (c.blood) { expect(text).toContain(`大将のHPが${c.blood}減る`); expect(briefCard(c)[1]).toContain(`HP-${c.blood}`); } // what it costs its user is never left to a small tag
     briefCard(c).forEach((t) => expect(t).not.toMatch(BROKEN)); expect(briefCard(c)[0]).not.toBe('');
     cardTags(c).forEach(([, why]) => expect(why).not.toMatch(BROKEN));
     const { b, r } = battle();

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PROVISIONAL as P } from '../src/data/config';
 import { DUNGEON_SITES } from '../src/data/dungeons';
 import { FACTIONS, MAJORS } from '../src/data/factions';
+import { SITES } from '../src/data/sites';
 import { TERRITORIES, TERRITORY_IDS } from '../src/data/territories';
 import { WARRIORS } from '../src/data/warriors';
 import { pack, unpack } from '../src/engine/archive';
@@ -48,10 +49,11 @@ describe('giving up without a fight', () => {
       const lands = G.territoriesOf(s, 'blue').length; expect(G.takeYields(s)).toEqual(due); expect(G.territoriesOf(s, 'blue').length).toBe(lands + due.length);
     }
   });
-  it('is never thought of by castles, landmarks, other nations or named warriors; they can all still be attacked, and so can the group', () => {
+  it('is never thought of by castles, landmarks, places with a story, other nations or named warriors; they can all still be attacked, and so can the group', () => {
     const s = game(); raise(s, 12);
-    for (const t of TERRITORY_IDS.filter((x) => TERRITORIES[x].kind !== 'circle' || s.owner[x] !== 'neutral')) expect(G.mayYield(s, t), t).toBe(false);
+    for (const t of TERRITORY_IDS.filter((x) => TERRITORIES[x].kind !== 'circle' || SITES[x] || s.owner[x] !== 'neutral')) expect(G.mayYield(s, t), t).toBe(false);
     const t = nextDoor(s), hero = Object.values(s.warriors).find((w) => G.isNamed(w.defId) && w.faction === 'red')!; G.guardOf(s, t)!.territory = null; Object.assign(hero, { faction: 'neutral', status: 'alive', territory: t, role: 'defense' }); expect(G.mayYield(s, t)).toBe(false);
+    const v = nextDoor(s), chief = G.guardOf(s, v)!, mate = Object.values(s.warriors).find((w) => G.isNamed(w.defId) && w.faction === 'red')!; Object.assign(mate, { faction: 'neutral', status: 'alive', territory: v, role: 'escort' }); expect(chief.role).toBe('defense'); expect(G.mayYield(s, v)).toBe(false); mate.territory = null; expect(G.mayYield(s, v)).toBe(true); // nor where one of them only stands beside the guard
     const u = nextDoor(s); expect(G.yields(s, u)).toBe(true); expect(G.startAttack(s, u, G.sortiePool(s).slice(0, 3).map((w) => w.id))).toBeTruthy(); expect(s.phase).toBe('battle');
   });
 });

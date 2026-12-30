@@ -313,7 +313,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('石を守る子狐', 'kogitsune kogitsune', '欠片をくわえて離さない二匹。一撃目はかわされる。'), b('紫の煙', 'd_yomiga kogitsune', '蛾が死相を刻む。残りHPに届く前に落とせ。')],
       [b('石をかじる鼠', 'd_tesso d_tesso kogitsune', '殺生石の粉を浴びた歯が、山札を削る。'), b('毒見役の小鬼', 'd_yomiga d_yomiga kooni', '毒に強い小鬼が、蛾を追い立ててくる。')],
-      [b('紫の狐火', 'onibi kogitsune onibi', '狐を真ん中に、火が二つ。燃え移らせて片づけよ。'), b('石に触れた者', 'gaikotsu gaikotsu gaikotsu', '毒に倒れた旅人が、骨だけで立ち上がる。')],
+      [b('紫の狐火', 'onibi kogitsune onibi', '狐を真ん中に、火が二つ。火は消えぎわに爆ぜる。'), b('石に触れた者', 'gaikotsu gaikotsu gaikotsu', '毒に倒れた旅人が、骨だけで立ち上がる。')],
     ],
     2: [
       [b('紫の巣', 'tsuchigumo d_yomiga d_yomiga', '糸と鱗粉。軽い攻撃札で糸を切りながら蛾を落とせ。'), b('石の番人', 'shinigami gaikotsu d_yomiga', '触れた者の名を書き足していく。蛾を先に落とせ。')],
@@ -336,7 +336,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('鬼の酒運び', 'saru kooni', '酒を盗み飲みした猿が、小鬼の肩で暴れる。'), b('鬼に貢ぐ盗人', 'nusubito kooni', '盗んだ金はすべて酒代になる。こちらの分も。')],
       [b('口番の小鬼', 'kooni yamainu', '居眠りの番人と、よく吠える犬。'), b('食べ残し', 'gaikotsu kooni', '宴のあとの骨が立ち、給仕の小鬼が怒鳴る。')],
-      [b('鬼の兄弟喧嘩', 'kooni kooni', '仲裁に入った者が、いちばん殴られる。'), b('篝火番', 'kooni onibi onibi', '小鬼を真ん中に、火が二つ。防壁を張って燃やせ。')],
+      [b('鬼の兄弟喧嘩', 'kooni kooni', '仲裁に入った者が、いちばん殴られる。'), b('篝火番', 'kooni onibi onibi', '小鬼を真ん中に、火が二つ。防壁を張ってから消せ。')],
     ],
     2: [
       [b('鬼の車宿', 'wanyudo onibi', '走るほど勢いを増す車が、岩の口から飛び出す。'), b('鬼の飯炊き', 'yamauba kooni', '弱った者から鍋に入れようとする婆。')],
@@ -358,8 +358,8 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
   n7: { land: 'forest', homes: {
     1: [
       [b('倒れた大杉', 'nurikabe onibi', '道を塞ぐ幹に、目が二つついている。'), b('杉の梢', 'saru saru yamainu', '木の実の次に、釘が降ってくる。')],
-      [b('釘の跡の火', 'onibi onibi', '藁人形の胸で、青い火が二つ灯る。'), b('灯に寄る蛾', 'd_yomiga onibi d_yomiga', '火を真ん中に蛾が舞う。燃え移りを使え。')],
-      [b('雨宿りの杉', 'karakasa onibi karakasa', '杉の下の傘は、人を待って笑っている。'), b('丑三つの灯', 'onibi onibi onibi', '三つ並んで燃える。弱らせてから真ん中を。')],
+      [b('釘の跡の火', 'onibi onibi', '藁人形の胸で、青い火が二つ灯る。'), b('灯に寄る蛾', 'd_yomiga onibi d_yomiga', '火を真ん中に蛾が舞う。防壁を張ってから消せ。')],
+      [b('雨宿りの杉', 'karakasa onibi karakasa', '杉の下の傘は、人を待って笑っている。'), b('丑三つの灯', 'onibi onibi onibi', '三つ並んで燃える。消すたびに爆ぜる。')],
     ],
     2: [
       [b('杉天狗', 'karasu saru saru', '杉を揺らし、札を散らす。'), b('釘を抜く者', 'shinigami onibi onmyoji', '打たれた名を、別の名に書き換えている。')],
@@ -405,7 +405,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('鳥居の子狐', 'kogitsune kogitsune', 'くぐる前に一礼せよ。しなければ札を抜かれる。'), b('参道の忘れ傘', 'kogitsune karakasa', '雨の日に忘れられた傘が、狐の供をしている。')],
       [b('油揚げ泥棒', 'nusubito kogitsune', '供え物を盗んだ男と、それを追う狐。どちらも敵だ。'), b('数え違いの鳥居', 'nurikabe kogitsune', '一つ多いと思えば、壁だった。')],
-      [b('千本目の鳥居', 'kogitsune kogitsune kogitsune', '三匹が代わる代わる化ける。軽い札で剥がせ。'), b('参道の提灯', 'kogitsune onibi kogitsune', '提灯だと思えば火だ。真ん中から燃やすな、弱らせよ。')],
+      [b('千本目の鳥居', 'kogitsune kogitsune kogitsune', '三匹が代わる代わる化ける。軽い札で剥がせ。'), b('参道の提灯', 'kogitsune onibi kogitsune', '提灯だと思えば火だ。消えぎわに爆ぜる。')],
     ],
     2: [
       [b('参道の茶屋娘', 'youko karakasa', '娘の差す傘にも、目が一つある。身かわしを剥がせ。'), b('賽銭荒らし', 'nusubito nukenin nusubito', '逃げ足の速い三人。抜け忍が弱った者を狙う。')],
@@ -428,7 +428,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('地蔵の涙雨', 'd_amefuri kogitsune', '小僧が泣けば地蔵も泣く。札が重くなる前に帰せ。'), b('供養の古傘', 'karakasa karakasa', '地蔵に掛けられた傘が、笠と間違われて怒る。')],
       [b('地蔵の足元', 'd_hakate kogitsune', '供え物に伸ばした手を、土の中から掴まれた。'), b('濡れ坂', 'd_amefuri karakasa kogitsune', '雨と傘と狐。攻撃の札を選んで進め。')],
-      [b('消えない線香', 'onibi d_amefuri onibi', '雨でも消えぬ火が二つ。間の小僧から燃え移る。'), b('迎えを待つ骨', 'gaikotsu kogitsune gaikotsu', '地蔵に手を引かれ損ねた骨が、狐に化かされている。')],
+      [b('消えない線香', 'onibi d_amefuri onibi', '雨でも消えぬ火が二つ。間で小僧が雨を呼ぶ。'), b('迎えを待つ骨', 'gaikotsu kogitsune gaikotsu', '地蔵に手を引かれ損ねた骨が、狐に化かされている。')],
     ],
     2: [
       [b('名のない子ら', 'shinigami d_amefuri d_hakate', '帳面に名がなく、行くところがない。'), b('地蔵堂の巣', 'tsuchigumo kogitsune tsuchigumo', '堂の中は糸だらけ。軽い札で切れ。')],
@@ -566,7 +566,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('柄杓の渡し守', 'd_funayurei kogappa', '霊力を汲み出される。先に沈めよ。'), b('抜け荷の夜', 'd_nukeni ashigaru', '縄で手札を縛られる。よろけたところに鉤が来る。')],
       [b('荷抜きの三人', 'd_nukeni d_nukeni nusubito', '縛られ、裂かれ、盗まれる。盗人から倒せ。'), b('舟待ちの客', 'kogappa kogappa karakasa', '傘と河童が、舟賃を相談している。')],
-      [b('夜舟の灯', 'd_funayurei onibi onibi', '灯が二つ、舟が一つ。真ん中から燃え移る。'), b('着かない岸', 'nurikabe kogappa kogappa', '岸だと思って漕げば壁だった。河童が笑う。')],
+      [b('夜舟の灯', 'd_funayurei onibi onibi', '灯が二つ、舟が一つ。灯は消えぎわに爆ぜる。'), b('着かない岸', 'nurikabe kogappa kogappa', '岸だと思って漕げば壁だった。河童が笑う。')],
     ],
     2: [
       ['泥の大波', b('血の匂う荷', 'd_same d_nukeni d_nukeni', '弱った者へ食らいつく。防壁で守れ。')],
@@ -635,7 +635,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('帰らぬ船', 'd_funayurei d_funayurei', '柄杓が二本。底のある柄杓なら舟が沈む。'), b('彼岸の灯', 'd_yomiga d_kurage d_yomiga', '死相と毒。海の向こうから漂ってくる。')],
       [b('岬の墓守', 'gaikotsu d_kani', '骨は二合で起き、蟹は手を切る。'), b('寄せる骨', 'gaikotsu d_funayurei gaikotsu', '潮が引くたび、骨がまた立つ。')],
-      [b('果ての壁', 'nurikabe onibi onibi', 'この先に陸はない、と壁が言う。'), b('平家の供養火', 'd_kani d_kani onibi', '背中の顔が怒っている。火を移して片づけよ。')],
+      [b('果ての壁', 'nurikabe onibi onibi', 'この先に陸はない、と壁が言う。'), b('平家の供養火', 'd_kani d_kani onibi', '背中の顔が怒っている。火は消えぎわに爆ぜる。')],
     ],
     2: [
       ['沖の大入道', b('果ての歌', 'd_ningyo d_funayurei', '歌に酔うと、舟は沖へ向かう。')],
@@ -658,7 +658,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('灯台破り', 'd_nukeni nobushi', '灯を消し、迷った船から荷を取る。'), b('茜の化かし', 'kogappa kogitsune', '夕焼けが二度沈んだら、狐のしわざだ。')],
       [b('夕凪の無頼', 'nobushi ashigaru nobushi', '夕日を背に三人。数を減らせば腰が引ける。'), b('浜の関所', 'tatemochi d_nukeni ashigaru', '誰の許しもない関所。楯の者から。')],
-      [b('蟹売り', 'nusubito d_kani', '売り物の蟹に手を切られ、財布まで抜かれる。'), b('不知火', 'onibi kogappa onibi', '沖の火が浜まで来た。燃え移らせよ。')],
+      [b('蟹売り', 'nusubito d_kani', '売り物の蟹に手を切られ、財布まで抜かれる。'), b('不知火', 'onibi kogappa onibi', '沖の火が浜まで来た。防壁を張ってから消せ。')],
     ],
     2: [
       ['沖の大入道', '赤潮'],
@@ -750,7 +750,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('案山子の代わり', 'karakasa saru', '一本足で跳ねるのは、案山子ではなく傘だ。'), b('田の水番', 'd_amefuri kogappa', '河童が水を守り、小僧が雨を降らせる。礼を待て。')],
       [b('長雨の田', 'd_amefuri d_tesso d_tesso', '雨が札を重くし、鼠が苗をかじる。'), b('棚田荒らし', 'inoshishi saru saru', '猿が石を落とし、猪が畦を崩す。')],
-      [b('畦の行き止まり', 'nurikabe karakasa', '昨日まで道だった。札を使うたび傘が喜ぶ。'), b('田毎の狐火', 'onibi onibi kogitsune', '月の数より火の数が多い。燃え移りを使え。')],
+      [b('畦の行き止まり', 'nurikabe karakasa', '昨日まで道だった。札を使うたび傘が喜ぶ。'), b('田毎の狐火', 'onibi onibi kogitsune', '月の数より火の数が多い。消すたびに爆ぜる。')],
     ],
     2: [
       [b('水争い', 'oogappa d_amefuri kogappa', '水を引かせぬ大河童。雨の小僧から帰せ。'), b('畦の大百足', 'oomukade d_amefuri', '雨に誘われて這い出た。毒消しを。')],
@@ -911,7 +911,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('塔の登り猿', 'saru karakasa', '相輪に登った猿が、傘を投げ落とす。'), b('二層目の住人', 'd_tesso saru d_tesso', 'かじる音と、跳ねる音。まとめて弱らせよ。')],
       [b('塔の一層目', 'd_tesso onibi', '経蔵の鼠と、油皿の火。'), b('塔番の僧兵', 'tatemochi ashigaru', '楯の者が立つ限り、傷は半分。')],
-      [b('塔の常夜灯', 'd_yomiga onibi', '灯に寄る蛾を、火で焼け。'), b('塔に籠もる者', 'tatemochi nobushi houkahei', '楯を崩せば火薬が見える。防壁を。')],
+      [b('塔の常夜灯', 'd_yomiga onibi', '灯に蛾が寄る。火は消えぎわに爆ぜる。'), b('塔に籠もる者', 'tatemochi nobushi houkahei', '楯を崩せば火薬が見える。防壁を。')],
     ],
     2: [
       [b('塔の写経師', 'onmyoji d_tesso', '写しているのは経ではない。火の粉が混ざる。'), b('塔のからくり', 'd_karakuri d_tesso d_tesso', '飛騨の匠の番人形。巻いている間に壊せ。')],
@@ -934,7 +934,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('土間の忘れ物', 'karakasa d_tesso', '百年待った傘と、代替わりした鼠。'), b('開かずの間', 'nurikabe d_hakate', '襖の向こうは壁、壁の下は手。')],
       [b('床下の気配', 'd_hakate onibi', '畳の縁を踏むな。札が一枚、引きずり込まれる。'), b('留守居の骨', 'gaikotsu kogitsune', '骨は帳場に座り、狐が茶を運ぶ。')],
-      [b('鞠の音', 'onibi d_hakate onibi', '鞠と見えたのは火だった。真ん中の手に燃え移る。'), b('奥座敷の宴', 'gaikotsu d_hakate gaikotsu', '骨の客が揃っている。続けて倒せ。')],
+      [b('鞠の音', 'onibi d_hakate onibi', '鞠と見えたのは火だった。間から手が伸びる。'), b('奥座敷の宴', 'gaikotsu d_hakate gaikotsu', '骨の客が揃っている。続けて倒せ。')],
     ],
     2: [
       [b('名を呼ぶ座敷', 'd_onryo karakasa', '呼ばれても返事をするな。三合目の前に祓え。'), b('蜘蛛の間', 'tsuchigumo d_hakate tsuchigumo', '欄間から糸、畳から手。札を惜しまず使え。')],
@@ -980,7 +980,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('骨の下の手', 'd_hakate gaikotsu', '掴まれた札は、土の中へ消える。'), b('弔いの蛾', 'gaikotsu d_yomiga', '死相を撒く蛾を、残りHPに届く前に落とせ。')],
       [b('白い野の手', 'd_hakate d_hakate d_yomiga', '花と見えたのは、開いた手だった。'), b('名もなき骨', 'gaikotsu gaikotsu', '二つとも骨の山にすれば、もう鳴らない。')],
-      [b('骨塚の犬', 'yamainu yamainu gaikotsu', '骨の山を守る犬。骨より先に減らせ。'), b('燐火', 'gaikotsu onibi gaikotsu', '骨の火は隣へ燃え移る。弱らせてから消せ。')],
+      [b('骨塚の犬', 'yamainu yamainu gaikotsu', '骨の山を守る犬。骨より先に減らせ。'), b('燐火', 'gaikotsu onibi gaikotsu', '骨の間で火が揺れる。消えぎわに爆ぜる。')],
     ],
     2: [
       [b('積まれた髑髏', 'd_dokurotou d_hakate', '倒れた者の代わりを呼ぶ。塔から崩せ。'), '砂の下の足音'],
@@ -1049,7 +1049,7 @@ const PLACES: Record<string, { land: Terrain; homes: Homes }> = {
     1: [
       [b('夜風の鱗粉', 'kamaitachi d_yomiga', '風に乗って死相が降る。蛾を先に。'), b('道に迷った二人', 'ashigaru gaikotsu', '片方は、もう長いこと迷っている。')],
       [b('砂の壁', 'nurikabe nusubito', '壁の陰で、盗人が荷を待つ。貫くか、剥がせ。'), b('風紋の主', 'kamaitachi nusubito yamainu', '風紋を踏んだ者から斬られる。盗人と犬は、その後を追う。')],
-      [b('風が掘る骨', 'kamaitachi gaikotsu gaikotsu', '刃の風が砂を払うたび、骨が起き上がる。'), b('砂漠の灯', 'onibi d_yomiga onibi', '近づくと増える。真ん中に燃え移らせよ。')],
+      [b('風が掘る骨', 'kamaitachi gaikotsu gaikotsu', '刃の風が砂を払うたび、骨が起き上がる。'), b('砂漠の灯', 'onibi d_yomiga onibi', '近づくと増える。消すたびに爆ぜる。')],
     ],
     2: [
       [b('砂走り', 'wanyudo d_yomiga', '車輪の跡だけが、風にも消えない。'), b('同じ顔の旅人', 'noppera gaikotsu', '骨になっても、顔はなくても歩いている。')],

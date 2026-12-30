@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARDS } from '../data/cards';
 import { CONFIRMED, PROVISIONAL as P } from '../data/config';
 import { traitsAt } from '../data/growth';
 import { DUNGEONS } from '../data/dungeons';
-import { foeOf } from '../data/foes';
 import { RANKS } from '../data/finale';
 import { ITEMS } from '../data/items';
 import { SHIKI } from '../data/shiki';
@@ -68,29 +67,6 @@ function TechPeek({ b, u, ...rest }: { b: BattleState; u: Unit; refusal: string 
   const total = hit && 'value' in hit ? B.techniqueDamage(b, u, hit.value, parts) : 0;
   return <Peek {...rest} away={B.needsTarget(t.effects) === 'ally' ? 'enemies' : 'allies'} school="tech" name={t.name} note={`${shortName(u.name)}の固有技・一戦に一度`} head={<div class="costs"><b class="cost-m">霊{B.techniqueCost(b, u)}</b></div>}
     text={<Words plain={describeEffects(t.effects)} now={now} />} sum={hit && 'value' in hit ? <Sum base={hit.value} parts={parts} total={total} /> : undefined} terms={STATUS_IDS.filter((k) => now.includes(STATUS_INFO[k].name)).map((k) => [STATUS_INFO[k].name, STATUS_INFO[k].desc])} />;
-}
-
-const burns = (u: Unit) => !!foeOf(u.defId).passive?.kindle;
-/** Threads of fire between those who would set each other alight. They are measured, because every layout puts the figures elsewhere. */
-function Fire({ at, units, standing }: { at: { current: HTMLDivElement | null }; units: Unit[]; standing: boolean[] }) {
-  const [lines, setLines] = useState<string[]>([]), key = standing.join();
-  useLayoutEffect(() => {
-    const measure = () => {
-      const box = at.current?.getBoundingClientRect();
-      if (!box) return;
-      const mid = (i: number) => { const r = at.current!.querySelector(`[data-u="${i}"] .figure`)!.getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height * 0.62 - box.top]; };
-      setLines(units.flatMap((u, i) => {
-        const v = units[i + 1];
-        if (u.side !== 'enemy' || !v || !standing[i] || !standing[i + 1] || !(burns(u) || burns(v))) return [];
-        const [x, y] = mid(i), [p, q] = mid(i + 1);
-        return [`M${x} ${y}Q${(x + p) / 2} ${(y + q) / 2 + 26} ${p} ${q}`];
-      }));
-    };
-    measure();
-    const seen = new ResizeObserver(measure); seen.observe(at.current!);
-    return () => seen.disconnect();
-  }, [key]);
-  return <svg class="firethread" aria-hidden="true">{lines.map((d) => <g key={d}><path d={d} /><path d={d} /></g>)}</svg>;
 }
 
 export function BattleScreen({ g }: { g: GameState }) {
@@ -212,7 +188,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         case 'flee': s = 'dodge'; float(e.to, e.text!.startsWith('金') ? '逃走' : '去った', 'blk'); setMsg(`${who(e.to)}は${e.text}`); break;
         case 'spill': s = e.text === 'お辞儀' ? 'dodge' : 'down'; float(e.to, e.text!, 'heal'); burst(e.to, 'splash', 520); setMsg(e.text === 'お辞儀' ? `${who(e.to)}はお辞儀を返し、皿の水をこぼした！` : `重い一撃で、${who(e.to)}の皿の水がこぼれた！`); break;
         case 'grow': float(e.to, `一撃${e.amount! > 0 ? '+' : ''}${e.amount}`, e.amount! > 0 ? 'crit small' : 'bad small'); break;
-        case 'explode': s = 'heavy'; setMsg(e.from === undefined ? `${e.text}${e.text === '大筒' ? 'が火を噴く' : ''}！` : e.text === '自爆' ? `${who(e.from)}が爆ぜた！` : e.text === '燃え移り' ? `${who(e.from)}の火が、隣へ燃え移った！` : `${who(e.from)}の${e.text}！`);
+        case 'explode': s = 'heavy'; setMsg(e.from === undefined ? `${e.text}${e.text === '大筒' ? 'が火を噴く' : ''}！` : e.text === '自爆' ? `${who(e.from)}が爆ぜた！` : `${who(e.from)}の${e.text}！`);
           if (!calm() && e.text !== '爆発') stage.current?.animate([{ transform: 'none' }, { transform: 'translate(5px,6px)' }, { transform: 'translate(-6px,-3px)' }, { transform: 'none' }], { duration: 240 }); break;
         case 'load': s = 'shield'; setMsg(e.text === 'powder' ? `火薬を${e.amount}詰めた` : `弾を${e.amount}発込めた`); break;
         case 'cannon': s = 'stamp'; setMsg('大筒を据えた'); break;
@@ -337,8 +313,6 @@ export function BattleScreen({ g }: { g: GameState }) {
     );
   };
   const iu = info === null ? null : b.units[info], place = b.territory ? TERRITORIES[b.territory].name : '天上', lead = b.units.find((u) => u.side === 'ally' && u.leader)!, stances = Object.keys(b.stances).length, allies = b.units.filter((u) => u.side === 'ally').length, chief = b.units.find((u) => u.side === 'enemy' && u.leader);
-  /** Fire that jumps to whoever stands next. There, and where one enemy goes on with what the one before began, they stand in their order on a phone, too. */
-  const chain = b.units.some((u) => u.side === 'enemy' && burns(u));
   const aimText = many ? (aim === 'enemy' ? '光っている敵に触れると使う' : '光っている味方に触れると使う') : null;
   const helpers = b.units.filter((u) => u.side === 'ally' && u.state === 'up').flatMap((u) => traitsAt(u.defId, u.level, u.path).map((t) => ({ u, t })));
   const hud = rest ?? { turn: b.turn, energy: b.energy, mana: b.mana, draw: b.draw.length, discard: b.discard.length };
@@ -353,8 +327,7 @@ export function BattleScreen({ g }: { g: GameState }) {
         <Btn kind="sm" snd="open" onClick={() => setAura(true)}>効果{stances > 0 && <em class="tally">{stances}</em>}</Btn>
         {B.canRetreat(b) ? <Btn kind="sm" onClick={() => setQuit(true)}>撤退</Btn> : <span class="noway" title="迷宮の戦からは退けない">退路なし</span>}
       </div>
-      <div class={`stage ${aim ? 'aiming' : ''} ${chain ? 'inrow' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
-        {chain && <Fire at={stage} units={b.units} standing={b.units.map((u) => (snap?.[u.index] ?? u).state === 'up')} />}
+      <div class={`stage ${aim ? 'aiming' : ''}`} ref={stage} onClick={(e) => { if (e.target === e.currentTarget) setSel(null); }} style={{ '--scene': `url("${sceneUrl(b.terrain)}")` }}>
         {b.units.map(unitView)}
         <button type="button" class="auras" aria-label="働いている効果" onClick={() => { sfx('open'); setAura(true); }}><Gathered b={b} /></button>
         {banner && <div class={`banner ${banner.kind}`} key={banner.text}>{banner.who && <Sprite id={banner.who} size={120} />}<p>{banner.sub && <small>{banner.sub}</small>}{banner.text}</p></div>}

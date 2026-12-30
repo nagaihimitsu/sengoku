@@ -3,6 +3,15 @@
 What was changed after the game was complete, why, and what it did. Newest first. The numbers come from the bot (`tests/bot.ts`), which plans one turn at a time; they show
 tendencies, not what a person can do.
 
+## The last blow counts, and 鬼火 as it was (December 2026)
+
+Rules, asked for by the player; no campaigns were played for them.
+
+- **What happens at a fall also happens at the last one.** The battle used to end the moment the last enemy was down: it did not explode, its thorns did not prick, and the gold of 懸賞首, the HP of 血桜 and the healing half of a technique were lost. Now an action of the player is finished first (`acting`, `settle` in `battle.ts`); of what is left of it only that is done which outlives the battle (`LASTING`). No card is drawn and no question asked on an empty field. If the explosion of the last enemy takes the whole party along, the battle is still won.
+- **鬼火** no longer burns its neighbours and has 34 HP again instead of 42 (save version 27).
+- **Giving up without a fight**: places with a story of their own no longer do, sixteen of the 38 nameless places. Unifying the realm takes a few more battles.
+- **古い砥石** keeps the fee for taking a card away at 500 for good; before, it still rose with every seat that fell (1,130 after the first).
+
 ## Stories cost no action (December 2026)
 
 Visiting the story of a place is free, by the user's decision, and works with no action left. A descent into a labyrinth still costs one, also right after the story that found the way; before, the story's action covered it, so the two

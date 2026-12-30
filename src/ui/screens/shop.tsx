@@ -52,7 +52,7 @@ export function ShopScreen({ g }: { g: GameState }) {
       <Head icon="star">家宝と引き取り</Head>
       <div class="wares low">
         {s.relics.map((r, i) => <button key={r.id} {...ware('relics', i)}><RelicLine id={r.id} />{tag(Shop.itemPrice(g, r), r.sold)}</button>)}
-        <button type="button" class="ware purge" disabled={!Shop.canRemove(g)} onClick={() => { sfx('open'); setPurge(true); }}><span class="relicline"><span class="cut" aria-hidden="true"><Icon n="cut" /></span><p><b>札の引き取り</b><span>束から札を1枚取り除く。頼むたびに高くなる</span></p></span>{tag(fee, s.removed)}</button>
+        <button type="button" class="ware purge" disabled={!Shop.canRemove(g)} onClick={() => { sfx('open'); setPurge(true); }}><span class="relicline"><span class="cut" aria-hidden="true"><Icon n="cut" /></span><p><b>札の引き取り</b><span>束から札を1枚取り除く。{G.perk(g, 'removalFlat') ? '古い砥石のおかげで、高くならない' : '頼むたびに高くなる'}</span></p></span>{tag(fee, s.removed)}</button>
       </div>
       <p class="note">召し抱えや俸禄にも金は要る。{G.perk(g, 'discountPct') > 0 && '割符のおかげで値引きされている。'}</p>
     </Modal>{bag.sheet}

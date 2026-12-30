@@ -20,7 +20,7 @@ export const ENCOUNTERS: EncounterDef[] = [
   en('oihagi', 1, '追い剥ぎ', ['nusubito', 'nobushi', 'nusubito'], [...LAND, 'sea'], '逃げられる前に盗人を倒せ。'),
   en('ochimusha', 1, '落ち武者の砦', ['tatemochi', 'ashigaru', 'ashigaru'], [...LAND, 'mountain'], '楯持ちから崩せ。'),
   en('kooni3', 1, '小鬼の喧嘩', ['kooni', 'kooni'], ['mountain', 'cave', 'forest'], '硬くて重い。一体ずつ全力で当たれ。', 'akaoni1'),
-  en('onibi3', 1, '鬼火の群れ', ['onibi', 'onibi', 'onibi'], ['forest', 'cave', 'waste', 'mountain'], '隣へ燃え移る。みな弱らせてから、真ん中を消せ。', 'tsurube1'),
+  en('onibi3', 1, '鬼火の群れ', ['onibi', 'onibi', 'onibi'], ['forest', 'cave', 'waste', 'mountain'], '倒すたびに爆ぜる。防壁を忘れるな。', 'tsurube1'),
   en('kappa3', 1, '河童の川遊び', ['kogappa', 'kogappa', 'kogappa'], ['sea', 'plain'], '皿の水が傷を半分にする。攻めずに番を終えれば、礼を返して水をこぼす。', 'oogappa1'),
   en('kitsune3', 1, '狐の化かし合い', ['kogitsune', 'kogitsune', 'karakasa'], ['forest', 'plain'], '軽い攻撃で身かわしを剥がせ。', 'youko1'),
   en('gaikotsu3', 1, '亡者の行軍', ['gaikotsu', 'gaikotsu', 'gaikotsu'], ['waste', 'cave', 'forest'], '倒しても、二合たつと起き上がる。そろえて弱らせ、続けて倒せ。', 'musha1'),

@@ -51,7 +51,6 @@ export const PASSIVE_TEXT: Record<PassiveId, { name: string; text: (n: number) =
   clock: { name: '刻限', text: (n) => `札を${n}枚使われるたび、その番を終わらせ、一撃のダメージ+${P.clockGrow}。番が変わっても数え続ける` },
   beat: { name: '威圧', text: (n) => `札を使われるたび、味方全員に${n}ダメージ（防壁で防げる）` },
   dish: { name: '皿の水', text: (n) => `水がある間、攻撃から受けるダメージは半分。誰にも攻撃せずに番を終えるか、${n}以上の一撃を当てると水がこぼれ、一度動けず、破れ2を負う。水は戻らない` },
-  kindle: { name: '延焼', text: (n) => `倒れると、すぐ隣の敵に${n}ダメージ` },
   bones: { name: '骨の山', text: (n) => `倒れると骨の山になり、${P.bonesRest}合たつとHP${n}%で起き上がる。起きるたび、戻るHPは半分になる。全員が骨の山になれば勝ち。倒した時の恵みは一度だけ` },
   swell: { name: '雪玉', text: (n) => `合ごとに雪玉を大きくし、三合目に全員を押し潰す。気絶や封印で止まり、倒せば雪玉も崩れる。${n}%の確率で、雪玉が一気に最大になる` },
   web: { name: '糸巻き', text: (n) => `毎合、手札で一番重い札から${n}枚を糸で巻く。巻かれた札は、攻撃札を使うたび1枚ほどける` },
@@ -206,6 +205,7 @@ export function describeCard(c: CardDef, real: Real = PLAIN, bonus = 0): string 
   if (c.grow) out.push(`使うたび、この戦の間+${c.grow}`);
   if (c.keepGrow) out.push(`手札に残すたび+${c.keepGrow}`);
   if (c.cheaper) out.push(`${PER[c.cheaper].replace('の数', '')}1枚ごとに気力-1`);
+  if (c.blood) out.push(`大将のHPが${c.blood}減る`);
   if (c.onKill) out.push(c.onKill === 'back' ? '倒せば手札に戻る' : `倒せば${say(c.onKill)}`);
   if (c.onDiscard) out.push(`捨てられると、${say(c.onDiscard)}`);
   if (c.onBurn) out.push(`放棄されると、${say(c.onBurn)}`);
@@ -277,7 +277,7 @@ export function briefCard(c: CardDef, real: Real = PLAIN, bonus = 0): [string, s
     }
   };
   if (c.unplayable) return ['使えない', ''];
-  return [one(c.effect) || '—', c.plus ? one(c.plus) : ''];
+  return [one(c.effect) || '—', [c.plus ? one(c.plus) : '', c.blood ? `HP-${c.blood}` : ''].filter(Boolean).join('・')];
 }
 /** The special words on a card, shown as tags with their meaning. */
 export const cardTags = (c: CardDef): Array<[string, string]> => [
@@ -502,7 +502,7 @@ const PERK_TEXT: Record<RelicPerk, (n: number) => string> = {
   winGold: (n) => `戦に勝つたび金${n}を得る`,
   recruitPct: (n) => `募兵の費用-${n}%`,
   deathPct: (n) => (n >= 100 ? '倒れた武将が討死しなくなる' : `倒れた武将が討死する確率-${n}%`),
-  removalFlat: () => '札の引き取り料が上がらなくなる',
+  removalFlat: () => `札の引き取り料が、ずっと金${P.removalPrice}のまま上がらない`,
   itemSlots: (n) => `持ち歩ける道具${sg(n)}つ`,
 };
 export function describeRelic(r: RelicDef): string {
