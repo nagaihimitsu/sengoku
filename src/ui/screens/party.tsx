@@ -64,7 +64,7 @@ export function PartyModal({ g, title, pool, size, least, fixed, note, rules, fo
       {intro && <p class="story">{intro}</p>}
       <div class="ranks">
         <div class="col">
-          {foes && <div class="versus">{foe?.guard && <p class="foe"><Chip f={foe.f} />{G.lordAt(g, foe.guard.territory ?? '') ? null : <HpBar w={foe.guard} />}</p>}<Lineup ids={foes} name={band?.name} tip={band?.tip || foeOf(foes[0]).tip} lead={foe?.guard ? describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy') : undefined} head={foe?.guard ? { f: foe.f, level: foe.guard.level } : undefined} /></div>}
+          {foes && <div class="versus">{foe?.guard && <p class="foe"><Chip f={foe.f} />{foe.guard.territory && G.lordAt(g, foe.guard.territory) ? null : <HpBar w={foe.guard} />}</p>}<Lineup ids={foes} name={band?.name} tip={band?.tip || foeOf(foes[0]).tip} lead={foe?.guard ? describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy') : undefined} head={foe?.guard ? { f: foe.f, level: foe.guard.level } : undefined} /></div>}
           {!foes && foe?.guard && <div class="versus"><p class="foe"><Chip f={foe.f} /><HpBar w={foe.guard} /></p><Lineup ids={[foe.guard.defId]} tip={foeOf(foe.guard.defId).tip} lead={describeLeader(WARRIORS[foe.guard.defId].leaderSkill, 'enemy')} head={{ f: foe.f, level: foe.guard.level }} /></div>}
           {leader && <div class="partyskills"><p class="lead"><i>大将技</i><b>{WARRIORS[leader.defId].leaderSkill.name}</b>{describeLeader(WARRIORS[leader.defId].leaderSkill)}</p>
             {traits.length > 0 && <details open={!narrow || guide.on}><summary>この組の特性<b>{traits.length}</b></summary><ul>{traits.map(({ w, t }) => <li key={w.id + t.name}><i>特性</i><b>{t.name}</b>{describeLeader(t)}</li>)}</ul></details>}</div>}

@@ -470,7 +470,7 @@ async function depths(name, viewport, touch) {
 /** The music: silent before the first touch, then a piece for each scene, laid end to end. The sound itself is listened to. */
 /** The three deployments, what administrators add to the defence and risk for it, and what an enemy place shows of its own. */
 async function duties(name, viewport, touch) {
-  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { stepAi } = await server.ssrLoadModule('/src/engine/ai.ts'), { STAGES } = await server.ssrLoadModule('/src/data/campaign.ts');
+  const G = await server.ssrLoadModule('/src/engine/strategy.ts'), { recruitFamed, stepAi } = await server.ssrLoadModule('/src/engine/ai.ts'), { STAGES } = await server.ssrLoadModule('/src/data/campaign.ts');
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
   page.setDefaultTimeout(8000); page.setDefaultNavigationTimeout(40000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const btn = (t) => page.getByRole('button', { name: t }), pin = async (t) => { await page.locator(`.pin[data-t="${t}"]`).evaluate((x) => x.click()); await page.waitForTimeout(250); };
@@ -509,6 +509,9 @@ async function duties(name, viewport, touch) {
   await btn(/^ターン終了/).click(); await page.locator('.report', { hasText: '蒼嶺城の開発が1段に' }).waitFor({ timeout: 30000 }); assert((await page.locator('.me').textContent()).includes('第2ターン'), `${name}: the new turn tells of the step`); await wide('the news'); await shot('86-step');
   await pin('aomine'); await btn('領地の詳細').click(); /* the finished step has found the story of the place, which is told of first */ assert(/開発 1\/3段.*あと3ターン/.test(await dev.textContent()) && (await saved()).built.aomine === 1, `${name}: and the count to the next one begins`); await dev.click(); assert(/1\/3段進み0\/3ターン次の段まであと3ターン.*基本収入\+200・防壁\+4/.test(await reads()), `${name}: with what it brings`); await page.locator('.tpanel .x').click();
   await page.locator('nav').getByRole('button', { name: '募兵' }).click(); assert(await page.locator('.hiring .wrow', { hasText: '青ノ国の武士' }).count() === 1, `${name}: a developed castle brings its warriors in`); await btn('閉じる').last().click();
+  // an attack led by a general who has only just entered its service and is stationed nowhere yet
+  const h = G.newGame('blue', 7), fresh = recruitFamed(h, 'black'); h.stageSeen = 1; Object.assign(h, { phase: 'defenseSelect', pending: { attacker: 'black', territory: 'aomine', party: [fresh.id] } }); await open(h);
+  assert(fresh.territory === null && await page.locator('.broken').count() === 0 && await page.locator('.versus .foe .whp').count() === 1, `${name}: an attacker without a post of their own is shown with their HP`);
   // an attack: the defender commands, administrators are named and not offered
   const d = G.newGame('blue', 7); d.stageSeen = 1; G.assign(d, 'isogai', 'aomine', 'admin'); Object.assign(d, { phase: 'defenseSelect', pending: { attacker: 'red', territory: 'aomine', party: G.roster(d, 'red').slice(0, 3).map((w) => w.id) } }); await open(d);
   assert((await page.locator('.slot.leader').textContent()).includes('海堂') && await row('磯貝').count() === 0 && await row('時雨').count() === 0, `${name}: the defender of the place is in command, and neither administrators nor the undeployed are offered`);
